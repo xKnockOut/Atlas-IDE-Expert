@@ -109,8 +109,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.JsonRpc.Messages,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Diagnostics.StatusFile,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Index.CacheDirectory,
@@ -165,10 +163,6 @@ begin
     Core.StopIndexThreads;
   end;
   StopBackgroundChecks;
-  // Parser und Baum-Cache sind global; ohne Projekte gelten wieder die Vordefinitionen (#845).
-  TPascalPreprocessor.SetDeclaredProvider(nil);
-  TSyntaxTreeCache.SetDefinesProvider(nil);
-  TSyntaxTreeCache.SetIncludeProvider(nil);
   // Erst jetzt meldet sich niemand mehr beim Diagnoselog.
   if Protocol <> nil then
   begin

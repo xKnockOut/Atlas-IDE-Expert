@@ -147,7 +147,8 @@ begin
   mMessage := '';
   try
     // Vor jedem Aufruf von git oder svn: Prozess, Index und Resolver bleiben unbenutzt.
-    TCoreAffectedTests.Run(Default(TCoreVcsAccess), mSettings, mQuery, TCoreAffectedSources.New(nil, nil, ReadText()), mRequest, nil);
+    TCoreAffectedTests.Run(Default(TCoreVcsAccess), mSettings, mQuery,
+      TCoreAffectedSources.New(nil, nil, ReadText(), nil), mRequest, nil);
   except
     on E: EAffectedTestsOff do
       mMessage := E.Message;

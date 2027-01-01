@@ -64,6 +64,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.TestSeam,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
@@ -163,6 +164,7 @@ type
     FIncludePaths: TArray<string>;
     FDefines: TIndexFileDefines;
     FUsages: Boolean;
+    FDeclared: TDeclaredFunc;
     FOnProjectDone: TIndexStageDone;
     /// <summary>Verwendungen werden gesammelt: nur für Projekt-Units und nur, wenn der Index sie führt.</summary>
     function WantsUsages(ALibrary: Boolean): Boolean;
@@ -195,6 +197,8 @@ type
     function FromCache(const AEntry: TIndexCacheEntry; ALibrary: Boolean; out AUnit: TUnitIndex): Boolean;
     /// <summary>Auflöser für $I-Dateien über die Include-Pfade und das Dateisystem des Builders.</summary>
     function IncludeResolver: TIncludeResolver;
+    /// <summary>Symbole, Include-Suche und Declared der Datei AFileName.</summary>
+    function SourceOf(const AFileName: string): TPascalSource;
     /// <summary>Steht AFileName mit Stand AStamp schon passend im Index, z. B. von einem anderen Projekt der
     /// Gruppe mit denselben Defines? Dann nicht noch einmal übernehmen.</summary>
     function AlreadyIndexed(const AFileName: string; AStamp: Int64; ALibrary: Boolean): Boolean;
@@ -264,6 +268,9 @@ type
     property Usages: Boolean read FUsages write FUsages;
     /// <summary>Ordnet eine Unit, die der Auflöser nicht findet, einem Grund zu (#2993); nil = nicht auf den Pfaden.</summary>
     property GapProbe: TUnitGapProbe read FGapProbe write FGapProbe;
+    /// <summary>Antwort auf {$IF Declared(X)} beim Lesen der Units (#847), meist aus dem Index selbst; nil =
+    /// unbekannt.</summary>
+    property Declared: TDeclaredFunc read FDeclared write FDeclared;
     /// <summary>Verwendungen einer Unit frisch aus der Datei (ausgelagert und nicht im Cache).</summary>
     function ReadUsages(const AFileName: string; out AUsages: TArray<TIndexUsage>): Boolean;
     /// <summary>Ordner der Delphi-Installation (BDS-Ordner) samt Unterordnern.
@@ -651,6 +658,12 @@ begin
     end);
 end;
 
+function TIndexBuilder.SourceOf(const AFileName: string): TPascalSource;
+begin
+  Result := TPascalSource.Create(AFileName, FDefines.DefinesOf(AFileName), IncludeResolver());
+  Result.Declared := FDeclared;
+end;
+
 function TIndexBuilder.IsCurrent(const AExisting: TUnitIndex; const AOwnKey: string): Boolean;
 begin
   Result := (FProjects = nil) or (AExisting.DefinesKey = '') or (AExisting.DefinesKey = AOwnKey) or
@@ -816,8 +829,7 @@ var
   mUnit: TUnitIndex;
 begin
   mWatch := TStopwatch.StartNew;
-  mUnit := TIndexExtractor.ExtractText(AText, AFileName, FDefines.DefinesOf(AFileName), IncludeResolver(),
-    WantsUsages(ALibrary), not ALibrary);
+  mUnit := TIndexExtractor.ExtractText(AText, SourceOf(AFileName), WantsUsages(ALibrary), not ALibrary);
   Inc(AResult.ParseMs, mWatch.ElapsedMilliseconds);
   mUnit.Stamp := AStamp;
   mUnit.Hash := AHash;
@@ -1162,8 +1174,8 @@ begin
   begin
     Exit;
   end;
-  mUnitIndex := TIndexExtractor.ExtractText(AText, AFileName, FDefines.DefinesOf(AFileName), IncludeResolver(),
-    WantsUsages(mExisting.Library_), not mExisting.Library_);
+  mUnitIndex := TIndexExtractor.ExtractText(AText, SourceOf(AFileName), WantsUsages(mExisting.Library_),
+    not mExisting.Library_);
   // Zeitstempel bleibt der der Datei: Beim Speichern liest IndexFile sie dann neu von der Platte.
   mUnitIndex.Stamp := mExisting.Stamp;
   mUnitIndex.Hash := mHash;
@@ -1185,8 +1197,7 @@ begin
   Result := FFileSystem.ReadText(AFileName, mText);
   if Result then
   begin
-    AUsages := TIndexExtractor.ExtractText(mText, AFileName, FDefines.DefinesOf(AFileName), IncludeResolver(),
-      True).Usages;
+    AUsages := TIndexExtractor.ExtractText(mText, SourceOf(AFileName), True, False).Usages;
   end;
 end;
 

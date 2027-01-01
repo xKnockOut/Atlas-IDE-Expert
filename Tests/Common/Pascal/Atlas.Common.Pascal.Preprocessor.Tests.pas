@@ -66,9 +66,13 @@ type
     /// <summary>#847: Unbekannte Werte gelten als aktiv, das $ELSE dazu ebenfalls; kein Befund.</summary>
     [Test]
     procedure UnknownValuesKeepBothBranchesActive;
-    /// <summary>#847: Declared fragt Options.Declared bzw. den Index über SetDeclaredProvider.</summary>
+    /// <summary>#847: Declared fragt Options.Declared; ohne Rückruf ist die Antwort unbekannt.</summary>
     [Test]
     procedure DeclaredAsksIndex;
+    /// <summary>SourceFor: ohne Quelle die Vordefinitionen, sonst die Antwort der Quelle samt Declared; SourceOptions
+    /// und EditorOptions geben Declared weiter.</summary>
+    [Test]
+    procedure SourceForCarriesDeclared;
     /// <summary>#847: $IFOPT folgt den Schaltern der .dproj und lokalen Schaltern davor.</summary>
     [Test]
     procedure IfoptFollowsProjectAndLocalSwitches;
@@ -566,6 +570,41 @@ begin
   Assert.AreEqual('Konstante aus dem Code', Part(mParts, 'MeineKonstante').Origin);
 end;
 
+/// <summary>Declared, das nur TFoo kennt.</summary>
+function OnlyFoo: TDeclaredFunc;
+begin
+  Result :=
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'TFoo');
+    end;
+end;
+
+procedure TPascalPreprocessorTests.SourceForCarriesDeclared;
+const
+  cText = '{$IF not Declared(TFoo)} a {$ELSE} b {$ENDIF}';
+var
+  mSource: TPascalSource;
+  mSourceOf: TPascalSourceFunc;
+begin
+  mSourceOf :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := TPascalSource.Create(AFileName, ['X'], nil);
+      Result.Declared := OnlyFoo();
+    end;
+  mSource := TPascalPreprocessor.SourceFor(nil, 'A.pas');
+  Assert.IsFalse(Assigned(mSource.Declared));
+  Assert.AreEqual(Integer(Length(TPascalSource.Default.Defines)), Integer(Length(mSource.Defines)));
+  // Ohne Declared ist die Bedingung unbekannt, beide Zweige bleiben aktiv.
+  Assert.AreEqual('a b', Words(TPascalPreprocessor.Process(cText, TPascalPreprocessor.SourceOptions(mSource))));
+  mSource := TPascalPreprocessor.SourceFor(mSourceOf, 'A.pas');
+  Assert.AreEqual('A.pas', mSource.FileName);
+  Assert.AreEqual('X', string.Join(',', mSource.Defines));
+  Assert.AreEqual('b', Words(TPascalPreprocessor.Process(cText, TPascalPreprocessor.SourceOptions(mSource))));
+  Assert.AreEqual('b', Words(TPascalPreprocessor.Process(cText, TPascalPreprocessor.EditorOptions(nil, OnlyFoo()))));
+end;
+
 procedure TPascalPreprocessorTests.DeclaredAsksIndex;
 var
   mOpts: TPreprocessorOptions;
@@ -574,22 +613,7 @@ var
   mProvider: TDeclaredFunc;
 begin
   mOpts := Options([]);
-  mProvider :=
-    function(const AName: string): Boolean
-    begin
-      Result := SameText(AName, 'TFoo');
-    end;
-  TPascalPreprocessor.SetDeclaredProvider(mProvider);
-  try
-    Assert.AreEqual<TConditionValue>(TConditionValue.Yes,
-      TPascalPreprocessor.Explain('Declared(TFoo)', mOpts, [], mParts, mError));
-    Assert.AreEqual('Index', Part(mParts, 'Declared(TFoo)').Origin);
-    Assert.AreEqual<TConditionValue>(TConditionValue.Unknown,
-      TPascalPreprocessor.Explain('Declared(TBar)', mOpts, [], mParts, mError));
-    Assert.AreEqual('b', Words(TPascalPreprocessor.Process('{$IF not Declared(TFoo)} a {$ELSE} b {$ENDIF}', mOpts)));
-  finally
-    TPascalPreprocessor.SetDeclaredProvider(nil);
-  end;
+  mProvider := OnlyFoo();
   Assert.AreEqual<TConditionValue>(TConditionValue.Unknown,
     TPascalPreprocessor.Explain('Declared(TFoo)', mOpts, [], mParts, mError));
   mOpts.Declared := mProvider;

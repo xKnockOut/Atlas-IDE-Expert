@@ -81,7 +81,7 @@ begin
     Exit;
   end;
   mPosition := TTextPosition.Create(ALine, ACharacter);
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText, mContext.Services.SourceOf);
   try
     if UsedUnitAt(mTree, mPosition, mUsed) then
     begin

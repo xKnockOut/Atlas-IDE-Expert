@@ -139,10 +139,9 @@ type
     /// <summary>Deklaration hinter AWanted aus der eigenen Datei (ATree) oder dem Index.</summary>
     class function SymbolOf(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const AFileName: string; const AWanted: TDefinitionTarget; out ASymbol: TIndexSymbol): Boolean; static;
-    /// <summary>Inaktive Bereiche von AText mit den Symbolen ADefines wie im Editor-Baum (#845); leer ohne
-    /// bedingte Zweige.</summary>
-    class function InactiveOf(const AText: string; const ADefines: TArray<string>): TArray<TInactiveRegion>;
-      static;
+    /// <summary>Inaktive Bereiche von AText mit Symbolen und Declared aus ASource wie im Editor-Baum (#845), ohne
+    /// Include-Dateien; leer ohne bedingte Zweige.</summary>
+    class function InactiveOf(const AText: string; const ASource: TPascalSource): TArray<TInactiveRegion>; static;
     /// <summary>Liegt APosition in einem der Bereiche? ACondition: Bedingung des Zweigs.</summary>
     class function RegionAt(const AInactive: TArray<TInactiveRegion>; const APosition: TTextPosition;
       out ACondition: string): Boolean; static;
@@ -564,8 +563,9 @@ begin
 end;
 
 class function TReferenceClassifier.InactiveOf(const AText: string;
-  const ADefines: TArray<string>): TArray<TInactiveRegion>;
+  const ASource: TPascalSource): TArray<TInactiveRegion>;
 var
+  mSource: TPascalSource;
   mIssues: TArray<TPreprocessorIssue>;
 begin
   Result := nil;
@@ -574,8 +574,10 @@ begin
     Exit;
   end;
   // Dieselben Optionen wie der Baum des Editors, damit „inaktiv“ hier dasselbe heißt wie beim Abblenden.
-  Result := TInactiveRegions.Regions(TPascalPreprocessor.Process(AText,
-    TPascalPreprocessor.EditorOptions(ADefines)), False, mIssues);
+  mSource := ASource;
+  mSource.ResolveInclude := nil;
+  Result := TInactiveRegions.Regions(TPascalPreprocessor.Process(AText, TPascalPreprocessor.SourceOptions(mSource)),
+    False, mIssues);
 end;
 
 class function TReferenceClassifier.RegionAt(const AInactive: TArray<TInactiveRegion>;

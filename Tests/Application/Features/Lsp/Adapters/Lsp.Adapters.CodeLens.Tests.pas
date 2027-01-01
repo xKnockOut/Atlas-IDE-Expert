@@ -158,7 +158,7 @@ function HauptDepths(const AIndex: ISymbolIndex): TArray<TStructureMetrics>;
 var
   mDepths: IRuleInheritanceDepths;
 begin
-  mDepths := TRuleInheritanceDepths.Create;
+  mDepths := TRuleInheritanceDepths.Create(nil);
   Result := mDepths.Depths(cHauptFile, cUnitHaupt, AIndex);
 end;
 
@@ -210,7 +210,7 @@ begin
       function(const AName: string; out AText: string): Boolean
       begin
         Result := ReadFile(AName, AText);
-      end);
+      end, nil);
     Assert.AreEqual(2, Integer(Length(mOverview.Own)));
     Assert.AreEqual('WM_PAINT', mOverview.Own[0].Message);
     Assert.AreEqual('WMSize', mOverview.Own[1].MethodName);
@@ -397,7 +397,7 @@ begin
   FBench := TLspRequestBench.Create;
   FBench.AddUnit(cBasisFile, cUnitBasis);
   FBench.OpenUnit(cHauptFile, cUnitHaupt);
-  FLens := TLspCodeLens.Create(FBench.Store, FBench.Index, FBench.Reader(), FBench.UnitFiles());
+  FLens := TLspCodeLens.Create(FBench.Store, nil, FBench.Index, FBench.Reader(), FBench.UnitFiles());
   FLens.Attach(FBench.Dispatcher);
 end;
 
@@ -433,7 +433,8 @@ begin
   Assert.AreEqual('offen', TitlesAt(9), 'abgeschaltet');
   FLens.MetricsSourceFor := MetricsSource('{"metrics": true, "codeLens": {"metrics": true}}');
   Assert.AreEqual('offen|0 Member', TitlesAt(9));
-  FLens.InheritanceDepths := TLspInheritanceDepthsAdapter.Wrap(TRuleInheritanceDepths.Create as IRuleInheritanceDepths);
+  FLens.InheritanceDepths :=
+    TLspInheritanceDepthsAdapter.Wrap(TRuleInheritanceDepths.Create(nil) as IRuleInheritanceDepths);
   Assert.AreEqual('offen|0 Member|Vererbungstiefe 2', TitlesAt(9));
 end;
 

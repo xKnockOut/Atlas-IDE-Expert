@@ -63,6 +63,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Documents.Uris;
 
@@ -98,6 +99,12 @@ var
   mCore: TShellEditingCoreFunc;
 begin
   mCore := FCore;
+  // Der Kern entsteht erst nach dieser Komposition; vorher gelten die Vordefinitionen.
+  AServices.SourceOf :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := TShellCore.SourceIn(mCore(), AFileName);
+    end;
   AServices.FormatStyleFor :=
     function(const AUri: string): TFormatStyle
     begin

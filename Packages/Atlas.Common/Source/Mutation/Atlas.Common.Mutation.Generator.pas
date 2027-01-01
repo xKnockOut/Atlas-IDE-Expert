@@ -490,7 +490,7 @@ var
   mProcessed: TPreprocessorResult;
 begin
   // Wie der Baum im Editor: ohne Symbole die Vordefinitionen (Win32, Delphi 13).
-  mPreprocessor := TPascalPreprocessor.EditorOptions(AOptions.Defines);
+  mPreprocessor := TPascalPreprocessor.EditorOptions(AOptions.Defines, AOptions.Declared);
   mTree := TSyntaxTreeCache.ParseActive(AText, mPreprocessor, nil, mProcessed);
   try
     Result := ForTree(mTree, AText, AOptions);

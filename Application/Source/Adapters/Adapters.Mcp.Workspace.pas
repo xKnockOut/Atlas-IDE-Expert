@@ -26,6 +26,9 @@ type
     constructor Create(AGroup: TCoreWorkspaceGroup);
     /// <summary>Neuer Adapter über AGroup als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function ForGroup(AGroup: TCoreWorkspaceGroup): IMcpWorkspace; static;
+    /// <summary>CheckSource von AWorkspace als Quelle je Datei. Die anonyme Methode fängt nur AWorkspace ein.
+    /// </summary>
+    class function SourceOf(const AWorkspace: IMcpWorkspace): TPascalSourceFunc; static;
     /// <inheritdoc/>
     function Settings: TServerSettings;
     /// <inheritdoc/>
@@ -71,6 +74,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Core.Bootstrap,
   Core.LibraryNames;
 
@@ -85,6 +89,18 @@ end;
 class function TMcpWorkspaceAdapter.ForGroup(AGroup: TCoreWorkspaceGroup): IMcpWorkspace;
 begin
   Result := TMcpWorkspaceAdapter.Create(AGroup);
+end;
+
+class function TMcpWorkspaceAdapter.SourceOf(const AWorkspace: IMcpWorkspace): TPascalSourceFunc;
+var
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := AWorkspace;
+  Result :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := mWorkspace.CheckSource(AFileName);
+    end;
 end;
 
 function TMcpWorkspaceAdapter.Settings: TServerSettings;
@@ -178,6 +194,7 @@ end;
 function TMcpWorkspaceAdapter.CheckSource(const AFileName: string): TPascalSource;
 begin
   Result := FGroup.Main.State.CheckSource(AFileName);
+  Result.Declared := TSymbolIndex.DeclaredIn(FGroup.Index);
 end;
 
 function TMcpWorkspaceAdapter.Queries: ICodeQueries;

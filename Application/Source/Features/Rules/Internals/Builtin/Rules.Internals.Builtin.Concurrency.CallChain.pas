@@ -470,7 +470,7 @@ begin
   if not mEntry.Done then
   begin
     mEntry.Calls := THierarchies.IncomingCalls(THierarchyCallSource.Create(FOwner.Resolver, FOwner.FContext.Index,
-      FOwner.FRead, nil), AItem, mEntry.Files, TReferenceSettings.Default);
+      FOwner.FRead, FOwner.FContext.SourceOf, nil), AItem, mEntry.Files, TReferenceSettings.Default);
     mEntry.Done := True;
   end;
   Result := mEntry.Calls;

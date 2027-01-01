@@ -71,7 +71,7 @@ begin
   inherited Create;
   FIndex := TSymbolIndex.Create;
   FStore := TDocumentStore.Create;
-  FCompletion := TLspCompletion.Create(FStore, FIndex);
+  FCompletion := TLspCompletion.Create(FStore, nil, FIndex);
   FCompletion.Hooks.SettingsFor := ASettings;
   FDispatcher := TJsonRpcDispatcher.Create;
   FCompletion.Attach(FDispatcher);

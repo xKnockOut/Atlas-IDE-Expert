@@ -339,7 +339,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := ReadFile(AFileName, AText);
-    end), AOptions, nil);
+    end, nil), AOptions, nil);
 end;
 
 function TImpactAnalysisTests.PlaceNamed(const AResult: TImpactResult; const AName: string): Integer;
@@ -705,7 +705,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := ReadFile(AFileName, AText);
-    end), Options(3), nil);
+    end, nil), Options(3), nil);
   Assert.AreEqual(2, Integer(Length(mEach)));
   for mIndex := 0 to High(mStarts) do
   begin
@@ -713,7 +713,7 @@ begin
   end;
   Assert.AreEqual(1, Integer(Length(mEach[0].Tests)));
   Assert.AreEqual(0, Integer(Length(TImpactAnalysis.AnalyzeEach(FResolver, FIndex, nil,
-    TImpactSources.Create(ProjectFiles, nil), Options(3), nil))));
+    TImpactSources.Create(ProjectFiles, nil, nil), Options(3), nil))));
 end;
 
 /// <summary>Unit AIndex der Kette Stufe1 ← Stufe2 ← …: LaufN ruft LaufN-1.</summary>
@@ -790,7 +790,7 @@ begin
     mSettings := Options(5);
     mWatch := TStopwatch.StartNew;
     mFound := TImpactAnalysis.Analyze(mResolver, mBig, mStart,
-      TImpactSources.Create(mFiles, TextsReader(mFiles, mTexts)),
+      TImpactSources.Create(mFiles, TextsReader(mFiles, mTexts), nil),
       mSettings, nil);
     mWatch.Stop;
   finally

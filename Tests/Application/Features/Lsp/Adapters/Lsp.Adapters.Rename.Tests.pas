@@ -47,7 +47,7 @@ uses
 procedure TLspRenameTests.Setup;
 begin
   FBench := TLspFeatureBench.Create;
-  FFeature := TLspRename.Create(FBench.Store, FBench.Index, FBench.ReadText, FBench.Files);
+  FFeature := TLspRename.Create(FBench.Store, nil, FBench.Index, FBench.ReadText, FBench.Files);
   FFeature.Attach(FBench.Dispatcher);
 end;
 

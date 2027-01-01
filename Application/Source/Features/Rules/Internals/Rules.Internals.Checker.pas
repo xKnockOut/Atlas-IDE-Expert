@@ -99,6 +99,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Rules.Internals.FolderFiles,
   System.Classes,
   System.IOUtils,
@@ -186,6 +187,11 @@ class function TCheckOrigin.Make(const AProject: TCheckProject; const ASource: T
 begin
   Result.Project := AProject;
   Result.Source := ASource;
+  // Declared(X) aus dem Index des Projekts (#847), wenn die Quelle selbst keine Antwort kennt (--check).
+  if not Assigned(Result.Source.Declared) then
+  begin
+    Result.Source.Declared := TSymbolIndex.DeclaredIn(AProject.Services.Index);
+  end;
 end;
 
 class function TCheckOrigin.ForFile(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;

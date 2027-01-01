@@ -11,6 +11,7 @@ unit Core.Linter.IndexCoverage;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Core.CommandLine,
@@ -22,11 +23,13 @@ type
     /// <summary>Bericht zu AIndex: JSON bei einer .json-Datei in AOptions.IndexCoverageFile, sonst Markdown. Ohne
     /// Index (nil) ein Satz, der das sagt.</summary>
     class function ReportText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-      const ANamespaces: TArray<string>; const ASettings: TServerSettings; const AHost: TCoreLinterHost): string;
+      const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc; const ASettings: TServerSettings;
+      const AHost: TCoreLinterHost): string;
       static;
     /// <summary>Schreibt den Bericht in die Datei aus AOptions bzw. auf stderr.</summary>
     class procedure Write(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-      const ANamespaces: TArray<string>; const ASettings: TServerSettings; const AHost: TCoreLinterHost); static;
+      const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc; const ASettings: TServerSettings;
+      const AHost: TCoreLinterHost); static;
   end;
 
 implementation
@@ -68,7 +71,7 @@ end;
 
 /// <summary>--section resolution (#3958): Auflösungsgüte der Projekt-Units.</summary>
 function ResolutionText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-  const ANamespaces: TArray<string>): string;
+  const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc): string;
 var
   mOptions: TResolutionCoverageOptions;
   mResult: TResolutionCoverage;
@@ -76,6 +79,7 @@ begin
   mOptions := TResolutionCoverageOptions.Default;
   mOptions.Namespaces := ANamespaces;
   mOptions.ReadText := ReadFileText;
+  mOptions.SourceOf := ASourceOf;
   mResult := TResolutionCoverageAnalysis.Analyze(AIndex, mOptions);
   if IsJsonFile(AOptions.IndexCoverageFile) then
   begin
@@ -88,7 +92,8 @@ begin
 end;
 
 class function TLinterIndexCoverage.ReportText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-  const ANamespaces: TArray<string>; const ASettings: TServerSettings; const AHost: TCoreLinterHost): string;
+  const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc; const ASettings: TServerSettings;
+  const AHost: TCoreLinterHost): string;
 var
   mCoverage: TIndexCoverageOptions;
   mResult: TIndexCoverage;
@@ -99,7 +104,7 @@ begin
   end;
   if SameText(AOptions.IndexCoverageSection, 'resolution') then
   begin
-    Exit(ResolutionText(AOptions, AIndex, ANamespaces));
+    Exit(ResolutionText(AOptions, AIndex, ANamespaces, ASourceOf));
   end;
   if (AOptions.IndexCoverageSection <> '') and not SameText(AOptions.IndexCoverageSection, 'gaps') then
   begin
@@ -125,11 +130,12 @@ begin
 end;
 
 class procedure TLinterIndexCoverage.Write(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-  const ANamespaces: TArray<string>; const ASettings: TServerSettings; const AHost: TCoreLinterHost);
+  const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc; const ASettings: TServerSettings;
+  const AHost: TCoreLinterHost);
 var
   mText: string;
 begin
-  mText := ReportText(AOptions, AIndex, ANamespaces, ASettings, AHost);
+  mText := ReportText(AOptions, AIndex, ANamespaces, ASourceOf, ASettings, AHost);
   if (AOptions.IndexCoverageFile = '') or (AIndex = nil) then
   begin
     TLinterOutput.Error(mText);

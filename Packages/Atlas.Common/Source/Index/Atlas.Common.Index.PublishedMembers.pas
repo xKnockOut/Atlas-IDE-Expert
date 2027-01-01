@@ -36,6 +36,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract;
 
 type
@@ -90,11 +91,12 @@ type
     /// <summary>Standard-Property der Klasse oder eines Vorfahren (Array-Property mit default), z. B.
     /// "Strings[Index: Integer]: string"; '' ohne.</summary>
     class function DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-      const AReadText: TMemberReadText): string; overload; static;
+      const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc): string; overload; static;
     /// <summary>Wie oben; AComplete ist False, wenn ohne Fund ein Vorfahr fehlte (nicht merken, siehe Collect).
     /// </summary>
     class function DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-      const AReadText: TMemberReadText; out AComplete: Boolean): string; overload; static;
+      const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc; out AComplete: Boolean): string; overload;
+      static;
     /// <summary>Ist ATypeName ein Methodenzeiger oder eine Methodenreferenz (auch über Aliase)?</summary>
     class function IsEventType(const AIndex: ISymbolIndex; const AReadText: TMemberReadText;
       const ATypeName: string): Boolean; static;
@@ -844,7 +846,8 @@ end;
 
 /// <summary>Properties (auch Array-Properties) der Klasse am Index-Symbol ALocation aus AText; zuerst nur aus ihrer
 /// Deklaration, sonst aus der ganzen Unit. False, wenn die Klasse nicht zu finden ist.</summary>
-function ReadArrayProperties(const ALocation: TSymbolLocation; const AText: string; ANames: TList<string>;
+function ReadArrayProperties(const ALocation: TSymbolLocation; const AText: string; const ASourceOf: TPascalSourceFunc;
+  ANames: TList<string>;
   AInfos: TDictionary<string, TPropertyInfo>; ADeclarations: TDictionary<string, string>): Boolean;
 var
   mSource: string;
@@ -856,7 +859,7 @@ begin
   begin
     mSource := AText;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource);
+  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource, ASourceOf);
   try
     mDecl := FindTypeDecl(mTree.Root, ALocation.Symbol.Name);
     if (mDecl = nil) and (mSource <> AText) then
@@ -864,7 +867,7 @@ begin
       // Deklaration nicht im Ausschnitt gefunden: wie bisher die ganze Unit.
       mTree.Free;
       mSource := AText;
-      mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource);
+      mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, mSource, ASourceOf);
       mDecl := FindTypeDecl(mTree.Root, ALocation.Symbol.Name);
     end;
     Result := mDecl <> nil;
@@ -880,7 +883,7 @@ end;
 /// <summary>Standard-Property ohne Zwischenspeicher; AComplete ist False, wenn ohne Fund ein Vorfahr fehlte.
 /// </summary>
 class function TPublishedMembers.DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-  const AReadText: TMemberReadText; out AComplete: Boolean): string;
+  const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc; out AComplete: Boolean): string;
 var
   mLocation: TSymbolLocation;
   mClassName, mText, mName: string;
@@ -905,7 +908,7 @@ begin
       mNames.Clear;
       mInfos.Clear;
       mDeclarations.Clear;
-      if not ReadArrayProperties(mLocation, mText, mNames, mInfos, mDeclarations) then
+      if not ReadArrayProperties(mLocation, mText, ASourceOf, mNames, mInfos, mDeclarations) then
       begin
         Break;
       end;
@@ -1204,11 +1207,11 @@ begin
 end;
 
 class function TPublishedMembers.DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-  const AReadText: TMemberReadText): string;
+  const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc): string;
 var
   mComplete: Boolean;
 begin
-  Result := DefaultProperty(AIndex, AClassName, AReadText, mComplete);
+  Result := DefaultProperty(AIndex, AClassName, AReadText, ASourceOf, mComplete);
 end;
 
 initialization

@@ -18,6 +18,7 @@ procedure AddSuggestTestCases(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
@@ -135,6 +136,7 @@ var
   mFileName, mText: string;
   mFormat: TMutationOutputFormat;
   mOptions: TMutationOptions;
+  mSource: TPascalSource;
   mIds, mUnknown: TArray<string>;
 begin
   mFileName := AContext.Guard.Resolve(TMcpArgs.RequiredString(AArguments, 'file'));
@@ -160,7 +162,9 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpTestDesignText.SourceUnreadable].Fmt([mFileName]));
   end;
   // Aktive Zweige wie beim Prüfen: Symbole des Projekts, zu dem die Datei gehört.
-  mOptions.Defines := AContext.CheckSource(mFileName).Defines;
+  mSource := AContext.CheckSource(mFileName);
+  mOptions.Defines := mSource.Defines;
+  mOptions.Declared := mSource.Declared;
   Result := TMutationReport.Render(ExtractRelativePath(IncludeTrailingPathDelimiter(AContext.Root), mFileName)
     .Replace('\', '/'), mText, mOptions, mFormat);
 end;
@@ -210,6 +214,7 @@ begin
   mRequest.Line := LineOf(AArguments, 'line');
   mRequest.Routine := TMcpArgs.OptionalString(AArguments, 'routine');
   mRequest.Json := mFormat = 'json';
+  mRequest.SourceOf := AContext.CheckSource;
   if not AContext.Adapters.BoundaryCases.Report(mText, mRequest, Result) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpTestDesignText.SuggestNoRoutine].Fmt([mRequest.FileName]));

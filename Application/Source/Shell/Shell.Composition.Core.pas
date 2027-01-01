@@ -8,6 +8,7 @@ unit Shell.Composition.Core;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Logging.Contract,
@@ -109,8 +110,10 @@ type
     /// <summary>Gibt Vorgaben, Regelkontext, Einstellungen, Arbeitsbereiche, Ordner und atlas.json frei; vorher
     /// FreeWorkspaces.</summary>
     destructor Destroy; override;
-    /// <summary>atlas.json am Verteiler; Editor-Baum nur aus den aktiven Zweigen (#845) und mit den $I-Dateien der
-    /// Suchpfade (#264, #860).</summary>
+    /// <summary>Quelle von AFileName aus den Projekten von ACore; ohne ACore (noch nicht angelegt oder schon
+    /// freigegeben) die Vordefinitionen.</summary>
+    class function SourceIn(ACore: TShellCore; const AFileName: string): TPascalSource; static;
+    /// <summary>atlas.json am Verteiler.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Beenden: Index-Threads aller Ordner anhalten.</summary>
     procedure StopIndexThreads;
@@ -153,7 +156,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Index.Contract,
   Core.Bootstrap,
@@ -197,11 +199,11 @@ begin
       Result := FFileOptions.LanguageLevelFor(AUri);
     end);
   FConfiguration := TShellConfiguration.Create(ConfigurationServices);
+  FDirectives := TShellDirectives.Create(FWorkspaces, FServices.Index);
   FFolders := TCoreWorkspaceFolders.Create(FoldersServices);
   FFindings := TShellProjectFindings.NewStore(FindingsServices);
   FRuleContext := TRuleContextSource.Create(RuleContextServices);
   FSources := TShellSources.Create(SourcesServices);
-  FDirectives := TShellDirectives.Create(FWorkspaces);
   FFileOptions := TShellFileOptions.Create(FWorkspaces, FSettings);
 end;
 
@@ -305,6 +307,7 @@ begin
   Result.Queries := FServices.Queries;
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
+  Result.SourceOf := FDirectives.Sources();
   Result.IsOpen := IsOpen;
   Result.Memo := TRuleFindingsMemo.CreateForOpenFiles(IsOpen);
   Result.Findings := FFindings;
@@ -336,6 +339,7 @@ begin
     end;
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
+  Result.SourceOf := FDirectives.Sources();
   Result.ActiveProject :=
     function: string
     begin
@@ -373,13 +377,18 @@ begin
     TPascalUses.UsesTestFramework(mIndexed.InterfaceUses + mIndexed.ImplementationUses);
 end;
 
+class function TShellCore.SourceIn(ACore: TShellCore; const AFileName: string): TPascalSource;
+begin
+  if ACore = nil then
+  begin
+    Exit(TPascalSource.Create(AFileName, nil, nil));
+  end;
+  Result := ACore.Directives.PascalSourceOf(AFileName);
+end;
+
 procedure TShellCore.Attach(ADispatcher: TJsonRpcDispatcher);
 begin
   FConfiguration.Attach(ADispatcher);
-  // Editor-Baum nur aus den aktiven Zweigen des Projekts (#845).
-  TSyntaxTreeCache.SetDefinesProvider(FDirectives.TreeDefines());
-  // $I-Dateien im Editor-Baum, in Syntaxprüfung und Abblenden (#264, #860): Suchpfade des Projekts.
-  TSyntaxTreeCache.SetIncludeProvider(FDirectives.TreeIncludes());
 end;
 
 procedure TShellCore.StopIndexThreads;

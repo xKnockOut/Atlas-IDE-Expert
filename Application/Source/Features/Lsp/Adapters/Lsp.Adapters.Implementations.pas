@@ -15,6 +15,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -40,10 +41,11 @@ type
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex);
+      overload;
     /// <summary>Registriert textDocument/implementation als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
@@ -57,7 +59,6 @@ uses
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
@@ -79,15 +80,17 @@ const
 
 { TLspImplementations }
 
-constructor TLspImplementations.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspImplementations.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
 end;
 
-constructor TLspImplementations.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex);
+constructor TLspImplementations.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex);
 begin
-  Create(AStore, AIndex, nil);
+  Create(AStore, ASourceOf, AIndex, nil);
 end;
 
 function TLspImplementations.GetNamespaces: TArray<string>;
@@ -122,7 +125,7 @@ begin
     Exit(TJSONNull.Create);
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);

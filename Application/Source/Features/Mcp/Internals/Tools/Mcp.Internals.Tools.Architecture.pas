@@ -255,14 +255,16 @@ begin
     end;
 end;
 
-/// <summary>Quellen für find_path ohne Namensräume; Dateien über ReadSourceText, Units über AEnsure.</summary>
+/// <summary>Quellen für find_path ohne Namensräume; Dateien über ReadSourceText mit den Symbolen ASourceOf, Units
+/// über AEnsure.</summary>
 function SymbolPathSourcesOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
-  const AEnsure: TFunc<string, Boolean>): TSymbolPathSources;
+  const ASourceOf: TPascalSourceFunc; const AEnsure: TFunc<string, Boolean>): TSymbolPathSources;
 begin
   Result := Default(TSymbolPathSources);
   Result.Index := AIndex;
   Result.Graphs := AGraphs;
   Result.Locator := ALocator;
+  Result.SourceOf := ASourceOf;
   Result.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -279,7 +281,10 @@ end;
 /// anonyme Methode nicht den Rahmen des Aufrufers einfängt (Leck unter Delphi).</summary>
 function FindPathOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
   const AWorkspace: IMcpWorkspace; const AEnsure: TFunc<string, Boolean>; const ARoot: string): TMcpFindPathFunc;
+var
+  mSourceOf: TPascalSourceFunc;
 begin
+  mSourceOf := CheckSourceOf(AWorkspace);
   Result :=
     function(const ARequest: TSymbolPathRequest): string
     var
@@ -300,7 +305,7 @@ begin
         AGraphs.SetOptions(Options);
       end;
       Token := TJsonRpcCurrentRequest.Token;
-      Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, AEnsure);
+      Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, mSourceOf, AEnsure);
       Sources.Namespaces := Namespaces;
       Result := TSymbolPathReport.Text(TSymbolPathSearch.Run(Sources, Request,
         function: Boolean

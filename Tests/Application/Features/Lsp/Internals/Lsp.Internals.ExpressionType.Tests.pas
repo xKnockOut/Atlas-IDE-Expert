@@ -98,7 +98,7 @@ begin
     begin
       mArguments.AddElement(TJSONObject.ParseJSONValue(ASettings));
     end;
-    mReply := TLspExpressionType.Execute(FStore, FIndex, nil, nil, mArguments);
+    mReply := TLspExpressionType.Execute(FStore, nil, FIndex, nil, nil, mArguments);
   finally
     mArguments.Free;
   end;
@@ -223,7 +223,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TLspExpressionType.Execute(FStore, FIndex, nil, nil, mArguments).Free;
+        TLspExpressionType.Execute(FStore, nil, FIndex, nil, nil, mArguments).Free;
       end, EJsonRpcError);
   finally
     mArguments.Free;

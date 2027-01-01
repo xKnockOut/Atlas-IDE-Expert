@@ -23,6 +23,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Testing.TestCases,
   Atlas.Common.Testing.TestCaseTable,
   Atlas.Common.JsonRpc.Contract.Commands;
@@ -34,12 +35,14 @@ type
     cKindNames: array[TDUnitXValueKind] of string = ('unknown', 'text', 'integer', 'float', 'boolean', 'enum');
     cFormNames: array[TTestCaseForm] of string = ('classic', 'valuesOnly', 'named');
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FReadText: TDocumentReadText;
     /// <summary>Beantwortet den Befehl; der Aufrufer übernimmt das Ergebnis.</summary>
     function Answer(const AArguments: TJSONArray): TJSONValue;
   public
     /// <summary>AReadText liest geöffnete Dokumente vor der Platte.</summary>
-    constructor Create(const AReadText: TDocumentReadText);
+    constructor Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Tabelle als JSON. Der Aufrufer übernimmt das Objekt.</summary>
@@ -47,7 +50,8 @@ type
     /// <summary>Zeilen aus der Anfrage; neue übernehmen Form und Trennzeichen der letzten Zeile.</summary>
     class function RowsFromJson(const ATable: TTestCaseTable; AArray: TJSONArray): TArray<TTestCaseRow>; static;
     /// <summary>Der Befehl; AReadText liefert den Text des Dokuments AArguments[0].</summary>
-    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
+    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+      const ASourceOf: TPascalSourceFunc): TJSONValue; static;
   end;
 
 implementation
@@ -119,15 +123,16 @@ end;
 
 { TLspTestCases }
 
-constructor TLspTestCases.Create(const AReadText: TDocumentReadText);
+constructor TLspTestCases.Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FReadText := AReadText;
 end;
 
 function TLspTestCases.Answer(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := Execute(AArguments, FReadText);
+  Result := Execute(AArguments, FReadText, FSourceOf);
 end;
 
 procedure TLspTestCases.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -244,7 +249,8 @@ begin
   end;
 end;
 
-class function TLspTestCases.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue;
+class function TLspTestCases.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+  const ASourceOf: TPascalSourceFunc): TJSONValue;
 var
   mUri, mText: string;
   mLine: Integer;
@@ -264,7 +270,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspTestCasesText.NotReadable].Fmt([mUri]));
   end;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(mUri), mText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(mUri), mText, ASourceOf);
   try
     if not TTestCaseTables.Find(mTree, mText, mLine, mTable) then
     begin

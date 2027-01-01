@@ -11,6 +11,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract;
 
 type
@@ -22,12 +23,15 @@ type
   TIndexFeature = class(TInterfacedObject)
   protected
     FStore: IDocumentStore;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
   public
-    /// <summary>Dienst über den Dokumentspeicher AStore und den Index AIndex; AEnsureUnit lädt fehlende Units
-    /// nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
+    /// <summary>Dienst über den Dokumentspeicher AStore und den Index AIndex; ASourceOf liefert die Symbole je Datei,
+    /// AEnsureUnit lädt fehlende Units nach.</summary>
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AEnsureUnit: TEnsureUnitFunc);
   end;
 
   /// <summary>Wie TIndexFeature, dazu Lesen nicht geöffneter Dateien und die Projektdateien.</summary>
@@ -37,29 +41,31 @@ type
     FFiles: TProjectFilesProvider;
   public
     /// <summary>Wie TIndexFeature, dazu AReadText für Dateien des Projekts und AFiles für deren Liste.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
-      const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TDocumentReadText; const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
   end;
 
 implementation
 
 { TIndexFeature }
 
-constructor TIndexFeature.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AEnsureUnit: TEnsureUnitFunc);
+constructor TIndexFeature.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
 begin
   inherited Create;
   FStore := AStore;
+  FSourceOf := ASourceOf;
   FIndex := AIndex;
   FEnsureUnit := AEnsureUnit;
 end;
 
 { TProjectFeature }
 
-constructor TProjectFeature.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TDocumentReadText; const AFiles: TProjectFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
+constructor TProjectFeature.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex; const AReadText: TDocumentReadText; const AFiles: TProjectFilesProvider;
+  const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
   FReadText := AReadText;
   FFiles := AFiles;
 end;

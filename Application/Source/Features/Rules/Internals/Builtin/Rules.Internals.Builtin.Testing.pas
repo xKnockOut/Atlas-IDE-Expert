@@ -152,6 +152,7 @@ type
   TAssertsInOtherUnits = class
   private
     FIndex: ISymbolIndex;
+    FSourceOf: TPascalSourceFunc;
     FReadFile: TRuleFileReader;
     FFileName: string;
     FUnitName: string;
@@ -315,6 +316,7 @@ begin
   inherited Create;
   FIndex := AContext.Index;
   FReadFile := AContext.ReadFile;
+  FSourceOf := AContext.SourceOf;
   FFileName := AContext.FileName;
   FUnitName := AContext.UnitName;
   FPatterns := APatterns;
@@ -355,7 +357,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, TFileEncoding.Decode(mData, mFormat));
+  mTree := TSyntaxTreeCache.ParseFile(ALocation.FileName, TFileEncoding.Decode(mData, mFormat), FSourceOf);
   try
     mSearch := TAssertSearch.Create(mTree, FPatterns, nil);
     try

@@ -76,7 +76,7 @@ begin
       mAsked := AUri;
       AText := '';
       Result := False;
-    end);
+    end, nil);
   mCommands := TLspCommands.Create;
   mArguments := TJSONObject.ParseJSONValue('["' + cUri + '",0]') as TJSONArray;
   try

@@ -37,7 +37,7 @@ var
   mDepths: IRuleInheritanceDepths;
   mItems: TArray<TStructureMetrics>;
 begin
-  mDepths := TRuleInheritanceDepths.Create;
+  mDepths := TRuleInheritanceDepths.Create(nil);
   mItems := mDepths.Depths(cFile, cKette, nil);
   // TA hat keine eigenen Vorfahren und fehlt; TB erbt von TA, TC von TB und TA.
   Assert.AreEqual(2, Integer(Length(mItems)));
@@ -52,7 +52,7 @@ procedure TRuleInheritanceDepthsTests.UnitWithoutClassesHasNone;
 var
   mDepths: IRuleInheritanceDepths;
 begin
-  mDepths := TRuleInheritanceDepths.Create;
+  mDepths := TRuleInheritanceDepths.Create(nil);
   Assert.AreEqual(0, Integer(Length(mDepths.Depths(cFile, 'unit Leer;'#10'interface'#10'implementation'#10'end.',
     nil))));
 end;

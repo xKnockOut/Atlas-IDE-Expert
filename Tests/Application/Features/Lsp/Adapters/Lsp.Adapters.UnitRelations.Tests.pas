@@ -143,7 +143,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := mTexts.TryGetValue(AFileName, AText);
-    end,
+    end, nil,
     function(const AFileName: string): TArray<string>
     begin
       Result := nil;

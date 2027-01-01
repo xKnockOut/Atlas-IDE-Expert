@@ -183,7 +183,7 @@ begin
   mLinked := nil;
   mDispatcher := nil;
   try
-    mLinked := TLspLinkedEditing.Create(mStore, FIndex, nil);
+    mLinked := TLspLinkedEditing.Create(mStore, nil, FIndex, nil);
     mDispatcher := TJsonRpcDispatcher.Create;
     mLinked.Attach(mDispatcher);
     mFlag := '';

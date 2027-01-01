@@ -73,17 +73,6 @@ begin
   Result := False;
 end;
 
-function NoDefines(const AUri: string; out ADefines: TArray<string>): Boolean;
-begin
-  ADefines := nil;
-  Result := False;
-end;
-
-function NoIncludeResolver(const AUri: string): TIncludeResolver;
-begin
-  Result := nil;
-end;
-
 { TShellBaselinesTests }
 
 function TShellBaselinesTests.NewServices: TShellBaselineServices;
@@ -92,8 +81,6 @@ begin
   Result.MetricsSourceFor := NoMetricsSource;
   Result.ReadText := NoText;
   Result.RuleContextFor := NoRuleContext;
-  Result.DefinesFor := NoDefines;
-  Result.IncludeResolverFor := NoIncludeResolver;
   Result.RefreshLater := CountRefresh;
 end;
 

@@ -6,6 +6,9 @@ unit Mcp.Contract.BoundaryCases;
 
 interface
 
+uses
+  Atlas.Common.Pascal.Contract;
+
 type
   TMcpBoundaryRequest = record
     /// <summary>Datei für die Überschrift bzw. uri, relativ zum Arbeitsbereich.</summary>
@@ -18,6 +21,8 @@ type
     Max: Integer;
     /// <summary>True: JSON, sonst Markdown.</summary>
     Json: Boolean;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   IMcpBoundaryCases = interface

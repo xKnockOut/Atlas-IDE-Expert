@@ -299,14 +299,14 @@ procedure TCoveredByTests.PublicMethodsAndInterfaceRoutines;
 begin
   // Destruktor (ruft Free), private Methode, lokale Routine und Routine nur im implementation-Teil fehlen.
   Assert.AreEqual('TBaseline.Create TBaseline.Match TBaseline.Count Pruefe',
-    Names(TCoveredBy.Methods(cBasisFile, cUnitBasis, False)));
+    Names(TCoveredBy.Methods(cBasisFile, cUnitBasis, nil, False)));
 end;
 
 procedure TCoveredByTests.PrivateOnlyOnRequest;
 var
   mMethods: TArray<TCoveredMethod>;
 begin
-  mMethods := TCoveredBy.Methods(cBasisFile, cUnitBasis, True);
+  mMethods := TCoveredBy.Methods(cBasisFile, cUnitBasis, nil, True);
   Assert.AreEqual('Intern TBaseline.Create TBaseline.Normalize TBaseline.Match TBaseline.Count Pruefe',
     Names(mMethods));
   Assert.IsFalse(mMethods[0].IsPublic, 'Intern steht nur im implementation-Teil');
@@ -319,7 +319,7 @@ procedure TCoveredByTests.MarkStandsAtNameInBody;
 var
   mMethods: TArray<TCoveredMethod>;
 begin
-  mMethods := TCoveredBy.Methods(cBasisFile, cUnitBasis, False);
+  mMethods := TCoveredBy.Methods(cBasisFile, cUnitBasis, nil, False);
   Assert.AreEqual(LineOf(cUnitBasis, 'function TBaseline.Match'), mMethods[1].Line);
   Assert.AreEqual(Integer(Length('function TBaseline.')), mMethods[1].Character);
   Assert.AreEqual('Basis', mMethods[1].Item.UnitName);
@@ -502,7 +502,7 @@ begin
     mText.Free;
   end;
   mWatch := TStopwatch.StartNew;
-  mMethods := TCoveredBy.Methods('C:\P\Gross.pas', mSource, False);
+  mMethods := TCoveredBy.Methods('C:\P\Gross.pas', mSource, nil, False);
   mWatch.Stop;
   Assert.AreEqual(cCount, Integer(Length(mMethods)));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 1000, Format('%d ms', [mWatch.ElapsedMilliseconds]));

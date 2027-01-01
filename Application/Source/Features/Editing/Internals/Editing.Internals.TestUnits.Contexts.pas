@@ -159,6 +159,7 @@ begin
   AContext.Settings := TTestUnitSettings.From(mWorkspace.Settings);
   AContext.Root := mWorkspace.Root;
   AContext.ReadText := SourceTextOrEmpty;
+  AContext.SourceOf := FServices.SourceOf;
   AContext.Exists := DocumentOrFileExists;
   // Nur der Index: Diese Abfrage läuft bei jeder Code-Aktion und soll nichts nachladen.
   AContext.FindUnit := ProjectUnitFile;

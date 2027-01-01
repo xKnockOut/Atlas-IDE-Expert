@@ -8,6 +8,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -49,10 +50,12 @@ type
   public
     /// <summary>Umbenennen über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
     /// AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
     /// <summary>Meldet prepareRename und rename als nebenläufige Anfragen an ARegistrar an.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -71,7 +74,6 @@ implementation
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
@@ -99,16 +101,18 @@ const
 
 { TLspRename }
 
-constructor TLspRename.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspRename.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AReadText, AFiles, AEnsureUnit);
 end;
 
-constructor TLspRename.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspRename.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
 begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, AFiles, nil);
 end;
 
 function TLspRename.GetNamespaces: TArray<string>;
@@ -182,7 +186,7 @@ begin
   end;
   mFiles := ProjectFiles;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
@@ -275,14 +279,14 @@ begin
   end;
   // In einer Variablen: Als const-Argument würde das Objekt nie gezählt und bliebe liegen.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
     mResolver.Namespaces := Namespaces;
     mRequest := TRenameRequest.Create(Trim(mNewName), True, SettingsOf(mUri), ACancellation);
     mRequest.TypeComments := not Assigned(FTypeCommentsFor) or FTypeCommentsFor(mUri);
     mFound := TRenames.Edits(mResolver, FIndex, mShared.Tree, TReferenceSearch.Create(TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(mPosition), True, ProjectFiles, FReadText), mRequest, mUnchanged);
+      TLspPositions.ReadPosition(mPosition), True, ProjectFiles, FReadText, FSourceOf), mRequest, mUnchanged);
   finally
     mResolver.Free;
   end;

@@ -79,7 +79,7 @@ begin
     function(const AFileName: string; out AText_: string): Boolean
     begin
       Result := TextOf(AFileName, AText_);
-    end,
+    end, nil,
     function(const AFileName: string): TArray<string>
     begin
       Result := nil;

@@ -23,6 +23,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TreeCache,
@@ -85,7 +86,7 @@ end;
 /// <summary>Datenfluss in beide Richtungen als Kanten von „Typ ändern“ (#2153); eigene Routine, damit die anonyme
 /// Methode nur ihre Parameter einfängt.</summary>
 function FlowOf(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AFiles: TArray<string>;
-  const AReadText: TReferenceReadText): TChangeTypeFlow;
+  const AReadText: TReferenceReadText; const ASourceOf: TPascalSourceFunc): TChangeTypeFlow;
 begin
   Result :=
     function(const AFileName: string; const APosition: TTextPosition): TArray<TChangeTypeLink>
@@ -109,6 +110,7 @@ begin
         mRequest.Position := APosition;
         mRequest.Files := AFiles;
         mRequest.ReadText := AReadText;
+        mRequest.SourceOf := ASourceOf;
         for mDirection := Low(TDataFlowDirection) to High(TDataFlowDirection) do
         begin
           mRequest.Direction := mDirection;
@@ -136,12 +138,13 @@ end;
 
 /// <summary>Datenfluss je Namensauflösung und Dateien; eigene Routine, damit die anonyme Methode nur ihre Parameter
 /// einfängt.</summary>
-function FlowsOf(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText): TEditingFlowFunc;
+function FlowsOf(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc): TEditingFlowFunc;
 begin
   Result :=
     function(AResolver: TNameResolver; const AFiles: TArray<string>): TChangeTypeFlow
     begin
-      Result := FlowOf(AResolver, AIndex, AFiles, AReadText);
+      Result := FlowOf(AResolver, AIndex, AFiles, AReadText, ASourceOf);
     end;
 end;
 
@@ -149,7 +152,7 @@ end;
 
 class function TShellChangeType.Flow(const AServices: TShellRefactoringServices): TEditingFlowFunc;
 begin
-  Result := FlowsOf(AServices.Index, AServices.ReadText);
+  Result := FlowsOf(AServices.Index, AServices.ReadText, AServices.SourceOf);
 end;
 
 class function TShellChangeType.Check(const AServices: TShellRefactoringServices): TChangeTypeCheck;

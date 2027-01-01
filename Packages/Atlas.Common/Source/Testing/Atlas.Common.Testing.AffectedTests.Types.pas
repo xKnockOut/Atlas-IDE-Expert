@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.Common.History.ChangedFiles,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Impact;
 
@@ -85,6 +86,8 @@ type
     TestPrograms: TArray<string>;
     /// <summary>Tiefe, Treffersicherheit, Testunits und Zeitlimit je Symbol.</summary>
     Options: TImpactOptions;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Nur für die Ausgabe: Ref, Revision oder BASE.</summary>
     Base: string;
   end;

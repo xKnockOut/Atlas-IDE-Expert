@@ -91,7 +91,7 @@ begin
   end;
   mArguments := TJSONObject.ParseJSONValue(mJson + ']') as TJSONArray;
   try
-    mReply := TReorderMemberProtocol.Execute(FStore, mArguments);
+    mReply := TReorderMemberProtocol.Execute(FStore, nil, mArguments);
   finally
     mArguments.Free;
   end;
@@ -108,7 +108,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TReorderMemberProtocol.Execute(FStore, mArguments).Free;
+        TReorderMemberProtocol.Execute(FStore, nil, mArguments).Free;
       end,
       EJsonRpcError);
   finally

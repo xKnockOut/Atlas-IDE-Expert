@@ -621,7 +621,7 @@ begin
   FBench := TLspRequestBench.Create;
   FBench.OpenUnit(cWegeFile, cUnitWege);
   FBench.AddUnit(cNutzerFile, cUnitNutzer);
-  FFlow := TLspDataFlow.Create(FBench.Store, FBench.Index, FBench.Reader(), FBench.UnitFiles(), nil);
+  FFlow := TLspDataFlow.Create(FBench.Store, nil, FBench.Index, FBench.Reader(), FBench.UnitFiles(), nil);
   FFlow.Attach(FBench.Dispatcher);
 end;
 

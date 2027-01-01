@@ -243,7 +243,7 @@ begin
     Exit;
   end;
   mResults := TImpactAnalysis.AnalyzeEach(FSources.Current.Resolver, FSources.Current.Index, FItems,
-    TImpactSources.Create(FSources.Files, FSources.Current.ReadText), FSources.Options, nil);
+    TImpactSources.Create(FSources.Files, FSources.Current.ReadText, FSources.Current.SourceOf), FSources.Options, nil);
   mReaching := nil;
   for mIndex := 0 to High(mResults) do
   begin

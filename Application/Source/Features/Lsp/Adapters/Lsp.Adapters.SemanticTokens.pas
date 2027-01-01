@@ -18,6 +18,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -69,10 +70,11 @@ type
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex);
+      overload;
     /// <summary>Registriert beide Anfragen als nebenläufig.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>semanticTokensProvider mit Legende, full und range.</summary>
@@ -99,7 +101,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
@@ -421,15 +422,17 @@ end;
 
 { TLspSemanticTokens }
 
-constructor TLspSemanticTokens.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspSemanticTokens.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
 end;
 
-constructor TLspSemanticTokens.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex);
+constructor TLspSemanticTokens.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex);
 begin
-  Create(AStore, AIndex, nil);
+  Create(AStore, ASourceOf, AIndex, nil);
 end;
 
 function TLspSemanticTokens.GetNamespaces: TArray<string>;
@@ -477,7 +480,7 @@ begin
     Exit(TJSONNull.Create);
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);

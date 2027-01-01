@@ -25,6 +25,7 @@ unit Atlas.Common.Mutation.Contract;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Documents.Contract;
 
 type
@@ -67,6 +68,8 @@ type
     /// <summary>Symbole für die aktiven Zweige der bedingten Kompilierung (leer = Vordefinitionen für Win32 und
     /// Delphi 13); Code in inaktiven Zweigen wird nie mutiert.</summary>
     Defines: TArray<string>;
+    /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
     /// <summary>Alle Operatoren, alle Routinen, ohne Zeilengrenze und ohne Symbole.</summary>
     class function Default: TMutationOptions; static;
   end;

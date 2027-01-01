@@ -12,6 +12,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -62,10 +63,12 @@ type
   public
     /// <summary>Hierarchien über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
     /// AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
     /// <summary>Meldet die sechs Anfragen der Typ- und Aufrufhierarchie als nebenläufige Anfragen an ARegistrar
     /// an.</summary>
@@ -85,7 +88,6 @@ implementation
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
@@ -110,16 +112,18 @@ const
 
 { TLspHierarchies }
 
-constructor TLspHierarchies.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspHierarchies.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AReadText, AFiles, AEnsureUnit);
 end;
 
-constructor TLspHierarchies.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspHierarchies.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
 begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, AFiles, nil);
 end;
 
 function TLspHierarchies.GetNamespaces: TArray<string>;
@@ -196,7 +200,7 @@ begin
     Exit(TJSONNull.Create);
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
@@ -281,7 +285,7 @@ begin
   mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
   try
     Result := CallsToJson(THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText,
-      ACancellation), mItem, mFiles, mSettings), 'from');
+      FSourceOf, ACancellation), mItem, mFiles, mSettings), 'from');
   finally
     mResolver.Free;
   end;
@@ -294,8 +298,8 @@ var
 begin
   mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
   try
-    Result := CallsToJson(THierarchies.OutgoingCalls(mResolver, FIndex, ReadItem(AParams), FReadText, ACancellation),
-      'to');
+    Result := CallsToJson(THierarchies.OutgoingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText,
+      FSourceOf, ACancellation), ReadItem(AParams)), 'to');
   finally
     mResolver.Free;
   end;

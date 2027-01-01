@@ -24,7 +24,7 @@ type
     /// <summary>Abnahme: {$DEFINE FOO} aus defs.inc wählt den Zweig; keine Syntaxdiagnose.</summary>
     [Test]
     procedure ActiveDiagnosticsReadIncludeDefines;
-    /// <summary>Der gemeinsame Baum liest {$I} über den IncludeProvider, behält den Präprozessor-Lauf und liest
+    /// <summary>Der gemeinsame Baum liest {$I} über die Quelle des Aufrufers, behält den Präprozessor-Lauf und liest
     /// nach IncludesChanged neu.</summary>
     [Test]
     procedure SharedTreeReadsIncludesAndRefreshes;
@@ -130,7 +130,6 @@ end;
 
 procedure TIncludeDefinesTests.TearDown;
 begin
-  TSyntaxTreeCache.SetIncludeProvider(nil);
   DefsText := '';
 end;
 
@@ -170,27 +169,29 @@ procedure TIncludeDefinesTests.SharedTreeReadsIncludesAndRefreshes;
 var
   mDocument: ITextDocument;
   mShared: ISharedSyntaxTree;
+  mSourceOf: TPascalSourceFunc;
 begin
   DefsText := '{$DEFINE FOO}';
   mDocument := TTextDocument.Create('file:///c:/p/u.pas', 'objectpascal', 1, cAccepted);
-  mShared := TSyntaxTreeCache.Get(mDocument);
-  Assert.IsTrue(Length(mShared.Tree.Diagnostics) > 0, 'ohne IncludeProvider');
+  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  Assert.IsTrue(Length(mShared.Tree.Diagnostics) > 0, 'ohne Quelle');
   Assert.IsFalse(mShared.IncludesResolved);
-  TSyntaxTreeCache.SetIncludeProvider(
-    function(const AUri: string): TIncludeResolver
+  mSourceOf :=
+    function(const AFileName: string): TPascalSource
     begin
-      Result := Resolver();
-    end);
-  mShared := TSyntaxTreeCache.Get(mDocument);
+      Result := TPascalSource.Create(AFileName, nil, Resolver());
+    end;
+  mShared := TSyntaxTreeCache.Get(mDocument, mSourceOf);
   Assert.AreEqual(0, Integer(Length(mShared.Tree.Diagnostics)), 'mit defs.inc');
   Assert.IsTrue(mShared.IncludesResolved);
   Assert.AreEqual(1, Integer(Length(mShared.Processed.DefineSites)));
   Assert.AreEqual('FOO', mShared.Processed.DefineSites[0].Name);
   // Dieselbe Momentaufnahme: kein neuer Lauf, bis sich eine Include-Datei ändert.
   DefsText := '';
-  Assert.AreEqual(0, Integer(Length(TSyntaxTreeCache.Get(mDocument).Tree.Diagnostics)), 'noch der alte Stand');
+  Assert.AreEqual(0, Integer(Length(TSyntaxTreeCache.Get(mDocument, mSourceOf).Tree.Diagnostics)),
+    'noch der alte Stand');
   TSyntaxTreeCache.IncludesChanged;
-  Assert.IsTrue(Length(TSyntaxTreeCache.Get(mDocument).Tree.Diagnostics) > 0, 'neu gelesen');
+  Assert.IsTrue(Length(TSyntaxTreeCache.Get(mDocument, mSourceOf).Tree.Diagnostics) > 0, 'neu gelesen');
 end;
 
 procedure TIncludeDefinesTests.InactiveRegionsFromSharedRun;

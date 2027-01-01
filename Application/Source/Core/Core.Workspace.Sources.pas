@@ -9,6 +9,7 @@ unit Core.Workspace.Sources;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Contract,
@@ -50,6 +51,8 @@ type
     Index: TCoreSourcesIndexFunc;
     EnsureUnit: TEnsureUnitFunc;
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>In der IDE aktives Projekt ('' ohne).</summary>
     ActiveProject: TCoreSourcesActiveProjectFunc;
     HotspotVcs: TCoreSourcesHotspotVcsProc;
@@ -409,7 +412,8 @@ end;
 
 /// <summary>Eingaben der Abfrage-Datenquelle aus den einzelnen Teilen.</summary>
 function QueryInput(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ARoot: string;
-  const AFiles, ANamespaces: TArray<string>; const AReadText: TReferenceReadText): TQueryRequestInput;
+  const AFiles, ANamespaces: TArray<string>; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc): TQueryRequestInput;
 begin
   Result.Index := AIndex;
   Result.EnsureUnit := AEnsureUnit;
@@ -417,6 +421,7 @@ begin
   Result.Files := AFiles;
   Result.Namespaces := ANamespaces;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
 end;
 
 function TCoreWorkspaceSources.QuerySourceOf(out ASource: TQuerySource): Boolean;
@@ -449,7 +454,7 @@ begin
     System.TMonitor.Exit(FServices.Workspaces.Lock);
   end;
   ASource := TQueryRequests.Source(QueryInput(FServices.Index(), FServices.EnsureUnit, mRoot, mFiles, mNamespaces,
-    FServices.ReadText), mReferences);
+    FServices.ReadText, FServices.SourceOf), mReferences);
   Result := True;
 end;
 

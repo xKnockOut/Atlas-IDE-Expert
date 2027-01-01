@@ -129,7 +129,6 @@ uses
   Rules.Contract.CheckContext,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Pascal.Preprocessor,
   Adapters.VersionControl.SymbolHistory,
   Core.CoChange,
   Shell.Composition.Platform,
@@ -209,6 +208,7 @@ begin
   Result.Index := FServices.Index;
   Result.EditorIndex := FServices.EditorIndex;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.ProjectFiles := ProjectFiles;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
@@ -227,6 +227,7 @@ begin
   Result := Default(TShellOverviewServices);
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.DefinesOf := FCore.Directives.UsesDefines();
   Result.EnsureUnit := FCore.Folders.EnsureUnitFunc();
   Result.MetricsSourceFor := FCore.Sources.MetricsSource();
@@ -308,16 +309,11 @@ begin
   Result := Default(TShellBaselineServices);
   Result.MetricsSourceFor := mCore.Sources.MetricsSource();
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.RuleContextFor :=
     function(const AUri: string; out AContext: TRuleCheckContext): Boolean
     begin
       Result := mCore.RuleContext.RuleContextFor(AUri, AContext);
-    end;
-  Result.DefinesFor := mCore.Directives.Defines();
-  Result.IncludeResolverFor :=
-    function(const AUri: string): TIncludeResolver
-    begin
-      Result := mCore.Directives.IncludeResolver(AUri);
     end;
   Result.RefreshLater := FServices.RefreshLater;
   Result.Logger := FServices.Logger;
@@ -352,6 +348,7 @@ begin
   Result.EnsureUnit := FCore.Folders.EnsureUnitFunc();
   Result.Namespaces := Namespaces;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.Documents := FServices.Documents;
   Result.ProjectFiles := ProjectFiles;
   Result.TestProgramOf := FServices.TestProgramOf;

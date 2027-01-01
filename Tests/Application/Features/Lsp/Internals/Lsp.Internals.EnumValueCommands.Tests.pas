@@ -94,7 +94,7 @@ begin
     mPosition.AddPair('line', TJSONNumber.Create(ALine));
     mPosition.AddPair('character', TJSONNumber.Create(ACharacter));
     mArguments.AddElement(mPosition);
-    mAnswer := TEnumValueCommands.Execute(mStore, mIndex, nil, nil,
+    mAnswer := TEnumValueCommands.Execute(mStore, nil, mIndex, nil, nil,
       function(const AFileName: string; out AText: string): Boolean
       begin
         AText := cUnitTypen;
@@ -146,7 +146,7 @@ begin
       Arguments := TJSONArray.Create;
       try
         Arguments.Add('file:///C:/P/Fehlt.pas');
-        TEnumValueCommands.Execute(Store, Index, nil, nil, nil, Arguments).Free;
+        TEnumValueCommands.Execute(Store, nil, Index, nil, nil, nil, Arguments).Free;
       finally
         Arguments.Free;
       end;

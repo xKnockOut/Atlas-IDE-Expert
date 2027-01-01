@@ -8,6 +8,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -39,10 +40,12 @@ type
   public
     /// <summary>Auswirkungen über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
     /// AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
     /// <summary>Meldet atlas/impact als nebenläufige Anfrage an ARegistrar an.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -56,7 +59,6 @@ implementation
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
@@ -80,16 +82,18 @@ const
 
 { TLspImpact }
 
-constructor TLspImpact.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspImpact.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AReadText, AFiles, AEnsureUnit);
 end;
 
-constructor TLspImpact.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspImpact.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
 begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, AFiles, nil);
 end;
 
 function TLspImpact.GetNamespaces: TArray<string>;
@@ -147,7 +151,7 @@ begin
   end;
   mOptions := OptionsFrom(TJSONObject(AParams), mUri);
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mTree := ReferenceTreeOf(FStore, FReadText, mUri, mCancellation, mShared, mOwnTree);
+  mTree := ReferenceTreeOf(FStore, FReadText, FSourceOf, mUri, mCancellation, mShared, mOwnTree);
   if mTree = nil then
   begin
     Exit(TJSONNull.Create);
@@ -171,7 +175,7 @@ begin
       Exit(TJSONNull.Create);
     end;
     Result := TImpactAnalysis.ToJson(TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(mFiles,
-      FReadText), mOptions, ACancellation));
+      FReadText, FSourceOf), mOptions, ACancellation));
   finally
     mResolver.Free;
   end;

@@ -16,6 +16,7 @@ unit Core.AffectedTests;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Configuration.Contract,
@@ -53,9 +54,12 @@ type
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     ReadText: TReferenceReadText;
-    /// <summary>Quellen mit dem Namensauflöser AResolver, dem Index AIndex und dem Leser AReadText.</summary>
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
+    /// <summary>Quellen mit dem Namensauflöser AResolver, dem Index AIndex, dem Leser AReadText und den Symbolen
+    /// ASourceOf.</summary>
     class function New(AResolver: TNameResolver; const AIndex: ISymbolIndex;
-      const AReadText: TReferenceReadText): TCoreAffectedSources; static;
+      const AReadText: TReferenceReadText; const ASourceOf: TPascalSourceFunc): TCoreAffectedSources; static;
   end;
 
   TCoreAffectedTests = class
@@ -149,11 +153,12 @@ end;
 { TCoreAffectedSources }
 
 class function TCoreAffectedSources.New(AResolver: TNameResolver; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText): TCoreAffectedSources;
+  const AReadText: TReferenceReadText; const ASourceOf: TPascalSourceFunc): TCoreAffectedSources;
 begin
   Result.Resolver := AResolver;
   Result.Index := AIndex;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
 end;
 
 class function TCoreAffectedTests.Inputs(AChanges: TVcsChanges): TArray<TAffectedInput>;
@@ -273,6 +278,7 @@ begin
     raise EAffectedTestsOff.Create(OffMessage);
   end;
   mRequest := ARequest;
+  mRequest.SourceOf := ASources.SourceOf;
   if AQuery.Depth > 0 then
   begin
     mRequest.Options.Depth := TImpactAnalysis.ClampDepth(AQuery.Depth);

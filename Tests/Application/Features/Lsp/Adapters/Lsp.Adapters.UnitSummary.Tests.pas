@@ -85,7 +85,7 @@ begin
   Result.Memo := AMemo;
   if ABaselineSecond then
   begin
-    mAll := Result.Findings(cText, TSyntaxTreeCache.Get(ADocument).Tree);
+    mAll := Result.Findings(cText, TSyntaxTreeCache.Get(ADocument, nil).Tree);
     mSource.Path := Result.RelativePath;
     mSource.Text := cText;
     mSource.Findings := [mAll[1]];

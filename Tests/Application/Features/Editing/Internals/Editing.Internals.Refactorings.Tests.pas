@@ -501,7 +501,7 @@ begin
   mCompletion := nil;
   mDispatcher := nil;
   try
-    mCompletion := TLspCompletion.Create(mStore, FIndex);
+    mCompletion := TLspCompletion.Create(mStore, nil, FIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mCompletion.Hooks.WithFor :=
       function(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean
@@ -646,7 +646,7 @@ begin
   mCompletion := nil;
   mDispatcher := nil;
   try
-    mCompletion := TLspCompletion.Create(mStore, FIndex);
+    mCompletion := TLspCompletion.Create(mStore, nil, FIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mCompletion.Sources.Add(TCompletionSlot.CreateMethod, TEditingCreateMethodCompletion.Source(
       function(ARequest: TCompletionRequest; out ATitle, ADetail: string; out AEdits: TArray<TTextEdit>): Boolean

@@ -157,7 +157,8 @@ begin
   try
     mResolver.Namespaces := AGroup.Main.State.Namespaces;
     Result := TCoreAffectedTests.Run(mAccess, ASettings, mQuery,
-      TCoreAffectedSources.New(mResolver, AGroup.Index, mReadText), mRequest, nil);
+      TCoreAffectedSources.New(mResolver, AGroup.Index, mReadText,
+      AGroup.Main.State.SourceFunc(AGroup.Index)), mRequest, nil);
   finally
     mResolver.Free;
   end;

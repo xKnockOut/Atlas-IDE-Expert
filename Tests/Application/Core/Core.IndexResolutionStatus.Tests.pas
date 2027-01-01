@@ -96,11 +96,11 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
   System.IOUtils,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Gaps,
@@ -358,6 +358,7 @@ end;
 procedure TCoreIndexResolutionStatusTests.StoppedCountIsNotKept;
 var
   mStarted: TEvent;
+  mScope: TIndexResolutionScope;
   mStatus: TServerStatus;
   mStore: TResolutionStore;
 begin
@@ -365,24 +366,23 @@ begin
   mStarted := TEvent.Create(nil, True, False, '');
   mStore := TResolutionStore.Create;
   try
-    // Die Zählung fragt die Defines jeder Unit; dort hält der Test sie an, bis das Beenden begonnen hat.
-    TSyntaxTreeCache.SetDefinesProvider(
-      function(const AUri: string; out ADefines: TArray<string>): Boolean
+    // Die Zählung fragt die Quelle jeder Unit; dort hält der Test sie an, bis das Beenden begonnen hat.
+    mScope := CachedScope;
+    mScope.SourceOf :=
+      function(const AFileName: string): TPascalSource
       begin
-        ADefines := nil;
         mStarted.SetEvent;
         TThread.Sleep(300);
-        Result := False;
-      end);
+        Result := TPascalSource.Create(AFileName, nil, nil);
+      end;
     mStatus := Default(TServerStatus);
-    FStatus.Fill(FIndex, CachedScope, mStatus);
+    FStatus.Fill(FIndex, mScope, mStatus);
     Assert.AreEqual(Ord(wrSignaled), Ord(mStarted.WaitFor(10000)), 'Zählung läuft');
     FreeAndNil(FStatus);
     mStore.Load(TResolutionStore.FileBeside(CachedScope.CacheFile));
     Assert.AreEqual(0, mStore.Count);
   finally
     FreeAndNil(FStatus);
-    TSyntaxTreeCache.SetDefinesProvider(nil);
     mStore.Free;
     mStarted.Free;
   end;

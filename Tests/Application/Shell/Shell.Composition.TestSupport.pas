@@ -31,7 +31,10 @@ type
   TShellTest = record
   public
     /// <summary>Verdrahtet alle Teile wie der Start des Servers.</summary>
-    class procedure WireAll(AParts: TShellParts); static;
+    class procedure WireAll(AParts: TShellParts); overload; static;
+    /// <summary>Wie WireAll, mit dem Dokumentenlager ADocuments statt dem des Servers (nil = das des
+    /// Servers).</summary>
+    class procedure WireAll(AParts: TShellParts; const ADocuments: IDocumentStore); overload; static;
     /// <summary>
     ///   Dienste der Lecksuche über eine neue Projektverwaltung ARegistry ohne gewähltes oder aktives Projekt und
     ///   ohne lesbare Dateien. Der Test gibt ARegistry frei.
@@ -100,8 +103,17 @@ end;
 
 class procedure TShellTest.WireAll(AParts: TShellParts);
 begin
+  WireAll(AParts, nil);
+end;
+
+class procedure TShellTest.WireAll(AParts: TShellParts; const ADocuments: IDocumentStore);
+begin
   TShellProtocolWiring.Protocol(AParts);
   TShellProtocolWiring.Documents(AParts);
+  if ADocuments <> nil then
+  begin
+    AParts.Documents := ADocuments;
+  end;
   TShellFeatureWiring.Editing(AParts);
   TShellCoreWiring.Workspaces(AParts);
   TShellCoreWiring.Index(AParts);

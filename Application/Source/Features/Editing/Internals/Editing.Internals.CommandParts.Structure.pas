@@ -90,6 +90,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
@@ -136,13 +137,13 @@ const
 
 /// <summary>Ansatz für „Signatur ändern“: Dokument und Position aus den Argumenten (URI, Position).</summary>
 function SignatureSource(AResolver: TNameResolver; const AIndex: ISymbolIndex; const ADocument: ITextDocument;
-  const AArguments: TJSONArray; const AFiles: TArray<string>; const AReadText: TReferenceReadText):
-  TChangeSignatureSource;
+  const ASourceOf: TPascalSourceFunc; const AArguments: TJSONArray; const AFiles: TArray<string>;
+  const AReadText: TReferenceReadText): TChangeSignatureSource;
 begin
   Result := Default(TChangeSignatureSource);
   Result.Resolver := AResolver;
   Result.Index := AIndex;
-  Result.Tree := TSyntaxTreeCache.Get(ADocument, nil).Tree;
+  Result.Tree := TSyntaxTreeCache.Get(ADocument, ASourceOf, nil).Tree;
   Result.FileName := TDocumentUris.ToPath(AArguments.Items[0].Value);
   Result.Position := TLspPositions.ReadPosition(AArguments.Items[1]);
   Result.Files := AFiles;
@@ -253,7 +254,7 @@ begin
   end;
   mResolver := NewResolver;
   try
-    Result := TChangeSignatureProtocol.Actions(True, mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    Result := TChangeSignatureProtocol.Actions(True, mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(AUri), AUri, APosition);
   finally
     mResolver.Free;
@@ -275,8 +276,8 @@ begin
     'refactoring.changeSignature'));
   mResolver := NewResolver;
   try
-    Result := TChangeSignatureProtocol.InfoToJson(TChangeSignatureProtocol.Prepare(SignatureSource(mResolver, Index, mDocument,
-      AArguments, ProjectFiles, Reader)), ParameterModeOf(mSettings), mSettings.VirtualOverload);
+    Result := TChangeSignatureProtocol.InfoToJson(TChangeSignatureProtocol.Prepare(SignatureSource(mResolver, Index,
+      mDocument, SourceOf, AArguments, ProjectFiles, Reader)), ParameterModeOf(mSettings), mSettings.VirtualOverload);
   finally
     mResolver.Free;
   end;
@@ -302,8 +303,8 @@ begin
     mSettings.VirtualOverload);
   mResolver := NewResolver;
   try
-    mOutcome := TChangeSignatureProtocol.Execute(SignatureSource(mResolver, Index, mDocument, AArguments, ProjectFiles,
-      Reader), mRequest, IsReadOnly);
+    mOutcome := TChangeSignatureProtocol.Execute(SignatureSource(mResolver, Index, mDocument, SourceOf, AArguments,
+      ProjectFiles, Reader), mRequest, IsReadOnly);
   finally
     mResolver.Free;
   end;
@@ -324,7 +325,7 @@ begin
   end;
   mResolver := NewResolver;
   try
-    Result := TMoveClassProtocol.Actions(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    Result := TMoveClassProtocol.Actions(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(AUri), mDocument.Text, AUri, APosition);
   finally
     mResolver.Free;
@@ -355,7 +356,8 @@ begin
   mContext.TypeComments := TypeComments(mUri);
   mResolver := NewResolver;
   try
-    mAnswer := TMoveClassProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree, mFileName, mDocument.Text,
+    mAnswer := TMoveClassProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mFileName,
+      mDocument.Text,
       TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -375,7 +377,8 @@ begin
   mSettings := Settings(AUri);
   if TryOpen(AUri, mSettings.PropertyFromAccessors, mDocument) then
   begin
-    Result := TPropertyFromAccessorsProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+    Result := TPropertyFromAccessorsProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      mDocument.Text,
       AUri, APosition, PropertyOptionsOf(mSettings), ReplaceCallsOf(mSettings));
   end;
 end;
@@ -408,7 +411,7 @@ begin
   end;
   mResolver := NewResolver;
   try
-    mAnswer := TPropertyFromAccessorsProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TPropertyFromAccessorsProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -434,7 +437,8 @@ begin
     mOffer.Bulk := mSettings.InlineAccessorBulk;
     mOffer.Options := InlineAccessorOptionsOf(mSettings);
     mOffer.Index := Index;
-    Result := TInlineAccessorProtocol.Actions(mOffer, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TInlineAccessorProtocol.Actions(mOffer, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      mDocument.Text, AUri,
       APosition);
   end;
 end;
@@ -466,7 +470,7 @@ begin
   mContext.Scope := mScope;
   mResolver := NewResolver;
   try
-    mAnswer := TInlineAccessorProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TInlineAccessorProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -484,7 +488,8 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).SafeDelete, mDocument) then
   begin
-    Result := TSafeDeleteProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TSafeDeleteProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
+      AUri,
       APosition);
   end;
 end;
@@ -511,7 +516,7 @@ begin
   mContext.UsesFor := UsesForFunc(UsesProvider);
   mResolver := NewResolver;
   try
-    mAnswer := TSafeDeleteProtocol.Prepare(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TSafeDeleteProtocol.Prepare(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TSafeDeleteProtocol.ReadPositions(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -552,7 +557,7 @@ begin
   mContext.Choices := mChoices;
   mResolver := NewResolver;
   try
-    mAnswer := TSafeDeleteProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TSafeDeleteProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TSafeDeleteProtocol.ReadPositions(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -569,7 +574,8 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).ExtractInterface, mDocument) then
   begin
-    Result := TExtractInterfaceProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TExtractInterfaceProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      mDocument.Text, AUri,
       APosition);
   end;
 end;
@@ -593,7 +599,7 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).ExtractInterface,
     Disabled(cTexts[TStructureRefactoringText.ExtractInterface].Text, 'refactoring.extractInterface'));
-  Result := TExtractInterfaceProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+  Result := TExtractInterfaceProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
     TLspPositions.ReadPosition(AArguments.Items[1]), ExtractInterfaceContextOf(mUri));
 end;
 
@@ -613,7 +619,8 @@ begin
   mContext := ExtractInterfaceContextOf(mUri);
   mContext.Resolver := NewResolver;
   try
-    mAnswer := TExtractInterfaceProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+    mAnswer := TExtractInterfaceProtocol.Execute(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      TDocumentUris.ToPath(mUri),
       mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], mContext);
   finally
     mContext.Resolver.Free;
@@ -630,7 +637,8 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).ExtractSuperclass, mDocument) then
   begin
-    Result := TExtractSuperclassProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TExtractSuperclassProtocol.Actions(True, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      mDocument.Text, AUri,
       APosition);
   end;
 end;
@@ -661,7 +669,7 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).ExtractSuperclass,
     Disabled(cTexts[TStructureRefactoringText.ExtractSuperclass].Text, 'refactoring.extractSuperclass'));
-  Result := TExtractSuperclassProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+  Result := TExtractSuperclassProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
     TLspPositions.ReadPosition(AArguments.Items[1]), ExtractSuperclassContextOf(mUri));
 end;
 
@@ -681,7 +689,8 @@ begin
   mContext := ExtractSuperclassContextOf(mUri);
   mContext.Resolver := NewResolver;
   try
-    mAnswer := TExtractSuperclassProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+    mAnswer := TExtractSuperclassProtocol.Execute(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      TDocumentUris.ToPath(mUri),
       mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], mContext);
   finally
     mContext.Resolver.Free;
@@ -698,7 +707,7 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).ExtractClass, mDocument) then
   begin
-    Result := TExtractClassProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TExtractClassProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text, AUri,
       APosition);
   end;
 end;
@@ -708,6 +717,7 @@ begin
   Result := Default(TExtractClassContext);
   Result.Index := Index;
   Result.ReadText := Reader;
+  Result.SourceOf := SourceOf;
   Result.Files := ProjectFiles;
   Result.Exists := Exists;
   Result.HasProject := Project(TDocumentUris.ToPath(AUri), Result.Project);
@@ -724,7 +734,7 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).ExtractClass,
     Disabled(cTexts[TStructureRefactoringText.ExtractClass].Text, 'refactoring.extractClass'));
-  Result := TExtractClassProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+  Result := TExtractClassProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
     TLspPositions.ReadPosition(AArguments.Items[1]), ExtractClassContextOf(mUri));
 end;
 
@@ -744,7 +754,8 @@ begin
   mContext := ExtractClassContextOf(mUri);
   mContext.Resolver := NewResolver;
   try
-    mAnswer := TExtractClassProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+    mAnswer := TExtractClassProtocol.Execute(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      TDocumentUris.ToPath(mUri),
       mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], mContext);
   finally
     mContext.Resolver.Free;
@@ -761,7 +772,7 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).MoveMember, mDocument) then
   begin
-    Result := TMoveMemberProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+    Result := TMoveMemberProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
       TDocumentUris.ToPath(AUri), AUri, APosition, Index);
   end;
 end;
@@ -788,7 +799,7 @@ var
   mContext: TMoveMemberContext;
 begin
   mContext := MoveMemberContextOf(AArguments, mDocument);
-  Result := TMoveMemberProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+  Result := TMoveMemberProtocol.Prepare(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
     TDocumentUris.ToPath(AArguments.Items[0].Value), TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
 end;
 
@@ -805,7 +816,7 @@ begin
   mContext.Request := AArguments.Items[3];
   mResolver := NewResolver;
   try
-    mAnswer := TMoveMemberProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TMoveMemberProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(AArguments.Items[0].Value), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]),
       mContext);
   finally

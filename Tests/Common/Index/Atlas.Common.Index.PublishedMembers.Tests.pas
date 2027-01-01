@@ -333,8 +333,8 @@ var
 begin
   // Array-Property mit default: Standard-Property, kein Vorgabewert; auch geerbt.
   Assert.AreEqual('Strings[Index: Integer]: string',
-    TPublishedMembers.DefaultProperty(FIndex, 'TVariantenKind', ReadSource));
-  Assert.AreEqual('', TPublishedMembers.DefaultProperty(FIndex, 'TKnopf', ReadSource));
+    TPublishedMembers.DefaultProperty(FIndex, 'TVariantenKind', ReadSource, nil));
+  Assert.AreEqual('', TPublishedMembers.DefaultProperty(FIndex, 'TKnopf', ReadSource, nil));
   mText := TPublishedMembers.ToMarkdown(TPublishedMembers.Collect(FIndex, 'TVarianten', ReadSource),
     'Strings[Index: Integer]: string');
   Assert.AreEqual(1, Pos('**Standard-Property:** `Strings[Index: Integer]: string`', mText), mText);

@@ -10,6 +10,7 @@ unit Shell.Composition.DiagnosticsArea;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
@@ -56,6 +57,8 @@ type
     FileLabel: TPullFileLabel;
     /// <summary>Long-Polling endet vor dem Zeitlimit des Watchdogs.</summary>
     RequestTimeout: TPullTimeout;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   /// <summary>Hält Syntaxprüfung und Pull-Diagnosen mit Projektprüfung.</summary>
@@ -161,7 +164,7 @@ constructor TShellDiagnosticsArea.Create(const AServices: TShellDiagnosticsAreaS
 begin
   inherited Create;
   FServices := AServices;
-  FSyntax := TLspSyntaxDiagnostics.Create(FServices.Documents, FServices.Transport, Providers);
+  FSyntax := TLspSyntaxDiagnostics.Create(FServices.Documents, AServices.SourceOf, FServices.Transport, Providers);
   FSyntax.OnError := CheckFailed;
   FSyntax.Attach;
   WirePull;

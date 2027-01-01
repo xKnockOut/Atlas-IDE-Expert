@@ -2,18 +2,20 @@
 /// <remarks>
 /// Host-Rolle Shell: Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs. Bedingte Symbole für das
 /// Abblenden inaktiver Zweige (#615, #845), Include-Pfade (#264), Quelle für Hover und Vervollständigung in
-/// Direktiven (#102) und für die Compilerschalter, Plattform und Konfiguration des Builds.</remarks>
+/// Direktiven (#102) und für die Compilerschalter, Plattform und Konfiguration des Builds. Sources ist die eine
+/// Quelle, aus der Parser und Baum-Cache Symbole, Include-Dateien und Declared je Datei bekommen.</remarks>
 unit Shell.Composition.Directives;
 
 interface
 
 uses
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Architecture.UsesLocator,
   Lsp.Contract.Editor,
   Lsp.Contract.Diagnostics,
+  Core.Workspace.Folders,
   Core.Workspace.Registry;
 
 type
@@ -21,6 +23,7 @@ type
   TShellDirectives = class
   private
     FWorkspaces: TCoreWorkspaceRegistry;
+    FIndex: TCoreFoldersIndexFunc;
     /// <summary>Bedingte Symbole des Projekts der Datei; ohne Zuordnung die des ersten (aktiven) Projekts.
     /// </summary>
     function DefinesFor(const AUri: string; out ADefines: TArray<string>): Boolean;
@@ -30,23 +33,24 @@ type
     function IncludeResolverFor(const AUri: string): TIncludeResolver;
     /// <summary>Include-Pfade, Projekt und Erfolg des Projekts zur Datei unter der Sperre.</summary>
     function ProjectOf(const AFileName: string; out AIncludePaths: TArray<string>; out AProject: TProjectInfo): Boolean;
-    /// <summary>Projekt, Include-Pfade und bedingte Symbole der Datei AUri.</summary>
+    /// <summary>Antwort auf Declared(X) aus dem aktuellen Index (#847); nil ohne Index.</summary>
+    function Declared: TDeclaredFunc;
+    /// <summary>Projekt, Include-Pfade, bedingte Symbole und Declared der Datei AUri.</summary>
     function SourceFor(const AUri: string): TLspDirectiveSource;
     /// <summary>Plattform und Konfiguration des Projekts der Datei AUri; False ohne Projekt.</summary>
     function BuildTargetFor(const AUri: string; out APlatform, AConfig: string): Boolean;
   public
-    /// <summary>Direktiven aus den Arbeitsbereichen AWorkspaces.</summary>
-    constructor Create(AWorkspaces: TCoreWorkspaceRegistry);
+    /// <summary>Direktiven aus den Arbeitsbereichen AWorkspaces; AIndex liefert den Index für Declared(X).</summary>
+    constructor Create(AWorkspaces: TCoreWorkspaceRegistry; const AIndex: TCoreFoldersIndexFunc);
     /// <summary>Symbole für Abblenden, Code-Aktionen und Baselines.</summary>
     function Defines: TDefinesProvider;
-    /// <summary>Symbole je Datei für den Syntaxbaum.</summary>
-    function TreeDefines: TTreeDefinesProvider;
-    /// <summary>Include-Dateien je Datei für den Syntaxbaum.</summary>
-    function TreeIncludes: TTreeIncludeProvider;
+    /// <summary>Symbole, Include-Suche und Declared der Datei AFileName.</summary>
+    function PascalSourceOf(const AFileName: string): TPascalSource;
+    /// <summary>Quelle je Datei für Parser und Baum-Cache: nur die aktiven Zweige des Projekts (#845), $I-Dateien
+    /// aus den Suchpfaden (#264, #860) und Declared(X) aus dem Index (#847).</summary>
+    function Sources: TPascalSourceFunc;
     /// <summary>Symbole einer Datei auf der Platte für die uses-Suche.</summary>
     function UsesDefines: TUsesDefinesFunc;
-    /// <summary>Auflöser der Include-Dateien für die Datei AUri.</summary>
-    function IncludeResolver(const AUri: string): TIncludeResolver;
     /// <summary>Was zu den Direktiven einer Datei bekannt ist, für Hover, Vervollständigung (#102) und
     /// Compilerschalter; die Herkunft der Symbole rechnet das Feature Lsp.</summary>
     function Source: TLspDirectiveSourceFunc;
@@ -59,14 +63,32 @@ implementation
 uses
   Atlas.Common.Pascal.IncludeFiles,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.Index.SymbolIndex,
   Core.Workspace;
 
 { TShellDirectives }
 
-constructor TShellDirectives.Create(AWorkspaces: TCoreWorkspaceRegistry);
+constructor TShellDirectives.Create(AWorkspaces: TCoreWorkspaceRegistry; const AIndex: TCoreFoldersIndexFunc);
 begin
   inherited Create;
   FWorkspaces := AWorkspaces;
+  FIndex := AIndex;
+end;
+
+function TShellDirectives.Declared: TDeclaredFunc;
+begin
+  Result := nil;
+  if Assigned(FIndex) then
+  begin
+    Result := TSymbolIndex.DeclaredIn(FIndex());
+  end;
+end;
+
+function TShellDirectives.PascalSourceOf(const AFileName: string): TPascalSource;
+begin
+  Result := TPascalSource.Create(AFileName, DefinesOfFile(AFileName),
+    IncludeResolverFor(TDocumentUris.FromPath(AFileName)));
+  Result.Declared := Declared();
 end;
 
 function TShellDirectives.DefinesFor(const AUri: string; out ADefines: TArray<string>): Boolean;
@@ -135,6 +157,7 @@ begin
   Result := Default(TLspDirectiveSource);
   Result.HasProject := ProjectOf(TDocumentUris.ToPath(AUri), Result.IncludePaths, Result.Project);
   Result.HasDefines := DefinesFor(AUri, Result.Defines);
+  Result.Declared := Declared();
 end;
 
 function TShellDirectives.BuildTargetFor(const AUri: string; out APlatform, AConfig: string): Boolean;
@@ -152,24 +175,14 @@ begin
   Result := DefinesFor;
 end;
 
-function TShellDirectives.TreeDefines: TTreeDefinesProvider;
+function TShellDirectives.Sources: TPascalSourceFunc;
 begin
-  Result := DefinesFor;
-end;
-
-function TShellDirectives.TreeIncludes: TTreeIncludeProvider;
-begin
-  Result := IncludeResolverFor;
+  Result := PascalSourceOf;
 end;
 
 function TShellDirectives.UsesDefines: TUsesDefinesFunc;
 begin
   Result := DefinesOfFile;
-end;
-
-function TShellDirectives.IncludeResolver(const AUri: string): TIncludeResolver;
-begin
-  Result := IncludeResolverFor(AUri);
 end;
 
 function TShellDirectives.Source: TLspDirectiveSourceFunc;

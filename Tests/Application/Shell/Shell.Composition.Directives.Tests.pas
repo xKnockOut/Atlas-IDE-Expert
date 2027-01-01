@@ -29,15 +29,22 @@ type
     /// <summary>Quelle ohne Projekt ist leer; Includes sucht der Resolver im Ordner der Datei.</summary>
     [Test]
     procedure SourceWithoutProject;
+    /// <summary>Die Quelle des Parsers nennt die Datei und fragt für Declared bei jedem Aufruf den aktuellen Index.
+    /// </summary>
+    [Test]
+    procedure SourcesAskTheCurrentIndex;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Index.Contract,
   System.SysUtils,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.Preprocessor,
   Lsp.Contract.Editor;
 
 const
@@ -59,6 +66,11 @@ begin
   Result := '';
 end;
 
+function NoIndex: ISymbolIndex;
+begin
+  Result := nil;
+end;
+
 { TShellDirectivesTests }
 
 procedure TShellDirectivesTests.Setup;
@@ -71,7 +83,7 @@ begin
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
   FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
-  FDirectives := TShellDirectives.Create(FRegistry);
+  FDirectives := TShellDirectives.Create(FRegistry, NoIndex);
 end;
 
 procedure TShellDirectivesTests.TearDown;
@@ -83,10 +95,12 @@ end;
 procedure TShellDirectivesTests.NoWorkspaceNoDefines;
 var
   mDefines: TArray<string>;
+  mSource: TPascalSource;
 begin
   Assert.IsFalse(FDirectives.Defines()(TDocumentUris.FromPath(cFile), mDefines));
   Assert.AreEqual(0, Integer(Length(mDefines)));
-  Assert.IsFalse(FDirectives.TreeDefines()(TDocumentUris.FromPath(cFile), mDefines));
+  mSource := FDirectives.Sources()(cFile);
+  Assert.AreEqual(0, Integer(Length(mSource.Defines)));
   Assert.AreEqual(0, Integer(Length(FDirectives.UsesDefines()(cFile))));
 end;
 
@@ -102,15 +116,44 @@ end;
 procedure TShellDirectivesTests.SourceWithoutProject;
 var
   mSource: TLspDirectiveSource;
-  mResolver: TIncludeResolver;
+  mParserSource: TPascalSource;
 begin
   mSource := FDirectives.Source()(TDocumentUris.FromPath(cFile));
   Assert.IsFalse(mSource.HasProject);
   Assert.IsFalse(mSource.HasDefines);
   Assert.AreEqual(0, Integer(Length(mSource.Defines)));
-  mResolver := FDirectives.IncludeResolver(TDocumentUris.FromPath(cFile));
-  Assert.IsTrue(Assigned(mResolver));
-  Assert.IsTrue(Assigned(FDirectives.TreeIncludes()(TDocumentUris.FromPath(cFile))));
+  mParserSource := FDirectives.Sources()(cFile);
+  Assert.IsTrue(Assigned(mParserSource.ResolveInclude));
+end;
+
+procedure TShellDirectivesTests.SourcesAskTheCurrentIndex;
+var
+  mDirectives: TShellDirectives;
+  mIndex: ISymbolIndex;
+  mSource: TPascalSource;
+  mSourceOf: TPascalSourceFunc;
+begin
+  mIndex := nil;
+  mDirectives := TShellDirectives.Create(FRegistry,
+    function: ISymbolIndex
+    begin
+      Result := mIndex;
+    end);
+  try
+    mSourceOf := mDirectives.Sources();
+    mSource := mSourceOf(cFile);
+    Assert.AreEqual(cFile, mSource.FileName);
+    Assert.IsFalse(Assigned(mSource.Declared), 'ohne Index unbekannt');
+    mIndex := TSymbolIndex.Create;
+    mIndex.AddUnit(TIndexExtractor.ExtractText('unit Lib;'#10'interface'#10'type TFoo = class end;'#10 +
+      'implementation'#10'end.', 'C:\Projekt\Lib.pas', nil));
+    mSource := mSourceOf(cFile);
+    Assert.IsTrue(mSource.Declared('TFoo'));
+    Assert.IsFalse(mSource.Declared('TBar'));
+  finally
+    mSourceOf := nil;
+    mDirectives.Free;
+  end;
 end;
 
 initialization

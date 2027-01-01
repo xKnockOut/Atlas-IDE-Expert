@@ -171,7 +171,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := FFiles.TryGetValue(LowerCase(AFileName), AText);
-    end,
+    end, nil,
     FIndex, nil, nil);
   FClasses := TArray<TDataAccessClass>.Create(
     Watched('TFDQuery', 'sql', ['Open', 'ExecSQL', 'Execute']),

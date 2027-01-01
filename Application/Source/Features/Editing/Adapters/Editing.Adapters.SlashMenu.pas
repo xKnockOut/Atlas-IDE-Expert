@@ -22,6 +22,7 @@ unit Editing.Adapters.SlashMenu;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
@@ -54,6 +55,7 @@ type
     cImplementName = 'implement';
   private
     FStore: IDocumentStore;
+    FSourceOf: TPascalSourceFunc;
     FSlashCommandsFor: TSlashCommandsProvider;
     FDelphiVersionFor: TSlashMenuVersionFunc;
     FFormatStyleFor: TSlashMenuStyleFunc;
@@ -72,8 +74,9 @@ type
     function RunImplement(const AUri, AText: string; const ASpot: TSlashSpot; const AArguments: string;
       out AEdits: TArray<TTextEdit>; out AReason: string): Boolean;
   public
-    /// <summary>Protokoll über den Dokumentspeicher AStore.</summary>
-    constructor Create(const AStore: IDocumentStore);
+    /// <summary>Protokoll über den Dokumentspeicher AStore und die Quelle ASourceOf der Symbole je Datei (nil =
+    /// Vordefinitionen).</summary>
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
     /// <inheritdoc/>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Befehl atlas.server.slashMenu: Orte an der Stelle und die dort passenden Schnellbefehle als
@@ -182,10 +185,11 @@ end;
 
 { TSlashMenuProtocol }
 
-constructor TSlashMenuProtocol.Create(const AStore: IDocumentStore);
+constructor TSlashMenuProtocol.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
   FStore := AStore;
+  FSourceOf := ASourceOf;
 end;
 
 procedure TSlashMenuProtocol.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -407,7 +411,8 @@ begin
     begin
       TSlashMenu.Run(TSlashCommandRegistry.Shared, mDocument.Text, mSpot,
         TSlashMenuCall.Create(StringAt(AArguments, 3), StringAt(AArguments, 4),
-        TSlashEnvironment.Create(nil, mDisabled, FIndex, mVersion, mUri, FSlashHost).WithStyle(mStyle)), mEdits,
+        TSlashEnvironment.Create(nil, mDisabled, FIndex, mVersion, mUri, FSlashHost).WithStyle(mStyle)
+          .WithSource(FSourceOf)), mEdits,
           mReason);
     end;
   end;

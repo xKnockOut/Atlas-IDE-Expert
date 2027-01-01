@@ -176,9 +176,9 @@ var
 begin
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitKnopf, cKnopfFile, nil));
-  Assert.AreEqual('', FCache.DefaultProperty(mIndex, 'TKnopf', Reader('')));
+  Assert.AreEqual('', FCache.DefaultProperty(mIndex, 'TKnopf', Reader(''), nil));
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, cBasisFile, nil));
-  Assert.AreEqual('Strings[Index: Integer]: string', FCache.DefaultProperty(mIndex, 'TKnopf', Reader('')));
+  Assert.AreEqual('Strings[Index: Integer]: string', FCache.DefaultProperty(mIndex, 'TKnopf', Reader(''), nil));
 end;
 
 procedure TPublishedMembersCacheTests.TextIsProducedOncePerFileContent;

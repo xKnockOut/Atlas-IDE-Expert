@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver;
@@ -48,7 +49,8 @@ type
     class function InTree(ATree: TSyntaxTree; const AFileName, ATypeName: string): TArray<TMessageHandler>; static;
     /// <summary>Eigene Handler von ATypeName und die Vorfahren, die dieselben Nachrichten behandeln.</summary>
     class function Overview(AResolver: TNameResolver; ATree: TSyntaxTree;
-      const AFileName, ATypeName: string; const AReadText: TMessageReadText): TMessageOverview; static;
+      const AFileName, ATypeName: string; const AReadText: TMessageReadText;
+      const ASourceOf: TPascalSourceFunc): TMessageOverview; static;
   end;
 
 implementation
@@ -56,7 +58,6 @@ implementation
 uses
   System.Generics.Collections,
   Atlas.Text.PathKeys,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Localization.Texts,
@@ -343,7 +344,8 @@ end;
 /// <summary>Baum der Datei AFileName: AOwnTree für die eigene Datei AOwnFile, sonst aus ATrees oder gelesen.
 /// </summary>
 function TreeOf(const AFileName, AOwnFile: string; AOwnTree: TSyntaxTree;
-  ATrees: TObjectDictionary<string, TSyntaxTree>; const AReadText: TMessageReadText; out ATree: TSyntaxTree): Boolean;
+  ATrees: TObjectDictionary<string, TSyntaxTree>; const AReadText: TMessageReadText;
+    const ASourceOf: TPascalSourceFunc; out ATree: TSyntaxTree): Boolean;
 var
   mText: string;
 begin
@@ -357,7 +359,7 @@ begin
     Result := Assigned(AReadText) and AReadText(AFileName, mText);
     if Result then
     begin
-      ATree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+      ATree := TSyntaxTreeCache.ParseFile(AFileName, mText, ASourceOf);
       ATrees.Add(TPathKeys.KeyOf(AFileName), ATree);
     end;
   end;
@@ -382,7 +384,8 @@ begin
 end;
 
 class function TMessageHandlers.Overview(AResolver: TNameResolver; ATree: TSyntaxTree;
-  const AFileName, ATypeName: string; const AReadText: TMessageReadText): TMessageOverview;
+  const AFileName, ATypeName: string; const AReadText: TMessageReadText;
+  const ASourceOf: TPascalSourceFunc): TMessageOverview;
 var
   mTrees: TObjectDictionary<string, TSyntaxTree>;
   mCurrentUnit: TUnitIndex;
@@ -406,7 +409,7 @@ begin
     for mDepth := 1 to cMaxDepth do
     begin
       if not ResolveAncestor(AResolver, mCurrentUnit, mCurrentName, mAncestor) or
-        not TreeOf(mAncestor.FileName, AFileName, ATree, mTrees, AReadText, mTree) then
+        not TreeOf(mAncestor.FileName, AFileName, ATree, mTrees, AReadText, ASourceOf, mTree) then
       begin
         Break;
       end;

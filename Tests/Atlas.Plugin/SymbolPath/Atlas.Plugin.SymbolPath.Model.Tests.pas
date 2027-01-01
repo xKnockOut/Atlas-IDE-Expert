@@ -126,7 +126,7 @@ begin
       begin
         Result := False;
       end;
-    end,
+    end, nil,
     function(const AFileName: string): TArray<string>
     begin
       Result := nil;

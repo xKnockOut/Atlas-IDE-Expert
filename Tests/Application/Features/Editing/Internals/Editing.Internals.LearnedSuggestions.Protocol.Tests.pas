@@ -139,7 +139,7 @@ var
 begin
   mArguments := TJSONObject.ParseJSONValue(AArguments) as TJSONArray;
   try
-    mAnswer := TLearnedSuggestionsProtocol.ExecuteSuggest(FStore, FIndex, OptionsFor, mArguments);
+    mAnswer := TLearnedSuggestionsProtocol.ExecuteSuggest(FStore, nil, FIndex, OptionsFor, mArguments);
     try
       Result := mAnswer.ToJSON;
     finally
@@ -157,7 +157,7 @@ var
 begin
   mArguments := TJSONObject.ParseJSONValue('["' + cUri + '", 6, ' + ALines + ']') as TJSONArray;
   try
-    mAnswer := TLearnedSuggestionsProtocol.ExecuteCheck(FStore, FIndex, mArguments);
+    mAnswer := TLearnedSuggestionsProtocol.ExecuteCheck(FStore, nil, FIndex, mArguments);
     try
       Result := mAnswer.ToJSON;
     finally
@@ -327,7 +327,7 @@ var
 begin
   mArguments := TJSONObject.ParseJSONValue('["file:///C:/P/Fehlt.pas", 1, ["  X;"]]') as TJSONArray;
   try
-    mAnswer := TLearnedSuggestionsProtocol.ExecuteCheck(FStore, FIndex, mArguments);
+    mAnswer := TLearnedSuggestionsProtocol.ExecuteCheck(FStore, nil, FIndex, mArguments);
     try
       Assert.AreEqual('{"valid":false}', mAnswer.ToJSON);
     finally

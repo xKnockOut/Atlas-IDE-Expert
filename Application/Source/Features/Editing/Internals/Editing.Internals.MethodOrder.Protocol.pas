@@ -26,7 +26,8 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Editing.Internals.MethodOrder;
+  Editing.Internals.MethodOrder,
+  Atlas.Common.Pascal.Contract;
 
 type
   /// <summary>Einstellungen zum Ordnen je Datei (#1834); die Ordnung selbst kommt aus "mode".</summary>
@@ -40,11 +41,13 @@ type
     class function Json(const AResult: TMethodOrderResult): TJSONObject; static;
     /// <summary>Führt den Befehl aus; EJsonRpcError, wenn das Dokument Merge-Konflikte enthält. Der Aufrufer
     /// übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue; overload;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const AArguments: TJSONArray): TJSONValue; overload;
       static;
     /// <summary>Wie oben mit den Einstellungen AOptionsFor der Datei; nil = ohne Vorziehen und neuen Kommentar.
     /// </summary>
-    class function Execute(const AStore: IDocumentStore; const AOptionsFor: TMethodOrderOptionsFunc;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const AOptionsFor: TMethodOrderOptionsFunc;
       const AArguments: TJSONArray): TJSONValue; overload; static;
   end;
 
@@ -150,12 +153,14 @@ begin
   end;
 end;
 
-class function TMethodOrderProtocol.Execute(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue;
+class function TMethodOrderProtocol.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := Execute(AStore, nil, AArguments);
+  Result := Execute(AStore, ASourceOf, nil, AArguments);
 end;
 
-class function TMethodOrderProtocol.Execute(const AStore: IDocumentStore; const AOptionsFor: TMethodOrderOptionsFunc;
+class function TMethodOrderProtocol.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AOptionsFor: TMethodOrderOptionsFunc;
   const AArguments: TJSONArray): TJSONValue;
 var
   mUri: string;
@@ -185,7 +190,7 @@ begin
   mAnswer := Default(TMethodOrderResult);
   if (mOptions.Placement <> TMethodPlacement.Off) and not InConflict(mDocument.Text, mArguments) then
   begin
-    mShared := TSyntaxTreeCache.Get(mDocument);
+    mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
     if SameText(mArguments.Scope, cScopeNew) then
     begin
       mAnswer := TMethodOrder.PlaceNew(mShared.Tree, mDocument.Text, mArguments.Before, mOptions);

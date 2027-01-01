@@ -57,6 +57,8 @@ type
     Host: ISlashHost;
     /// <summary>Lädt Units nach, deren Namen die Anlege-Aktionen auflösen (#3566); nil ohne.</summary>
     EnsureUnit: TEnsureUnitFunc;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   TEditingClassEnvironmentFunc = reference to function(const AUri: string): TEditingClassEnvironment;

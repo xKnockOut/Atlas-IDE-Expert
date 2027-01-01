@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.StrUtils,
   System.JSON,
@@ -130,6 +131,11 @@ begin
     function: TShellCore
     begin
       Result := AParts.Core;
+    end;
+  AServices.SourceOf :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := TShellCore.SourceIn(AParts.Core, AFileName);
     end;
   AServices.Index :=
     function: ISymbolIndex

@@ -20,6 +20,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver;
@@ -52,7 +53,7 @@ type
     /// <summary>Antwort für AMarks (siehe Kopf der Unit); der Aufrufer übernimmt das Objekt.</summary>
     class function Json(const AMarks: TArray<TOverrideMark>): TJSONObject; static;
     /// <summary>Befehl atlas.server.overrideMarks; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
       static;
   end;
@@ -342,7 +343,8 @@ begin
   end;
 end;
 
-class function TLspOverrideMarks.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLspOverrideMarks.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
 var
   mUri: string;
@@ -359,7 +361,7 @@ begin
   begin
     Exit(Json(nil));
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try
     mResolver.Namespaces := ANamespaces;

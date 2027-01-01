@@ -50,6 +50,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -74,8 +75,11 @@ type
   TImpactSources = record
     Files: TArray<string>;
     ReadText: TReferenceReadText;
-    /// <summary>Quellen aus den Projektdateien AFiles und dem Leser AReadText.</summary>
-    class function Create(const AFiles: TArray<string>; const AReadText: TReferenceReadText): TImpactSources; static;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
+    /// <summary>Quellen aus den Projektdateien AFiles, dem Leser AReadText und den Symbolen aus ASourceOf.</summary>
+    class function Create(const AFiles: TArray<string>; const AReadText: TReferenceReadText;
+      const ASourceOf: TPascalSourceFunc): TImpactSources; static;
   end;
 
   TImpactPlace = record
@@ -924,7 +928,7 @@ begin
   end;
   mLocations := TReferences.Find(FResolver, FIndex, mTree, TReferenceSearch.Create(AItem.FileName,
     AItem.SelectionRange.StartPos, False, TImpactAnalysis.CandidateFiles(FIndex, FSources.Files, AItem.Name),
-    FSources.ReadText), FOptions.References, FToken);
+    FSources.ReadText, FSources.SourceOf), FOptions.References, FToken);
   mEdge := TImpactEdge.Reference;
   if THierarchies.IsRoutine(AItem) then
   begin
@@ -1240,10 +1244,12 @@ end;
 
 { TImpactSources }
 
-class function TImpactSources.Create(const AFiles: TArray<string>; const AReadText: TReferenceReadText): TImpactSources;
+class function TImpactSources.Create(const AFiles: TArray<string>; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc): TImpactSources;
 begin
   Result.Files := AFiles;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
 end;
 
 { TImpactAnalysis }

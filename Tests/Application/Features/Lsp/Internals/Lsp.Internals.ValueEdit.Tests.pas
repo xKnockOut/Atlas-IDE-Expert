@@ -124,7 +124,7 @@ begin
     mArguments.Add(mUri);
     mArguments.Add(ALine);
     mArguments.Add(AExpression);
-    mReply := TLspValueEdit.Execute(FStore, FIndex, nil, nil, nil, mArguments);
+    mReply := TLspValueEdit.Execute(FStore, nil, FIndex, nil, nil, nil, mArguments);
   finally
     mArguments.Free;
   end;

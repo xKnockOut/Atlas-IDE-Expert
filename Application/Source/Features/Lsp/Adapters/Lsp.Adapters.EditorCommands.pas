@@ -93,7 +93,8 @@ end;
 
 function TLspEditorCommands.RunExitPoints(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLspExitPoints.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspExitPoints.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(),
     TExitPointsReaders.Create(FServices.Base.ReadText, FServices.SettingsFor), AArguments);
 end;
@@ -101,37 +102,43 @@ end;
 function TLspEditorCommands.RunReassigned(const AArguments: TJSONArray;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 begin
-  Result := TLspReassigned.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspReassigned.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), AArguments, ACancellation);
 end;
 
 function TLspEditorCommands.RunExpressionType(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLspExpressionType.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspExpressionType.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), AArguments);
 end;
 
 function TLspEditorCommands.RunOverrideMarks(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLspOverrideMarks.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspOverrideMarks.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), AArguments);
 end;
 
 function TLspEditorCommands.RunInterfaceMethods(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLspInterfaceMethods.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspInterfaceMethods.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), AArguments);
 end;
 
 function TLspEditorCommands.RunEnumValue(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TEnumValueCommands.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TEnumValueCommands.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), FServices.Base.ReadText, AArguments);
 end;
 
 function TLspEditorCommands.RunValueEdit(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLspValueEdit.Execute(FServices.Base.Documents, FServices.Base.Index, FServices.Base.EnsureUnit,
+  Result := TLspValueEdit.Execute(FServices.Base.Documents, FServices.Base.SourceOf, FServices.Base.Index,
+    FServices.Base.EnsureUnit,
     FServices.Base.Namespaces(), FServices.Base.ReadText, AArguments);
 end;
 

@@ -79,7 +79,7 @@ begin
     Result := nil;
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText, SourceOf);
   try
     Result := TLspMethodBreakpoints.Bodies(mTree);
   finally

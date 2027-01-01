@@ -198,15 +198,8 @@ end;
 
 /// <summary>Symbole und Include-Dateien je Datei (#860) aus dem Projekt in AGroup, zu dem sie gehört.</summary>
 function SourceOf(AGroup: TCoreWorkspaceGroup): TPascalSourceFunc;
-var
-  mWorkspace: IMcpWorkspace;
 begin
-  mWorkspace := TMcpWorkspaceAdapter.ForGroup(AGroup);
-  Result :=
-    function(const AFileName: string): TPascalSource
-    begin
-      Result := mWorkspace.CheckSource(AFileName);
-    end;
+  Result := TMcpWorkspaceAdapter.SourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup));
 end;
 
 /// <summary>AGroup.RuleProject als Methodenreferenz (#1112): Die Prüfregeln bekommen Symbolindex und

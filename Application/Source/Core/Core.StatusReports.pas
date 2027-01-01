@@ -528,6 +528,7 @@ var
   mScope: TIndexResolutionScope;
 begin
   mScope := TIndexResolutionScope.Create(nil);
+  mScope.SourceOf := FServices.SourceOf;
   FServices.VisitWorkspaces(
     procedure(const AWorkspaces: TArray<TCoreWorkspace>)
     var

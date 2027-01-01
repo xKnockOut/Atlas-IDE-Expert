@@ -1107,7 +1107,7 @@ begin
     Exit;
   end;
   mResults := TImpactAnalysis.AnalyzeEach(AResolver, FIndex, mStarts, TImpactSources.Create(FRequest.Files,
-    FReadText), FRequest.Options, ACancellation);
+    FReadText, FRequest.SourceOf), FRequest.Options, ACancellation);
   for mIndex := 0 to High(mResults) do
   begin
     FResult.Limits := FResult.Limits + mResults[mIndex].Limits;

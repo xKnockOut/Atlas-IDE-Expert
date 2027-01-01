@@ -28,13 +28,13 @@ type
     /// <summary>Nach einem abgebrochenen Aufbau mit nur Protokoll und Dokumenten gibt Destroy alles frei.</summary>
     [Test]
     procedure FreesPartlyBuiltParts;
-    /// <summary>Beim Beenden enden die Prüfthreads, bevor der Parser seine Anbieter verliert: Sonst prüfte eine Datei
-    /// ohne Defines und Declared, und der Befund-Cache behielte das.</summary>
+    /// <summary>Beim Beenden enden die Prüfthreads, bevor der Kern und mit ihm die Quelle des Parsers freigegeben
+    /// wird: Sonst läse eine Prüfung Symbole und Declared aus freigegebenem Speicher.</summary>
     [Test]
-    procedure ChecksEndBeforeTheParserLosesItsProviders;
+    procedure ChecksEndBeforeTheCoreIsFreed;
     /// <summary>Dasselbe für die Zählung der Auflösungsgüte, die ihre Zahlen ebenfalls speichert.</summary>
     [Test]
-    procedure ResolutionCountEndsBeforeTheParserLosesItsProviders;
+    procedure ResolutionCountEndsBeforeTheCoreIsFreed;
   end;
 
 implementation
@@ -44,10 +44,8 @@ uses
   System.Classes,
   System.JSON,
   System.SyncObjs,
-  Atlas.Common.Documents.Uris,
+  Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.TreeCache,
   Shell.Composition.TestSupport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.Providers.StreamTransport,
@@ -59,63 +57,44 @@ uses
 
 type
   /// <summary>Hält einen Hintergrund-Thread der Komposition fest, bis sie abgebaut wird, und beobachtet dabei, ob der
-  /// Parser seinen Anbieter für Declared behält.</summary>
-  TProviderWatch = class
+  /// Kern bleibt: Ihm gehört die Quelle, aus der Parser und Baum-Cache Symbole und Declared lesen.</summary>
+  TCoreWatch = class
   private
+    FParts: TShellParts;
     FStarted: TEvent;
     FLost: Integer;
-    /// <summary>True, wenn der Parser Declared mit dem Anbieter aus Install beantwortet.</summary>
-    function Answers: Boolean;
   public
-    constructor Create;
+    constructor Create(AParts: TShellParts);
     destructor Destroy; override;
-    /// <summary>Setzt einen Anbieter, der nur TProbe kennt.</summary>
-    procedure Install;
-    /// <summary>Im Hintergrund-Thread: meldet beim ersten Aufruf den Start und beobachtet den Anbieter kurze Zeit.
-    /// </summary>
+    /// <summary>Im Hintergrund-Thread: meldet beim ersten Aufruf den Start und beobachtet den Kern kurze Zeit. Im
+    /// Hauptthread ohne Wirkung.</summary>
     procedure Hold;
     /// <summary>Wartet, bis ein Hintergrund-Thread in Hold ist.</summary>
     function Started: Boolean;
-    /// <summary>True, wenn der Anbieter fehlte, während der Hintergrund-Thread noch lief.</summary>
+    /// <summary>True, wenn der Kern fehlte, während der Hintergrund-Thread noch lief.</summary>
     function Lost: Boolean;
   end;
 
-constructor TProviderWatch.Create;
+constructor TCoreWatch.Create(AParts: TShellParts);
 begin
   inherited Create;
+  FParts := AParts;
   FStarted := TEvent.Create(nil, True, False, '');
 end;
 
-destructor TProviderWatch.Destroy;
+destructor TCoreWatch.Destroy;
 begin
   FStarted.Free;
   inherited Destroy;
 end;
 
-procedure TProviderWatch.Install;
-begin
-  TPascalPreprocessor.SetDeclaredProvider(
-    function(const AName: string): Boolean
-    begin
-      Result := SameText(AName, 'TProbe');
-    end);
-end;
-
-function TProviderWatch.Answers: Boolean;
-var
-  mError: string;
-begin
-  // Ohne Anbieter ist Declared unbekannt, und ein unbekannter Ausdruck gilt als True, auch hinter not.
-  Result := not TPascalPreprocessor.Evaluate('not Declared(TProbe)', Default(TPreprocessorOptions), nil, mError);
-end;
-
-procedure TProviderWatch.Hold;
+procedure TCoreWatch.Hold;
 const
   cSteps = 40;
 var
   mStep: Integer;
 begin
-  if FStarted.WaitFor(0) = wrSignaled then
+  if (TThread.CurrentThread.ThreadID = MainThreadID) or (FStarted.WaitFor(0) = wrSignaled) then
   begin
     Exit;
   end;
@@ -123,7 +102,8 @@ begin
   for mStep := 1 to cSteps do
   begin
     TThread.Sleep(10);
-    if not Answers then
+    // Destroy der Komposition wartet auf diesen Thread, ihr Speicher lebt hier also noch.
+    if FParts.Core = nil then
     begin
       TInterlocked.Exchange(FLost, 1);
       Exit;
@@ -131,12 +111,12 @@ begin
   end;
 end;
 
-function TProviderWatch.Started: Boolean;
+function TCoreWatch.Started: Boolean;
 begin
   Result := FStarted.WaitFor(10000) = wrSignaled;
 end;
 
-function TProviderWatch.Lost: Boolean;
+function TCoreWatch.Lost: Boolean;
 begin
   Result := TInterlocked.CompareExchange(FLost, 0, 0) <> 0;
 end;
@@ -194,14 +174,13 @@ begin
     end);
 end;
 
-procedure TShellPartsTests.ChecksEndBeforeTheParserLosesItsProviders;
+procedure TShellPartsTests.ChecksEndBeforeTheCoreIsFreed;
 var
-  mWatch: TProviderWatch;
+  mWatch: TCoreWatch;
 begin
-  mWatch := TProviderWatch.Create;
+  mWatch := TCoreWatch.Create(FParts);
   try
     TShellTest.WireAll(FParts);
-    mWatch.Install;
     // Jeder Prüfthread fragt Busy vor jeder Datei, auch bei leerer Schlange.
     FParts.DiagnosticsArea.Pull.Busy :=
       function: Boolean
@@ -212,7 +191,7 @@ begin
     FParts.DiagnosticsArea.Pull.Check.Want;
     Assert.IsTrue(mWatch.Started, 'Prüfthread läuft');
     FreeAndNil(FParts);
-    Assert.IsFalse(mWatch.Lost, 'Anbieter fehlte während der Prüfung');
+    Assert.IsFalse(mWatch.Lost, 'Kern fehlte während der Prüfung');
   finally
     // Vor der Beobachtung: Bei einem Fehlschlag läuft der Prüfthread noch.
     FreeAndNil(FParts);
@@ -220,37 +199,33 @@ begin
   end;
 end;
 
-procedure TShellPartsTests.ResolutionCountEndsBeforeTheParserLosesItsProviders;
+procedure TShellPartsTests.ResolutionCountEndsBeforeTheCoreIsFreed;
 const
   cFile = 'C:\Projekt\A.pas';
   cText = 'unit A;'#10'interface'#10'implementation'#10'end.';
 var
-  mWatch: TProviderWatch;
+  mWatch: TCoreWatch;
   mArguments: TJSONArray;
 begin
-  mWatch := TProviderWatch.Create;
+  mWatch := TCoreWatch.Create(FParts);
   mArguments := TJSONArray.Create;
   try
-    TShellTest.WireAll(FParts);
-    mWatch.Install;
-    // Die Zählung fragt die Defines jeder Unit.
-    TSyntaxTreeCache.SetDefinesProvider(
-      function(const AUri: string; out ADefines: TArray<string>): Boolean
+    // Die Zählung fragt das Dokumentenlager nach jeder Unit. A.pas bleibt geschlossen: Nach dem Öffnen stünde ihr
+    // Schlüssel schon fest, und das Lager riefe die Funktion nicht mehr auf.
+    TShellTest.WireAll(FParts, TDocumentStore.Create(
+      function(const AFileName: string): string
       begin
-        ADefines := nil;
         mWatch.Hold;
-        Result := False;
-      end);
+        Result := AFileName;
+      end));
     FParts.Index.AddUnit(TIndexExtractor.ExtractText(cText, cFile, nil));
-    FParts.Documents.Open(TDocumentUris.FromPath(cFile), 'delphi', 1, cText);
     mArguments.AddElement(TJSONObject.Create.AddPair('section', 'resolution'));
     FParts.CommandArea.Commands.Execute(TCoreStatusReports.cIndexCoverageCommand, mArguments).Free;
     Assert.IsTrue(mWatch.Started, 'Zählung läuft');
     FreeAndNil(FParts);
-    Assert.IsFalse(mWatch.Lost, 'Anbieter fehlte während der Zählung');
+    Assert.IsFalse(mWatch.Lost, 'Kern fehlte während der Zählung');
   finally
     FreeAndNil(FParts);
-    TSyntaxTreeCache.SetDefinesProvider(nil);
     mArguments.Free;
     mWatch.Free;
   end;

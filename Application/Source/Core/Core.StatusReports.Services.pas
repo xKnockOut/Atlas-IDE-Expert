@@ -8,6 +8,7 @@ unit Core.StatusReports.Services;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -57,6 +58,8 @@ type
     /// <summary>Stand des Namensindex der Bibliothek (#4020) im Projekt, das ohne Datei gilt; nil = ohne Angabe.
     /// </summary>
     LibraryNames: TCoreStatusLibraryNamesFunc;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
 implementation

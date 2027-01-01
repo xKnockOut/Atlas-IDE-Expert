@@ -27,6 +27,7 @@ unit Editing.Internals.ExtractClass.Protocol;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
@@ -45,6 +46,8 @@ type
     HasProject: Boolean;
     Project: TProjectInfo;
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Dateien, in denen Aufrufer umgeschrieben werden (rewriteCallers); nil = nur die eigene Unit.
     /// </summary>
     Files: TArray<string>;
@@ -82,7 +85,6 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
@@ -437,7 +439,7 @@ begin
   mSettings := TReferenceSettings.Default;
   mSettings.Inferred := True;
   mFound := TReferences.Find(FContext.Resolver, FContext.Index, FTree, TReferenceSearch.Create(FFileName, mPosition,
-    False, SearchFiles, FContext.ReadText), mSettings, nil);
+    False, SearchFiles, FContext.ReadText, FContext.SourceOf), mSettings, nil);
   // Erst prüfen, dann übernehmen: Eine unsichere Stelle lässt das ganze Mitglied als Weiterleitung.
   for mLocation in mFound do
   begin

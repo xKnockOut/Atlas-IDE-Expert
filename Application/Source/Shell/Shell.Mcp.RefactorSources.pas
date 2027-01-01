@@ -24,6 +24,7 @@ type
 implementation
 
 uses
+  Adapters.Mcp.Workspace,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
@@ -140,6 +141,7 @@ begin
   mServices.Index := AIndex;
   AddGroupAccess(mServices, AGroup);
   mServices.ReadText := TCoreBootstrap.SourceReader();
+  mServices.SourceOf := TMcpWorkspaceAdapter.SourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup));
   mServices.SettingsFor := RefactorSettingsOf(AGroup);
   mServices.FormatStyleFor := RefactorStyleOf(AGroup);
   mServices.DelphiVersionFor := DelphiVersionOf(AGroup);

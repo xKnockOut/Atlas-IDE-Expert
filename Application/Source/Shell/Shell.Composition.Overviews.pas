@@ -10,6 +10,7 @@ unit Shell.Composition.Overviews;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
@@ -37,6 +38,8 @@ type
   TShellOverviewServices = record
     Index: ISymbolIndex;
     ReadText: TMetricsReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     DefinesOf: TUsesDefinesFunc;
     EnsureUnit: TEnsureUnitFunc;
     MetricsSourceFor: TLspMetricsSourceFunc;
@@ -219,11 +222,11 @@ begin
   // Je Projekt der Gruppe ein eigener Graph (#3075): Reiterwechsel gleichen nur ab.
   FUnitRelationsGraph := TUsesGraphService.Create(FServices.Index, TUsesGraphOptions.Default,
     TUsesGraphService.cProjectCapacity);
-  mRelations := TLspUnitRelations.Create(FUnitRelationsGraph, ReadText, FServices.DefinesOf,
+  mRelations := TLspUnitRelations.Create(FUnitRelationsGraph, ReadText, FServices.SourceOf, FServices.DefinesOf,
     FServices.UsesContextFor, FServices.UnitRelationsOptionsFor);
   // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
-  mPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
-    FServices.SymbolPathSourceFor);
+  mPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.SourceOf, FServices.DefinesOf,
+    FServices.EnsureUnit, FServices.SymbolPathSourceFor);
   // Fingerabdruck eines Builds (#569): derselbe Graph je Projekt, die Include-Dateien aus dem Index.
   FBuildFingerprint := TLspBuildFingerprint.Create(FUnitRelationsGraph, FServices.Index, ReadText,
     FServices.UnitRelationsOptionsFor, '', nil);
@@ -236,9 +239,10 @@ begin
     // Schnappschüsse erfolgreicher Builds (#555): die Dateien des Projekts liefert derselbe Dienst.
     TLspBuildSnapshots.Create(SnapshotFilesOf, ''),
     // Rekursionssymbole im Editorrand (#623), Aufrufe je Methode für die Gliederung (#2580).
-    TLspRecursion.Create(ReadText),
+    TLspRecursion.Create(ReadText, FServices.SourceOf),
     // Geerbte Mitglieder je Vorfahr (#2581) mit der Namensauflösung wie die Datenzugriffe.
-    TLspInheritedMembers.Create(FServices.Index, ReadText, FServices.EnsureUnit, FServices.Namespaces));
+    TLspInheritedMembers.Create(FServices.Index, ReadText, FServices.SourceOf, FServices.EnsureUnit,
+      FServices.Namespaces));
   AddDebugViews;
 end;
 
@@ -250,11 +254,12 @@ begin
   // Wertdarstellungen (#854): Dateien wie die TODO-Übersicht, Typen und Vorfahren aus dem Index.
   mDisplay := TLspDebugDisplay.Create(FServices.MetricsSourceFor, ReadText);
   mDisplay.Index := FServices.Index;
-  mHandlers := TLspEventHandlers.Create(FServices.MetricsSourceFor, ReadText);
+  mHandlers := TLspEventHandlers.Create(FServices.MetricsSourceFor, ReadText, FServices.SourceOf);
   mHandlers.Index := FServices.Index;
   // Datenzugriffe (#870): Typen der Empfänger und ihre Vorfahren über die Namensauflösung.
   FUnitCommands := FUnitCommands + TArray<IServerCommandFeature>.Create(mDisplay, mHandlers,
-    TLspDataAccessSites.Create(FServices.MetricsSourceFor, ReadText, FServices.Index, FServices.EnsureUnit,
+    TLspDataAccessSites.Create(FServices.MetricsSourceFor, ReadText, FServices.SourceOf, FServices.Index,
+      FServices.EnsureUnit,
       FServices.Namespaces));
 end;
 

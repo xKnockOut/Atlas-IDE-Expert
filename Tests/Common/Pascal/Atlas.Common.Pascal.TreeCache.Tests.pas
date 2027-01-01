@@ -30,6 +30,10 @@ type
     /// <summary>#3136: Vorher und nachher zählen gleich (alle Zweige); nur zusätzliche Fehler zählen.</summary>
     [Test]
     procedure MoreErrorsComparesBothSidesAlike;
+    /// <summary>Symbole und Declared kommen aus der übergebenen Quelle; zwei Quellen zu derselben Momentaufnahme
+    /// teilen sich keinen Baum.</summary>
+    [Test]
+    procedure TreeFollowsTheGivenSource;
   end;
 
 /// <summary>Ordner über der Test-exe, der Packages enthält; '' ohne (auch für den Wächter in AtomicFile.Tests).</summary>
@@ -38,6 +42,8 @@ function SourceRoot: string;
 implementation
 
 uses
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Classes,
   System.IOUtils,
@@ -62,7 +68,7 @@ begin
       Shared: ISharedSyntaxTree;
     begin
       AStart.WaitFor(5000);
-      Shared := TSyntaxTreeCache.Get(ADocument);
+      Shared := TSyntaxTreeCache.Get(ADocument, nil);
       SharedTrees[ASlot] := Shared.Tree;
     end);
   Result.FreeOnTerminate := False;
@@ -124,8 +130,8 @@ var
 begin
   mDocument := NewDocument(1, cSource);
   mBefore := TSyntaxTreeCache.ParseCount;
-  mFirst := TSyntaxTreeCache.Get(mDocument);
-  mSecond := TSyntaxTreeCache.Get(mDocument);
+  mFirst := TSyntaxTreeCache.Get(mDocument, nil);
+  mSecond := TSyntaxTreeCache.Get(mDocument, nil);
   Assert.AreEqual(1, TSyntaxTreeCache.ParseCount - mBefore);
   Assert.AreSame(mFirst.Tree, mSecond.Tree);
   Assert.AreEqual('A', mFirst.Tree.Root.Name);
@@ -137,9 +143,9 @@ var
   mOld, mNew: ISharedSyntaxTree;
 begin
   mDocument := NewDocument(1, cSource);
-  mOld := TSyntaxTreeCache.Get(mDocument);
+  mOld := TSyntaxTreeCache.Get(mDocument, nil);
   mChanged := mDocument.ApplyChanges([TTextChange.Full(StringReplace(cSource, 'unit A', 'unit B', []))], 2);
-  mNew := TSyntaxTreeCache.Get(mChanged);
+  mNew := TSyntaxTreeCache.Get(mChanged, nil);
   Assert.AreNotSame(mOld.Tree, mNew.Tree);
   Assert.AreEqual('A', mOld.Tree.Root.Name);
   Assert.AreEqual('B', mNew.Tree.Root.Name);
@@ -184,7 +190,7 @@ begin
   end;
   Assert.AreEqual(1, TSyntaxTreeCache.ParseCount - mBefore);
   // Das Dokument hält den Baum; die Zeiger der Threads sind deshalb noch gültig.
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, nil);
   try
     for mIndex := 0 to cFeatures - 1 do
     begin
@@ -202,7 +208,7 @@ var
   mShared: ISharedSyntaxTree;
 begin
   mDocument := NewDocument(1, cSource);
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, nil);
   mDocument := nil;
   // Das Feature hält den Baum noch, obwohl die Momentaufnahme schon frei ist.
   Assert.AreEqual('A', mShared.Tree.Root.Name);
@@ -254,8 +260,8 @@ var
 begin
   mDocument := NewDocument(7, cSource);
   mBefore := TSyntaxTreeCache.Stats;
-  mFirst := TSyntaxTreeCache.Get(mDocument);
-  mSecond := TSyntaxTreeCache.Get(mDocument);
+  mFirst := TSyntaxTreeCache.Get(mDocument, nil);
+  mSecond := TSyntaxTreeCache.Get(mDocument, nil);
   mHeld := TSyntaxTreeCache.Stats;
   Assert.AreEqual<Int64>(2, mHeld.Lookups - mBefore.Lookups);
   Assert.AreEqual<Int64>(1, mHeld.Parses - mBefore.Parses);
@@ -289,6 +295,62 @@ begin
   mAfter := StringReplace(cBefore, 'begin', 'begin'#10'  Q(;', []);
   Assert.IsTrue(TSyntaxTreeCache.MoreErrors(cBefore, mAfter, mDiagnostic));
   Assert.AreNotEqual('', mDiagnostic.Message);
+end;
+
+procedure TSyntaxTreeCacheTests.TreeFollowsTheGivenSource;
+const
+  cBranches = 'unit A;'#10'interface'#10'{$IFDEF X}uses UMitX;{$ELSE}uses UOhneX;{$ENDIF}'#10'implementation'#10 +
+    '{$IF not Declared(TFoo)}uses UOhneFoo;{$ELSE}uses UMitFoo;{$ENDIF}'#10'end.';
+
+  function UsedUnits(const ASourceOf: TPascalSourceFunc; const ADocument: ITextDocument): string;
+  var
+    mShared: ISharedSyntaxTree;
+    mNames: string;
+  begin
+    mNames := '';
+    mShared := TSyntaxTreeCache.Get(ADocument, ASourceOf);
+    mShared.Tree.Root.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      begin
+        Result := True;
+        if ANode.Kind = TSyntaxKind.UsedUnit then
+        begin
+          mNames := mNames + ANode.Name + ' ';
+        end;
+      end);
+    Result := Trim(mNames);
+  end;
+
+var
+  mAsked: string;
+  mDocument: ITextDocument;
+  mSourceOf: TPascalSourceFunc;
+  mTree: TSyntaxTree;
+begin
+  mAsked := '';
+  mSourceOf :=
+    function(const AFileName: string): TPascalSource
+    begin
+      mAsked := AFileName;
+      Result := TPascalSource.Create(AFileName, ['X'], nil);
+      Result.Declared :=
+        function(const AName: string): Boolean
+        begin
+          Result := SameText(AName, 'TFoo');
+        end;
+    end;
+  mDocument := NewDocument(1, cBranches);
+  Assert.AreEqual('UOhneX UOhneFoo', UsedUnits(nil, mDocument), 'ohne Quelle die Vordefinitionen');
+  Assert.AreEqual('UMitX UMitFoo', UsedUnits(mSourceOf, mDocument), 'mit Quelle');
+  Assert.AreEqual(TDocumentUris.ToPath(mDocument.Uri), mAsked, 'nach der Datei des Dokuments gefragt');
+  Assert.AreEqual('UOhneX UOhneFoo', UsedUnits(nil, mDocument), 'danach wieder ohne');
+  mTree := TSyntaxTreeCache.ParseFile('C:\P\A.pas', cBranches, mSourceOf);
+  try
+    Assert.AreEqual('C:\P\A.pas', mAsked, 'ParseFile fragt nach seiner Datei');
+    Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization

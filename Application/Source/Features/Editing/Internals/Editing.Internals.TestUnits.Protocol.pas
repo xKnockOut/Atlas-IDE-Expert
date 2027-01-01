@@ -46,6 +46,8 @@ type
     /// <summary>Index des Arbeitsbereichs (Klassen aus anderen Units im Testentwurf, #3570); nil erlaubt.</summary>
     Index: ISymbolIndex;
     ReadText: TTestUnitReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     Exists: TTestUnitExistsFunc;
   end;
 
@@ -221,7 +223,7 @@ begin
   // Offenes Dokument: Index aus dem geteilten Syntaxbaum, ohne erneut zu parsen.
   if FStore.TryGet(AUri, mDocument) then
   begin
-    mShared := TSyntaxTreeCache.Get(mDocument);
+    mShared := TSyntaxTreeCache.Get(mDocument, AContext.SourceOf);
     Result := Resolve(mFileName, mShared.Tree.Tokens, TTreeExtracts.ForTree(mShared.Tree).Extracted(mFileName), ALine,
       AContext);
   end
@@ -253,7 +255,7 @@ begin
   if FStore.TryGet(AUri, mDocument) then
   begin
     AText := mDocument.Text;
-    ATokens := TSyntaxTreeCache.Get(mDocument).Tree.Tokens;
+    ATokens := TSyntaxTreeCache.Get(mDocument, AContext.SourceOf).Tree.Tokens;
   end
   else
   begin

@@ -25,7 +25,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract;
 
 type
   TMutantCasesProtocol = class
@@ -35,12 +36,14 @@ type
     cKindScaffold = 'scaffold';
   public
     /// <summary>Befehl mit dem Text des Dokuments AArguments[0].</summary>
-    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
+    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+      const ASourceOf: TPascalSourceFunc): TJSONValue; static;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Documents.Uris,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.Preprocessor,
@@ -74,17 +77,17 @@ begin
   Result.Line := TJsonRead.IntOr(AObject, 'line', -1);
 end;
 
-/// <summary>Bericht der Mutante AQuery im Text AText als JSON; nil ohne passende Mutante. Der Aufrufer übernimmt
-/// das Objekt.</summary>
+/// <summary>Bericht der Mutante AQuery im Text AText, gelesen mit AOptions, als JSON; nil ohne passende Mutante.
+/// Der Aufrufer übernimmt das Objekt.</summary>
 function ReportOf(const AText, AUri: string; const AQuery: TMutantQuery;
-  const ADefines: TArray<string>): TJSONObject;
+  const AOptions: TPreprocessorOptions): TJSONObject;
 var
   mTree: TSyntaxTree;
   mProcessed: TPreprocessorResult;
   mFound: TMutantCasesResult;
 begin
   Result := nil;
-  mTree := TSyntaxTreeCache.ParseActive(AText, TPascalPreprocessor.EditorOptions(ADefines), nil, mProcessed);
+  mTree := TSyntaxTreeCache.ParseActive(AText, AOptions, nil, mProcessed);
   try
     mFound := TMutantCases.Find(mTree, AText, AQuery);
     if mFound.Kind = TMutantCasesKind.NotFound then
@@ -108,7 +111,7 @@ begin
 end;
 
 class function TMutantCasesProtocol.Execute(const AArguments: TJSONArray;
-  const AReadText: TDocumentReadText): TJSONValue;
+  const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc): TJSONValue;
 var
   mUri, mText: string;
   mObject: TJSONObject;
@@ -126,7 +129,9 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TMutantCasesProtocolText.NotReadable].Fmt([mUri]));
   end;
-  Result := ReportOf(mText, mUri, QueryOf(mObject), TJsonRead.Strings(mObject, 'defines'));
+  Result := ReportOf(mText, mUri, QueryOf(mObject), TPascalPreprocessor.EditorOptions(
+    TJsonRead.Strings(mObject, 'defines'), TPascalPreprocessor.SourceFor(ASourceOf,
+      TDocumentUris.ToPath(mUri)).Declared));
   if Result = nil then
   begin
     Result := TJSONNull.Create;

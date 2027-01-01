@@ -901,7 +901,7 @@ begin
       mResolver.Namespaces := FNamespaces;
       try
         mRenames := TRenames.Edits(mResolver, FIndex, mTree, TReferenceSearch.Create(AFileName,
-          TTextPosition.Create(ALine - 1, AColumn - 1), True, FProjectFiles(), ReadText),
+          TTextPosition.Create(ALine - 1, AColumn - 1), True, FProjectFiles(), ReadText, FCheckSource),
           TRenameRequest.Create(ANewName, True, mSettings, nil), AUnchanged);
       except
         on E: EJsonRpcError do

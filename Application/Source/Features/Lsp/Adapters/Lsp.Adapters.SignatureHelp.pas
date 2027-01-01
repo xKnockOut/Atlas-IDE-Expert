@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -44,10 +45,11 @@ type
   public
     /// <summary>Parameterhilfe über AStore und AIndex; AReadText liest andere Dateien, AEnsureUnit lädt fehlende Units
     /// nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TDocumentReadText;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText); overload;
     /// <summary>Registriert textDocument/signatureHelp als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -68,7 +70,6 @@ uses
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
@@ -85,17 +86,19 @@ const
 
 { TLspSignatureHelp }
 
-constructor TLspSignatureHelp.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspSignatureHelp.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
   FReadText := AReadText;
 end;
 
-constructor TLspSignatureHelp.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspSignatureHelp.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText);
 begin
-  Create(AStore, AIndex, AReadText, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, nil);
 end;
 
 function TLspSignatureHelp.GetNamespaces: TArray<string>;
@@ -132,7 +135,7 @@ begin
     Exit(TJSONNull.Create);
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);

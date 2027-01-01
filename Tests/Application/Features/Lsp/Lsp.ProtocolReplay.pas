@@ -124,13 +124,13 @@ begin
   FTextDocumentSync.Attach(FDispatcher);
   mProviders := Default(TSyntaxDiagnosticsProviders);
   mProviders.Rules := TTestLspRules.Plain;
-  FSyntaxDiagnostics := TLspSyntaxDiagnostics.Create(FDocuments, FTransport, mProviders, 0);
+  FSyntaxDiagnostics := TLspSyntaxDiagnostics.Create(FDocuments, nil, FTransport, mProviders, 0);
   FSyntaxDiagnostics.Attach;
-  FDocumentSymbols := TLspDocumentSymbols.Create(FDocuments);
+  FDocumentSymbols := TLspDocumentSymbols.Create(FDocuments, nil);
   FDocumentSymbols.Attach(FDispatcher);
-  FFoldingRanges := TLspFoldingRanges.Create(FDocuments);
+  FFoldingRanges := TLspFoldingRanges.Create(FDocuments, nil);
   FFoldingRanges.Attach(FDispatcher);
-  FSelectionRanges := TLspSelectionRanges.Create(FDocuments);
+  FSelectionRanges := TLspSelectionRanges.Create(FDocuments, nil);
   FSelectionRanges.Attach(FDispatcher);
 end;
 

@@ -9,6 +9,7 @@ unit Shell.Composition.Editing;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -33,6 +34,8 @@ type
     DocCommentsFor: TFormattingEnabledFunc;
     /// <summary>Quelltext für die Standardsichtbarkeit published über die Vorfahren (#537).</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   /// <summary>Gliederung, Falt- und Auswahlbereiche, Formatieren und Erzeugen-Menü.</summary>
@@ -92,20 +95,21 @@ constructor TShellEditing.Create(const AServices: TShellEditingServices);
 begin
   inherited Create;
   FServices := AServices;
-  FDocumentSymbols := TLspDocumentSymbols.Create(FServices.Documents);
+  FDocumentSymbols := TLspDocumentSymbols.Create(FServices.Documents, AServices.SourceOf);
   FDocumentSymbols.ReadText := FServices.ReadText;
-  FFoldingRanges := TLspFoldingRanges.Create(FServices.Documents);
-  FBlockFolds := TLspBlockFolds.Create(FServices.Documents);
-  FFormatting := TFormattingProtocol.Create(FServices.Documents, FServices.FormatStyleFor, ReadEditorConfig);
+  FFoldingRanges := TLspFoldingRanges.Create(FServices.Documents, AServices.SourceOf);
+  FBlockFolds := TLspBlockFolds.Create(FServices.Documents, AServices.SourceOf);
+  FFormatting := TFormattingProtocol.Create(FServices.Documents, AServices.SourceOf, FServices.FormatStyleFor,
+    ReadEditorConfig);
   FFormatting.SlashCommandsFor := FServices.SlashCommandsFor;
   FFormatting.DelphiVersionFor := FServices.LanguageLevelFor;
   FFormatting.DocCommentsFor := FServices.DocCommentsFor;
   // Erzeugen-Menü (#719): dieselben Schalter, Versionen und derselbe Host wie die Schnellbefehle nach Enter.
-  FSlashMenu := TSlashMenuProtocol.Create(FServices.Documents);
+  FSlashMenu := TSlashMenuProtocol.Create(FServices.Documents, AServices.SourceOf);
   FSlashMenu.SlashCommandsFor := FServices.SlashCommandsFor;
   FSlashMenu.DelphiVersionFor := LanguageLevel;
   FSlashMenu.FormatStyleFor := FServices.ResolvedFormatStyleFor;
-  FSelectionRanges := TLspSelectionRanges.Create(FServices.Documents);
+  FSelectionRanges := TLspSelectionRanges.Create(FServices.Documents, AServices.SourceOf);
 end;
 
 destructor TShellEditing.Destroy;

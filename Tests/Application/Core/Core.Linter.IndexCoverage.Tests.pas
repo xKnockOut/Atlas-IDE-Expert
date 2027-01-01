@@ -100,7 +100,7 @@ var
   mOptions: TCommandLineOptions;
 begin
   mOptions := TCommandLineOptions.Parse(['--check', 'Src'] + AArgs);
-  Result := TLinterIndexCoverage.ReportText(mOptions, AIndex, nil, Default(TServerSettings), Host);
+  Result := TLinterIndexCoverage.ReportText(mOptions, AIndex, nil, nil, Default(TServerSettings), Host);
 end;
 
 procedure TLinterIndexCoverageTests.CommandLineTakesOptionalFile;
@@ -161,7 +161,7 @@ var
 begin
   mFile := TPath.Combine(FFolder, 'tief' + PathDelim + 'luecken.json');
   mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--index-coverage', mFile]);
-  TLinterIndexCoverage.Write(mOptions, FIndex, nil, Default(TServerSettings), Host);
+  TLinterIndexCoverage.Write(mOptions, FIndex, nil, nil, Default(TServerSettings), Host);
   Assert.IsTrue(TFile.Exists(mFile), 'Ordner und Datei angelegt');
   Assert.Contains(TFile.ReadAllText(mFile), '"gaps"');
 end;

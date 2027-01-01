@@ -59,10 +59,18 @@ type
     Declaration: Boolean;
     Files: TArray<string>;
     ReadText: TReferenceReadText;
+    /// <summary>Quelle der Symbole je Datei, unter denen erschlossene Treffer inaktive Zweige erkennen; nil =
+    /// Vordefinitionen. Sichere Treffer brauchen sie nicht.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Suche vom Bezeichner an APosition in AFileName über die Dateien AFiles; ADeclaration: Deklaration
     /// mitzählen; AReadText liest Dateitexte.</summary>
     class function Create(const AFileName: string; const APosition: TTextPosition; ADeclaration: Boolean;
-      const AFiles: TArray<string>; const AReadText: TReferenceReadText): TReferenceSearch; static;
+      const AFiles: TArray<string>; const AReadText: TReferenceReadText): TReferenceSearch; overload; static;
+    /// <summary>Wie oben, mit der Quelle ASourceOf für Suchen mit erschlossenen Treffern
+    /// (TReferenceSettings.Inferred).</summary>
+    class function Create(const AFileName: string; const APosition: TTextPosition; ADeclaration: Boolean;
+      const AFiles: TArray<string>; const AReadText: TReferenceReadText;
+      const ASourceOf: TPascalSourceFunc): TReferenceSearch; overload; static;
   end;
 
   /// <summary>Referenzsuche über Namensauflösung und Index.</summary>
@@ -87,14 +95,15 @@ type
       const AFileName: string; const APosition: TTextPosition): TArray<TDefinitionTarget>; static;
     /// <summary>Inaktive Bereiche von AText unter den Symbolen, mit denen der Editor die Datei liest; leer ohne
     /// references.inferred.</summary>
-    class function InactiveFor(const AFileName, AText: string;
+    class function InactiveFor(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
       const ASettings: TReferenceSettings): TArray<TInactiveRegion>; static;
   end;
 
 /// <summary>Baum zu AUri: geöffnet aus dem Speicher (AShared), sonst selbst gelesen (AOwnTree, gehört dem
 /// Aufrufer); nil, wenn die Datei nicht lesbar ist.</summary>
-function ReferenceTreeOf(const AStore: IDocumentStore; const AReadText: TReferenceReadText; const AUri: string;
-  const ACancellation: IPascalCancellation; out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
+function ReferenceTreeOf(const AStore: IDocumentStore; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc; const AUri: string; const ACancellation: IPascalCancellation;
+  out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
 
 implementation
 
@@ -106,6 +115,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Semantics.ParameterHeaders,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Semantics.ResolvedSignatures,
@@ -413,7 +423,7 @@ begin
   mTree := TSyntaxTreeCache.Parse(mText);
   try
     AddHits(AFileName, HitsInTree(FClassifier, mTree, AFileName, FName,
-      TReferences.InactiveFor(AFileName, mText, FSettings), FCancellation));
+      TReferences.InactiveFor(AFileName, mText, FSearch.SourceOf, FSettings), FCancellation));
   finally
     mTree.Free;
   end;
@@ -449,7 +459,7 @@ begin
   mInactive := nil;
   if FSettings.Inferred and Assigned(FSearch.ReadText) and FSearch.ReadText(FSearch.FileName, mText) then
   begin
-    mInactive := TReferences.InactiveFor(FSearch.FileName, mText, FSettings);
+    mInactive := TReferences.InactiveFor(FSearch.FileName, mText, FSearch.SourceOf, FSettings);
   end;
   AddHits(FSearch.FileName, HitsInTree(FClassifier, ATree, FSearch.FileName, FName, mInactive, FCancellation));
   FSearched.AddOrSetValue(TPathKeys.KeyOf(FSearch.FileName), True);
@@ -566,11 +576,19 @@ end;
 class function TReferenceSearch.Create(const AFileName: string; const APosition: TTextPosition;
   ADeclaration: Boolean; const AFiles: TArray<string>; const AReadText: TReferenceReadText): TReferenceSearch;
 begin
+  Result := Create(AFileName, APosition, ADeclaration, AFiles, AReadText, nil);
+end;
+
+class function TReferenceSearch.Create(const AFileName: string; const APosition: TTextPosition;
+  ADeclaration: Boolean; const AFiles: TArray<string>; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc): TReferenceSearch;
+begin
   Result.FileName := AFileName;
   Result.Position := APosition;
   Result.Declaration := ADeclaration;
   Result.Files := AFiles;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
 end;
 
 { TReferences }
@@ -692,12 +710,12 @@ begin
   end;
 end;
 
-class function TReferences.InactiveFor(const AFileName, AText: string;
+class function TReferences.InactiveFor(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
   const ASettings: TReferenceSettings): TArray<TInactiveRegion>;
 begin
   if ASettings.Inferred then
   begin
-    Result := TReferenceClassifier.InactiveOf(AText, TSyntaxTreeCache.DefinesOf(TDocumentUris.FromPath(AFileName)));
+    Result := TReferenceClassifier.InactiveOf(AText, TPascalPreprocessor.SourceFor(ASourceOf, AFileName));
   end
   else
   begin
@@ -705,8 +723,9 @@ begin
   end;
 end;
 
-function ReferenceTreeOf(const AStore: IDocumentStore; const AReadText: TReferenceReadText; const AUri: string;
-  const ACancellation: IPascalCancellation; out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
+function ReferenceTreeOf(const AStore: IDocumentStore; const AReadText: TReferenceReadText;
+  const ASourceOf: TPascalSourceFunc; const AUri: string; const ACancellation: IPascalCancellation;
+  out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
 var
   mDocument: ITextDocument;
   mText: string;
@@ -716,13 +735,13 @@ begin
   Result := nil;
   if AStore.TryGet(AUri, mDocument) then
   begin
-    AShared := TSyntaxTreeCache.Get(mDocument, ACancellation);
+    AShared := TSyntaxTreeCache.Get(mDocument, ASourceOf, ACancellation);
     Result := AShared.Tree;
   end
   // Nicht geöffnete Datei (Verwendungen eines Typs aus dem Atlas-Tooltip, #588): selbst lesen.
   else if Assigned(AReadText) and AReadText(TDocumentUris.ToPath(AUri), mText) then
   begin
-    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, ACancellation);
+    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, ASourceOf, ACancellation);
     Result := AOwnTree;
   end;
 end;

@@ -1177,6 +1177,7 @@ begin
   FActions.Namespaces := FContext.Namespaces;
   FActions.DelphiVersion := FContext.DelphiVersion;
   FActions.Style := FContext.Formatting;
+  FActions.SourceOf := FContext.SourceOf;
   FSuspects := TDictionary<string, Integer>.Create;
   FLocalProperties := nil;
   // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.

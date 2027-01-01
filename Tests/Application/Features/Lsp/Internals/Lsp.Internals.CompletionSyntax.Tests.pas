@@ -283,7 +283,7 @@ begin
   mCompletion := nil;
   mDispatcher := nil;
   try
-    mCompletion := TLspCompletion.Create(mStore, mIndex);
+    mCompletion := TLspCompletion.Create(mStore, nil, mIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mCompletion.Attach(mDispatcher);
     FSyntaxNotice := True;

@@ -66,7 +66,8 @@ end;
 
 function TRuleDocumentActions.SyntaxFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
 begin
-  Result := TFileChecker.SyntaxFindings(TSyntaxTreeCache.Get(ADocument).Tree.Diagnostics, FContext.Settings);
+  Result := TFileChecker.SyntaxFindings(TSyntaxTreeCache.Get(ADocument, FContext.Services.SourceOf).Tree.Diagnostics,
+    FContext.Settings);
 end;
 
 function TRuleDocumentActions.SharedRuleFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
@@ -75,7 +76,8 @@ begin
   begin
     Exit(nil);
   end;
-  Result := FContext.SharedFindings(ADocument.Text, TSyntaxTreeCache.Get(ADocument).Tree, FWaitCancelled);
+  Result := FContext.SharedFindings(ADocument.Text, TSyntaxTreeCache.Get(ADocument, FContext.Services.SourceOf).Tree,
+    FWaitCancelled);
 end;
 
 function TRuleDocumentActions.CachedRuleFindings(const ADocument: ITextDocument;
@@ -86,7 +88,8 @@ begin
   begin
     Exit(True);
   end;
-  Result := FContext.CachedFindings(ADocument.Text, TSyntaxTreeCache.Get(ADocument).Tree, FWaitCancelled,
+  Result := FContext.CachedFindings(ADocument.Text, TSyntaxTreeCache.Get(ADocument, FContext.Services.SourceOf).Tree,
+    FWaitCancelled,
     AFindings);
 end;
 
@@ -95,7 +98,8 @@ function TRuleDocumentActions.Fixes(const AFindings: TArray<TRuleFinding>; const
 begin
   if ATryFinally then
   begin
-    Result := TRuleCodeActions.ForRange(AFindings, ADocument.Text, TSyntaxTreeCache.Get(ADocument).Tree, ARange,
+    Result := TRuleCodeActions.ForRange(AFindings, ADocument.Text,
+      TSyntaxTreeCache.Get(ADocument, FContext.Services.SourceOf).Tree, ARange,
       AStyle);
   end
   else
@@ -121,7 +125,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.Get(ADocument).Tree;
+  mTree := TSyntaxTreeCache.Get(ADocument, FContext.Services.SourceOf).Tree;
   mShown := FContext.WithoutBaseline(ADocument.Text, mTree, mAll);
   ABaselined := Length(mAll) - Length(mShown);
   AFixable := TRuleCodeActions.FixableCount(SyntaxFindings(ADocument) + mShown);

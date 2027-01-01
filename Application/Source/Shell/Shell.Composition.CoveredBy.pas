@@ -37,6 +37,7 @@ begin
   mServices.EnsureUnit := AServices.EnsureUnit;
   mServices.Namespaces := AServices.Namespaces;
   mServices.ReadText := AServices.ReadText;
+  mServices.SourceOf := AServices.SourceOf;
   mServices.AwaitBackground := AServices.AwaitBackground;
   mServices.ScopeFor :=
     function(const AUri: string): TLspTestScope

@@ -48,7 +48,7 @@ uses
 procedure TLspHierarchiesTests.Setup;
 begin
   FBench := TLspFeatureBench.Create;
-  FFeature := TLspHierarchies.Create(FBench.Store, FBench.Index, FBench.ReadText, FBench.Files);
+  FFeature := TLspHierarchies.Create(FBench.Store, nil, FBench.Index, FBench.ReadText, FBench.Files);
   FFeature.Attach(FBench.Dispatcher);
 end;
 

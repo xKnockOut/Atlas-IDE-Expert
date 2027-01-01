@@ -126,6 +126,7 @@ begin
   Result.Namespaces := AServices.Base.Namespaces();
   Result.FileName := TDocumentUris.ToPath(AUri);
   Result.ReadText := AServices.Base.ReadText;
+  Result.SourceOf := AServices.Base.SourceOf;
   Result.InlineVar := Result.Settings.InlineVar and
     TLanguageFeatures.IsAvailable(TLanguageFeature.InlineVariable, mLevel);
   Result.IfExpression := TLanguageFeatures.IsAvailable(TLanguageFeature.IfExpression, mLevel);

@@ -30,6 +30,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
@@ -72,6 +73,8 @@ type
     /// <summary>Längere Argumente gibt der Befehl leer zurück.</summary>
     cMaxArgument = 2000;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FSourceFor: TLspMetricsSourceFunc;
     FReadText: TMetricsReadText;
     FIndex: ISymbolIndex;
@@ -108,6 +111,7 @@ type
     /// <summary>Befehl mit ASourceFor (Projekt zur URI), AReadText (Dateien lesen), AIndex und AEnsureUnit
     /// (Namensauflösung) und ANamespaces (Namespaces des Projekts).</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+      const ASourceOf: TPascalSourceFunc;
       const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
     /// <summary>Meldet den Befehl an; er läuft in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -135,9 +139,11 @@ uses
 { TLspDataAccessSites }
 
 constructor TLspDataAccessSites.Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+  const ASourceOf: TPascalSourceFunc;
   const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FSourceFor := ASourceFor;
   FReadText := AReadText;
   FIndex := AIndex;
@@ -283,7 +289,7 @@ var
   mChain: TArray<string>;
   mClass: TDataAccessClass;
 begin
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText, FSourceOf);
   try
     AResolver.PinTree(mTree, AFileName);
     try

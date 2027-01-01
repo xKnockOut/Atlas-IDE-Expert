@@ -135,6 +135,10 @@ type
     destructor Destroy; override;
     /// <summary>Index-Eintrag aus einem fertigen Syntaxbaum (ohne Stamp und Hash).</summary>
     class function Extract(ATree: TSyntaxTree; const AFileName: string): TUnitIndex; static;
+    /// <summary>Parst AText mit Symbolen, Include-Suche und Declared aus ASource und liefert den Eintrag; AUsages und
+    /// APatterns wie unten.</summary>
+    class function ExtractText(const AText: string; const ASource: TPascalSource; AUsages, APatterns: Boolean):
+      TUnitIndex; overload; static;
     /// <summary>Parst AText mit den aktiven Symbolen ADefines und liefert den Eintrag. Mit AResolver werden
     /// $I-Dateien gelesen (#264): ihre $DEFINEs gelten, Includes listet sie auf. Mit AUsages kommen die
     /// Verwendungen der Bezeichner dazu (#492), mit APatterns (Projekt-Units) die Folgemuster der Anweisungen
@@ -1204,9 +1208,7 @@ type
   TIncludeMerger = class
   private
     FTree: TSyntaxTree;
-    FFileName: string;
-    FDefines: TArray<string>;
-    FResolver: TIncludeResolver;
+    FSource: TPascalSource;
     FStack: TArray<string>;
     FSymbols: TList<TIndexSymbol>;
     FIncludes: TArray<string>;
@@ -1220,26 +1222,22 @@ type
     procedure AddFile(const AToken: TPascalToken; const ASection, AFile, AText: string);
     procedure TakeDirective(const AToken, APrevious: TPascalToken; const ASection: string);
   public
-    constructor Create(ATree: TSyntaxTree; const AFileName: string; const ADefines: TArray<string>;
-      const AResolver: TIncludeResolver; const AStack: TArray<string>);
+    constructor Create(ATree: TSyntaxTree; const ASource: TPascalSource; const AStack: TArray<string>);
     destructor Destroy; override;
     procedure Merge(var AUnit: TUnitIndex);
-    class function ExtractLevel(const AText, AFileName: string; const ADefines: TArray<string>;
-      const AResolver: TIncludeResolver; const AStack: TArray<string>; AExtras: TExtractExtras): TUnitIndex; static;
+    class function ExtractLevel(const AText: string; const ASource: TPascalSource; const AStack: TArray<string>;
+      AExtras: TExtractExtras): TUnitIndex; static;
   end;
 
 { TIncludeMerger }
 
-constructor TIncludeMerger.Create(ATree: TSyntaxTree; const AFileName: string; const ADefines: TArray<string>;
-  const AResolver: TIncludeResolver; const AStack: TArray<string>);
+constructor TIncludeMerger.Create(ATree: TSyntaxTree; const ASource: TPascalSource; const AStack: TArray<string>);
 var
   mToken: TPascalToken;
 begin
   inherited Create;
   FTree := ATree;
-  FFileName := AFileName;
-  FDefines := ADefines;
-  FResolver := AResolver;
+  FSource := ASource;
   FStack := AStack;
   FSymbols := TList<TIndexSymbol>.Create;
   FImplementationOffset := MaxInt;
@@ -1310,6 +1308,7 @@ var
   mBody: TSyntaxNode;
   mText, mHost: string;
   mShift: Integer;
+  mSource: TPascalSource;
 begin
   mText := AText;
   mHost := '';
@@ -1330,7 +1329,9 @@ begin
     mText := ASection + #10 + AText;
     mShift := 1;
   end;
-  AddSymbols(ExtractLevel(mText, AFile, FDefines, FResolver, FStack + [AFile], []), AFile, mHost, mShift,
+  mSource := FSource;
+  mSource.FileName := AFile;
+  AddSymbols(ExtractLevel(mText, mSource, FStack + [AFile], []), AFile, mHost, mShift,
     (FTree.Root.Kind = TSyntaxKind.UnitFile) and (AToken.Offset < FImplementationOffset));
 end;
 
@@ -1343,7 +1344,7 @@ begin
     Exit;
   end;
   // Nicht gefunden oder Zyklus: überspringen, die Diagnose kommt aus dem Präprozessor.
-  if not FResolver(mName, FFileName, mFile, mText) or (IndexText(mFile, FStack) >= 0) then
+  if not FSource.ResolveInclude(mName, FSource.FileName, mFile, mText) or (IndexText(mFile, FStack) >= 0) then
   begin
     Exit;
   end;
@@ -1415,18 +1416,17 @@ begin
   end;
 end;
 
-class function TIncludeMerger.ExtractLevel(const AText, AFileName: string; const ADefines: TArray<string>;
-  const AResolver: TIncludeResolver; const AStack: TArray<string>; AExtras: TExtractExtras): TUnitIndex;
+class function TIncludeMerger.ExtractLevel(const AText: string; const ASource: TPascalSource;
+  const AStack: TArray<string>; AExtras: TExtractExtras): TUnitIndex;
 var
   mTree: TSyntaxTree;
   mIncludes: TArray<string>;
   mConditionals: TArray<TConditionalRange>;
   mMerger: TIncludeMerger;
 begin
-  mTree := TSyntaxTreeCache.Parse(TIndexConditions.BlankInactive(AText, AFileName, ADefines, AResolver, mIncludes,
-    mConditionals));
+  mTree := TSyntaxTreeCache.Parse(TIndexConditions.BlankInactive(AText, ASource, mIncludes, mConditionals));
   try
-    Result := TIndexExtractor.Extract(mTree, AFileName);
+    Result := TIndexExtractor.Extract(mTree, ASource.FileName);
     Result.Includes := mIncludes;
     TIndexConditions.AnnotateConditions(Result, AText, mConditionals);
     Result.ParseErrorLine := FirstParseErrorLine(mTree);
@@ -1444,9 +1444,9 @@ begin
       Result.Patterns := TIndexFollowPatterns.Collect(mTree);
       Result.LocalRoutines := TIndexLocalRoutines.Collect(mTree);
     end;
-    if Assigned(AResolver) and (Length(AStack) <= cMaxIncludeDepth) then
+    if Assigned(ASource.ResolveInclude) and (Length(AStack) <= cMaxIncludeDepth) then
     begin
-      mMerger := TIncludeMerger.Create(mTree, AFileName, ADefines, AResolver, AStack);
+      mMerger := TIncludeMerger.Create(mTree, ASource, AStack);
       try
         mMerger.Merge(Result);
       finally
@@ -1460,6 +1460,12 @@ end;
 
 class function TIndexExtractor.ExtractText(const AText, AFileName: string;
   const ADefines: TArray<string>; const AResolver: TIncludeResolver; AUsages, APatterns: Boolean): TUnitIndex;
+begin
+  Result := ExtractText(AText, TPascalSource.Create(AFileName, ADefines, AResolver), AUsages, APatterns);
+end;
+
+class function TIndexExtractor.ExtractText(const AText: string; const ASource: TPascalSource;
+  AUsages, APatterns: Boolean): TUnitIndex;
 var
   mExtras: TExtractExtras;
 begin
@@ -1472,7 +1478,7 @@ begin
   begin
     Include(mExtras, TExtractExtra.Patterns);
   end;
-  Result := TIncludeMerger.ExtractLevel(AText, AFileName, ADefines, AResolver, [AFileName], mExtras);
+  Result := TIncludeMerger.ExtractLevel(AText, ASource, [ASource.FileName], mExtras);
 end;
 
 class function TIndexExtractor.BlankInactive(const AText: string; const ADefines: TArray<string>): string;
@@ -1480,7 +1486,8 @@ var
   mIncludes: TArray<string>;
   mConditionals: TArray<TConditionalRange>;
 begin
-  Result := TIndexConditions.BlankInactive(AText, '', ADefines, nil, mIncludes, mConditionals);
+  Result := TIndexConditions.BlankInactive(AText, TPascalSource.Create('', ADefines, nil), mIncludes,
+    mConditionals);
 end;
 
 class function TIndexExtractor.HasNamePrefix(const AName, APrefix: string): Boolean;

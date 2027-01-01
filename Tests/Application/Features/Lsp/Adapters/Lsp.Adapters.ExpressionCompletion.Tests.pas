@@ -122,7 +122,7 @@ begin
   FIndex := TSymbolIndex.Create;
   FStore := TDocumentStore.Create;
   FStore.Open(TDocumentUris.FromPath(cFileName), 'delphi', 1, cUnitText);
-  FCompletion := TLspCompletion.Create(FStore, FIndex);
+  FCompletion := TLspCompletion.Create(FStore, nil, FIndex);
   FExpressions := TLspExpressionCompletion.Create(FStore, FCompletion.CompleteFunc());
   FId := 0;
   FDispatcher := TJsonRpcDispatcher.Create;

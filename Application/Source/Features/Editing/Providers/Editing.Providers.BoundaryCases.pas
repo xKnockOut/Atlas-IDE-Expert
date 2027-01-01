@@ -30,6 +30,7 @@ begin
   mRequest.Routine := ARequest.Routine;
   mRequest.Max := ARequest.Max;
   mRequest.Json := ARequest.Json;
+  mRequest.SourceOf := ARequest.SourceOf;
   Result := TBoundaryCaseReports.Report(ARequest.Text, mRequest, AReport);
 end;
 

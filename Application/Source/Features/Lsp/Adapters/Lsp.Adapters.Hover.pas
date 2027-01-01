@@ -68,6 +68,8 @@ type
   public const
     cMethod = 'textDocument/hover';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
@@ -120,10 +122,11 @@ type
   public
     /// <summary>Hover über AStore und AIndex; AReadText liest andere Dateien, AEnsureUnit lädt fehlende Units nach.
     /// Antwortet zunächst mit Markdown.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TDocumentReadText;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText); overload;
     destructor Destroy; override;
     /// <summary>Registriert textDocument/hover als nebenläufige Anfrage.</summary>
@@ -259,10 +262,12 @@ end;
 
 { TLspHover }
 
-constructor TLspHover.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspHover.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText; const AEnsureUnit: TEnsureUnitFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FIndex := AIndex;
   FReadText := AReadText;
@@ -273,10 +278,11 @@ begin
   FMemberCache := TPublishedMembersCache.Create;
 end;
 
-constructor TLspHover.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspHover.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText);
 begin
-  Create(AStore, AIndex, AReadText, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, nil);
 end;
 
 destructor TLspHover.Destroy;
@@ -335,7 +341,7 @@ begin
     AText := mDocument.Text;
     // Wartet, wenn ein anderer Thread dieselbe Version gerade parst (#647).
     mWatch := TStopwatch.StartNew;
-    AShared := TSyntaxTreeCache.Get(mDocument, ACancellation);
+    AShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, ACancellation);
     TRequestDiagnostics.Note('treeMs', Integer(mWatch.ElapsedMilliseconds));
     // Der Baum lebt, solange der Aufrufer AShared hält.
     Result := AShared.Tree;
@@ -343,7 +349,7 @@ begin
   // Nicht geöffnete Datei (Typ aus dem Atlas-Tooltip angeklickt, #588): selbst lesen.
   else if Assigned(FReadText) and FReadText(TDocumentUris.ToPath(AUri), AText) then
   begin
-    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText, ACancellation);
+    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText, FSourceOf, ACancellation);
     Result := AOwnTree;
   end;
 end;
@@ -427,6 +433,7 @@ begin
   try
     mResolver.Namespaces := Namespaces;
     mSource := THoverSource.Create(mResolver, FIndex, FReadText);
+    mSource.SourceOf := FSourceOf;
     if Assigned(FSettingsFor) then
     begin
       mHints := THintSettings.From(FSettingsFor(AUri));

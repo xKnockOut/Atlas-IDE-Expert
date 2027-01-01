@@ -18,6 +18,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -60,10 +61,12 @@ type
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     ReadText: TReferenceReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     Cancellation: IJsonRpcCancellationToken;
     /// <summary>Quelle aus den Teilen; Resolver, Index und Abbruch gehören weiter dem Aufrufer.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource; static;
+      const ASourceOf: TPascalSourceFunc; const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource; static;
   end;
 
   /// <summary>Typ- und Aufrufhierarchie über Index und Namensauflösung; die Anfragen dazu beantwortet
@@ -119,19 +122,11 @@ type
     /// Eintrag.</summary>
     class function IncomingCalls(const ASource: THierarchyCallSource; const AItem: THierarchyItem;
       const AFiles: TArray<string>; const ASettings: TReferenceSettings): TArray<THierarchyCall>; overload; static;
-    /// <summary>Aufrufe aus dem Rumpf von AItem, ohne Index (keine Kennzeichnung von Interface- und virtuellen
-    /// Aufrufen); leer, wenn die Datei nicht lesbar ist.</summary>
-    class function OutgoingCalls(AResolver: TNameResolver; const AItem: THierarchyItem;
-      const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
-      overload; static;
-    /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
-    class function OutgoingCalls(AResolver: TNameResolver; const AItem: THierarchyItem;
-      const AReadText: TReferenceReadText): TArray<THierarchyCall>; overload; static;
-    /// <summary>Wie oben; mit AIndex sind Aufrufe über ein Interface oder eine virtuelle Methode samt Zahl der
-    /// Umsetzungen gekennzeichnet (#1122).</summary>
-    class function OutgoingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AItem: THierarchyItem;
-      const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
-      overload; static;
+    /// <summary>Aufrufe aus dem Rumpf von AItem; leer, wenn die Datei nicht lesbar ist. Mit ASource.Index sind
+    /// Aufrufe über ein Interface oder eine virtuelle Methode samt Zahl der Umsetzungen gekennzeichnet (#1122).
+    /// </summary>
+    class function OutgoingCalls(const ASource: THierarchyCallSource;
+      const AItem: THierarchyItem): TArray<THierarchyCall>; static;
     /// <summary>Art des Aufrufs von AResolved (#1122): Interface_, Virtual oder None; ohne die Umsetzungen zu suchen.
     /// </summary>
     class function DispatchKindOf(const AIndex: ISymbolIndex; const AResolved: TResolvedSymbol): TReferenceReason;
@@ -149,7 +144,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Text.Names,
@@ -552,11 +546,13 @@ end;
 { THierarchyCallSource }
 
 class function THierarchyCallSource.Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource;
+  const AReadText: TReferenceReadText; const ASourceOf: TPascalSourceFunc;
+  const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource;
 begin
   Result.Resolver := AResolver;
   Result.Index := AIndex;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
   Result.Cancellation := ACancellation;
 end;
 
@@ -771,7 +767,7 @@ class function THierarchies.IncomingCalls(AResolver: TNameResolver; const AIndex
   const AItem: THierarchyItem; const AFiles: TArray<string>; const AReadText: TReferenceReadText;
   const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
 begin
-  Result := IncomingCalls(THierarchyCallSource.Create(AResolver, AIndex, AReadText, ACancellation), AItem, AFiles,
+  Result := IncomingCalls(THierarchyCallSource.Create(AResolver, AIndex, AReadText, nil, ACancellation), AItem, AFiles,
     TReferenceSettings.SureOnly);
 end;
 
@@ -801,8 +797,8 @@ begin
       Exit;
     end;
     for mLocation in TReferences.Find(ASource.Resolver, ASource.Index, mTree,
-      TReferenceSearch.Create(AItem.FileName, AItem.SelectionRange.StartPos, False, AFiles, ASource.ReadText),
-      ASettings, ASource.Cancellation) do
+      TReferenceSearch.Create(AItem.FileName, AItem.SelectionRange.StartPos, False, AFiles, ASource.ReadText,
+        ASource.SourceOf), ASettings, ASource.Cancellation) do
     begin
       CheckCancelled(ASource.Cancellation);
       AddIncoming(mCalls, mTrees, mLocation);
@@ -812,12 +808,6 @@ begin
     mCalls.Free;
     mTrees.Free;
   end;
-end;
-
-class function THierarchies.OutgoingCalls(AResolver: TNameResolver; const AItem: THierarchyItem;
-  const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
-begin
-  Result := OutgoingCalls(AResolver, nil, AItem, AReadText, ACancellation);
 end;
 
 /// <summary>Bezeichner AToken im Rumpf als Aufruf eintragen, wenn er eine Routine bezeichnet.</summary>
@@ -869,15 +859,8 @@ begin
   end;
 end;
 
-class function THierarchies.OutgoingCalls(AResolver: TNameResolver; const AItem: THierarchyItem;
-  const AReadText: TReferenceReadText): TArray<THierarchyCall>;
-begin
-  Result := OutgoingCalls(AResolver, AItem, AReadText, nil);
-end;
-
-class function THierarchies.OutgoingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex;
-  const AItem: THierarchyItem; const AReadText: TReferenceReadText;
-  const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
+class function THierarchies.OutgoingCalls(const ASource: THierarchyCallSource;
+  const AItem: THierarchyItem): TArray<THierarchyCall>;
 var
   mText: string;
   mTree: TSyntaxTree;
@@ -885,18 +868,17 @@ var
   mCalls: TCallCollector;
 begin
   Result := nil;
-  if not (Assigned(AReadText) and AReadText(AItem.FileName, mText)) then
+  if not (Assigned(ASource.ReadText) and ASource.ReadText(AItem.FileName, mText)) then
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AItem.FileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(AItem.FileName, mText, ASource.SourceOf);
   mCalls := TCallCollector.Create;
   try
     mBody := FindBody(mTree.Root, AItem);
     if mBody <> nil then
     begin
-      CollectOutgoing(mCalls, THierarchyCallSource.Create(AResolver, AIndex, AReadText, ACancellation), mTree,
-        AItem.FileName, mBody.FindChild(TSyntaxKind.Block));
+      CollectOutgoing(mCalls, ASource, mTree, AItem.FileName, mBody.FindChild(TSyntaxKind.Block));
       Result := mCalls.ToArray;
     end;
   finally

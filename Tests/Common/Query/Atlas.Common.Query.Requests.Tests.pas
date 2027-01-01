@@ -370,7 +370,7 @@ begin
   end;
   Result.Root := 'C:\W';
   Result.ReadText := ReadWorkFile;
-  Result.Calls := TQueryRequests.Calls(Result.Index, nil, nil, AFiles, ReadWorkFile, TReferenceSettings.Default);
+  Result.Calls := TQueryRequests.Calls(Result.Index, nil, nil, AFiles, ReadWorkFile, nil, TReferenceSettings.Default);
 end;
 
 procedure TQueryRequestsTests.CallsFromCallHierarchy;

@@ -301,7 +301,7 @@ var
   mRequest: string;
 begin
   mStore := TDocumentStore.Create;
-  mHover := TLspHover.Create(mStore, FIndex,
+  mHover := TLspHover.Create(mStore, nil, FIndex,
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := ReadText(AFileName, AText);

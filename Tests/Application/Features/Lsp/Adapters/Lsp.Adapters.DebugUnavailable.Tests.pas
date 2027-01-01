@@ -194,7 +194,7 @@ begin
   mHandler := nil;
   mDispatcher := nil;
   try
-    mHandler := TLspDebugUnavailable.Create(mStore, nil, nil, ProjectSource);
+    mHandler := TLspDebugUnavailable.Create(mStore, nil, nil, nil, ProjectSource);
     mDispatcher := TJsonRpcDispatcher.Create;
     mHandler.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","id":1,"method":"' + TLspDebugUnavailable.cMethod +

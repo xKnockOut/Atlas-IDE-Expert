@@ -12,6 +12,7 @@ interface
 uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -89,6 +90,8 @@ type
     Files: TArray<string>;
     /// <summary>Liest jede Datei, auch FileName.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     Cancellation: IJsonRpcCancellationToken;
   end;
 

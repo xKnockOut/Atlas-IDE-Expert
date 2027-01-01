@@ -31,6 +31,9 @@ type
     procedure BuildChoiceNormalizesDefines;
     [Test]
     procedure StateKnowsFilesAndProject;
+    /// <summary>SourceFunc nennt je Datei die Symbole des Projekts und beantwortet Declared aus dem Index.</summary>
+    [Test]
+    procedure StateSourceKnowsDefinesAndDeclared;
     /// <summary>Verwerfen löscht Projekt-, Bibliotheks- und Suchpfad-Cache (#49).</summary>
     [Test]
     procedure CacheDiscardsFiles;
@@ -73,6 +76,9 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Index.Extractor,
   System.SysUtils,
   System.Classes,
   System.IOUtils,
@@ -334,6 +340,37 @@ begin
     Assert.AreEqual('Such;Lib', string.Join(';', mState.IncludePaths), 'Suchpfade, dann Bibliothek');
     Assert.IsTrue(mState.Defines(mDefines));
     Assert.AreEqual('X', string.Join(';', mDefines));
+  finally
+    mState.Free;
+    mSetup.Free;
+  end;
+end;
+
+procedure TCoreWorkspacePartsTests.StateSourceKnowsDefinesAndDeclared;
+var
+  mSetup: TCoreWorkspaceSetup;
+  mState: TCoreProjectState;
+  mFiles: TCoreIndexedFiles;
+  mIndex: ISymbolIndex;
+  mSource: TPascalSource;
+begin
+  mState := nil;
+  mSetup := TCoreWorkspaceSetup.Create;
+  try
+    mState := TCoreProjectState.Create(mSetup);
+    mState.SetProject(ProjectWith(nil, nil), Default(TCoreInstallInfo));
+    mFiles := Default(TCoreIndexedFiles);
+    mFiles.Defines := TArray<string>.Create('X');
+    mState.SetIndexedFiles(mFiles);
+    mIndex := TSymbolIndex.Create;
+    mIndex.AddUnit(TIndexExtractor.ExtractText('unit Lib;'#10'interface'#10'type TFoo = class end;'#10 +
+      'implementation'#10'end.', 'C:\Projekt\Lib.pas', nil));
+    mSource := mState.SourceFunc(mIndex)('C:\Projekt\A.pas');
+    Assert.AreEqual('X', string.Join(',', mSource.Defines));
+    Assert.IsTrue(mSource.Declared('TFoo'));
+    Assert.IsFalse(mSource.Declared('TBar'));
+    mSource := mState.SourceFunc(nil)('C:\Projekt\A.pas');
+    Assert.IsFalse(Assigned(mSource.Declared), 'ohne Index');
   finally
     mState.Free;
     mSetup.Free;

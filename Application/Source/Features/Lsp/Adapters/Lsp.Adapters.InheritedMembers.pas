@@ -20,6 +20,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
   Lsp.Internals.InheritedMembers,
@@ -31,6 +32,8 @@ type
   public const
     cCommand = 'atlas.server.inheritedMembers';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FIndex: ISymbolIndex;
     FReadText: TMetricsReadText;
     FEnsureUnit: TEnsureUnitFunc;
@@ -39,6 +42,7 @@ type
     /// <summary>Befehl über AIndex, AReadText (Dateien), AEnsureUnit (fehlende Units) und ANamespaces (Namespaces des
     /// Projekts).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TMetricsReadText;
+      const ASourceOf: TPascalSourceFunc;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
     /// <summary>Meldet den Befehl an; er läuft in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -101,9 +105,11 @@ end;
 { TLspInheritedMembers }
 
 constructor TLspInheritedMembers.Create(const AIndex: ISymbolIndex; const AReadText: TMetricsReadText;
+  const ASourceOf: TPascalSourceFunc;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FIndex := AIndex;
   FReadText := AReadText;
   FEnsureUnit := AEnsureUnit;
@@ -132,7 +138,7 @@ begin
   end;
   if (mFileName <> '') and (mTypeName <> '') and Assigned(FReadText) and FReadText(mFileName, mText) then
   begin
-    mTree := TSyntaxTreeCache.ParseFile(mFileName, mText);
+    mTree := TSyntaxTreeCache.ParseFile(mFileName, mText, FSourceOf);
     mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
     try
       if Assigned(FNamespaces) then

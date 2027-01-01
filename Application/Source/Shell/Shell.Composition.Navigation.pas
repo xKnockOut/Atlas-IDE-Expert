@@ -9,6 +9,7 @@ unit Shell.Composition.Navigation;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Lsp.Adapters.Rename,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
@@ -32,6 +33,8 @@ type
     /// </summary>
     EditorIndex: ISymbolIndex;
     ReadText: TShellNavigationReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     ProjectFiles: TReferenceFilesProvider;
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Namensindex der Bibliothek (#4020) für die Symbolsuche; nil = nur der Index.</summary>
@@ -143,10 +146,11 @@ var
   mReferences: TLspReferences;
   mRename: TLspRename;
 begin
-  mDefinition := TLspDefinition.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  mDefinition := TLspDefinition.Create(FServices.Documents, FServices.SourceOf, FServices.Index, FServices.EnsureUnit);
   mDefinition.ReadText := ReadText;
   FDefinition := mDefinition;
-  FHover := TLspHover.Create(FServices.Documents, FServices.EditorIndex, ReadText, FServices.EnsureUnit);
+  FHover := TLspHover.Create(FServices.Documents, FServices.SourceOf, FServices.EditorIndex, ReadText,
+    FServices.EnsureUnit);
   FHover.VersionProvider := FServices.DelphiVersionFor;
   FHover.SettingsFor := FServices.SettingsFor;
   FHover.RationaleFor := FServices.RationaleOptionsFor;
@@ -156,11 +160,12 @@ begin
   mSymbols.PlacesFor := CollectPlaces;
   mSymbols.LibraryNames := FServices.LibraryNames;
   FWorkspaceSymbols := mSymbols;
-  mReferences := TLspReferences.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles,
+  mReferences := TLspReferences.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText, ProjectFiles,
     FServices.EnsureUnit);
   mReferences.SettingsFor := FServices.ReferenceSettingsFor;
   FReferences := mReferences;
-  mRename := TLspRename.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles, FServices.EnsureUnit);
+  mRename := TLspRename.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText, ProjectFiles,
+    FServices.EnsureUnit);
   mRename.SettingsFor := FServices.ReferenceSettingsFor;
   mRename.TypeCommentsFor := FServices.RenameTypeCommentsFor;
   FRename := mRename;
@@ -170,18 +175,23 @@ procedure TShellNavigation.CreateEditorViews;
 var
   mHighlights: TLspDocumentHighlights;
 begin
-  mHighlights := TLspDocumentHighlights.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  mHighlights := TLspDocumentHighlights.Create(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit);
   mHighlights.SettingsFor := FServices.SettingsFor;
   FDocumentHighlights := mHighlights;
   // Lokale Bezeichner brauchen den Index (#658).
-  FLinkedEditing := TLspLinkedEditing.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  FLinkedEditing := TLspLinkedEditing.Create(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit);
   // Werte beim Debuggen am Zeilenende (#508).
-  FInlineValues := TLspInlineValues.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  FInlineValues := TLspInlineValues.Create(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit);
   FCompilerSwitches := TLspCompilerSwitches.Create(FServices.Documents, FServices.DirectivesFor);
-  FDebugUnavailable := TLspDebugUnavailable.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit,
+  FDebugUnavailable := TLspDebugUnavailable.Create(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit,
     FServices.DirectivesFor);
   // with-Variable für Strg+F7 im Fenster „Auswerten“.
-  FWithQualify := TWithQualifyProtocol.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  FWithQualify := TWithQualifyProtocol.Create(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit);
 end;
 
 procedure TShellNavigation.Attach(ADispatcher: TJsonRpcDispatcher);

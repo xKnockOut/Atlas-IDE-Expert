@@ -96,7 +96,7 @@ var
   mAnswer: TJSONArray;
   mChanges: TJSONObject;
 begin
-  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource, TTextPosition.Create(5, 4), 'FEintraege');
+  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource, nil, TTextPosition.Create(5, 4), 'FEintraege');
   try
     Assert.AreEqual('Eigenschaft Eintraege in TZaehler anlegen (nur lesen)|' +
       'Eigenschaft Eintraege in TZaehler anlegen (lesen und schreiben)|' +
@@ -114,13 +114,13 @@ procedure TRaiseVisibilityProtocolTests.CommandWithoutMemberIsEmpty;
 var
   mAnswer: TJSONArray;
 begin
-  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource, TTextPosition.Create(7, 4), 'Run');
+  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource, nil, TTextPosition.Create(7, 4), 'Run');
   try
     Assert.AreEqual(0, Integer(mAnswer.Count), 'public');
   finally
     mAnswer.Free;
   end;
-  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, 'unit Leer;'#10'interface'#10'implementation'#10'end.'#10,
+  mAnswer := TRaiseVisibilityProtocol.Execute(cUri, 'unit Leer;'#10'interface'#10'implementation'#10'end.'#10, nil,
     TTextPosition.Create(1, 0), 'FEintraege');
   try
     Assert.AreEqual(0, Integer(mAnswer.Count), 'keine Klasse');
@@ -135,7 +135,7 @@ var
 begin
   // Der Block umschließt das Feld selbst: Jede Aktion verschiebt oder ergänzt es dort.
   mAnswer := TRaiseVisibilityProtocol.Execute(cUri, cSource.Replace('    FEintraege: Integer;'#10,
-    '<<<<<<< HEAD'#10'    FEintraege: Integer;'#10'======='#10'    FEintraege: Int64;'#10'>>>>>>> x'#10),
+    '<<<<<<< HEAD'#10'    FEintraege: Integer;'#10'======='#10'    FEintraege: Int64;'#10'>>>>>>> x'#10), nil,
     TTextPosition.Create(6, 4), 'FEintraege');
   try
     Assert.DoesNotContain(Titles(mAnswer), 'Sichtbarkeit von FEintraege auf protected anheben');

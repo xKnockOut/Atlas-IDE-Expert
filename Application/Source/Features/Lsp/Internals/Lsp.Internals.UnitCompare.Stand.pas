@@ -73,7 +73,7 @@ begin
   end;
   if AActive then
   begin
-    FTree := TSyntaxTreeCache.ParseFile('', AText);
+    FTree := TSyntaxTreeCache.ParseFile('', AText, nil);
   end
   else
   begin

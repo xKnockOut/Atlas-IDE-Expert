@@ -172,7 +172,7 @@ begin
   FCommandIndent := Indent(Line);
   FLines[Line] := StringOfChar(' ', Length(FLines[Line]));
   mBlanked := string.Join(FLineBreak, FLines);
-  FTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AContext.Uri), mBlanked);
+  FTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AContext.Uri), mBlanked, AContext.SourceOf);
 end;
 
 destructor TCommandSource.Destroy;

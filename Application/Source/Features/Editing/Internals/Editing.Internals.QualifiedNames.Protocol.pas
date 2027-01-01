@@ -8,6 +8,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract;
 
 type
@@ -18,7 +19,7 @@ type
   public
     /// <summary>Befehl atlas.server.qualifiedName mit den Argumenten URI, Position {line, character} und
     /// optional true für Parametertypen. Ergebnis ist der Name als String; EJsonRpcError ohne Symbol.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
       static;
   end;
@@ -50,7 +51,8 @@ const
 
 { TQualifiedNamesProtocol }
 
-class function TQualifiedNamesProtocol.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TQualifiedNamesProtocol.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
 var
   mUri, mName, mError: string;
@@ -72,7 +74,7 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
       cTexts[TQualifiedNamesProtocolText.DocumentIsNotOpen].Text + mUri);
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try
     mResolver.Namespaces := ANamespaces;

@@ -29,6 +29,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -58,7 +59,7 @@ type
     class function ReadScope(const AArguments: TJSONArray): TReassignedScope; static;
     /// <summary>Führt den Befehl aus; ACancellation (nil: nie) bricht ab. Der Aufrufer übernimmt das Ergebnis.
     /// </summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
   end;
@@ -67,7 +68,6 @@ implementation
 
 uses
   System.Generics.Collections,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Documents.Uris,
@@ -249,7 +249,8 @@ begin
   end;
 end;
 
-class function TLspReassigned.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLspReassigned.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray;
   const ACancellation: IJsonRpcCancellationToken): TJSONValue;
 var
@@ -279,7 +280,7 @@ begin
     begin
       mParse := TRequestCancellation.Create(ACancellation);
     end;
-    mShared := TSyntaxTreeCache.Get(mDocument, mParse);
+    mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf, mParse);
     if mShared = nil then
     begin
       // Parsen abgebrochen.

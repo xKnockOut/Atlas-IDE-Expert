@@ -14,25 +14,22 @@ uses
   Lsp.Adapters.Commands,
   Lsp.Contract.Metrics,
   Lsp.Contract.Baseline,
-  Lsp.Contract.Diagnostics,
   Rules.Contract.CheckContext,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   TShellReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
   TShellRuleContextFunc = reference to function(const AUri: string; out AContext: TRuleCheckContext): Boolean;
-  TShellIncludeResolverFunc = reference to function(const AUri: string): TIncludeResolver;
   TShellRefreshProc = reference to procedure;
 
   /// <summary>Was die Baselines von der Komposition brauchen.</summary>
   TShellBaselineServices = record
     MetricsSourceFor: TLspMetricsSourceFunc;
     ReadText: TShellReadTextFunc;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     RuleContextFor: TShellRuleContextFunc;
-    DefinesFor: TDefinesProvider;
-    IncludeResolverFor: TShellIncludeResolverFunc;
     /// <summary>Offene Dokumente bald neu prüfen.</summary>
     RefreshLater: TShellRefreshProc;
     Logger: ILogger;
@@ -75,8 +72,8 @@ function BaselineFiles: TLspBaselineFiles;
 implementation
 
 uses
+  Atlas.Common.Pascal.Preprocessor,
   System.SysUtils,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
   Rules.Contract.Api,
@@ -214,16 +211,8 @@ begin
 end;
 
 function TShellBaselines.BulkFixSource(const AFileName: string): TPascalSource;
-var
-  mDefines: TArray<string>;
-  mUri: string;
 begin
-  mUri := TDocumentUris.FromPath(AFileName);
-  if not FServices.DefinesFor(mUri, mDefines) then
-  begin
-    mDefines := nil;
-  end;
-  Result := TPascalSource.Create(AFileName, mDefines, FServices.IncludeResolverFor(mUri));
+  Result := TPascalPreprocessor.SourceFor(FServices.SourceOf, AFileName);
 end;
 
 procedure TShellBaselines.RegisterCommands(ACommands: TLspCommands);

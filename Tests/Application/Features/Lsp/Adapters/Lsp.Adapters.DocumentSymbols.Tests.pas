@@ -310,7 +310,7 @@ begin
   mFeature := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFeature := TLspDocumentSymbols.Create(mStore);
+    mFeature := TLspDocumentSymbols.Create(mStore, nil);
     mFeature.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue(
       '{"jsonrpc":"2.0","id":1,"method":"textDocument/documentSymbol",' +
@@ -345,7 +345,7 @@ begin
   mFeature := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFeature := TLspDocumentSymbols.Create(mStore);
+    mFeature := TLspDocumentSymbols.Create(mStore, nil);
     mFeature.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue(
       '{"jsonrpc":"2.0","id":1,"method":"textDocument/documentSymbol",' +
@@ -436,7 +436,7 @@ begin
   mFeature := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFeature := TLspDocumentSymbols.Create(mStore);
+    mFeature := TLspDocumentSymbols.Create(mStore, nil);
     mFeature.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue(
       '{"jsonrpc":"2.0","id":1,"method":"textDocument/documentSymbol",' +

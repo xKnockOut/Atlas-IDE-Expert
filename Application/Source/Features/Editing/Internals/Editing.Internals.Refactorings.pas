@@ -55,6 +55,8 @@ type
     Namespaces: TArray<string>;
     FileName: string;
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     Settings: TRefactoringSettings;
     /// <summary>Inline-Variablen erlaubt (Einstellung und Sprachversion).</summary>
     InlineVar: Boolean;
@@ -287,7 +289,7 @@ var
   mResolved: TResolvedSymbol;
 begin
   Result := Default(TProbedType);
-  mTree := TSyntaxTreeCache.ParseFile(AContext.FileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(AContext.FileName, AText, AContext.SourceOf);
   mResolver := NewResolver(AContext);
   try
     for mFound in TInferredTypes.Find(mResolver, mTree, AContext.FileName, TTextRange.Create(ANamePos.Line, 0,
@@ -591,7 +593,7 @@ begin
   FPlan.Section := 'public';
   FPlan.CaretInBody := False;
   mUses := AOwner.InterfaceUses;
-  mOtherTree := TSyntaxTreeCache.ParseFile(AOwner.FileName, mOtherText);
+  mOtherTree := TSyntaxTreeCache.ParseFile(AOwner.FileName, mOtherText, FContext.SourceOf);
   try
     if not TCreateMethod.MethodEdits(mOtherText, mOtherTree, FPlan, mEdits) then
     begin

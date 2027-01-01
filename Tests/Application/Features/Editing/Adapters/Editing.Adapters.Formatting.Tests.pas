@@ -134,7 +134,7 @@ begin
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore, nil, nil);
+    mFormatting := TFormattingProtocol.Create(mStore, nil, nil, nil);
     // Ohne Scheduler läuft die Anfrage in DispatchMessage; abgebrochen wird mitten im Handler.
     mFormatting.DelphiVersionFor :=
       function(const AUri: string): string
@@ -179,7 +179,7 @@ begin
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore,
+    mFormatting := TFormattingProtocol.Create(mStore, nil,
       function(const AUri: string): TFormatStyle
       var
         Id: TJSONValue;
@@ -219,7 +219,7 @@ begin
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore, nil, nil);
+    mFormatting := TFormattingProtocol.Create(mStore, nil, nil, nil);
     mEnabled := True;
     mFormatting.DocCommentsFor :=
       function(const AUri: string): Boolean
@@ -256,7 +256,7 @@ begin
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore, nil, nil);
+    mFormatting := TFormattingProtocol.Create(mStore, nil, nil, nil);
     mFormatting.Attach(mDispatcher);
     mMessage_ := TJSONObject.ParseJSONValue(cRequest) as TJSONObject;
     try
@@ -299,7 +299,7 @@ begin
   try
     mDispatcher := TJsonRpcDispatcher.Create;
     mSortUses := True;
-    mFormatting := TFormattingProtocol.Create(mStore,
+    mFormatting := TFormattingProtocol.Create(mStore, nil,
       function(const AUri: string): TFormatStyle
       begin
         Result := TFormatStyle.Default;
@@ -347,7 +347,7 @@ begin
   mFormatting := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFormatting := TFormattingProtocol.Create(mStore,
+    mFormatting := TFormattingProtocol.Create(mStore, nil,
       function(const AUri: string): TFormatStyle
       begin
         Result := TFormatStyle.Default;

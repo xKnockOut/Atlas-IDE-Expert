@@ -59,6 +59,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Text.TestSeam,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Index.Cache,
@@ -105,6 +106,9 @@ type
     CacheWaitMs: Integer;
     /// <summary>Verwendungen der Bezeichner in Projekt-Units erfassen (#492, index.usages).</summary>
     Usages: Boolean;
+    /// <summary>Antwort auf {$IF Declared(X)} beim Lesen der Units (TIndexBuilder.Declared); nil = unbekannt.
+    /// </summary>
+    Declared: TDeclaredFunc;
     /// <summary>Optional: läuft im Index-Thread, wenn der vorige Aufbau geendet hat, vor dem Lesen der Caches,
     /// z. B. um sie zu löschen (#874: Start wartet nicht mehr auf den alten Aufbau).</summary>
     Prepare: TProc;
@@ -1295,6 +1299,7 @@ begin
     Result.LibraryRoots := ARequest.LibraryRoots;
     Result.LibraryDefines := ARequest.LibraryDefines;
     Result.Usages := ARequest.Usages;
+    Result.Declared := ARequest.Declared;
     Result.GapProbe := ARequest.GapProbe;
     if Assigned(ARequest.Prepare) then
     begin

@@ -9,6 +9,7 @@ unit Shell.Composition.TestUnits;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -30,6 +31,8 @@ type
     Index: ISymbolIndex;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TShellTestUnitReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     VisitWorkspaces: TCoreVisitWorkspacesProc;
     PickWorkspace: TShellTestUnitPickFunc;
   end;
@@ -97,12 +100,14 @@ begin
   mServices.Documents := FServices.Documents;
   mServices.Index := FServices.Index;
   mServices.ReadText := FServices.ReadText;
+  mServices.SourceOf := FServices.SourceOf;
   mServices.WorkspaceOf := WorkspaceOf;
   FTestUnits := TEditingComposition.TestUnits(mServices);
   FCommands := TEditingTestUnitCommands.Create(FTestUnits);
   mReadUri := UriReader(FServices.ReadText);
-  FCaseFeatures := TArray<IServerCommandFeature>.Create(TLspTestCases.Create(mReadUri), TLspMutants.Create(mReadUri),
-    TLspBranches.Create(mReadUri), TEditingTestCaseCommands.Create(mReadUri));
+  FCaseFeatures := TArray<IServerCommandFeature>.Create(TLspTestCases.Create(mReadUri, AServices.SourceOf),
+    TLspMutants.Create(mReadUri, AServices.SourceOf),
+    TLspBranches.Create(mReadUri, AServices.SourceOf), TEditingTestCaseCommands.Create(mReadUri, AServices.SourceOf));
 end;
 
 function TShellTestUnits.WorkspaceOf(const AFileName: string; out AWorkspace: TEditingTestWorkspace): Boolean;

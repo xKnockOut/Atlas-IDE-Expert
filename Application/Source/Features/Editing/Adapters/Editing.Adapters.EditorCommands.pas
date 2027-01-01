@@ -9,6 +9,7 @@ unit Editing.Adapters.EditorCommands;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
@@ -27,6 +28,8 @@ type
     /// <summary>Namensräume des Projekts, wie die Navigation sie zuletzt bekam.</summary>
     Namespaces: TFunc<TArray<string>>;
     Options: TEditingEditorOptionSources;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   /// <summary>Gemeinsames der Befehle am Editor: Dienste und Optionen je Datei.</summary>
@@ -143,7 +146,7 @@ end;
 
 function TEditingMemberCommands.RunMethodOrder(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TMethodOrderProtocol.Execute(FServices.Documents,
+  Result := TMethodOrderProtocol.Execute(FServices.Documents, FServices.SourceOf,
     function(const AUri: string): TMethodOrderOptions
     begin
       Result := FOptions.MethodOrderFor(AUri);
@@ -152,7 +155,7 @@ end;
 
 function TEditingMemberCommands.RunReorderMember(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TReorderMemberProtocol.Execute(FServices.Documents, AArguments);
+  Result := TReorderMemberProtocol.Execute(FServices.Documents, FServices.SourceOf, AArguments);
 end;
 
 procedure TEditingMemberCommands.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -167,7 +170,8 @@ end;
 
 function TEditingTextCommands.RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TQualifiedNamesProtocol.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit,
+  Result := TQualifiedNamesProtocol.Execute(FServices.Documents, FServices.SourceOf, FServices.Index,
+    FServices.EnsureUnit,
     FServices.Namespaces(), AArguments);
 end;
 
@@ -182,7 +186,7 @@ end;
 
 function TEditingTextCommands.RunSuggestNext(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLearnedSuggestionsProtocol.ExecuteSuggest(FServices.Documents, FServices.Index,
+  Result := TLearnedSuggestionsProtocol.ExecuteSuggest(FServices.Documents, FServices.SourceOf, FServices.Index,
     LearnedOptionsOf(FOptions), AArguments);
 end;
 
@@ -198,7 +202,8 @@ end;
 
 function TEditingTextCommands.RunCheckSuggestion(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TLearnedSuggestionsProtocol.ExecuteCheck(FServices.Documents, FServices.Index, AArguments);
+  Result := TLearnedSuggestionsProtocol.ExecuteCheck(FServices.Documents, FServices.SourceOf, FServices.Index,
+    AArguments);
 end;
 
 function TEditingTextCommands.RunPasteAs(const AArguments: TJSONArray): TJSONValue;

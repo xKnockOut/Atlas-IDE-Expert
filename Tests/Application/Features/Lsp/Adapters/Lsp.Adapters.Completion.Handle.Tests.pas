@@ -270,7 +270,7 @@ begin
   FForm := '';
   FProgress := nil;
   FId := 0;
-  FCompletion := TLspCompletion.Create(FStore, FIndex);
+  FCompletion := TLspCompletion.Create(FStore, nil, FIndex);
   FCompletion.Hooks.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin

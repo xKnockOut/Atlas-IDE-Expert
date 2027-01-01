@@ -13,8 +13,6 @@ type
   [TestFixture]
   TActiveBranchesTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
     procedure TwoBodies;
     [Test]
@@ -46,6 +44,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.TextDocument,
@@ -74,10 +73,6 @@ const
     '  {$IFDEF POSIX}Posix.Unistd,{$ENDIF}'#10'  System.SysUtils;'#10'type'#10'  TA = class end;'#10 +
     'implementation'#10'end.';
 
-var
-  // Symbole, die der Provider in diesen Tests meldet.
-  ProjectDefines: TArray<string>;
-
 function NewDocument(const AText: string; AVersion: Integer): ITextDocument; overload;
 begin
   Result := TTextDocument.Create('file:///c:/u.pas', 'objectpascal', AVersion, AText);
@@ -88,15 +83,17 @@ begin
   Result := NewDocument(AText, 1);
 end;
 
-procedure UseDefines(const ADefines: TArray<string>);
+/// <summary>Quelle, die für jede Datei die Symbole ADefines meldet.</summary>
+function SourceOf(const ADefines: TArray<string>): TPascalSourceFunc;
+var
+  mDefines: TArray<string>;
 begin
-  ProjectDefines := ADefines;
-  TSyntaxTreeCache.SetDefinesProvider(
-    function(const AUri: string; out ADefines: TArray<string>): Boolean
+  mDefines := ADefines;
+  Result :=
+    function(const AFileName: string): TPascalSource
     begin
-      ADefines := ProjectDefines;
-      Result := True;
-    end);
+      Result := TPascalSource.Create(AFileName, mDefines, nil);
+    end;
 end;
 
 /// <summary>Units, Typen, Vorfahren, Felder und Routinen in Baumreihenfolge; ">" je umschließende
@@ -144,8 +141,7 @@ function ActiveOutline(const AText: string; const ADefines: TArray<string>): str
 var
   mShared: ISharedSyntaxTree;
 begin
-  UseDefines(ADefines);
-  mShared := TSyntaxTreeCache.Get(NewDocument(AText));
+  mShared := TSyntaxTreeCache.Get(NewDocument(AText), SourceOf(ADefines));
   Result := Outline(mShared.Tree);
   Assert.AreEqual(0, Integer(Length(mShared.Tree.Diagnostics)), 'Syntaxfehler im aktiven Baum');
 end;
@@ -156,20 +152,13 @@ procedure TActiveBranchesTests.ParseFileUsesProjectDefines;
 var
   mTree: TSyntaxTree;
 begin
-  UseDefines(['X']);
-  mTree := TSyntaxTreeCache.ParseFile('/tmp/a.pas', cCaseAncestor);
+  mTree := TSyntaxTreeCache.ParseFile('/tmp/a.pas', cCaseAncestor, SourceOf(['X']));
   try
     Assert.AreEqual('TFoo (TBaseA) TFoo.A', Outline(mTree));
     Assert.AreEqual(0, Integer(Length(mTree.Diagnostics)));
   finally
     mTree.Free;
   end;
-end;
-
-procedure TActiveBranchesTests.TearDown;
-begin
-  TSyntaxTreeCache.SetDefinesProvider(nil);
-  ProjectDefines := nil;
 end;
 
 procedure TActiveBranchesTests.TwoBodies;
@@ -193,8 +182,7 @@ var
 begin
   // Fall 03: eine Fassung von Foo, Bar nicht darin verschachtelt.
   Assert.AreEqual('Foo Bar', ActiveOutline(cCaseHeader, ['X']));
-  UseDefines(['MSWINDOWS']);
-  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseHeader));
+  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseHeader), SourceOf(['MSWINDOWS']));
   mHeader := mShared.Tree.Root.FindChild(TSyntaxKind.ImplementationSection).FindChild(TSyntaxKind.RoutineDecl)
     .FindChild(TSyntaxKind.RoutineHeader);
   Assert.AreEqual(6, mHeader.StartPos.Line, 'Kopf aus dem {$ELSE}-Zweig');
@@ -208,8 +196,7 @@ begin
   // Fall 10: asm-Rumpf unter Win32, Pascal-Rumpf sonst; After ist immer da.
   Assert.AreEqual('Swap32 After', ActiveOutline(cCaseAsm, ['CPUX86']));
   Assert.AreEqual('Swap32 After', ActiveOutline(cCaseAsm, ['CPUX64']));
-  UseDefines(['CPUX86']);
-  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseAsm));
+  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseAsm), SourceOf(['CPUX86']));
   mRoutine := mShared.Tree.Root.FindChild(TSyntaxKind.ImplementationSection).FindChild(TSyntaxKind.RoutineDecl);
   Assert.IsNotNull(mRoutine.FindChild(TSyntaxKind.AsmBlock));
   Assert.IsNull(mRoutine.FindChild(TSyntaxKind.Block));
@@ -229,8 +216,7 @@ var
   mBar: TSyntaxNode;
 begin
   // Die Token der inaktiven Zweige bleiben, Positionen stimmen mit dem Text.
-  UseDefines(['MSWINDOWS']);
-  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseBodies));
+  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseBodies), SourceOf(['MSWINDOWS']));
   mFull := TSyntaxTreeCache.Parse(cCaseBodies);
   try
     Assert.AreEqual(Integer(Length(mFull.Tokens)), Integer(Length(mShared.Tree.Tokens)));
@@ -252,13 +238,11 @@ var
 begin
   // Plattformwechsel Win32 → Win64: neuer Baum; derselbe Stand: derselbe Baum.
   mDocument := NewDocument(cCaseAsm);
-  UseDefines(TPascalPreprocessor.PredefinedSymbols('Win32', 37.0));
   mBefore := TSyntaxTreeCache.ParseCount;
-  mWin32 := TSyntaxTreeCache.Get(mDocument);
-  mAgain := TSyntaxTreeCache.Get(mDocument);
+  mWin32 := TSyntaxTreeCache.Get(mDocument, SourceOf(TPascalPreprocessor.PredefinedSymbols('Win32', 37.0)));
+  mAgain := TSyntaxTreeCache.Get(mDocument, SourceOf(TPascalPreprocessor.PredefinedSymbols('Win32', 37.0)));
   Assert.AreSame(mAgain.Tree, mWin32.Tree);
-  UseDefines(TPascalPreprocessor.PredefinedSymbols('Win64', 37.0));
-  mWin64 := TSyntaxTreeCache.Get(mDocument);
+  mWin64 := TSyntaxTreeCache.Get(mDocument, SourceOf(TPascalPreprocessor.PredefinedSymbols('Win64', 37.0)));
   Assert.AreNotSame(mWin32.Tree, mWin64.Tree);
   Assert.AreEqual(2, TSyntaxTreeCache.ParseCount - mBefore);
   Assert.IsNotNull(mWin32.Tree.Root.FindChild(TSyntaxKind.ImplementationSection).FindChild(TSyntaxKind.RoutineDecl)
@@ -274,10 +258,8 @@ var
 begin
   // Ohne bedingte Direktive ändert ein Plattformwechsel nichts: kein neuer Parse.
   mDocument := NewDocument('unit A;'#10'interface'#10'implementation'#10'end.');
-  UseDefines(['WIN32']);
-  mFirst := TSyntaxTreeCache.Get(mDocument);
-  UseDefines(['WIN64']);
-  mSecond := TSyntaxTreeCache.Get(mDocument);
+  mFirst := TSyntaxTreeCache.Get(mDocument, SourceOf(['WIN32']));
+  mSecond := TSyntaxTreeCache.Get(mDocument, SourceOf(['WIN64']));
   Assert.AreSame(mSecond.Tree, mFirst.Tree);
   Assert.AreEqual(0, Integer(Length(mFirst.Conditionals)));
 end;
@@ -288,10 +270,9 @@ var
   mAll: ISharedSyntaxTree;
 begin
   mDocument := NewDocument(cCaseUses);
-  UseDefines(['MSWINDOWS']);
   mAll := TSyntaxTreeCache.GetAll(mDocument);
   Assert.AreEqual('Winapi.Windows Posix.Unistd System.SysUtils TA', Outline(mAll.Tree));
-  Assert.AreNotSame(mAll.Tree, TSyntaxTreeCache.Get(mDocument).Tree);
+  Assert.AreNotSame(mAll.Tree, TSyntaxTreeCache.Get(mDocument, SourceOf(['MSWINDOWS'])).Tree);
   Assert.AreSame(TSyntaxTreeCache.GetAll(mDocument).Tree, mAll.Tree);
 end;
 
@@ -301,8 +282,7 @@ var
   mConditional: TConditionalRange;
   mActive: string;
 begin
-  UseDefines(['MSWINDOWS']);
-  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseBodies));
+  mShared := TSyntaxTreeCache.Get(NewDocument(cCaseBodies), SourceOf(['MSWINDOWS']));
   mActive := '';
   for mConditional in mShared.Conditionals do
   begin

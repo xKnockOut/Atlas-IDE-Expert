@@ -94,6 +94,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.Diagnostics,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
@@ -225,7 +226,8 @@ begin
   mTree := TPascalParser.Parse(AText);
   try
     Result := TResolutionCensus.Count(FResolver, FIndex, TResolutionSource.Create(mTree, AFileName,
-      TReferenceClassifier.InactiveOf(AText, nil), TResolutionCensus.HasMissingUses(FIndex, AFileName, nil)));
+      TReferenceClassifier.InactiveOf(AText, TPascalSource.Default),
+      TResolutionCensus.HasMissingUses(FIndex, AFileName, nil)));
   finally
     mTree.Free;
   end;
@@ -238,7 +240,8 @@ begin
   mTree := TPascalParser.Parse(AText);
   try
     Result := TResolutionCensus.Classify(FResolver, FIndex, TResolutionSource.Create(mTree, AFileName,
-      TReferenceClassifier.InactiveOf(AText, nil), TResolutionCensus.HasMissingUses(FIndex, AFileName, nil)),
+      TReferenceClassifier.InactiveOf(AText, TPascalSource.Default),
+      TResolutionCensus.HasMissingUses(FIndex, AFileName, nil)),
       mTree.IdentifierAt(TTestSource.PositionOf(AText, AMarker)));
   finally
     mTree.Free;

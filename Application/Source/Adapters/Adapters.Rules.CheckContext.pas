@@ -8,6 +8,7 @@ unit Adapters.Rules.CheckContext;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Query.Contract,
@@ -56,6 +57,8 @@ type
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TProjectReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Ist die Datei im Editor geöffnet? Nur nicht geöffnete nutzen den Befund-Cache; nil ohne Editor.
     /// </summary>
     IsOpen: TRuleContextOpenFileFunc;
@@ -206,6 +209,7 @@ begin
   // Projekte der Gruppe für unused-public-member (#1102); still, solange Projekte laden oder der Index läuft.
   AContext.Services.Index := FServices.Index();
   AContext.Services.EnsureUnit := FServices.EnsureUnit;
+  AContext.Services.SourceOf := FServices.SourceOf;
   // Solange Projekte laden oder der Index aufgebaut wird, ohne Index prüfen: Ein halber Index kennt Units noch
   // nicht, Regeln wie unresolved-identifier meldeten dann Bezeichner aus ihnen als nicht deklariert. Ohne Index
   // schweigen diese Regeln (wie mit --no-index); IndexFinished prüft danach alle Dateien neu.

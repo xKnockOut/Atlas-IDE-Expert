@@ -25,6 +25,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -110,7 +111,8 @@ type
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>AReadText: Quelltext anderer Units (Deklarationen von Typen); darf nil sein.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AEnsureUnit: TEnsureUnitFunc);
     /// <summary>Registriert atlas/accessChains am Dispatcher als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -135,7 +137,6 @@ uses
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
@@ -1138,10 +1139,11 @@ end;
 
 { TLspAccessChains }
 
-constructor TLspAccessChains.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspAccessChains.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
   FReadText := AReadText;
 end;
 
@@ -1181,7 +1183,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   mSource.Resolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try

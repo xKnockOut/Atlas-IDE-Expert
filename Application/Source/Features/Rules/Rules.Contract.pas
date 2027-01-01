@@ -228,6 +228,8 @@ type
     /// <summary>Unvollständige Bibliotheken des Projekts (TCheckServices.Libraries, #3614); nil = unbekannt, die Regel
     /// sbom-component-incomplete schweigt.</summary>
     Libraries: ICheckLibraries;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Dateiname für die Namensauflösung (TNameResolver): FileName, sonst RelativePath, sonst
     /// UnitName mit ".pas".</summary>
     function ResolverFileName: string;
@@ -375,6 +377,7 @@ end;
 procedure TRuleContext.UseServices(const AServices: TCheckServices);
 begin
   Index := AServices.Index;
+  SourceOf := AServices.SourceOf;
   EnsureUnit := AServices.EnsureUnit;
   Namespaces := AServices.Namespaces;
   Units := AServices.Units;

@@ -553,7 +553,7 @@ begin
   begin
     Result := TConstructorUnit.Create;
     Result.Symbols := mIndexUnit.Symbols;
-    Result.Tree := TSyntaxTreeCache.ParseFile(AFileName, TFileEncoding.Decode(mBytes, mFormat));
+    Result.Tree := TSyntaxTreeCache.ParseFile(AFileName, TFileEncoding.Decode(mBytes, mFormat), FContext.SourceOf);
     Result.OwnsTree := True;
   end;
   FUnits.Add(mKey, Result);

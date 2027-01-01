@@ -8,6 +8,7 @@ unit Shell.Composition.CodeArea;
 interface
 
 uses
+  Rules.Contract.CheckContext,
   Editing.Contract.Options,
   System.JSON,
   Atlas.Common.Logging.Contract,
@@ -144,6 +145,8 @@ type
     procedure ForgetLibraryNames;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
+    /// <summary>Regeln und Einstellungen je Datei aus dem Regelumfeld des Kerns.</summary>
+    function RuleContextFunc: TRuleContextProvider;
     /// <summary>Fallenkatalog des Projekts zu einer Datei (#2618, compiler.trapCatalog).</summary>
     function TrapCatalogFunc: TLspTrapCatalogFunc;
     /// <summary>Testunits.</summary>
@@ -161,6 +164,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Core.UsesContext,
   Editing.Composition,
   System.SysUtils,
@@ -170,7 +174,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Contract.CheckContext,
   Shell.Composition.Rules,
   Atlas.Common.Pascal.UsesGroups,
   Core.Workspace.Jobs,
@@ -244,6 +247,7 @@ begin
   Result.Documents := FServices.Documents;
   Result.Index := FServices.Index;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.VisitWorkspaces := FServices.VisitWorkspaces;
   Result.PickWorkspace := PickWorkspace;
 end;
@@ -258,6 +262,7 @@ begin
   Result.Index := FServices.Index;
   Result.EditorIndex := FServices.EditorIndex;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.ProjectFiles := ProjectFiles;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.LibraryNames := PreferredLibraryNames;
@@ -306,6 +311,7 @@ begin
   Result.ProjectFiles := ProjectFiles;
   Result.CompanionFilesFor := TCoreCompanionFiles.Provider();
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
     begin
@@ -347,7 +353,15 @@ begin
       Result := mCore.FileOptions.NamingFor(AUri);
     end;
   Result.MissingUnitSetupFor := MissingUnitSetupFor;
-  Result.RuleContextFor :=
+  Result.RuleContextFor := RuleContextFunc();
+end;
+
+function TShellCodeArea.RuleContextFunc: TRuleContextProvider;
+var
+  mCore: TShellCore;
+begin
+  mCore := FCore;
+  Result :=
     function(const AUri: string; out AContext: TRuleCheckContext): Boolean
     begin
       Result := mCore.RuleContext.RuleContextFor(AUri, AContext);
@@ -365,6 +379,7 @@ begin
   Result.Index := FServices.EditorIndex;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.CompletionSettingsFor :=
     function(const AUri: string): TCompletionSettings
     begin
@@ -407,13 +422,10 @@ begin
   Result := Default(TShellCodeActionServices);
   Result.Documents := FServices.Documents;
   Result.ReadText := ReadText;
+  Result.SourceOf := FCore.Directives.Sources();
   Result.Index := FServices.Index;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
-  Result.RuleContextFor :=
-    function(const AUri: string; out AContext: TRuleCheckContext): Boolean
-    begin
-      Result := mCore.RuleContext.RuleContextFor(AUri, AContext);
-    end;
+  Result.RuleContextFor := RuleContextFunc();
   Result.StringLiteralFor :=
     function(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings
     begin
@@ -592,6 +604,7 @@ begin
       Exit;
     end;
     Result.Defines := TCoreLibraryNames.DefinesOf(mWorkspace);
+    Result.Declared := TSymbolIndex.DeclaredIn(FServices.Index);
     Result.CacheFile := TCoreLibraryNames.CacheFileOf(mWorkspace, Result.Defines);
     Result.NamesEnabled := TCoreLibraryNames.StateOf(mWorkspace.Configuration.Settings) = TLibraryNameState.Pending;
     Result.IndexReady := mWorkspace.IndexLoading < 0;
