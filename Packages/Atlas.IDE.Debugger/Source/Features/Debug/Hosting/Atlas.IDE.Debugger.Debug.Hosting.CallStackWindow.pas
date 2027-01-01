@@ -14,48 +14,70 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugCallStackWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugCallStack.</summary>
-    OnFrame: TProc<TAtlasDebugCallStackFrame>;
+  private
+    /// <summary>Die IDE hat den Frame des Fensters angelegt.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
+  private
+    FDebug: TAtlasDebugContext;
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FDock: TAtlasFrameDock;
+    FOnFrame: TProc<TAtlasDebugCallStackFrame>;
   public
+    /// <summary>Noch ohne Fenster; ein neuer Frame bekommt ADebug.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugCallStack.</summary>
+    property OnFrame: TProc<TAtlasDebugCallStackFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasDebugCallStackFrame; static;
+    function Show: TAtlasDebugCallStackFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasDebugCallStackFrame; static;
+    function ExistingFrame: TAtlasDebugCallStackFrame;
     /// <summary>Ist das Fenster zu sehen?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
-    class procedure Prepare; static;
+    procedure Prepare;
     /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
-  Atlas.ToolsApi.Windows.FrameDock;
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Dock: TAtlasFrameDock;
+{ TAtlasIdeDebugCallStackWindow }
 
-procedure FrameCreated(AFrame: TCustomFrame);
+constructor TAtlasIdeDebugCallStackWindow.Create(ADebug: TAtlasDebugContext);
 begin
-  if Assigned(TAtlasIdeDebugCallStackWindow.OnFrame) then
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugCallStackWindow.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugCallStackWindow.FrameCreated(AFrame: TCustomFrame);
+begin
+  TAtlasDebugCallStackFrame(AFrame).Debug := FDebug;
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeDebugCallStackWindow.OnFrame(TAtlasDebugCallStackFrame(AFrame));
+    OnFrame(TAtlasDebugCallStackFrame(AFrame));
   end;
 end;
 
@@ -66,55 +88,55 @@ end;
 
 { TAtlasIdeDebugCallStackWindow }
 
-class procedure TAtlasIdeDebugCallStackWindow.Prepare;
+procedure TAtlasIdeDebugCallStackWindow.Prepare;
 begin
-  if Dock = nil then
+  if FDock = nil then
   begin
-    Dock := TAtlasFrameDock.Create('AtlasDebugCallStack', Caption, TAtlasDebugCallStackFrame, FrameCreated);
+    FDock := TAtlasFrameDock.Create('AtlasDebugCallStack', Caption, TAtlasDebugCallStackFrame, FrameCreated);
   end;
 end;
 
-class function TAtlasIdeDebugCallStackWindow.Show: TAtlasDebugCallStackFrame;
+function TAtlasIdeDebugCallStackWindow.Show: TAtlasDebugCallStackFrame;
 begin
   Prepare;
-  Dock.Show;
+  FDock.Show;
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeDebugCallStackWindow.ExistingFrame: TAtlasDebugCallStackFrame;
+function TAtlasIdeDebugCallStackWindow.ExistingFrame: TAtlasDebugCallStackFrame;
 begin
   Result := nil;
-  if Dock <> nil then
+  if FDock <> nil then
   begin
-    Result := TAtlasDebugCallStackFrame(Dock.Frame);
+    Result := TAtlasDebugCallStackFrame(FDock.Frame);
   end;
 end;
 
-class function TAtlasIdeDebugCallStackWindow.Visible: Boolean;
+function TAtlasIdeDebugCallStackWindow.Visible: Boolean;
 begin
-  Result := TAtlasFrameDock.IsShown(Dock);
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
-class procedure TAtlasIdeDebugCallStackWindow.Hide;
+procedure TAtlasIdeDebugCallStackWindow.Hide;
 begin
-  TAtlasFrameDock.HideIfAny(Dock);
+  TAtlasFrameDock.HideIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugCallStackWindow.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeDebugCallStackWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasFrameDock.DockIfAny(Dock, ASide);
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
-class procedure TAtlasIdeDebugCallStackWindow.ApplyTheme;
+procedure TAtlasIdeDebugCallStackWindow.ApplyTheme;
 begin
-  TAtlasFrameDock.ThemeIfAny(Dock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugCallStackWindow.Release;
+procedure TAtlasIdeDebugCallStackWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Dock);
+  FreeAndNil(FDock);
 end;
 
 end.

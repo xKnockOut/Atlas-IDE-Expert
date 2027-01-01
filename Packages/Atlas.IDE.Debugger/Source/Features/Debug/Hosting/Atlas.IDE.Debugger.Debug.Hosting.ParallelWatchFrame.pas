@@ -21,7 +21,8 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   /// <summary>Ausdruck AIndex (ab 0) mit neuem Text AExpression; bei OnRemove ist AExpression leer.</summary>
@@ -44,7 +45,7 @@ type
     Query: TAtlasParallelQuery;
   end;
 
-  TAtlasDebugParallelWatchFrame = class(TFrame)
+  TAtlasDebugParallelWatchFrame = class(TAtlasDebugLogicFrame)
   private
     FInput: TEdit;
     FEvaluate: TButton;
@@ -100,6 +101,8 @@ type
     /// <summary>Kontextmenü „Filter aufheben“.</summary>
     procedure ClearFilterClick(Sender: TObject);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -121,8 +124,7 @@ uses
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
-  Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 {$R *.dfm}
 
@@ -167,6 +169,11 @@ begin
   FList.Parent := Self;
 end;
 
+procedure TAtlasDebugParallelWatchFrame.DebugChanged;
+begin
+  Fill;
+end;
+
 /// <summary>Knopf rechts in ABar.</summary>
 function RightButton(AOwner: TComponent; ABar: TWinControl; const ACaption: string; AWidth: Integer;
   AOnClick: TNotifyEvent): TButton;
@@ -178,6 +185,8 @@ begin
   Result.OnClick := AOnClick;
   Result.Parent := ABar;
 end;
+
+{ TAtlasDebugParallelWatchFrame }
 
 procedure TAtlasDebugParallelWatchFrame.BuildBar;
 var
@@ -259,6 +268,8 @@ begin
   end;
 end;
 
+{ TAtlasDebugParallelWatchFrame }
+
 procedure TAtlasDebugParallelWatchFrame.BuildColumns;
 var
   mIndex: Integer;
@@ -297,15 +308,22 @@ begin
     ARow.Flagged);
 end;
 
+{ TAtlasDebugParallelWatchFrame }
+
 procedure TAtlasDebugParallelWatchFrame.Fill;
 var
   mItem: TListItem;
   mRow, mSelected, mColumn: Integer;
 begin
+  // Ohne Dienste (noch nicht verbunden) füllt DebugChanged, ohne Fenster CreateWnd.
+  if (Debug = nil) or not HandleAllocated then
+  begin
+    Exit;
+  end;
   mSelected := SelectedRow;
   FList.HandleNeeded;
   BuildColumns;
-  FView := TAtlasDebugParallelWatchSlot.Get.View(FRows, FShowAll.Checked, FFilter, FOrder);
+  FView := Debug.ValueLogic.ParallelWatch.View(FRows, FShowAll.Checked, FFilter, FOrder);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
@@ -352,8 +370,8 @@ procedure TAtlasDebugParallelWatchFrame.SetTable(const AExpressions: TArray<stri
 begin
   FEvaluate.Enabled := AEvaluate;
   // Filter und Sortierung folgen ihrem Ausdruck, wenn davor einer entfernt oder verschoben wurde.
-  FFilter.Column := TAtlasDebugParallelWatchSlot.Get.MovedColumn(FFilter.Column, FExpressions, AExpressions);
-  FOrder.Column := TAtlasDebugParallelWatchSlot.Get.MovedColumn(FOrder.Column, FExpressions, AExpressions);
+  FFilter.Column := Debug.ValueLogic.ParallelWatch.MovedColumn(FFilter.Column, FExpressions, AExpressions);
+  FOrder.Column := Debug.ValueLogic.ParallelWatch.MovedColumn(FOrder.Column, FExpressions, AExpressions);
   FExpressions := Copy(AExpressions);
   FRows := Copy(ARows);
   FNote := ANote;
@@ -365,10 +383,7 @@ begin
   begin
     FOrder := TAtlasParallelOrder.None;
   end;
-  if HandleAllocated then
-  begin
-    Fill;
-  end;
+  Fill;
 end;
 
 function TAtlasDebugParallelWatchFrame.SelectedRow: Integer;
@@ -409,6 +424,8 @@ begin
     Result := InputQuery(ATitle, APrompt, AText);
   end;
 end;
+
+{ TAtlasDebugParallelWatchFrame }
 
 procedure TAtlasDebugParallelWatchFrame.AddClick(Sender: TObject);
 var

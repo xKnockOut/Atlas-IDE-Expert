@@ -20,7 +20,9 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.NoteValues,
-  Atlas.IDE.Debugger.Debug.Contract.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Report;
 
 type
   /// <summary>Dienste von Base (gesetzt von der Komposition).</summary>
@@ -31,41 +33,53 @@ type
   end;
 
   TAtlasIdeDebugNote = class
-  private class var
+  private
+    FDebug: TAtlasDebugContext;
+    FReport: TAtlasIdeDebugReport;
     FServices: TAtlasDebugNoteServices;
     FValues: TAtlasIdeDebugNoteValues;
     /// <summary>Schreibt AText in die Meldungsansicht, falls vorhanden.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Baut aus AData die Notiz, legt sie in die Zwischenablage und speichert sie je nach Einstellung als
     /// Datei.</summary>
-    class procedure Deliver(const AData: TAtlasDebugNoteData); static;
+    procedure Deliver(const AData: TAtlasDebugNoteData);
+    /// <summary>Sind die Werte da, geht die Notiz mit ihnen hinaus.</summary>
+    function Collected(const AData: TAtlasDebugNoteData): TAtlasNoteValuesDone;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AReport: TAtlasIdeDebugReport);
     /// <summary>Teil starten mit den Diensten AServices.</summary>
-    class procedure Start(const AServices: TAtlasDebugNoteServices); static;
+    procedure Start(const AServices: TAtlasDebugNoteServices);
     /// <summary>Beendet den Teil und gibt die Werte frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugNote: Notiz des aktuellen Halts.</summary>
-    class procedure Execute; static;
+    procedure Execute;
     /// <summary>Ordner der Notizen neben dem Projekt AProject und Datei zur Zeit ATime.</summary>
-    class function FileOf(const AProject: string; ATime: TDateTime): string; static;
+    function FileOf(const AProject: string; ATime: TDateTime): string;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.IOUtils,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts;
 
-/// <summary>Sind die Werte da, geht die Notiz mit ihnen hinaus.</summary>
-function Collected(const AData: TAtlasDebugNoteData): TAtlasNoteValuesDone;
+{ TAtlasIdeDebugNote }
+
+constructor TAtlasIdeDebugNote.Create(ADebug: TAtlasDebugContext; AReport: TAtlasIdeDebugReport);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FReport := AReport;
+end;
+
+function TAtlasIdeDebugNote.Collected(const AData: TAtlasDebugNoteData): TAtlasNoteValuesDone;
 var
   mData: TAtlasDebugNoteData;
 begin
@@ -75,34 +89,34 @@ begin
     begin
       mData.Locals := ALocals;
       mData.Watches := AWatches;
-      TAtlasIdeDebugNote.Deliver(mData);
+      Deliver(mData);
     end;
 end;
 
 { TAtlasIdeDebugNote }
 
-class procedure TAtlasIdeDebugNote.Start(const AServices: TAtlasDebugNoteServices);
+procedure TAtlasIdeDebugNote.Start(const AServices: TAtlasDebugNoteServices);
 begin
   FServices := AServices;
   if FValues = nil then
   begin
-    FValues := TAtlasIdeDebugNoteValues.Create(AServices.Session, AServices.Run);
+    FValues := TAtlasIdeDebugNoteValues.Create(FDebug, AServices.Session, AServices.Run);
   end;
 end;
 
-class procedure TAtlasIdeDebugNote.Release;
+procedure TAtlasIdeDebugNote.Release;
 begin
   // Eine laufende Sammlung endet ohne Rückruf.
   FreeAndNil(FValues);
   FServices := Default(TAtlasDebugNoteServices);
 end;
 
-class function TAtlasIdeDebugNote.Started: Boolean;
+function TAtlasIdeDebugNote.Started: Boolean;
 begin
   Result := FValues <> nil;
 end;
 
-class procedure TAtlasIdeDebugNote.Say(const AText: string);
+procedure TAtlasIdeDebugNote.Say(const AText: string);
 begin
   if Assigned(FServices.Message) then
   begin
@@ -110,7 +124,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugNote.Execute;
+procedure TAtlasIdeDebugNote.Execute;
 var
   mData: TAtlasDebugNoteData;
 begin
@@ -123,7 +137,7 @@ begin
     Say(TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteBusy));
     Exit;
   end;
-  if not TAtlasIdeDebugReport.NoteData(mData) then
+  if not FReport.NoteData(mData) then
   begin
     Say(TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteNotStopped));
     Exit;
@@ -131,13 +145,13 @@ begin
   FValues.Collect(mData.FileName, mData.Line, Collected(mData));
 end;
 
-class function TAtlasIdeDebugNote.FileOf(const AProject: string; ATime: TDateTime): string;
+function TAtlasIdeDebugNote.FileOf(const AProject: string; ATime: TDateTime): string;
 begin
   Result := TPath.Combine(TPath.Combine(ExtractFileDir(AProject), TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteFolder)),
-    TAtlasIdeDebugReport.NoteFileName(ATime));
+    FReport.NoteFileName(ATime));
 end;
 
-class procedure TAtlasIdeDebugNote.Deliver(const AData: TAtlasDebugNoteData);
+procedure TAtlasIdeDebugNote.Deliver(const AData: TAtlasDebugNoteData);
 var
   mData: TAtlasDebugNoteData;
 begin
@@ -148,7 +162,7 @@ begin
     var
       mMarkdown, mFile: string;
     begin
-      mMarkdown := TAtlasDebugNoteSlot.Get.NoteMarkdown(mData, TAtlasIdeDebugReport.NoteTexts);
+      mMarkdown := FDebug.StopLogic.Note.NoteMarkdown(mData, TAtlasIdeDebugReport.NoteTexts);
       Clipboard.AsText := mMarkdown;
       if not TAtlasDebuggerSettings.Current.DebugNoteSaveFile or (mData.Project = '') then
       begin

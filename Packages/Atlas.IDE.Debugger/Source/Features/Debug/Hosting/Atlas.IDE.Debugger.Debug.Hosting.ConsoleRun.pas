@@ -12,12 +12,15 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.StartProfiles.Store,
-  Atlas.IDE.Debugger.Debug.Contract.Console;
+  Atlas.IDE.Debugger.Debug.Contract.Console,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Ein Lauf eines Konsolenprogramms: starten, Debugger anhängen und abwarten, Ausgabe in den Puffer,
   /// Eingabe, Beenden; nach dem Ende bleiben Name, Exit-Code und Ordner für Zustand und Fundstellen.</summary>
   TAtlasIdeConsoleRun = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cAttachTimeoutMs = 10000;
   private type
@@ -31,7 +34,7 @@ type
     FPhase: TPhase;
     FName: string;
     FPid: Cardinal;
-    FDebug: Boolean;
+    FDebugger: Boolean;
     FExitCode: Cardinal;
     FAttachAt: UInt64;
     FWorkingDir: string;
@@ -50,7 +53,7 @@ type
     procedure Finish(AExitCode: Cardinal);
   public
     /// <summary>ABuffer gehört dem Aufrufer; AMessage schreibt in die Meldungsansicht.</summary>
-    constructor Create(ABuffer: IAtlasConsoleBuffer; const AMessage: TProc<string>);
+    constructor Create(ADebug: TAtlasDebugContext; ABuffer: IAtlasConsoleBuffer; const AMessage: TProc<string>);
     /// <summary>Beendet den Lesethread; das Programm läuft weiter.</summary>
     destructor Destroy; override;
     /// <summary>Programm von AProject mit seinen Startoptionen starten, mit ADebug angehalten und mit Debugger.
@@ -74,7 +77,7 @@ type
     /// <summary>Datei einer Fundstelle: wie angegeben, sonst im Arbeitsordner, sonst im Projektordner.</summary>
     function ResolveFile(const AFileName: string): string;
     /// <summary>Startoptionen von AProject (Parameter, Arbeitsordner, Host, Umgebung); leer, wenn sie fehlen.</summary>
-    class function OptionsOf(const AProject: IOTAProject): TAtlasStartOptions; static;
+    class function OptionsOf(ADebug: TAtlasDebugContext; const AProject: IOTAProject): TAtlasStartOptions; static;
     /// <summary>Ausgabedatei von AProject; leer ohne.</summary>
     class function TargetOf(const AProject: IOTAProject): string; static;
     /// <summary>Name des Programms.</summary>
@@ -88,9 +91,7 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
 
 /// <summary>Zeit in Millisekunden zum Messen von Abständen.</summary>
 function NowMs: UInt64;
@@ -100,8 +101,10 @@ end;
 
 { TAtlasIdeConsoleRun }
 
-constructor TAtlasIdeConsoleRun.Create(ABuffer: IAtlasConsoleBuffer; const AMessage: TProc<string>);
+constructor TAtlasIdeConsoleRun.Create(ADebug: TAtlasDebugContext; ABuffer: IAtlasConsoleBuffer;
+  const AMessage: TProc<string>);
 begin
+  FDebug := ADebug;
   inherited Create;
   FBuffer := ABuffer;
   FMessage := AMessage;
@@ -136,7 +139,7 @@ var
   mError: Cardinal;
   mNote: TAtlasConsoleTextId;
 begin
-  mOptions := OptionsOf(AProject);
+  mOptions := OptionsOf(FDebug, AProject);
   mStart := Default(TAtlasConsoleStart);
   mStart.Exe := TargetOf(AProject);
   mStart.Arguments := mOptions.Parameters;
@@ -144,7 +147,7 @@ begin
   mStart.Environment := mOptions.Environment;
   mStart.Suspended := ADebug;
   FName := ExtractFileName(mStart.Exe);
-  FDebug := ADebug;
+  FDebugger := ADebug;
   FProjectDir := ExtractFileDir(AProject.FileName);
   FWorkingDir := mStart.WorkingDir;
   if FWorkingDir = '' then
@@ -158,7 +161,7 @@ begin
   end;
   FBuffer.AddNote(TAtlasConsoleStrings.Fmt(mNote, [FName, mStart.Arguments]));
   FProcess := nil;
-  FProcess := TAtlasDebugConsoleSlot.Get.NewProcess(Integer(GetACP));
+  FProcess := FDebug.RunLogic.Console.NewProcess(Integer(GetACP));
   Result := FProcess.Start(mStart, mError);
   if not Result then
   begin
@@ -189,13 +192,13 @@ begin
     end;
     // In Delphi 13 nur die Form mit PauseAfterAttach und DetachOnReset: kein Halt, Strg+F2 beendet das Programm.
     mServices.AttachProcess(Integer(FPid), False, False);
-    TAtlasDebugHostSlot.Get.Log(Format('Console capture: AttachProcess(%d) returned after %d ms',
+    FDebug.Host.Log(Format('Console capture: AttachProcess(%d) returned after %d ms',
       [FPid, NowMs - FAttachAt]));
   except
     on E: Exception do
     begin
       // Ohne Debugger weiterlaufen lassen statt das Programm angehalten stehen zu lassen.
-      TAtlasDebugHostSlot.Get.Log(Format('Console capture: AttachProcess(%d) failed: %s', [FPid, E.ClassName]));
+      FDebug.Host.Log(Format('Console capture: AttachProcess(%d) failed: %s', [FPid, E.ClassName]));
       Say(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.AttachFailed, [FName, FPid]));
       FProcess.ResumeMain;
       FPhase := TPhase.Running;
@@ -244,19 +247,19 @@ begin
   mFacts.IdeReady := IdeReady;
   mFacts.Alive := FProcess.Alive;
   Result := True;
-  case TAtlasDebugConsoleSlot.Get.AttachNext(mFacts) of
+  case FDebug.RunLogic.Console.AttachNext(mFacts) of
     TAtlasConsoleAttachStep.Resume:
       begin
         FProcess.ResumeMain;
         FPhase := TPhase.Running;
-        TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger ready for %d after %d ms, resumed',
+        FDebug.Host.Log(Format('Console capture: debugger ready for %d after %d ms, resumed',
           [FPid, mWaited]));
       end;
     TAtlasConsoleAttachStep.ResumeLate:
       begin
         FProcess.ResumeMain;
         FPhase := TPhase.Running;
-        TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger not ready for %d after %d ms, resumed anyway',
+        FDebug.Host.Log(Format('Console capture: debugger not ready for %d after %d ms, resumed anyway',
           [FPid, mWaited]));
         Say(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.AttachLate, [FName, FPid, mWaited]));
       end;
@@ -281,7 +284,7 @@ begin
     FBuffer.AddNote(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.NoteDropped, [FBuffer.Dropped]));
   end;
   FBuffer.AddNote(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.NoteEnded,
-    [TAtlasDebugConsoleSlot.Get.ExitCodeText(AExitCode)]));
+    [FDebug.RunLogic.Console.ExitCodeText(AExitCode)]));
 end;
 
 function TAtlasIdeConsoleRun.Tick: Boolean;
@@ -320,7 +323,7 @@ begin
       Result := TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.StateRunning, [FName, FPid]);
     TPhase.Ended:
       Result := TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.StateEnded,
-        [FName, TAtlasDebugConsoleSlot.Get.ExitCodeText(FExitCode)]);
+        [FName, FDebug.RunLogic.Console.ExitCodeText(FExitCode)]);
   else
     Result := TAtlasConsoleStrings.Text(TAtlasConsoleTextId.StateIdle);
   end;
@@ -353,7 +356,7 @@ begin
     Exit;
   end;
   mProcess := nil;
-  if FDebug then
+  if FDebugger then
   begin
     mProcess := IdeProcess;
   end;
@@ -369,15 +372,16 @@ end;
 
 function TAtlasIdeConsoleRun.ResolveFile(const AFileName: string): string;
 begin
-  Result := TAtlasDebugConsoleSlot.Get.ResolveFile(AFileName, TArray<string>.Create(FWorkingDir, FProjectDir));
+  Result := FDebug.RunLogic.Console.ResolveFile(AFileName, TArray<string>.Create(FWorkingDir, FProjectDir));
 end;
 
-class function TAtlasIdeConsoleRun.OptionsOf(const AProject: IOTAProject): TAtlasStartOptions;
+class function TAtlasIdeConsoleRun.OptionsOf(ADebug: TAtlasDebugContext;
+  const AProject: IOTAProject): TAtlasStartOptions;
 begin
   Result := Default(TAtlasStartOptions);
   if AProject <> nil then
   begin
-    TAtlasDebugHostSlot.Get.ReadStartOptions(AProject, Result);
+    ADebug.Host.ReadStartOptions(AProject, Result);
   end;
 end;
 

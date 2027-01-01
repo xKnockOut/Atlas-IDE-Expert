@@ -36,10 +36,12 @@ uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
-  TAtlasDebugExceptionsFrame = class(TFrame)
+  TAtlasDebugExceptionsFrame = class(TAtlasDebugLogicFrame)
   private type
     /// <summary>Kontextmenü der Liste: Springen, Klasse ignorieren bzw. wieder anhalten, kopieren, leeren.</summary>
     TListMenu = class(TPopupMenu)
@@ -130,6 +132,8 @@ type
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -143,7 +147,8 @@ type
     /// <summary>Kopiert den gewählten Eintrag.</summary>
     procedure CopySelected;
     /// <summary>Text der Spalten einer Zeile: Uhrzeit, Klasse, Meldung, Anzahl, Ort, Thread.</summary>
-    class function Cells(const AException: TAtlasDebugException; AIgnoredClass: Boolean): TArray<string>; static;
+    class function Cells(ADebug: TAtlasDebugLogic; const AException: TAtlasDebugException;
+      AIgnoredClass: Boolean): TArray<string>; static;
     /// <summary>Leiste mit Klasse und Filter.</summary>
     property FilterBar: TAtlasDebugExceptionsFilterBar read FFilterBar;
     /// <summary>Liste der Exceptions.</summary>
@@ -163,7 +168,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Controls.StatusLine,
   System.Math,
@@ -214,7 +218,7 @@ var
   mHas, mIgnored: Boolean;
 begin
   mHas := FFrame.TrySelected(mEntry);
-  mIgnored := mHas and TAtlasDebugExceptionRulesSlot.Get.IgnoresClass(FFrame.FIgnore, mEntry.ExceptionClass);
+  mIgnored := mHas and FFrame.Debug.StopLogic.ExceptionRules.IgnoresClass(FFrame.FIgnore, mEntry.ExceptionClass);
   FOpenItem.Enabled := mHas and mEntry.HasSource;
   FIgnoreItem.Visible := not mIgnored;
   FIgnoreItem.Enabled := mHas;
@@ -224,7 +228,7 @@ begin
   FIgnoreMessageItem.Visible := FStopOnlyItem.Visible;
   FRulesItem.Visible := Assigned(FFrame.FHooks.ShowRules);
   FRemoveRulesItem.Visible := mHas and FFrame.FHooks.MessageRulesOn and Assigned(FFrame.FHooks.RemoveMessageRules) and
-    TAtlasDebugExceptionRulesSlot.Get.HasMessageRules(FFrame.FIgnore, mEntry.ExceptionClass);
+    FFrame.Debug.StopLogic.ExceptionRules.HasMessageRules(FFrame.FIgnore, mEntry.ExceptionClass);
   FCopyItem.Enabled := mHas;
   FClearItem.Enabled := FFrame.FHistory.Entries <> nil;
   if mHas then
@@ -342,6 +346,12 @@ begin
   FEmpty.Caption := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsEmpty);
 end;
 
+procedure TAtlasDebugExceptionsFrame.DebugChanged;
+begin
+  FStack.Debug := Debug;
+  Refill;
+end;
+
 destructor TAtlasDebugExceptionsFrame.Destroy;
 begin
   FreeAndNil(FHooks);
@@ -457,17 +467,22 @@ var
   mWords: TArray<string>;
   mSelected, mOnlyClass: string;
 begin
+  // Ohne Dienste (noch nicht verbunden) füllt DebugChanged.
+  if Debug = nil then
+  begin
+    Exit;
+  end;
   mSelected := '';
   if TrySelected(mCurrent) then
   begin
-    mSelected := TAtlasDebugExceptionsSlot.Get.ExceptionKey(mCurrent);
+    mSelected := Debug.StopLogic.Exceptions.ExceptionKey(mCurrent);
   end;
   FShown := nil;
-  mWords := TAtlasDebugExceptionsSlot.Get.FilterWords(FFilterBar.Filter.Text);
+  mWords := Debug.StopLogic.Exceptions.FilterWords(FFilterBar.Filter.Text);
   mOnlyClass := FFilterBar.SelectedClass;
   for mEntry in FHistory.Entries do
   begin
-    if TAtlasDebugExceptionsSlot.Get.ExceptionMatches(mEntry, mOnlyClass, mWords) then
+    if Debug.StopLogic.Exceptions.ExceptionMatches(mEntry, mOnlyClass, mWords) then
     begin
       FShown := FShown + [mEntry];
     end;
@@ -493,14 +508,14 @@ begin
     FList.Items.Clear;
     for mEntry in FShown do
     begin
-      mTexts := Cells(mEntry, TAtlasDebugExceptionRulesSlot.Get.IgnoresClass(FIgnore, mEntry.ExceptionClass));
+      mTexts := Cells(Debug, mEntry, Debug.StopLogic.ExceptionRules.IgnoresClass(FIgnore, mEntry.ExceptionClass));
       mItem := FList.Items.Add;
       mItem.Caption := mTexts[0];
       for mPart := 1 to High(mTexts) do
       begin
         mItem.SubItems.Add(mTexts[mPart]);
       end;
-      if (ASelected <> '') and (TAtlasDebugExceptionsSlot.Get.ExceptionKey(mEntry) = ASelected) then
+      if (ASelected <> '') and (Debug.StopLogic.Exceptions.ExceptionKey(mEntry) = ASelected) then
       begin
         mItem.Selected := True;
       end;
@@ -516,7 +531,7 @@ var
 begin
   if TrySelected(mEntry) then
   begin
-    FStack.ShowFor(TAtlasDebugExceptionsSlot.Get.ExceptionKey(mEntry), mEntry.Frames);
+    FStack.ShowFor(Debug.StopLogic.Exceptions.ExceptionKey(mEntry), mEntry.Frames);
   end
   else
   begin
@@ -627,7 +642,7 @@ begin
   end;
 end;
 
-class function TAtlasDebugExceptionsFrame.Cells(const AException: TAtlasDebugException;
+class function TAtlasDebugExceptionsFrame.Cells(ADebug: TAtlasDebugLogic; const AException: TAtlasDebugException;
   AIgnoredClass: Boolean): TArray<string>;
 var
   mCount: string;
@@ -639,8 +654,8 @@ begin
   end;
   // Uhrzeit für die Anzeige: im Format des Benutzers.
   Result := TArray<string>.Create(FormatDateTime('hh:nn:ss', AException.LastTime, FormatSettings),
-    AException.ExceptionClass, AException.Message, mCount, TAtlasDebugExceptionsSlot.Get.ExceptionLocation(AException),
-    TAtlasDebugExceptionsSlot.Get.ExceptionThread(AException,
+    AException.ExceptionClass, AException.Message, mCount, ADebug.StopLogic.Exceptions.ExceptionLocation(AException),
+    ADebug.StopLogic.Exceptions.ExceptionThread(AException,
       TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread)));
 end;
 

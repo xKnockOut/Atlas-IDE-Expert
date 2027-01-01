@@ -31,59 +31,68 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeInstanceBreakpoint = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cTimeoutMs = 2000;
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
+    private
+      FOwner: TAtlasIdeInstanceBreakpoint;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeInstanceBreakpoint);
       /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
-  private class var
+  private
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
     /// <summary>Felder der Objekte, auf die ein Haltepunkt eingeschränkt wurde, je Adresse.</summary>
     FFields: TDictionary<UInt64, TAtlasEvalParts>;
     /// <summary>Haltepunkt an der Zeile der Schreibmarke in einer Methode des angehaltenen Programms; False mit
     /// Meldung sonst.</summary>
-    class function TargetBreakpoint(out ABreakpoint: IOTABreakpoint): Boolean; static;
+    function TargetBreakpoint(out ABreakpoint: IOTABreakpoint): Boolean;
     /// <summary>Wertet AExpression mit Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
     /// <summary>Felder von Self mit ihren Werten; leer, wenn die Auswertung scheitert.</summary>
-    class function SelfFields: TAtlasEvalParts; static;
+    function SelfFields: TAtlasEvalParts;
     /// <summary>Bedingungen „Feld = Wert“ zu AFields für die Liste.</summary>
-    class function FieldItems(const AFields: TAtlasEvalParts): TArray<string>; static;
+    function FieldItems(const AFields: TAtlasEvalParts): TArray<string>;
     /// <summary>Feld wählen; '' bei Abbruch.</summary>
-    class function ChooseField(const ABreakpoint: IOTABreakpoint; const AFields: TAtlasEvalParts): string; static;
+    function ChooseField(const ABreakpoint: IOTABreakpoint; const AFields: TAtlasEvalParts): string;
     /// <summary>Dateiname des Haltepunkts ABreakpoint.</summary>
     class function Place(const ABreakpoint: IOTABreakpoint): string; static;
     /// <summary>Quelltext-Haltepunkte mit einer Bedingung auf eine Objektadresse.</summary>
-    class function OrphanBreakpoints: TArray<IOTABreakpoint>; static;
+    function OrphanBreakpoints: TArray<IOTABreakpoint>;
     /// <summary>Lässt für ABreakpoint eines der gemerkten Felder des Objekts wählen; AField ist die Ersatzbedingung
     /// ('' außer bei Chosen).</summary>
-    class function Replacement(const ABreakpoint: IOTABreakpoint; out AField: string): TAtlasOrphanAnswer; static;
+    function Replacement(const ABreakpoint: IOTABreakpoint; out AField: string): TAtlasOrphanAnswer;
     /// <summary>Entfernt in AOrphans die Bedingungen auf Objektadressen oder ersetzt sie (AReplace); die Zahlen stehen
     /// in der Meldung.</summary>
-    class procedure ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>; AReplace: Boolean); static;
+    procedure ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>; AReplace: Boolean);
     /// <summary>Fragt vor dem Start, was mit Bedingungen auf Objektadressen geschehen soll: entfernen, durch ein Feld
     /// ersetzen oder lassen.</summary>
-    class procedure ResolveOrphans; static;
+    procedure ResolveOrphans;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Meldet den Empfänger ab und gibt alles frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.BreakpointOnlyForObject.</summary>
-    class procedure RestrictToObject; static;
+    procedure RestrictToObject;
     /// <summary>Befehl Atlas.BreakpointOnlyIf.</summary>
-    class procedure RestrictToField; static;
+    procedure RestrictToField;
   end;
 
 implementation
@@ -96,20 +105,31 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpointView,
-  Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.ToolsApi.Debugger.Services;
 
 { TAtlasIdeInstanceBreakpoint.TListener }
 
+constructor TAtlasIdeInstanceBreakpoint.TListener.Create(AOwner: TAtlasIdeInstanceBreakpoint);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 function TAtlasIdeInstanceBreakpoint.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
 begin
-  TAtlasIdeInstanceBreakpoint.ResolveOrphans;
+  FOwner.ResolveOrphans;
   Result := True;
 end;
 
 { TAtlasIdeInstanceBreakpoint }
 
-class function TAtlasIdeInstanceBreakpoint.TargetBreakpoint(out ABreakpoint: IOTABreakpoint): Boolean;
+constructor TAtlasIdeInstanceBreakpoint.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeInstanceBreakpoint.TargetBreakpoint(out ABreakpoint: IOTABreakpoint): Boolean;
 var
   mView: IOTAEditView;
   mLine: Integer;
@@ -140,7 +160,7 @@ begin
     Exit;
   end;
   mLines := TAtlasEditorBuffer.Text(mView.Buffer).Replace(#13#10, #10).Split([#10]);
-  Result := TAtlasDebugInstanceBreakpointSlot.Get.RoutineHasSelf(mLines, mLine);
+  Result := FDebug.BreakpointLogic.InstanceBreakpoint.RoutineHasSelf(mLines, mLine);
   if not Result then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceNoSelf, [mLine + 1]));
@@ -152,29 +172,30 @@ begin
   Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Fields, cTimeoutMs, AValue);
 end;
 
-class function TAtlasIdeInstanceBreakpoint.SelfFields: TAtlasEvalParts;
+function TAtlasIdeInstanceBreakpoint.SelfFields: TAtlasEvalParts;
 var
   mValue: string;
 begin
   Result := nil;
   if Evaluate(cAtlasInstanceSelfExpression, mValue) then
   begin
-    Result := TAtlasDebugInstanceBreakpointSlot.Get.FieldChoices(mValue);
+    Result := FDebug.BreakpointLogic.InstanceBreakpoint.FieldChoices(mValue);
   end;
 end;
 
-class function TAtlasIdeInstanceBreakpoint.FieldItems(const AFields: TAtlasEvalParts): TArray<string>;
+function TAtlasIdeInstanceBreakpoint.FieldItems(const AFields: TAtlasEvalParts): TArray<string>;
 var
   mIndex: Integer;
 begin
   SetLength(Result, Length(AFields));
   for mIndex := 0 to High(AFields) do
   begin
-    Result[mIndex] := TAtlasDebugInstanceBreakpointSlot.Get.FieldCondition(AFields[mIndex].Name, AFields[mIndex].Value);
+    Result[mIndex] := FDebug.BreakpointLogic.InstanceBreakpoint.FieldCondition(AFields[mIndex].Name,
+      AFields[mIndex].Value);
   end;
 end;
 
-class function TAtlasIdeInstanceBreakpoint.ChooseField(const ABreakpoint: IOTABreakpoint;
+function TAtlasIdeInstanceBreakpoint.ChooseField(const ABreakpoint: IOTABreakpoint;
   const AFields: TAtlasEvalParts): string;
 var
   mItems: TArray<string>;
@@ -201,7 +222,7 @@ begin
   Result := ExtractFileName(ABreakpoint.FileName);
 end;
 
-class function TAtlasIdeInstanceBreakpoint.OrphanBreakpoints: TArray<IOTABreakpoint>;
+function TAtlasIdeInstanceBreakpoint.OrphanBreakpoints: TArray<IOTABreakpoint>;
 var
   mServices: IOTADebuggerServices;
   mIndex: Integer;
@@ -219,7 +240,8 @@ begin
     for mIndex := 0 to mServices.SourceBkptCount - 1 do
     begin
       mBreakpoint := mServices.SourceBkpts[mIndex];
-      if (mBreakpoint <> nil) and TAtlasDebugInstanceBreakpointSlot.Get.HasAddressCondition(mBreakpoint.Expression) then
+      if (mBreakpoint <> nil) and
+        FDebug.BreakpointLogic.InstanceBreakpoint.HasAddressCondition(mBreakpoint.Expression) then
       begin
         mFound.Add(mBreakpoint);
       end;
@@ -230,7 +252,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeInstanceBreakpoint.Replacement(const ABreakpoint: IOTABreakpoint;
+function TAtlasIdeInstanceBreakpoint.Replacement(const ABreakpoint: IOTABreakpoint;
   out AField: string): TAtlasOrphanAnswer;
 var
   mAddress: UInt64;
@@ -238,7 +260,7 @@ var
 begin
   AField := '';
   Result := TAtlasOrphanAnswer.NoFields;
-  for mAddress in TAtlasDebugInstanceBreakpointSlot.Get.Addresses(ABreakpoint.Expression) do
+  for mAddress in FDebug.BreakpointLogic.InstanceBreakpoint.Addresses(ABreakpoint.Expression) do
   begin
     if (FFields <> nil) and FFields.TryGetValue(mAddress, mFields) and (mFields <> nil) then
     begin
@@ -253,7 +275,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>;
+procedure TAtlasIdeInstanceBreakpoint.ChangeOrphans(const AOrphans: TArray<IOTABreakpoint>;
   AReplace: Boolean);
 var
   mBreakpoint: IOTABreakpoint;
@@ -273,7 +295,8 @@ begin
     Inc(mCounts[mAnswer]);
     if mAnswer <> TAtlasOrphanAnswer.Cancelled then
     begin
-      mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.ResolveAddress(mBreakpoint.Expression, mAnswer,
+      mBreakpoint.Expression := FDebug.BreakpointLogic.InstanceBreakpoint.ResolveAddress(mBreakpoint.Expression,
+        mAnswer,
         mField);
     end;
   end;
@@ -285,7 +308,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.ResolveOrphans;
+procedure TAtlasIdeInstanceBreakpoint.ResolveOrphans;
 var
   mOrphans: TArray<IOTABreakpoint>;
   mItems: TArray<string>;
@@ -314,7 +337,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeInstanceBreakpoint.Start(const AMessage: TProc<string>);
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FFields = nil then
@@ -323,29 +346,29 @@ begin
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
-    TAtlasIdeDebugSession.Start;
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
+    FDebug.Session.Start;
   end;
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.Release;
+procedure TAtlasIdeInstanceBreakpoint.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FMessage.Clear;
   FreeAndNil(FFields);
 end;
 
-class function TAtlasIdeInstanceBreakpoint.Started: Boolean;
+function TAtlasIdeInstanceBreakpoint.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.RestrictToObject;
+procedure TAtlasIdeInstanceBreakpoint.RestrictToObject;
 var
   mBreakpoint: IOTABreakpoint;
   mValue: string;
@@ -356,18 +379,19 @@ begin
     Exit;
   end;
   if not Evaluate(cAtlasInstanceSelfAddressExpression, mValue) or
-    not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mValue, mAddress) then
+    not FDebug.BreakpointLogic.InstanceBreakpoint.TryParseAddress(mValue, mAddress) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceNoAddress, [mValue]));
     Exit;
   end;
   FFields.AddOrSetValue(mAddress, SelfFields);
-  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.RestrictToObject(mBreakpoint.Expression, mAddress);
+  mBreakpoint.Expression := FDebug.BreakpointLogic.InstanceBreakpoint.RestrictToObject(mBreakpoint.Expression,
+    mAddress);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceRestricted, [Place(mBreakpoint),
-    mBreakpoint.LineNumber, TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mAddress)]));
+    mBreakpoint.LineNumber, FDebug.BreakpointLogic.InstanceBreakpoint.AddressText(mAddress)]));
 end;
 
-class procedure TAtlasIdeInstanceBreakpoint.RestrictToField;
+procedure TAtlasIdeInstanceBreakpoint.RestrictToField;
 var
   mBreakpoint: IOTABreakpoint;
   mFields: TAtlasEvalParts;
@@ -388,7 +412,7 @@ begin
   begin
     Exit;
   end;
-  mBreakpoint.Expression := TAtlasDebugInstanceBreakpointSlot.Get.Combine(mBreakpoint.Expression, mCondition);
+  mBreakpoint.Expression := FDebug.BreakpointLogic.InstanceBreakpoint.Combine(mBreakpoint.Expression, mCondition);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.InstanceFieldSet, [Place(mBreakpoint),
     mBreakpoint.LineNumber,
     mCondition]));

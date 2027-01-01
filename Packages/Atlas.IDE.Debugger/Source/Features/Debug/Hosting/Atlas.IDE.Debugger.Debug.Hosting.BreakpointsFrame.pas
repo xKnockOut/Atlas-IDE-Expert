@@ -30,7 +30,8 @@ uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   TAtlasBreakpointRowsEvent = reference to procedure(const ARows: TArray<TAtlasBreakpointRow>);
@@ -84,7 +85,7 @@ type
     property OnResetHits: TProc read FResetHits write FResetHits;
   end;
 
-  TAtlasDebugBreakpointsFrame = class(TFrame)
+  TAtlasDebugBreakpointsFrame = class(TAtlasDebugLogicFrame)
   private type
     TControls = record
       Search: TEdit;
@@ -139,6 +140,8 @@ type
     /// <summary>Übernimmt die Anordnung AValue und füllt neu.</summary>
     procedure SetColumns(const AValue: TAtlasBreakpointColumns);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -188,7 +191,6 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 {$R *.dfm}
@@ -336,6 +338,8 @@ begin
     Result := TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointsRuleCaller, [ARule.Caller]);
   end;
 end;
+
+{ TAtlasBreakpointTexts }
 
 class function TAtlasBreakpointTexts.ColumnCaption(AColumn: TAtlasBreakpointColumn): string;
 begin
@@ -526,20 +530,21 @@ begin
 end;
 
 /// <summary>Etikett und seine Knöpfe in einer fließenden Leiste.</summary>
-procedure CreateTagBar(AFrame: TAtlasDebugBreakpointsFrame; AActions: TBreakpointsActions);
+procedure CreateTagBar(AFrame: TAtlasDebugBreakpointsFrame; AActions: TBreakpointsActions;
+  out ATag: TComboBox; out AAddTag, ARemoveTag: TButton);
 var
   mBar: TFlowPanel;
 begin
   mBar := AddFlowBar(AFrame, 2 * ScaleLogical(AFrame, cBarHeight));
-  AFrame.FControls.Tag := TComboBox.Create(AFrame);
-  AFrame.FControls.Tag.Parent := mBar;
-  AFrame.FControls.Tag.AlignWithMargins := True;
-  AFrame.FControls.Tag.Width := ScaleLogical(AFrame, cTagWidth);
-  AFrame.FControls.Tag.Style := csDropDown;
-  AFrame.FControls.Tag.AutoComplete := True;
-  AFrame.FControls.Tag.TextHint := TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsTagHint);
-  AFrame.FControls.AddTag := AddButton(AFrame, mBar, TAtlasBreakpointsTextId.BreakpointsAddTag, AActions.AddTagClick);
-  AFrame.FControls.RemoveTag := AddButton(AFrame, mBar, TAtlasBreakpointsTextId.BreakpointsRemoveTag,
+  ATag := TComboBox.Create(AFrame);
+  ATag.Parent := mBar;
+  ATag.AlignWithMargins := True;
+  ATag.Width := ScaleLogical(AFrame, cTagWidth);
+  ATag.Style := csDropDown;
+  ATag.AutoComplete := True;
+  ATag.TextHint := TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsTagHint);
+  AAddTag := AddButton(AFrame, mBar, TAtlasBreakpointsTextId.BreakpointsAddTag, AActions.AddTagClick);
+  ARemoveTag := AddButton(AFrame, mBar, TAtlasBreakpointsTextId.BreakpointsRemoveTag,
     AActions.RemoveTagClick);
 end;
 
@@ -741,8 +746,6 @@ begin
   Key := 0;
 end;
 
-{ TAtlasDebugBreakpointsFrame }
-
 /// <summary>Ausgeblendeter Filterchip: nicht angekreuzt, filtert also nicht.</summary>
 function UncheckChip(AChip: TCheckBox): TProc;
 begin
@@ -788,6 +791,8 @@ begin
   mBars.Load;
 end;
 
+{ TAtlasDebugBreakpointsFrame }
+
 constructor TAtlasDebugBreakpointsFrame.Create(AOwner: TComponent);
 var
   mActions: TBreakpointsActions;
@@ -801,11 +806,16 @@ begin
   // Von oben nach unten (alTop ordnet nach Top); die Liste füllt den Rest.
   CreateSearchBar(Self);
   CreateFilterBar(Self, mActions);
-  CreateTagBar(Self, mActions);
+  CreateTagBar(Self, mActions, FControls.Tag, FControls.AddTag, FControls.RemoveTag);
   CreateList(Self, mActions);
   CreateMenu(Self, mActions);
   CustomizeBar(Self, FControls);
   SetUndoCount(0);
+end;
+
+procedure TAtlasDebugBreakpointsFrame.DebugChanged;
+begin
+  Fill;
 end;
 
 destructor TAtlasDebugBreakpointsFrame.Destroy;
@@ -931,14 +941,15 @@ var
   mIndex: Integer;
   mGroup: TListGroup;
 begin
-  if not ListReady then
+  // Ohne Dienste (noch nicht verbunden) füllt DebugChanged.
+  if not ListReady or (Debug = nil) then
   begin
     ASelected.Free;
     Exit;
   end;
   mGrouping := CurrentGrouping;
   mShown := ShownRows;
-  mGroups := TAtlasDebugBreakpointTagsSlot.Get.List.Group(FState.Rows, mShown, mGrouping);
+  mGroups := Debug.BreakpointLogic.BreakpointTags.List.Group(FState.Rows, mShown, mGrouping);
   FState.Filling := True;
   FControls.List.Items.BeginUpdate;
   try
@@ -1115,7 +1126,7 @@ end;
 
 function TAtlasDebugBreakpointsFrame.ShownRows: TArray<Integer>;
 begin
-  Result := TAtlasDebugBreakpointTagsSlot.Get.List.Filter(FState.Rows, FControls.Search.Text, CurrentFilters);
+  Result := Debug.BreakpointLogic.BreakpointTags.List.Filter(FState.Rows, FControls.Search.Text, CurrentFilters);
 end;
 
 function TAtlasDebugBreakpointsFrame.CurrentGrouping: TAtlasBreakpointGrouping;

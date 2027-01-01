@@ -72,7 +72,7 @@ begin
   mRule.HitCount := 5;
   mRule.Caller := 'TKundenImport.LeseZeile';
   mRule.CallerDirect := True;
-  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(nil, mRule, Triggers,
+  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(TestDebugLogic, nil, mRule, Triggers,
     TArray<string>.Create('Kunden.TKunde.Lies', 'Kunden.TKunde.Lies', ''));
   try
     Assert.AreEqual('Haltepunkt-Regeln: Kunden.pas:42', mDialog.Caption);
@@ -98,7 +98,7 @@ var
   mDialog: TAtlasBreakpointRuleDialog;
   mChosen: TAtlasBreakpointRule;
 begin
-  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(nil, Rule, Triggers, nil);
+  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(TestDebugLogic, nil, Rule, Triggers, nil);
   try
     mDialog.HandleNeeded;
     mDialog.Fill;

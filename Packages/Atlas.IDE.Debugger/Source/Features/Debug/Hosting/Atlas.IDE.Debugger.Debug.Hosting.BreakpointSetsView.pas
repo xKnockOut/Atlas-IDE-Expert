@@ -20,15 +20,25 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   {$SCOPEDENUMS ON}
   TAtlasBreakpointSetMode = (Save, Switch, Add, Delete);
   {$SCOPEDENUMS OFF}
 
+  /// <summary>Wahl im Dialog der Haltepunktsätze.</summary>
+  TAtlasBreakpointSetChoice = record
+    /// <summary>Name des Satzes.</summary>
+    Name: string;
+    /// <summary>Gekoppelter Branch; leer ohne Kopplung.</summary>
+    Branch: string;
+  end;
+
   TAtlasBreakpointSetDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FMode: TAtlasBreakpointSetMode;
     FSets: TAtlasBreakpointSetList;
     FBranch: string;
@@ -57,7 +67,7 @@ type
   public
     /// <summary>Legt den Dialog der Art AMode für die Sätze ASets an, mit Branch ABranch und vorgewähltem Satz
     /// ASelected.</summary>
-    constructor CreateDialog(AOwner: TComponent; AMode: TAtlasBreakpointSetMode;
+    constructor CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent; AMode: TAtlasBreakpointSetMode;
       const ASets: TAtlasBreakpointSetList; const ABranch, ASelected: string);
     /// <summary>Liste bzw. Auswahlfeld füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.
     /// </summary>
@@ -69,8 +79,9 @@ type
     /// <summary>Text eines Satzes in der Liste.</summary>
     class function ItemText(const ASet: TAtlasBreakpointSet): string; static;
     /// <summary>Zeigt den Dialog modal; False bei Abbrechen.</summary>
-    class function Execute(AMode: TAtlasBreakpointSetMode; const ASets: TAtlasBreakpointSetList;
-      const ABranch, ASelected: string; out AName, ABranchChosen: string): Boolean; static;
+    class function Execute(ADebug: TAtlasDebugLogic; AMode: TAtlasBreakpointSetMode;
+      const ASets: TAtlasBreakpointSetList;
+      const ABranch, ASelected: string; out AChoice: TAtlasBreakpointSetChoice): Boolean; static;
     /// <summary>Name des Satzes beim Speichern.</summary>
     property NameBox: TComboBox read FName;
     /// <summary>Kopplung an den Branch.</summary>
@@ -84,8 +95,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
   cDialogWidth = 460;
@@ -94,9 +104,11 @@ const
 
 { TAtlasBreakpointSetDialog }
 
-constructor TAtlasBreakpointSetDialog.CreateDialog(AOwner: TComponent; AMode: TAtlasBreakpointSetMode;
+constructor TAtlasBreakpointSetDialog.CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  AMode: TAtlasBreakpointSetMode;
   const ASets: TAtlasBreakpointSetList; const ABranch, ASelected: string);
 begin
+  FDebug := ADebug;
   // Titel hängt vom Modus ab: vor dem geerbten Konstruktor setzen.
   FMode := AMode;
   inherited CreateDialog(AOwner, TitleText, cDialogWidth);
@@ -235,9 +247,10 @@ begin
       FName.Items.EndUpdate;
     end;
     FName.Text := FSelected;
-    if (FCouple <> nil) and (TAtlasDebugBreakpointSetsSlot.Get.ForBranch(FSets, FBranch) >= 0) then
+    if (FCouple <> nil) and (FDebug.BreakpointLogic.BreakpointSets.ForBranch(FSets, FBranch) >= 0) then
     begin
-      FCouple.Checked := SameText(FSets[TAtlasDebugBreakpointSetsSlot.Get.ForBranch(FSets, FBranch)].Name, FSelected);
+      FCouple.Checked := SameText(FSets[FDebug.BreakpointLogic.BreakpointSets.ForBranch(FSets, FBranch)].Name,
+        FSelected);
     end;
     Exit;
   end;
@@ -299,20 +312,20 @@ begin
   end;
 end;
 
-class function TAtlasBreakpointSetDialog.Execute(AMode: TAtlasBreakpointSetMode;
-  const ASets: TAtlasBreakpointSetList; const ABranch, ASelected: string; out AName, ABranchChosen: string): Boolean;
+class function TAtlasBreakpointSetDialog.Execute(ADebug: TAtlasDebugLogic; AMode: TAtlasBreakpointSetMode;
+  const ASets: TAtlasBreakpointSetList; const ABranch, ASelected: string;
+  out AChoice: TAtlasBreakpointSetChoice): Boolean;
 var
   mDialog: TAtlasBreakpointSetDialog;
 begin
-  AName := '';
-  ABranchChosen := '';
-  mDialog := TAtlasBreakpointSetDialog.CreateDialog(nil, AMode, ASets, ABranch, ASelected);
+  AChoice := Default(TAtlasBreakpointSetChoice);
+  mDialog := TAtlasBreakpointSetDialog.CreateDialog(ADebug, nil, AMode, ASets, ABranch, ASelected);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then
     begin
-      AName := mDialog.ChosenName;
-      ABranchChosen := mDialog.ChosenBranch;
+      AChoice.Name := mDialog.ChosenName;
+      AChoice.Branch := mDialog.ChosenBranch;
     end;
   finally
     mDialog.Free;

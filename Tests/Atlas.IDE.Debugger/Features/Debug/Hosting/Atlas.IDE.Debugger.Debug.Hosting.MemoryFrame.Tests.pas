@@ -70,7 +70,7 @@ var
 begin
   mValues := Default(TAtlasMemoryValues);
   mValues[TAtlasMemorySeries.Handles] := 312;
-  mText := TAtlasMemoryTexts.NowText(mValues);
+  mText := TAtlasMemoryTexts.NowText(TestDebugLogic, mValues);
   Assert.StartsWith('Jetzt: Privater Speicher', mText);
   Assert.IsTrue(mText.Contains('Handles 312'), mText);
   Assert.IsTrue(mText.Contains('GDI-Objekte'), mText);
@@ -83,12 +83,12 @@ var
   mText: string;
 begin
   mGrowth := Default(TAtlasMemoryGrowth);
-  Assert.AreEqual('', TAtlasMemoryTexts.RangeText(mGrowth));
+  Assert.AreEqual('', TAtlasMemoryTexts.RangeText(TestDebugLogic, mGrowth));
   mGrowth.Valid := True;
   mGrowth.FromMs := 4000;
   mGrowth.ToMs := 64000;
   mGrowth.Deltas[TAtlasMemorySeries.Handles] := 12;
-  mText := TAtlasMemoryTexts.RangeText(mGrowth);
+  mText := TAtlasMemoryTexts.RangeText(TestDebugLogic, mGrowth);
   Assert.StartsWith('Bereich ', mText);
   Assert.IsTrue(mText.Contains('Handles +12'), mText);
 end;
@@ -100,6 +100,7 @@ var
 begin
   mTimeline := TAtlasMemoryTimeline.Create;
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
+  mFrame.Debug := TestDebugLogic;
   try
     mFrame.SetTimeline(mTimeline);
     Assert.IsFalse(mFrame.CopyCsvButton.Enabled, 'ohne Messung');
@@ -124,6 +125,7 @@ begin
   mCleared := 0;
   mTimeline := TAtlasMemoryTimeline.Create;
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
+  mFrame.Debug := TestDebugLogic;
   try
     mTimeline.AddSample(Sample(0, 1000, 10));
     mTimeline.AddSample(Sample(1000, 2000, 13));
@@ -154,6 +156,7 @@ var
 begin
   mTimeline := TAtlasMemoryTimeline.Create;
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
+  mFrame.Debug := TestDebugLogic;
   try
     mFrame.SetTimeline(nil);
     Assert.AreEqual('', mFrame.Chart.HoverText(100), 'ohne Verlauf');

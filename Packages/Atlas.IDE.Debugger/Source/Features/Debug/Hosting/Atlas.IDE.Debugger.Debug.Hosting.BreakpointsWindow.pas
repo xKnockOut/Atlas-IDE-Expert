@@ -14,31 +14,53 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugBreakpointsWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugBreakpointList.</summary>
-    OnFrame: TProc<TAtlasDebugBreakpointsFrame>;
+  private
+    FDebug: TAtlasDebugContext;
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FHost: TAtlasIdeDockWindow;
+    // Anmeldung bei der IDE zu FHost; Release löst sie vom Besitzer.
+    FDock: IInterface;
+    // Aus dem Desktop gelesen, bevor es einen Frame gab.
+    FLayout: record
+      Known: Boolean;
+      Columns: string;
+      Grouping: Integer;
+    end;
+    /// <summary>Setzt die gemerkten Spalten und die Gruppierung in AFrame.</summary>
+    procedure ApplyLayout(AFrame: TAtlasDebugBreakpointsFrame);
+    /// <summary>Legt das Dockfenster beim ersten Bedarf an.</summary>
+    procedure EnsureHost;
+  private
+    FOnFrame: TProc<TAtlasDebugBreakpointsFrame>;
   public
+    /// <summary>Noch ohne Fenster; ein neuer Frame bekommt ADebug.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugBreakpointList.</summary>
+    property OnFrame: TProc<TAtlasDebugBreakpointsFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasDebugBreakpointsFrame; static;
+    function Show: TAtlasDebugBreakpointsFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasDebugBreakpointsFrame; static;
+    function ExistingFrame: TAtlasDebugBreakpointsFrame;
     /// <summary>Ist das Fenster zu sehen?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
-    class procedure Prepare; static;
+    procedure Prepare;
     /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
@@ -55,12 +77,17 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Images.Symbol;
 
 type
   TBreakpointsDock = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FOwner: TAtlasIdeDebugBreakpointsWindow;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeDebugBreakpointsWindow);
+    /// <summary>Löst den Besitzer: Hält die IDE das Dock länger, erreicht es nichts mehr.</summary>
+    procedure Detach;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -81,25 +108,29 @@ const
   cColumnsKey = 'AtlasColumns';
   cGroupingKey = 'AtlasGrouping';
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-  // Aus dem Desktop gelesen, bevor es einen Frame gab.
-  Layout: record
-    Known: Boolean;
-    Columns: string;
-    Grouping: Integer;
-  end;
+{ TAtlasIdeDebugBreakpointsWindow }
 
-procedure ApplyLayout(AFrame: TAtlasDebugBreakpointsFrame);
+constructor TAtlasIdeDebugBreakpointsWindow.Create(ADebug: TAtlasDebugContext);
 begin
-  if Layout.Known then
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugBreakpointsWindow.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugBreakpointsWindow.ApplyLayout(AFrame: TAtlasDebugBreakpointsFrame);
+begin
+  if FLayout.Known then
   begin
-    AFrame.Columns := TAtlasBreakpointColumns.Parse(Layout.Columns);
-    if (Layout.Grouping >= Ord(Low(TAtlasBreakpointGrouping))) and
-      (Layout.Grouping <= Ord(High(TAtlasBreakpointGrouping))) then
+    AFrame.Columns := TAtlasBreakpointColumns.Parse(FLayout.Columns);
+    if (FLayout.Grouping >= Ord(Low(TAtlasBreakpointGrouping))) and
+      (FLayout.Grouping <= Ord(High(TAtlasBreakpointGrouping))) then
     begin
-      AFrame.SetGrouping(TAtlasBreakpointGrouping(Layout.Grouping));
+      AFrame.SetGrouping(TAtlasBreakpointGrouping(FLayout.Grouping));
     end;
   end;
 end;
@@ -110,6 +141,17 @@ begin
 end;
 
 { TBreakpointsDock }
+
+constructor TBreakpointsDock.Create(AOwner: TAtlasIdeDebugBreakpointsWindow);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TBreakpointsDock.Detach;
+begin
+  FOwner := nil;
+end;
 
 function TBreakpointsDock.GetCaption: string;
 begin
@@ -130,21 +172,22 @@ procedure TBreakpointsDock.FrameCreated(AFrame: TCustomFrame);
 var
   mFrame: TAtlasDebugBreakpointsFrame;
 begin
-  if not (AFrame is TAtlasDebugBreakpointsFrame) then
+  if (FOwner = nil) or not (AFrame is TAtlasDebugBreakpointsFrame) then
   begin
     Exit;
   end;
-  if Host <> nil then
+  if FOwner.FHost <> nil then
   begin
-    Host.FrameCreated(AFrame);
+    FOwner.FHost.FrameCreated(AFrame);
   end;
   mFrame := TAtlasDebugBreakpointsFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  mFrame.Debug := FOwner.FDebug;
+  TAtlasIdeDockWindow.UpdateIcon(FOwner.FHost);
   Theme(mFrame);
-  ApplyLayout(mFrame);
-  if Assigned(TAtlasIdeDebugBreakpointsWindow.OnFrame) then
+  FOwner.ApplyLayout(mFrame);
+  if Assigned(FOwner.OnFrame) then
   begin
-    TAtlasIdeDebugBreakpointsWindow.OnFrame(mFrame);
+    FOwner.OnFrame(mFrame);
   end;
 end;
 
@@ -180,7 +223,11 @@ procedure TBreakpointsDock.SaveWindowState(Desktop: TCustomIniFile; const Sectio
 var
   mFrame: TAtlasDebugBreakpointsFrame;
 begin
-  mFrame := TAtlasIdeDebugBreakpointsWindow.ExistingFrame;
+  if FOwner = nil then
+  begin
+    Exit;
+  end;
+  mFrame := FOwner.ExistingFrame;
   if mFrame <> nil then
   begin
     Desktop.WriteString(Section, cColumnsKey, mFrame.Columns.ToText);
@@ -192,13 +239,17 @@ procedure TBreakpointsDock.LoadWindowState(Desktop: TCustomIniFile; const Sectio
 var
   mFrame: TAtlasDebugBreakpointsFrame;
 begin
-  Layout.Columns := Desktop.ReadString(Section, cColumnsKey, '');
-  Layout.Grouping := Desktop.ReadInteger(Section, cGroupingKey, 0);
-  Layout.Known := True;
-  mFrame := TAtlasIdeDebugBreakpointsWindow.ExistingFrame;
+  if FOwner = nil then
+  begin
+    Exit;
+  end;
+  FOwner.FLayout.Columns := Desktop.ReadString(Section, cColumnsKey, '');
+  FOwner.FLayout.Grouping := Desktop.ReadInteger(Section, cGroupingKey, 0);
+  FOwner.FLayout.Known := True;
+  mFrame := FOwner.ExistingFrame;
   if mFrame <> nil then
   begin
-    ApplyLayout(mFrame);
+    FOwner.ApplyLayout(mFrame);
   end;
 end;
 
@@ -212,48 +263,54 @@ begin
   Result := False;
 end;
 
-procedure EnsureHost;
+{ TAtlasIdeDebugBreakpointsWindow }
+
+procedure TAtlasIdeDebugBreakpointsWindow.EnsureHost;
+var
+  mDock: TBreakpointsDock;
 begin
-  if Host = nil then
+  if FHost = nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TBreakpointsDock.Create, True);
+    mDock := TBreakpointsDock.Create(Self);
+    FDock := mDock;
+    FHost := TAtlasIdeDockWindow.Create(mDock, True);
   end;
 end;
 
 { TAtlasIdeDebugBreakpointsWindow }
 
-class function TAtlasIdeDebugBreakpointsWindow.Show: TAtlasDebugBreakpointsFrame;
+function TAtlasIdeDebugBreakpointsWindow.Show: TAtlasDebugBreakpointsFrame;
 begin
   EnsureHost;
-  Host.Present;
+  FHost.Present;
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeDebugBreakpointsWindow.ExistingFrame: TAtlasDebugBreakpointsFrame;
+function TAtlasIdeDebugBreakpointsWindow.ExistingFrame: TAtlasDebugBreakpointsFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugBreakpointsFrame) then
+  if (FHost <> nil) and (FHost.Frame is TAtlasDebugBreakpointsFrame) then
   begin
-    Result := TAtlasDebugBreakpointsFrame(Host.Frame);
+    Result := TAtlasDebugBreakpointsFrame(FHost.Frame);
   end;
 end;
 
-class function TAtlasIdeDebugBreakpointsWindow.Visible: Boolean;
+function TAtlasIdeDebugBreakpointsWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
-class procedure TAtlasIdeDebugBreakpointsWindow.Hide;
+procedure TAtlasIdeDebugBreakpointsWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasIdeDockWindow.HideIfAny(FHost);
 end;
 
-class procedure TAtlasIdeDebugBreakpointsWindow.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeDebugBreakpointsWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  TAtlasIdeDockWindow.DockToSide(FHost, ASide);
 end;
 
-class procedure TAtlasIdeDebugBreakpointsWindow.ApplyTheme;
+procedure TAtlasIdeDebugBreakpointsWindow.ApplyTheme;
 var
   mFrame: TAtlasDebugBreakpointsFrame;
 begin
@@ -262,19 +319,24 @@ begin
   begin
     Theme(mFrame);
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
 end;
 
-class procedure TAtlasIdeDebugBreakpointsWindow.Prepare;
+procedure TAtlasIdeDebugBreakpointsWindow.Prepare;
 begin
   EnsureHost;
 end;
 
-class procedure TAtlasIdeDebugBreakpointsWindow.Release;
+procedure TAtlasIdeDebugBreakpointsWindow.Release;
 begin
   OnFrame := nil;
+  if FDock <> nil then
+  begin
+    (FDock as TBreakpointsDock).Detach;
+    FDock := nil;
+  end;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(FHost);
 end;
 
 end.

@@ -13,48 +13,70 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugLeaksWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugLeaks.</summary>
-    OnFrame: TProc<TAtlasDebugLeaksFrame>;
+  private
+    /// <summary>Die IDE hat den Frame des Fensters angelegt.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
+  private
+    FDebug: TAtlasDebugContext;
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FDock: TAtlasFrameDock;
+    FOnFrame: TProc<TAtlasDebugLeaksFrame>;
   public
+    /// <summary>Noch ohne Fenster; ein neuer Frame bekommt ADebug.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugLeaks.</summary>
+    property OnFrame: TProc<TAtlasDebugLeaksFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasDebugLeaksFrame; static;
+    function Show: TAtlasDebugLeaksFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasDebugLeaksFrame; static;
+    function ExistingFrame: TAtlasDebugLeaksFrame;
     /// <summary>Ist das Fenster zu sehen?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
-    class procedure Prepare; static;
+    procedure Prepare;
     /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
-  Atlas.ToolsApi.Windows.FrameDock;
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Dock: TAtlasFrameDock;
+{ TAtlasIdeDebugLeaksWindow }
 
-procedure FrameCreated(AFrame: TCustomFrame);
+constructor TAtlasIdeDebugLeaksWindow.Create(ADebug: TAtlasDebugContext);
 begin
-  if Assigned(TAtlasIdeDebugLeaksWindow.OnFrame) then
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugLeaksWindow.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugLeaksWindow.FrameCreated(AFrame: TCustomFrame);
+begin
+  TAtlasDebugLeaksFrame(AFrame).Debug := FDebug;
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeDebugLeaksWindow.OnFrame(TAtlasDebugLeaksFrame(AFrame));
+    OnFrame(TAtlasDebugLeaksFrame(AFrame));
   end;
 end;
 
@@ -65,55 +87,55 @@ end;
 
 { TAtlasIdeDebugLeaksWindow }
 
-class procedure TAtlasIdeDebugLeaksWindow.Prepare;
+procedure TAtlasIdeDebugLeaksWindow.Prepare;
 begin
-  if Dock = nil then
+  if FDock = nil then
   begin
-    Dock := TAtlasFrameDock.Create('AtlasDebugLeaks', Caption, TAtlasDebugLeaksFrame, FrameCreated);
+    FDock := TAtlasFrameDock.Create('AtlasDebugLeaks', Caption, TAtlasDebugLeaksFrame, FrameCreated);
   end;
 end;
 
-class function TAtlasIdeDebugLeaksWindow.Show: TAtlasDebugLeaksFrame;
+function TAtlasIdeDebugLeaksWindow.Show: TAtlasDebugLeaksFrame;
 begin
   Prepare;
-  Dock.Show;
+  FDock.Show;
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeDebugLeaksWindow.ExistingFrame: TAtlasDebugLeaksFrame;
+function TAtlasIdeDebugLeaksWindow.ExistingFrame: TAtlasDebugLeaksFrame;
 begin
   Result := nil;
-  if Dock <> nil then
+  if FDock <> nil then
   begin
-    Result := TAtlasDebugLeaksFrame(Dock.Frame);
+    Result := TAtlasDebugLeaksFrame(FDock.Frame);
   end;
 end;
 
-class function TAtlasIdeDebugLeaksWindow.Visible: Boolean;
+function TAtlasIdeDebugLeaksWindow.Visible: Boolean;
 begin
-  Result := TAtlasFrameDock.IsShown(Dock);
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
-class procedure TAtlasIdeDebugLeaksWindow.Hide;
+procedure TAtlasIdeDebugLeaksWindow.Hide;
 begin
-  TAtlasFrameDock.HideIfAny(Dock);
+  TAtlasFrameDock.HideIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugLeaksWindow.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeDebugLeaksWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasFrameDock.DockIfAny(Dock, ASide);
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
-class procedure TAtlasIdeDebugLeaksWindow.ApplyTheme;
+procedure TAtlasIdeDebugLeaksWindow.ApplyTheme;
 begin
-  TAtlasFrameDock.ThemeIfAny(Dock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugLeaksWindow.Release;
+procedure TAtlasIdeDebugLeaksWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Dock);
+  FreeAndNil(FDock);
 end;
 
 end.

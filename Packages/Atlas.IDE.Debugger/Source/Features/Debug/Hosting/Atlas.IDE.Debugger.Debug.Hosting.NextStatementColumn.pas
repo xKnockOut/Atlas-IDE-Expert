@@ -22,19 +22,21 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.IDE.Debugger.Debug.Hosting.StopColumn,
-  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatement;
 
 type
-  TAtlasIdeNextStatementColumn = class(TAtlasIdeDebugStopColumn)
-  private class var
-    FInstance: TAtlasIdeNextStatementColumn;
+  TAtlasIdeNextStatementColumn = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeNextStatementColumn; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeNextStatementColumnView = class(TAtlasIdeDebugStopColumn)
   private
+    FOwner: TAtlasIdeNextStatementColumn;
     /// <summary>Pfeil gegriffen; FOver ist die Zeile darunter, FAllowed ob sie ein erlaubtes Ziel ist.</summary>
     FDragging: Boolean;
     FOver: TAtlasDebugStopRow;
     FAllowed: Boolean;
-    /// <summary>Zeile ARow ist die Zeile des Ausführungspunkts?</summary>
-    class function IsCurrent(const ARow: TAtlasDebugStopRow): Boolean; static;
     /// <summary>Pfeil wird über Zeile ARow gezogen: Mauszeiger, Hinweis und erlaubtes Ziel neu bestimmen.</summary>
     procedure DragTo(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow);
     /// <summary>Ziehen beenden: Zustand und Mauszeiger zurücksetzen.</summary>
@@ -50,13 +52,27 @@ type
     procedure EditorMouseUp(const AEditor: TWinControl; AButton: TMouseButton; AShift: TShiftState;
       AX, AY: Integer); override;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeNextStatementColumn);
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeNextStatementColumn = class
+  private
+    FDebug: TAtlasDebugContext;
+    FNextStatement: TAtlasIdeNextStatement;
+    FInstance: TAtlasIdeNextStatementColumnView;
+    /// <summary>Zeile ARow ist die Zeile des Ausführungspunkts?</summary>
+    function IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ANextStatement: TAtlasIdeNextStatement);
     /// <summary>Legt die Spalte an, falls noch nicht geschehen.</summary>
-    class procedure Install; static;
+    procedure Install;
     /// <summary>Gibt die Spalte frei.</summary>
-    class procedure Uninstall; static;
+    procedure Uninstall;
     /// <summary>Spalte angelegt?</summary>
-    class function Installed: Boolean; static;
+    function Installed: Boolean;
   end;
 
 implementation
@@ -67,39 +83,42 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatement,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts;
 
 const
   /// <summary>Abstand des Tooltips zur Zelle (Pixel).</summary>
   cTipGap = 4;
 
-{ TAtlasIdeNextStatementColumn }
+{ TAtlasIdeNextStatementColumnView }
 
-destructor TAtlasIdeNextStatementColumn.Destroy;
+constructor TAtlasIdeNextStatementColumnView.Create(AOwner: TAtlasIdeNextStatementColumn);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+destructor TAtlasIdeNextStatementColumnView.Destroy;
 begin
   EndDrag;
   inherited Destroy;
 end;
 
-function TAtlasIdeNextStatementColumn.Wanted: Boolean;
+function TAtlasIdeNextStatementColumnView.Wanted: Boolean;
 var
   mFileName: string;
   mLine: Integer;
 begin
-  Result := Registered and not TAtlasGuard.Disabled(TAtlasFeature.Debugger) and TAtlasIdeNextStatement.Enabled and
-    TAtlasIdeNextStatement.Current(mFileName, mLine);
+  Result := Registered and not TAtlasGuard.Disabled(TAtlasFeature.Debugger) and FOwner.FNextStatement.Enabled and
+    FOwner.FNextStatement.Current(mFileName, mLine);
 end;
 
-procedure TAtlasIdeNextStatementColumn.Idle;
+procedure TAtlasIdeNextStatementColumnView.Idle;
 begin
   EndDrag;
 end;
 
-procedure TAtlasIdeNextStatementColumn.Tick;
+procedure TAtlasIdeNextStatementColumnView.Tick;
 begin
   // Maustaste außerhalb des Editors losgelassen: Ziehen abbrechen.
   if FDragging and (GetAsyncKeyState(VK_LBUTTON) >= 0) then
@@ -108,18 +127,29 @@ begin
   end;
 end;
 
-class function TAtlasIdeNextStatementColumn.IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
+{ TAtlasIdeNextStatementColumn }
+
+constructor TAtlasIdeNextStatementColumn.Create(ADebug: TAtlasDebugContext; ANextStatement: TAtlasIdeNextStatement);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FNextStatement := ANextStatement;
+end;
+
+function TAtlasIdeNextStatementColumn.IsCurrent(const ARow: TAtlasDebugStopRow): Boolean;
 var
   mFileName: string;
   mLine: Integer;
 begin
-  Result := TAtlasIdeNextStatement.Current(mFileName, mLine) and (ARow.Line = mLine) and
+  Result := FNextStatement.Current(mFileName, mLine) and (ARow.Line = mLine) and
     TPathKeys.Same(ARow.FileName, mFileName);
 end;
 
-procedure TAtlasIdeNextStatementColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
+{ TAtlasIdeNextStatementColumnView }
+
+procedure TAtlasIdeNextStatementColumnView.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
 begin
-  if IsCurrent(ARow) then
+  if FOwner.IsCurrent(ARow) then
   begin
     PaintArrow(ACanvas, ARow.Rect, True);
   end
@@ -129,7 +159,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNextStatementColumn.EditorMouseDown(const AEditor: TWinControl; AButton: TMouseButton;
+procedure TAtlasIdeNextStatementColumnView.EditorMouseDown(const AEditor: TWinControl; AButton: TMouseButton;
   AShift: TShiftState; AX, AY: Integer);
 var
   mRow: TAtlasDebugStopRow;
@@ -141,9 +171,9 @@ begin
   if AButton = mbRight then
   begin
     // Gilt für „Nächste Anweisung hier“ im Kontextmenü.
-    TAtlasDebugHostSlot.Get.RememberGutterLine(mRow.FileName, mRow.Line);
+    FOwner.FDebug.Host.RememberGutterLine(mRow.FileName, mRow.Line);
   end
-  else if (AButton = mbLeft) and IsCurrent(mRow) then
+  else if (AButton = mbLeft) and FOwner.IsCurrent(mRow) then
   begin
     FDragging := True;
     FOver := mRow;
@@ -152,7 +182,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNextStatementColumn.EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState;
+procedure TAtlasIdeNextStatementColumnView.EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState;
   AX, AY: Integer);
 var
   mRow: TAtlasDebugStopRow;
@@ -173,7 +203,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNextStatementColumn.DragTo(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow);
+procedure TAtlasIdeNextStatementColumnView.DragTo(const AEditor: TWinControl; const ARow: TAtlasDebugStopRow);
 var
   mText: string;
   mScreen: TRect;
@@ -183,9 +213,9 @@ begin
   Screen.Cursor := crDrag;
   HideTip;
   // Zurück am Ausgangspunkt: nichts setzen, kein Verbot.
-  if not IsCurrent(ARow) then
+  if not FOwner.IsCurrent(ARow) then
   begin
-    FAllowed := TAtlasIdeNextStatement.Preview(ARow.FileName, ARow.Line, mText);
+    FAllowed := FOwner.FNextStatement.Preview(ARow.FileName, ARow.Line, mText);
     if not FAllowed then
     begin
       Screen.Cursor := crNo;
@@ -199,23 +229,22 @@ begin
 end;
 
 /// <summary>Nach dem Ereignis des Editors setzen: Beim ersten Mal fragt ein Dialog nach.</summary>
-procedure QueueMove(const AFileName: string; ALine: Integer);
+procedure QueueMove(ADebug: TAtlasDebugContext; ANextStatement: TAtlasIdeNextStatement; const AFileName: string;
+  ALine: Integer);
 begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  ADebug.Later(
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger,
-        procedure
-        begin
-          if TAtlasIdeNextStatement.Enabled then
-          begin
-            TAtlasIdeNextStatement.MoveTo(AFileName, ALine);
-          end;
-        end);
+      if ANextStatement.Enabled then
+      begin
+        ANextStatement.MoveTo(AFileName, ALine);
+      end;
     end);
 end;
 
-procedure TAtlasIdeNextStatementColumn.EditorMouseUp(const AEditor: TWinControl; AButton: TMouseButton;
+{ TAtlasIdeNextStatementColumnView }
+
+procedure TAtlasIdeNextStatementColumnView.EditorMouseUp(const AEditor: TWinControl; AButton: TMouseButton;
   AShift: TShiftState; AX, AY: Integer);
 var
   mDrop: Boolean;
@@ -230,11 +259,11 @@ begin
   EndDrag;
   if mDrop then
   begin
-    QueueMove(mTarget.FileName, mTarget.Line);
+    QueueMove(FOwner.FDebug, FOwner.FNextStatement, mTarget.FileName, mTarget.Line);
   end;
 end;
 
-procedure TAtlasIdeNextStatementColumn.EndDrag;
+procedure TAtlasIdeNextStatementColumnView.EndDrag;
 begin
   if not FDragging then
   begin
@@ -247,20 +276,22 @@ begin
   Invalidate;
 end;
 
-class procedure TAtlasIdeNextStatementColumn.Install;
+{ TAtlasIdeNextStatementColumn }
+
+procedure TAtlasIdeNextStatementColumn.Install;
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeNextStatementColumn.Create;
+    FInstance := TAtlasIdeNextStatementColumnView.Create(Self);
   end;
 end;
 
-class procedure TAtlasIdeNextStatementColumn.Uninstall;
+procedure TAtlasIdeNextStatementColumn.Uninstall;
 begin
   FreeAndNil(FInstance);
 end;
 
-class function TAtlasIdeNextStatementColumn.Installed: Boolean;
+function TAtlasIdeNextStatementColumn.Installed: Boolean;
 begin
   Result := FInstance <> nil;
 end;

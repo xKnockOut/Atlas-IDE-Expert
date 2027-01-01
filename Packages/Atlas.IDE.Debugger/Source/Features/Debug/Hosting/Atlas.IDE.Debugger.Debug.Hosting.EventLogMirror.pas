@@ -15,13 +15,15 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Komponente nur für die Freigabemeldung: Schließt die IDE ihr Fenster, vergisst der Spiegel die Liste.
   /// </summary>
   TAtlasIdeEventLogMirror = class(TComponent)
   private
+    FDebug: TAtlasDebugContext;
     FList: TWinControl;
     FRead: Integer;
     /// <summary>Die letzten der gelesenen Zeilen, höchstens cAtlasEventTailLines.</summary>
@@ -39,6 +41,8 @@ type
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AOwner: TComponent); reintroduce;
     destructor Destroy; override;
     /// <summary>Liste suchen, vorhandene Zeilen überspringen; ALog bekommt das Ergebnis der Suche.</summary>
     procedure StartSession(const ALog: TProc<string>);
@@ -54,8 +58,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Vcl.Controls.Helpers,
   Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.IDE.Debugger.Debug.Contract.EventLog,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 const
   cFormMark = 'EVENTLOG';
@@ -94,6 +97,12 @@ begin
 end;
 
 { TAtlasIdeEventLogMirror }
+
+constructor TAtlasIdeEventLogMirror.Create(ADebug: TAtlasDebugContext; AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FDebug := ADebug;
+end;
 
 destructor TAtlasIdeEventLogMirror.Destroy;
 begin
@@ -236,7 +245,7 @@ begin
     Exit;
   end;
   mCount := LineCount;
-  mFirst := TAtlasDebugEventLogSlot.Get.EventFirstNew(FRead, FTail, mCount, Line);
+  mFirst := FDebug.StopLogic.EventLog.EventFirstNew(FRead, FTail, mCount, Line);
   for mIndex := mFirst to mCount - 1 do
   begin
     Result := Result + [Line(mIndex)];

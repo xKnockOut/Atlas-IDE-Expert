@@ -20,11 +20,13 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.NextStatement,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeNextStatement = class
-  private class var
+  private
+    FDebug: TAtlasDebugContext;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     FCheck: IAtlasNextStatementCheck;
@@ -33,47 +35,49 @@ type
     FMovedLine: Integer;
     FMovedStop: Integer;
     /// <summary>Prüfung für AText, nur bei geändertem Text neu gelesen.</summary>
-    class function CheckFor(const AText: string): IAtlasNextStatementCheck; static;
+    function CheckFor(const AText: string): IAtlasNextStatementCheck;
     /// <summary>Datei und Zeile (0-basiert) des Ziels: Zeile am Rand, sonst die Schreibmarke im aktiven Editor; ohne
     /// Editor Meldung und False.</summary>
-    class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
+    function TargetLine(out AFileName: string; out ALine: Integer): Boolean;
     /// <summary>Hinweis vor dem ersten Setzen bestätigt? Nach „Ja“ wird er nicht mehr gezeigt.</summary>
     class function Confirmed: Boolean; static;
     /// <summary>Liest den Befehlszeiger des Threads (Rip unter Win64, sonst Eip); False bei Adresse 0.</summary>
-    class function ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean; static;
+    function ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean;
     /// <summary>Schreibt den Befehlszeiger des Threads; True nur, wenn der Debugger den Wert übernommen hat.</summary>
-    class function WriteAddress(const AThread: IOTAThread; AAddress: UInt64): Boolean; static;
+    function WriteAddress(const AThread: IOTAThread; AAddress: UInt64): Boolean;
     /// <summary>Plattform des Starts ist Win32 oder Win64? Sonst Meldung und False.</summary>
-    class function Supported: Boolean; static;
+    function Supported: Boolean;
     /// <summary>Folge des Sprungs von Zeile AFrom nach ATo als Text (gleiche Zeile, übersprungene oder erneut laufende
     /// Zeilen).</summary>
-    class function EffectText(AFrom, ATo: Integer): string; static;
+    function EffectText(AFrom, ATo: Integer): string;
     /// <summary>Angehalten, Ziel erlaubt, Plattform passt, Hinweis bestätigt? AText: Folge; sonst Meldung.</summary>
-    class function Prepare(const AFileName: string; ALine: Integer; out AThread: IOTAThread;
-      out AText: string): Boolean; static;
+    function Prepare(const AFileName: string; ALine: Integer; out AThread: IOTAThread;
+      out AText: string): Boolean;
     /// <summary>Adresse der Zielzeile über die IDE; sonst Meldung.</summary>
-    class function Locate(const AThread: IOTAThread; const AFileName: string; ALine: Integer;
-      out AAddress: UInt64): Boolean; static;
+    function Locate(const AThread: IOTAThread; const AFileName: string; ALine: Integer;
+      out AAddress: UInt64): Boolean;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil und vergisst Prüfung, Meldung und zuletzt gesetzte Stelle.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.dragNextStatement an (und Atlas an) und Teil gestartet?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Ausführungspunkt (Zeile ab 0): nach eigenem Setzen die gesetzte Zeile bis zum nächsten Halt,
     /// sonst die des angehaltenen Threads. False, wenn das Programm nicht angehalten ist.</summary>
-    class function Current(out AFileName: string; out ALine: Integer): Boolean; static;
+    function Current(out AFileName: string; out ALine: Integer): Boolean;
     /// <summary>Darf die nächste Anweisung auf ALine (ab 0) von AFileName? AText: Folge („Zeilen 117–119 laufen
     /// erneut“) bzw. Grund der Sperre.</summary>
-    class function Preview(const AFileName: string; ALine: Integer; out AText: string): Boolean; static;
+    function Preview(const AFileName: string; ALine: Integer; out AText: string): Boolean;
     /// <summary>Nächste Anweisung auf ALine (ab 0) von AFileName setzen; False mit Meldung.</summary>
-    class function MoveTo(const AFileName: string; ALine: Integer): Boolean; static;
+    function MoveTo(const AFileName: string; ALine: Integer): Boolean;
     /// <summary>Befehl Atlas.DebugSetNextStatement: Zeile des letzten Rechtsklicks in den Rand, sonst die Zeile der
     /// Schreibmarke.</summary>
-    class procedure SetHere; static;
+    procedure SetHere;
   end;
 
 implementation
@@ -87,11 +91,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
@@ -115,15 +116,21 @@ end;
 
 { TAtlasIdeNextStatement }
 
-class procedure TAtlasIdeNextStatement.Start(const AMessage: TProc<string>);
+constructor TAtlasIdeNextStatement.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeNextStatement.Start(const AMessage: TProc<string>);
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   FMovedStop := -1;
   FStarted := True;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeNextStatement.Release;
+procedure TAtlasIdeNextStatement.Release;
 begin
   FStarted := False;
   FMessage.Clear;
@@ -133,12 +140,12 @@ begin
   FMovedStop := -1;
 end;
 
-class function TAtlasIdeNextStatement.Started: Boolean;
+function TAtlasIdeNextStatement.Started: Boolean;
 begin
   Result := FStarted;
 end;
 
-class function TAtlasIdeNextStatement.Enabled: Boolean;
+function TAtlasIdeNextStatement.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
@@ -146,17 +153,17 @@ begin
   Result := FStarted and mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugDragNextStatement;
 end;
 
-class function TAtlasIdeNextStatement.CheckFor(const AText: string): IAtlasNextStatementCheck;
+function TAtlasIdeNextStatement.CheckFor(const AText: string): IAtlasNextStatementCheck;
 begin
   if (FCheck = nil) or (AText <> FCheckText) then
   begin
-    FCheck := TAtlasDebugNextStatementSlot.Get.NewCheck(AText);
+    FCheck := FDebug.BreakpointLogic.NextStatement.NewCheck(AText);
     FCheckText := AText;
   end;
   Result := FCheck;
 end;
 
-class function TAtlasIdeNextStatement.Current(out AFileName: string; out ALine: Integer): Boolean;
+function TAtlasIdeNextStatement.Current(out AFileName: string; out ALine: Integer): Boolean;
 var
   mProcess: IOTAProcess;
 begin
@@ -167,7 +174,7 @@ begin
   begin
     Exit(False);
   end;
-  if (FMovedFile <> '') and (FMovedStop = TAtlasIdeDebugSession.StopCount) then
+  if (FMovedFile <> '') and (FMovedStop = FDebug.Session.StopCount) then
   begin
     AFileName := FMovedFile;
     ALine := FMovedLine;
@@ -176,13 +183,13 @@ begin
   Result := TAtlasIdeBreakpoints.Position(mProcess.CurrentThread, AFileName, ALine);
 end;
 
-class function TAtlasIdeNextStatement.EffectText(AFrom, ATo: Integer): string;
+function TAtlasIdeNextStatement.EffectText(AFrom, ATo: Integer): string;
 var
   mFirst, mLast: Integer;
   mEffect: TAtlasNextStatementEffect;
   mId: TAtlasNextStatementTextId;
 begin
-  mEffect := TAtlasDebugNextStatementSlot.Get.Effect(AFrom, ATo, mFirst, mLast);
+  mEffect := FDebug.BreakpointLogic.NextStatement.Effect(AFrom, ATo, mFirst, mLast);
   if mEffect = TAtlasNextStatementEffect.None then
   begin
     Exit(TAtlasNextStatementStrings.Text(TAtlasNextStatementTextId.SameLine));
@@ -217,7 +224,9 @@ begin
   Result := TAtlasNextStatementStrings.Text(cIds[AVerdict]);
 end;
 
-class function TAtlasIdeNextStatement.Preview(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+{ TAtlasIdeNextStatement }
+
+function TAtlasIdeNextStatement.Preview(const AFileName: string; ALine: Integer; out AText: string): Boolean;
 var
   mFileName, mSource: string;
   mFrom: Integer;
@@ -246,11 +255,11 @@ begin
   end;
 end;
 
-class function TAtlasIdeNextStatement.Supported: Boolean;
+function TAtlasIdeNextStatement.Supported: Boolean;
 var
   mPlatform: string;
 begin
-  mPlatform := TAtlasIdeDebugSession.LaunchPlatform;
+  mPlatform := FDebug.Session.Launch.Target;
   Result := SameText(mPlatform, cWin32) or SameText(mPlatform, cWin64);
   if not Result then
   begin
@@ -258,13 +267,13 @@ begin
   end;
 end;
 
-class function TAtlasIdeNextStatement.ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean;
+function TAtlasIdeNextStatement.ReadAddress(const AThread: IOTAThread; out AAddress: UInt64): Boolean;
 var
   mContext: TOTAThreadContextEx;
 begin
   AAddress := 0;
   mContext := AThread.GetOTAThreadContextEx;
-  if SameText(TAtlasIdeDebugSession.LaunchPlatform, cWin64) then
+  if SameText(FDebug.Session.Launch.Target, cWin64) then
   begin
     AAddress := mContext.win64.Rip;
   end
@@ -275,13 +284,13 @@ begin
   Result := AAddress <> 0;
 end;
 
-class function TAtlasIdeNextStatement.WriteAddress(const AThread: IOTAThread; AAddress: UInt64): Boolean;
+function TAtlasIdeNextStatement.WriteAddress(const AThread: IOTAThread; AAddress: UInt64): Boolean;
 var
   mContext: TOTAThreadContextEx;
   mCheck: UInt64;
 begin
   mContext := AThread.GetOTAThreadContextEx;
-  if SameText(TAtlasIdeDebugSession.LaunchPlatform, cWin64) then
+  if SameText(FDebug.Session.Launch.Target, cWin64) then
   begin
     mContext.win64.Rip := AAddress;
   end
@@ -333,7 +342,9 @@ begin
     end;
 end;
 
-class function TAtlasIdeNextStatement.Prepare(const AFileName: string; ALine: Integer; out AThread: IOTAThread;
+{ TAtlasIdeNextStatement }
+
+function TAtlasIdeNextStatement.Prepare(const AFileName: string; ALine: Integer; out AThread: IOTAThread;
   out AText: string): Boolean;
 var
   mFileName: string;
@@ -355,7 +366,7 @@ begin
   Result := (AThread <> nil) and Supported and Confirmed;
 end;
 
-class function TAtlasIdeNextStatement.Locate(const AThread: IOTAThread; const AFileName: string; ALine: Integer;
+function TAtlasIdeNextStatement.Locate(const AThread: IOTAThread; const AFileName: string; ALine: Integer;
   out AAddress: UInt64): Boolean;
 var
   mTarget: TAtlasNextStatementTarget;
@@ -366,7 +377,7 @@ begin
   mTarget.FileName := AFileName;
   mTarget.Line := ALine;
   Result := ReadAddress(AThread, mCurrent) and FCheck.RoutineAt(ALine, mTarget.FirstLine, mTarget.LastLine) and
-    TAtlasDebugNextStatementSlot.Get.FindAddress(mCurrent, mTarget, LineLookup(TAtlasIdeBreakpoints.StoppedProcess,
+    FDebug.BreakpointLogic.NextStatement.FindAddress(mCurrent, mTarget, LineLookup(TAtlasIdeBreakpoints.StoppedProcess,
       AFileName),
     AAddress);
   if not Result then
@@ -375,7 +386,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeNextStatement.MoveTo(const AFileName: string; ALine: Integer): Boolean;
+function TAtlasIdeNextStatement.MoveTo(const AFileName: string; ALine: Integer): Boolean;
 var
   mThread: IOTAThread;
   mText: string;
@@ -394,11 +405,11 @@ begin
   end;
   FMovedFile := AFileName;
   FMovedLine := ALine;
-  FMovedStop := TAtlasIdeDebugSession.StopCount;
+  FMovedStop := FDebug.Session.StopCount;
   FMessage.Say(TAtlasNextStatementStrings.Fmt(TAtlasNextStatementTextId.Moved, [ALine + 1, mText]));
 end;
 
-class function TAtlasIdeNextStatement.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
+function TAtlasIdeNextStatement.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
 var
   mView: IOTAEditView;
 begin
@@ -412,13 +423,13 @@ begin
     Exit;
   end;
   AFileName := mView.Buffer.FileName;
-  if not TAtlasDebugHostSlot.Get.TakeGutterLine(AFileName, ALine) then
+  if not FDebug.Host.TakeGutterLine(AFileName, ALine) then
   begin
     ALine := mView.CursorPos.Line - 1;
   end;
 end;
 
-class procedure TAtlasIdeNextStatement.SetHere;
+procedure TAtlasIdeNextStatement.SetHere;
 var
   mFileName: string;
   mLine: Integer;

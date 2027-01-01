@@ -4,7 +4,7 @@
 /// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
 /// IAtlasLaunchRun, die Probe IAtlasLaunchProbe und die Logik IAtlasDebugLaunchLogic. Umgesetzt in
 /// Atlas.IDE.Debugger.Debug.Internals.LaunchGroups, .LaunchProcesses, .LaunchPrograms und .LaunchProbe; das Hosting
-/// erreicht sie über TAtlasDebugLaunchSlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// erreicht sie über TAtlasDebugLogic.RunLogic.Launch.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 interface

@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Forecast,
   Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
-  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -51,16 +52,18 @@ type
   TAtlasWhyHereRunner = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
 
-  TAtlasIdeDebugWhyHere = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugWhyHere = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugWhyHere; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugWhyHereView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugWhyHere;
   private type
     TEvents = class(TNTACodeEditorNotifier)
     protected
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    FInstance: TAtlasIdeDebugWhyHere;
-    FOnCovered: TAtlasWhyHereCovered;
   private
     FSession: TAtlasWhyHereSessionFunc;
     FRun: TAtlasWhyHereRunner;
@@ -78,7 +81,8 @@ type
     FHits: TArray<TAtlasDebugStopRow>;
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Legt den Teil an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    constructor Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
+    constructor Create(AOwner: TAtlasIdeDebugWhyHere; const ASession: TAtlasWhyHereSessionFunc;
+      const ARun: TAtlasWhyHereRunner);
     /// <summary>Verwirft Anzeige, Anfragen und Auswertungen.</summary>
     procedure Drop;
     /// <summary>Antwort auf „Warum bin ich hier?“ bzw. (AForecast) auf die Vorhersage.</summary>
@@ -110,17 +114,32 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugWhyHere = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugWhyHereView;
+    FOnCovered: TAtlasWhyHereCovered;
+    /// <summary>Rückruf für die Antwort der Anfrage ARequest; erreicht das Objekt nur, solange es besteht.</summary>
+    function AnswerTo(ARequest: Integer; AForecast: Boolean): TProc<string>;
+    /// <summary>Klick auf den Text der Zeile ALine: Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage an
+    /// APoint. Erst nach dem Mausereignis: Der Editor setzt sonst den Cursor danach.</summary>
+    procedure QueueClick(ALine: Integer; const APoint: TPoint);
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    class procedure Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner); static;
+    procedure Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.whyHere oder debug.predictConditions an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Zeilen, deren Bedingung schon zerlegt dasteht (#3927); setzt die Komposition des Moduls, nil
     /// ohne.</summary>
-    class property OnCovered: TAtlasWhyHereCovered read FOnCovered write FOnCovered;
+    property OnCovered: TAtlasWhyHereCovered read FOnCovered write FOnCovered;
   end;
 
 implementation
@@ -131,18 +150,15 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.ToolsApi.Editor.Refresh;
 
 const
@@ -164,31 +180,33 @@ begin
   Result.Of_ := TAtlasExplainStrings.Text(TAtlasExplainTextId.WhyHereOf);
 end;
 
-{ TAtlasIdeDebugWhyHere.TEvents }
+{ TAtlasIdeDebugWhyHereView.TEvents }
 
-function TAtlasIdeDebugWhyHere.TEvents.AllowedEvents: TCodeEditorEvents;
+function TAtlasIdeDebugWhyHereView.TEvents.AllowedEvents: TCodeEditorEvents;
 begin
   Result := [cevPaintLineEvents, cevMouseEvents];
 end;
 
-function TAtlasIdeDebugWhyHere.TEvents.AllowedLineStages: TPaintLineStages;
+function TAtlasIdeDebugWhyHereView.TEvents.AllowedLineStages: TPaintLineStages;
 begin
   Result := [plsEndPaint];
 end;
 
-{ TAtlasIdeDebugWhyHere }
+{ TAtlasIdeDebugWhyHereView }
 
-constructor TAtlasIdeDebugWhyHere.Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
+constructor TAtlasIdeDebugWhyHereView.Create(AOwner: TAtlasIdeDebugWhyHere; const ASession: TAtlasWhyHereSessionFunc;
+  const ARun: TAtlasWhyHereRunner);
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FSession := ASession;
   FRun := ARun;
   FIndex := -1;
-  FWhy := TAtlasDebugWhyHereSlot.Get.NewWhyHere();
-  FForecast := TAtlasIdeDebugForecast.Create;
-  FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
+  FWhy := FOwner.FDebug.StopLogic.WhyHere.NewWhyHere();
+  FForecast := TAtlasIdeDebugForecast.Create(FOwner.FDebug);
+  FValues := TAtlasIdeDebugValueRequest.Create(FOwner.FDebug, cDeferredTimeoutMs);
   FStyle := TAtlasInlineValuePainter.Create;
   CreateTimer(cTickMs);
   FEvents := TEvents.Create;
@@ -201,7 +219,7 @@ begin
   end;
 end;
 
-destructor TAtlasIdeDebugWhyHere.Destroy;
+destructor TAtlasIdeDebugWhyHereView.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
@@ -226,7 +244,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugWhyHere.Drop;
+procedure TAtlasIdeDebugWhyHereView.Drop;
 var
   mHad: Boolean;
 begin
@@ -237,7 +255,7 @@ begin
   end;
   FValues.Cancel;
   // Antworten noch laufender Anfragen verwerfen.
-  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FOwner.FDebug.StopLogic.StopProgress.StopDiscard(FProgress);
   FWhy.Clear;
   FForecast.Clear;
   FHits := nil;
@@ -249,30 +267,30 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugWhyHere.SessionStarted;
+procedure TAtlasIdeDebugWhyHereView.SessionStarted;
 begin
   FForecast.SessionChanged;
   Drop;
 end;
 
-procedure TAtlasIdeDebugWhyHere.SessionStopped;
+procedure TAtlasIdeDebugWhyHereView.SessionStopped;
 begin
   Drop;
-  BeginStop(Enabled);
+  BeginStop(TAtlasIdeDebugWhyHere.Enabled);
 end;
 
-procedure TAtlasIdeDebugWhyHere.SessionResumed;
+procedure TAtlasIdeDebugWhyHereView.SessionResumed;
 begin
   Drop;
 end;
 
-procedure TAtlasIdeDebugWhyHere.SessionEnded;
+procedure TAtlasIdeDebugWhyHereView.SessionEnded;
 begin
   FForecast.SessionChanged;
   Drop;
 end;
 
-function TAtlasIdeDebugWhyHere.ReadLocation: Boolean;
+function TAtlasIdeDebugWhyHereView.ReadLocation: Boolean;
 var
 
   mFrames: TAtlasDebugFrames;
@@ -286,11 +304,11 @@ begin
   mWithoutSource := (mRead = TAtlasDebugStackRead.Ready) and ((Length(mFrames) = 0) or not mFrames[0].HasSource);
   if (mRead = TAtlasDebugStackRead.Ready) and not mWithoutSource then
   begin
-    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    FOwner.FDebug.Sources.MarkFrames(mFrames);
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
   // LLDB liefert den Stapel bzw. die IDE öffnet die Datei erst gleich danach.
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+  case FOwner.FDebug.StopLogic.StopProgress.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
     mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
@@ -308,13 +326,14 @@ begin
   Result := True;
 end;
 
-procedure TAtlasIdeDebugWhyHere.Accept(ARequest: Integer; AForecast: Boolean; const AAnswer: string);
+procedure TAtlasIdeDebugWhyHereView.Accept(ARequest: Integer; AForecast: Boolean; const AAnswer: string);
 var
   mBlocks: TAtlasWhyHereBlocks;
   mStarted: Boolean;
 begin
   // Nur die jüngste Antwort (Drop zählt die Anfragen weiter), und nur, solange derselbe Halt besteht.
-  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or not StillAtStop or not Enabled then
+  if not FOwner.FDebug.StopLogic.StopProgress.StopIsNewest(FProgress,
+    ARequest) or not StillAtStop or not TAtlasIdeDebugWhyHere.Enabled then
   begin
     Exit;
   end;
@@ -325,7 +344,7 @@ begin
   else
   begin
     mStarted := TAtlasDebuggerSettings.Current.DebugWhyHere
-      and TAtlasDebugWhyHereSlot.Get.WhyHereReadAnswerText(AAnswer, mBlocks) and (Length(mBlocks) > 0);
+      and FOwner.FDebug.StopLogic.WhyHere.WhyHereReadAnswerText(AAnswer, mBlocks) and (Length(mBlocks) > 0);
     if mStarted then
     begin
       FWhy.Start(FFileName, mBlocks);
@@ -340,7 +359,7 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-function TAtlasIdeDebugWhyHere.EvaluateOne(const ARef: TAtlasWhyHereRef; AForecast: Boolean): Boolean;
+function TAtlasIdeDebugWhyHereView.EvaluateOne(const ARef: TAtlasWhyHereRef; AForecast: Boolean): Boolean;
 var
   mRef: TAtlasWhyHereRef;
 begin
@@ -348,9 +367,9 @@ begin
   case FValues.Evaluate(mRef.Expression, FFileName, FLine + 1, mRef.SideEffects,
     procedure(const AText: string; AOk: Boolean)
     begin
-      if FInstance <> nil then
+      if FOwner.FInstance <> nil then
       begin
-        FInstance.ValueArrived(mRef, AForecast, AText, AOk);
+        FOwner.FInstance.ValueArrived(mRef, AForecast, AText, AOk);
       end;
     end) of
     TAtlasDebugRequestState.Waiting:
@@ -366,7 +385,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugWhyHere.ValueArrived(const ARef: TAtlasWhyHereRef; AForecast: Boolean;
+procedure TAtlasIdeDebugWhyHereView.ValueArrived(const ARef: TAtlasWhyHereRef; AForecast: Boolean;
   const AText: string; AOk: Boolean);
 begin
   if AForecast then
@@ -384,20 +403,29 @@ begin
   end;
 end;
 
-/// <summary>Rückruf für die Antwort der Anfrage ARequest; erreicht das Objekt nur, solange es besteht.</summary>
-function AnswerTo(ARequest: Integer; AForecast: Boolean): TProc<string>;
+{ TAtlasIdeDebugWhyHere }
+
+constructor TAtlasIdeDebugWhyHere.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeDebugWhyHere.AnswerTo(ARequest: Integer; AForecast: Boolean): TProc<string>;
 begin
   Result :=
     procedure(AAnswer: string)
     begin
-      if TAtlasIdeDebugWhyHere.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugWhyHere.FInstance.Accept(ARequest, AForecast, AAnswer);
+        FInstance.Accept(ARequest, AForecast, AAnswer);
       end;
     end;
 end;
 
-procedure TAtlasIdeDebugWhyHere.Ask;
+{ TAtlasIdeDebugWhyHereView }
+
+procedure TAtlasIdeDebugWhyHereView.Ask;
 var
   mSession: TLspSession;
   mUri: string;
@@ -418,16 +446,16 @@ begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FFileName, FText);
   mUri := TLspSession.PathToUri(FFileName);
-  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
+  mRequest := FOwner.FDebug.StopLogic.StopProgress.StopNextRequest(FProgress);
   mAsked := False;
   if TAtlasDebuggerSettings.Current.DebugWhyHere then
   begin
-    mAsked := FRun(cAtlasWhyHereCommand, TAtlasDebugWhyHereSlot.Get.WhyHereArguments(mUri, FLine,
-      TAtlasDebuggerSettings.Current.DebugWhyHereDepth), cRequestTimeoutMs, AnswerTo(mRequest, False));
+    mAsked := FRun(cAtlasWhyHereCommand, FOwner.FDebug.StopLogic.WhyHere.WhyHereArguments(mUri, FLine,
+      TAtlasDebuggerSettings.Current.DebugWhyHereDepth), cRequestTimeoutMs, FOwner.AnswerTo(mRequest, False));
   end;
   // Vorhersage (#2169): eigene Anfrage im selben Halt.
-  if FForecast.Wanted and FRun(cAtlasForecastCommand, TAtlasIdeDebugForecast.Arguments(mUri, FLine),
-    cRequestTimeoutMs, AnswerTo(mRequest, True)) then
+  if FForecast.Wanted and FRun(cAtlasForecastCommand, TAtlasIdeDebugForecast.Arguments(FOwner.FDebug, mUri, FLine),
+    cRequestTimeoutMs, FOwner.AnswerTo(mRequest, True)) then
   begin
     mAsked := True;
   end;
@@ -437,13 +465,14 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugWhyHere.ForecastText(const AFileName: string; ALine: Integer): string;
+function TAtlasIdeDebugWhyHereView.ForecastText(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TAtlasDebugWhyHereSlot.Get.WhyHereForecastText(FForecast.LineText(AFileName, ALine), FOnCovered, AFileName,
+  Result := FOwner.FDebug.StopLogic.WhyHere.WhyHereForecastText(FForecast.LineText(AFileName, ALine), FOwner.FOnCovered,
+    AFileName,
     ALine);
 end;
 
-procedure TAtlasIdeDebugWhyHere.RememberHit(const AContext: INTACodeEditorPaintContext; ALine: Integer;
+procedure TAtlasIdeDebugWhyHereView.RememberHit(const AContext: INTACodeEditorPaintContext; ALine: Integer;
   const ARect: TRect);
 var
   mHit: TAtlasDebugStopRow;
@@ -460,7 +489,7 @@ begin
   FHits := TAtlasDebugStopColumnFlow.WithRow(FHits, mHit);
 end;
 
-procedure TAtlasIdeDebugWhyHere.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
+procedure TAtlasIdeDebugWhyHereView.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mLine, mX, mRight: Integer;
@@ -479,7 +508,7 @@ begin
   try
     mLine := Context.LogicalLineNum - 1;
     FForecast.PaintDimmed(Rect, Context);
-    mText := TAtlasDebugWhyHereSlot.Get.WhyHereLineText(FWhy.LineText(Context.FileName, mLine, WhyHereTexts),
+    mText := FOwner.FDebug.StopLogic.WhyHere.WhyHereLineText(FWhy.LineText(Context.FileName, mLine, WhyHereTexts),
       ForecastText(Context.FileName, mLine));
     if (mText = '') or (mLine < 0) or (mLine > High(FLines)) or not TAtlasDebugLineEnd.Matches(Context, FLines[mLine])
       then
@@ -504,7 +533,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugWhyHere.AskCalls(ALine: Integer);
+procedure TAtlasIdeDebugWhyHereView.AskCalls(ALine: Integer);
 var
   mCalls: TArray<string>;
 begin
@@ -528,7 +557,7 @@ begin
   EvaluateSlice;
 end;
 
-procedure TAtlasIdeDebugWhyHere.EvaluateSlice;
+procedure TAtlasIdeDebugWhyHereView.EvaluateSlice;
 var
   mStartedAt: UInt64;
   mRef: TAtlasWhyHereRef;
@@ -547,7 +576,7 @@ begin
   mGoOn := True;
   mStartedAt := TAtlasTicks.Now;
   while mGoOn and (TAtlasTicks.Since(mStartedAt) < cSliceMs) and
-    TAtlasDebugWhyHereSlot.Get.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) do
+    FOwner.FDebug.StopLogic.WhyHere.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) do
   begin
     mGoOn := EvaluateOne(mRef, mForecast);
     mChanged := True;
@@ -556,7 +585,7 @@ begin
   begin
     Exit;
   end;
-  if not FValues.Busy and not TAtlasDebugWhyHereSlot.Get.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) then
+  if not FValues.Busy and not FOwner.FDebug.StopLogic.WhyHere.WhyHereNextOf(FWhy, FForecast.Model, mRef, mForecast) then
   begin
     FTimer.Enabled := False;
     FProgress.Phase := TAtlasStopPhase.Idle;
@@ -567,23 +596,25 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugWhyHere.Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
+{ TAtlasIdeDebugWhyHere }
+
+procedure TAtlasIdeDebugWhyHere.Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugWhyHere.Create(ASession, ARun);
+    FInstance := TAtlasIdeDebugWhyHereView.Create(Self, ASession, ARun);
     FInstance.Listen;
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
   if TAtlasIdeDebugSession.StoppedThread <> nil then
   begin
     FInstance.SessionStopped;
   end;
 end;
 
-class procedure TAtlasIdeDebugWhyHere.Release;
+procedure TAtlasIdeDebugWhyHere.Release;
 var
-  mInstance: TAtlasIdeDebugWhyHere;
+  mInstance: TAtlasIdeDebugWhyHereView;
 begin
   if FInstance = nil then
   begin
@@ -595,40 +626,36 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugWhyHere.Started: Boolean;
+function TAtlasIdeDebugWhyHere.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
 
-/// <summary>Klick auf den Text der Zeile ALine: Aufrufe gehen vor (Rückfrage), sonst das Menü der Vorhersage an
-/// APoint. Erst nach dem Mausereignis: Der Editor setzt sonst den Cursor danach.</summary>
-procedure QueueClick(ALine: Integer; const APoint: TPoint);
+procedure TAtlasIdeDebugWhyHere.QueueClick(ALine: Integer; const APoint: TPoint);
 begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  FDebug.Later(
     procedure
+    var
+      mInstance: TAtlasIdeDebugWhyHereView;
     begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger,
-        procedure
-        var
-          mInstance: TAtlasIdeDebugWhyHere;
-        begin
-          if TAtlasIdeDebugWhyHere.FInstance = nil then
-          begin
-            Exit;
-          end;
-          mInstance := TAtlasIdeDebugWhyHere.FInstance;
-          case TAtlasDebugWhyHereSlot.Get.WhyHereClick(Length(mInstance.FWhy.CallsAt(ALine)),
-            mInstance.ForecastText(mInstance.FFileName, ALine)) of
-            TAtlasWhyHereClick.Calls:
-              mInstance.AskCalls(ALine);
-            TAtlasWhyHereClick.Forecast:
-              mInstance.FForecast.ShowMenu(APoint);
-          end;
-        end);
+      if FInstance = nil then
+      begin
+        Exit;
+      end;
+      mInstance := FInstance;
+      case FDebug.StopLogic.WhyHere.WhyHereClick(Length(mInstance.FWhy.CallsAt(ALine)),
+        mInstance.ForecastText(mInstance.FFileName, ALine)) of
+        TAtlasWhyHereClick.Calls:
+          mInstance.AskCalls(ALine);
+        TAtlasWhyHereClick.Forecast:
+          mInstance.FForecast.ShowMenu(APoint);
+      end;
     end);
 end;
 
-procedure TAtlasIdeDebugWhyHere.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton;
+{ TAtlasIdeDebugWhyHereView }
+
+procedure TAtlasIdeDebugWhyHereView.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
 var
   mView: IOTAEditView;
@@ -646,9 +673,11 @@ begin
   mLine := TAtlasDebugStopColumnFlow.LineAt(FHits, Point(X, Y), mView.Buffer.FileName, mView.TopRow);
   if mLine >= 0 then
   begin
-    QueueClick(mLine, Editor.ClientToScreen(Point(X, Y)));
+    FOwner.QueueClick(mLine, Editor.ClientToScreen(Point(X, Y)));
   end;
 end;
+
+{ TAtlasIdeDebugWhyHere }
 
 class function TAtlasIdeDebugWhyHere.Enabled: Boolean;
 begin

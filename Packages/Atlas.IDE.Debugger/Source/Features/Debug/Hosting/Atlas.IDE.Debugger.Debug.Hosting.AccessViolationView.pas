@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasAvTexts = class
@@ -27,7 +28,8 @@ type
     /// <summary>Ergebnis der fertigen Analyse. ACanWhere: Knopf „Wo wird X zugewiesen?“ (navigation.dataFlow),
     /// ACanEvaluate: Knopf „Ausdruck auswerten“ (debug.evaluateWindow). AHeader: Meldung und Ort für den
     /// kopierten Text.</summary>
-    class function FromAnalysis(AAnalysis: IAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
+    class function FromAnalysis(ADebug: TAtlasDebugLogic; AAnalysis: IAtlasAvAnalysis; ACanWhere,
+      ACanEvaluate: Boolean;
       const AHeader: string): TAtlasDebugBannerExplanation; static;
     /// <summary>Eine Zeile der geprüften Glieder.</summary>
     class function CheckLine(AAnalysis: IAtlasAvAnalysis; AIndex: Integer): TAtlasDebugBannerLine; static;
@@ -39,11 +41,13 @@ type
     /// <summary>„Adresse liegt in …“ zum Modul der Fehleradresse (#1820); '' ohne bekanntes Modul.</summary>
     class function ModuleText(const AModule: TAtlasDebugFaultModule): string; static;
     /// <summary>„zuletzt in deinem Code: Unit1.pas:42 (TForm1.Button1Click)“ bzw. „kein eigener Code …“.</summary>
-    class function OwnFrameText(const AModule: TAtlasDebugFaultModule; const AFrames: TAtlasDebugFrames): string;
+    class function OwnFrameText(ADebug: TAtlasDebugLogic; const AModule: TAtlasDebugFaultModule;
+      const AFrames: TAtlasDebugFrames): string;
       static;
     /// <summary>Erklärung nur mit dem Modul, wenn der Halt nicht in eigenem Code steht (#1820): Modul als
     /// Ergebniszeile, die letzte eigene Stelle dahinter; Active = False ohne bekanntes Modul.</summary>
-    class function ModuleOnly(const AModule: TAtlasDebugFaultModule; const AFrames: TAtlasDebugFrames;
+    class function ModuleOnly(ADebug: TAtlasDebugLogic; const AModule: TAtlasDebugFaultModule;
+      const AFrames: TAtlasDebugFrames;
       const AHeader: string): TAtlasDebugBannerExplanation; static;
     /// <summary>Fertige Erklärung um den Text zum Modul (ModuleText) ergänzen: hinter dem Detail und im kopierten
     /// Text; '' lässt sie unverändert.</summary>
@@ -54,9 +58,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts;
 
 const
   // Zeigergröße unter Win64: deren Musterliste enthält auch die von Win32.
@@ -89,7 +91,8 @@ begin
   end;
 end;
 
-function HeadlineOf(const AVerdict: TAtlasAvVerdict; const AMessage: TAtlasAvMessage; APointerSize: Integer;
+function HeadlineOf(ADebug: TAtlasDebugLogic; const AVerdict: TAtlasAvVerdict; const AMessage: TAtlasAvMessage;
+  APointerSize: Integer;
   out ADetail: string): string;
 begin
   ADetail := '';
@@ -104,10 +107,10 @@ begin
       begin
         Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreed,
           [AVerdict.Culprit.Expression]);
-        if TAtlasDebugAccessViolationSlot.Get.IsFreedPattern(AVerdict.Value, APointerSize) then
+        if ADebug.StopLogic.AccessViolation.IsFreedPattern(AVerdict.Value, APointerSize) then
         begin
           ADetail := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreedPattern,
-            [TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
+            [ADebug.StopLogic.AccessViolation.HexText(AVerdict.Value)]);
         end
         else
         begin
@@ -118,12 +121,12 @@ begin
       begin
         Result := TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvFreedMemory);
         ADetail := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreedMemoryDetail,
-          [TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
+          [ADebug.StopLogic.AccessViolation.HexText(AVerdict.Value)]);
       end;
     TAtlasAvVerdictKind.Invalid:
       Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvInvalid,
         [AVerdict.Culprit.Expression,
-        TAtlasDebugAccessViolationSlot.Get.HexText(AVerdict.Value)]);
+        ADebug.StopLogic.AccessViolation.HexText(AVerdict.Value)]);
     TAtlasAvVerdictKind.OutOfRange:
       Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvOutOfRange,
         [AVerdict.Culprit.IndexText, AVerdict.Index,
@@ -190,7 +193,8 @@ begin
   Result.CopyText := CopyTextOf(Result, AHeader);
 end;
 
-class function TAtlasAvTexts.FromAnalysis(AAnalysis: IAtlasAvAnalysis; ACanWhere, ACanEvaluate: Boolean;
+class function TAtlasAvTexts.FromAnalysis(ADebug: TAtlasDebugLogic; AAnalysis: IAtlasAvAnalysis; ACanWhere,
+  ACanEvaluate: Boolean;
   const AHeader: string): TAtlasDebugBannerExplanation;
 var
   mVerdict: TAtlasAvVerdict;
@@ -201,7 +205,7 @@ begin
   Result.Active := True;
   mVerdict := AAnalysis.Verdict;
   // Die Zeigergröße steckt in der Erkennung; für den Text genügt die größere Musterliste.
-  Result.Headline := HeadlineOf(mVerdict, AAnalysis.AccessMessage, cLargestPointerSize, mDetail);
+  Result.Headline := HeadlineOf(ADebug, mVerdict, AAnalysis.AccessMessage, cLargestPointerSize, mDetail);
   Result.Detail := mDetail;
   if mVerdict.HasCulprit or (mVerdict.Kind = TAtlasAvVerdictKind.FreedMemory) then
   begin
@@ -348,7 +352,7 @@ begin
   end;
 end;
 
-class function TAtlasAvTexts.OwnFrameText(const AModule: TAtlasDebugFaultModule;
+class function TAtlasAvTexts.OwnFrameText(ADebug: TAtlasDebugLogic; const AModule: TAtlasDebugFaultModule;
   const AFrames: TAtlasDebugFrames): string;
 var
   mFrame: TAtlasDebugFrame;
@@ -360,10 +364,11 @@ begin
   mFrame := AFrames[AModule.OwnFrame];
   Result := TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvModuleOwnFrame,
     [ExtractFileName(mFrame.FileName),
-    mFrame.Line, TAtlasDebugCallStackSlot.Get.RoutineOf(mFrame.Header)]);
+    mFrame.Line, ADebug.CallStackLogic.RoutineOf(mFrame.Header)]);
 end;
 
-class function TAtlasAvTexts.ModuleOnly(const AModule: TAtlasDebugFaultModule; const AFrames: TAtlasDebugFrames;
+class function TAtlasAvTexts.ModuleOnly(ADebug: TAtlasDebugLogic; const AModule: TAtlasDebugFaultModule;
+  const AFrames: TAtlasDebugFrames;
   const AHeader: string): TAtlasDebugBannerExplanation;
 begin
   Result := Default(TAtlasDebugBannerExplanation);
@@ -375,10 +380,9 @@ begin
   Result.Active := True;
   Result.HeadlineMark := TAtlasDebugBannerMark.Neutral;
   // Im eigenen Programm, aber ohne Quelltext am Halt: die letzte eigene Stelle hilft genauso.
-  Result.Detail := OwnFrameText(AModule, AFrames);
+  Result.Detail := OwnFrameText(ADebug, AModule, AFrames);
   Result.CopyText := CopyTextOf(Result, AHeader);
 end;
-
 
 class function TAtlasAvTexts.WithModule(const AExplanation: TAtlasDebugBannerExplanation;
   const AModuleText: string): TAtlasDebugBannerExplanation;

@@ -11,11 +11,16 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugTarget = class(TInterfacedObject, IAtlasDebugTarget)
+  private
+    FDebug: TAtlasDebugContext;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <inheritdoc/>
     function ProcessCount: Integer;
     /// <inheritdoc/>
@@ -38,6 +43,12 @@ uses
 
 { TAtlasIdeDebugTarget }
 
+constructor TAtlasIdeDebugTarget.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
 function TAtlasIdeDebugTarget.ProcessCount: Integer;
 var
   mServices: IOTADebuggerServices;
@@ -58,7 +69,7 @@ begin
   mCurrent := TAtlasIdeDebugSession.Process;
   if mCurrent <> nil then
   begin
-    Result := TAtlasIdeDebugSession.PhaseState(mCurrent.ProcessState);
+    Result := DebugPhaseState(mCurrent.ProcessState);
   end;
 end;
 
@@ -69,7 +80,7 @@ end;
 
 procedure TAtlasIdeDebugTarget.RequestTick;
 begin
-  TAtlasIdeDebugSession.RequestTick;
+  FDebug.Session.RequestTick;
 end;
 
 procedure TAtlasIdeDebugTarget.Run(const AProc: TProc);

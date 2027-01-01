@@ -45,26 +45,32 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasDialogSessionFunc = TAtlasSessionFunc;
 
-  TAtlasIdeDebugDialogCompletion = class
+  TAtlasIdeDebugDialogCompletion = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugDialogCompletion; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugDialogCompletionWorker = class
+  private
+    FOwner: TAtlasIdeDebugDialogCompletion;
   public const
     cTickMs = 100;
   private type
     TKeys = class(TAtlasKeyClient)
+    private
+      FOwner: TAtlasIdeDebugDialogCompletion;
     protected
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
+    public
+      /// <summary>Empfänger der Tasten von AOwner mit der Priorität APriority.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugDialogCompletion; APriority: Integer);
     end;
-  public class var
-    /// <summary>True für das Eingabefeld des Fensters „Auswerten“ (#784); setzt TAtlasIdeDebugEvaluate.</summary>
-    OwnField: TFunc<TWinControl, Boolean>;
-  private class var
-    FInstance: TAtlasIdeDebugDialogCompletion;
   private
     FSession: TAtlasDialogSessionFunc;
     FLog: TProc<string>;
@@ -89,7 +95,8 @@ type
     FIdleFocus: HWND;
     /// <summary>Legt die Vervollständigung mit Sitzungsquelle ASession, Protokoll ALog und Beschriftung des Verlaufs
     /// an.</summary>
-    constructor Create(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
+    constructor Create(AOwner: TAtlasIdeDebugDialogCompletion; const ASession: TAtlasDialogSessionFunc;
+      const ALog: TProc<string>;
       const AHistoryCaption: string);
     /// <summary>Zeitgeber: sieht nach dem Eingabefeld mit dem Fokus; ohne Feld nur, wenn der Fokus gewechselt
     /// hat.</summary>
@@ -122,17 +129,29 @@ type
     procedure LogDialog(AForm: TCustomForm);
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugDialogCompletion = class
+  private
+    FDebug: TAtlasDebugContext;
+    FOwnField: TFunc<TWinControl, Boolean>;
+    FInstance: TAtlasIdeDebugDialogCompletionWorker;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>ALog: Zeile fürs Diagnoselog; AHistoryCaption beschriftet die Verlaufseinträge.</summary>
-    class procedure Start(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
-      const AHistoryCaption: string); static;
+    procedure Start(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
+      const AHistoryCaption: string);
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Vervollständigung gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.completionInDialogs an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Wendet die Einstellungen an; ausgeschaltet endet das Verfolgen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
+    /// <summary>True für das Eingabefeld des Fensters „Auswerten“ (#784); setzt TAtlasIdeDebugEvaluate.</summary>
+    property OwnField: TFunc<TWinControl, Boolean> read FOwnField write FOwnField;
   end;
 
 implementation
@@ -149,13 +168,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 const
   /// <summary>Verlauf der Ausdrücke in den Dialogen (#538) unter %LOCALAPPDATA%\Atlas.</summary>
@@ -244,7 +259,7 @@ begin
 end;
 
 /// <summary>Nächstes sichtbares Label im selben Container wie AControl; '' ohne.</summary>
-function NearestLabel(AControl: TWinControl): string;
+function NearestLabel(ADebug: TAtlasDebugContext; AControl: TWinControl): string;
 var
   mIndex, mCount: Integer;
   mControl: TControl;
@@ -267,20 +282,21 @@ begin
     end;
   end;
   SetLength(mLabels, mCount);
-  Result := TAtlasDebugDialogsSlot.Get.NearestLabel(mLabels, AControl.BoundsRect);
+  Result := ADebug.ValueLogic.Dialogs.NearestLabel(mLabels, AControl.BoundsRect);
 end;
 
 /// <summary>Beschriftung von AControl: Label mit FocusControl, sonst das nächste links bzw. darüber.</summary>
-function LabelOf(AForm: TCustomForm; AControl: TWinControl): string;
+function LabelOf(ADebug: TAtlasDebugContext; AForm: TCustomForm; AControl: TWinControl): string;
 begin
   if not FocusLabel(AForm, AControl, Result) then
   begin
-    Result := NearestLabel(AControl);
+    Result := NearestLabel(ADebug, AControl);
   end;
 end;
 
 /// <summary>Datei und Zeile aus den Feldern des Haltepunktdialogs AForm.</summary>
-function BreakpointScope(AForm: TCustomForm; ADialog: TAtlasDebugDialog; out AFileName: string;
+function BreakpointScope(ADebug: TAtlasDebugContext; AForm: TCustomForm; ADialog: TAtlasDebugDialog;
+  out AFileName: string;
   out ALine: Integer): Boolean;
 var
   mIndex: Integer;
@@ -297,23 +313,23 @@ begin
       TWinControl(mComponent).HandleAllocated then
     begin
       mControl := TWinControl(mComponent);
-      case TAtlasDebugDialogsSlot.Get.FieldOf(ADialog, LabelOf(AForm, mControl)) of
+      case ADebug.ValueLogic.Dialogs.FieldOf(ADialog, LabelOf(ADebug, AForm, mControl)) of
         TAtlasDebugField.FileName: mFileText := Trim(WindowText(mControl.Handle));
         TAtlasDebugField.LineNumber: mLineText := WindowText(mControl.Handle);
       end;
     end;
   end;
-  ALine := TAtlasDebugDialogsSlot.Get.ScopeLine(mLineText);
+  ALine := ADebug.ValueLogic.Dialogs.ScopeLine(mLineText);
   AFileName := '';
   if mFileText <> '' then
   begin
-    AFileName := TAtlasIdeDebugSources.Resolve(mFileText);
+    AFileName := ADebug.Sources.Resolve(mFileText);
   end;
   Result := (AFileName <> '') and (ALine >= 0);
 end;
 
 /// <summary>Ausführungspunkt des angehaltenen Programms; False ohne Halt mit Quelltext.</summary>
-function StopScope(out AFileName: string; out ALine: Integer): Boolean;
+function StopScope(ADebug: TAtlasDebugContext; out AFileName: string; out ALine: Integer): Boolean;
 var
   mFrames: TAtlasDebugFrames;
 begin
@@ -324,7 +340,7 @@ begin
     and (Length(mFrames) > 0) and mFrames[0].HasSource;
   if Result then
   begin
-    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    ADebug.Sources.MarkFrames(mFrames);
     AFileName := mFrames[0].FileName;
     ALine := mFrames[0].Line - 1;
   end;
@@ -347,21 +363,23 @@ begin
 end;
 
 /// <summary>Gültigkeitsbereich: Haltepunktdialog, sonst Ausführungspunkt, sonst die Cursorzeile im Editor.</summary>
-function Scope(AForm: TCustomForm; ADialog: TAtlasDebugDialog; out AFileName: string; out ALine: Integer): Boolean;
+function Scope(ADebug: TAtlasDebugContext; AForm: TCustomForm; ADialog: TAtlasDebugDialog; out AFileName: string;
+  out ALine: Integer): Boolean;
 begin
-  Result := ((ADialog = TAtlasDebugDialog.Breakpoint) and BreakpointScope(AForm, ADialog, AFileName, ALine)) or
-    StopScope(AFileName, ALine) or EditorScope(AFileName, ALine);
+  Result := ((ADialog = TAtlasDebugDialog.Breakpoint) and BreakpointScope(ADebug, AForm, ADialog, AFileName, ALine)) or
+    StopScope(ADebug, AFileName, ALine) or EditorScope(AFileName, ALine);
 end;
 
 /// <summary>AContext für den Server ergänzen (Datei, Zeile, Auslöser) und die Datei im Hauptthread abgleichen;
 /// False ohne Gültigkeitsbereich oder Quelltext.</summary>
-function ServerContext(ASession: TLspSession; AForm: TCustomForm; ADialog: TAtlasDebugDialog;
+function ServerContext(ADebug: TAtlasDebugContext; ASession: TLspSession; AForm: TCustomForm;
+  ADialog: TAtlasDebugDialog;
   var AContext: TAtlasContext): Boolean;
 var
   mFileName, mSource: string;
   mLine: Integer;
 begin
-  Result := Scope(AForm, ADialog, mFileName, mLine) and TAtlasIdeFiles.SourceText(mFileName, mSource);
+  Result := Scope(ADebug, AForm, ADialog, mFileName, mLine) and TAtlasIdeFiles.SourceText(mFileName, mSource);
   if not Result then
   begin
     Exit;
@@ -371,24 +389,24 @@ begin
   AContext.FileName := mFileName;
   AContext.Line := mLine;
   // Nach "." Mitgliederliste (#497).
-  if TAtlasDebugDialogsSlot.Get.MemberTrigger(AContext.Text, AContext.Character, AContext.Prefix) then
+  if ADebug.ValueLogic.Dialogs.MemberTrigger(AContext.Text, AContext.Character, AContext.Prefix) then
   begin
     AContext.Trigger := '.';
   end;
 end;
 
 /// <summary>Liste aus der Registry; nil ohne Anbieter. Bei jedem Aufruf neu gefragt (Modulregel 3).</summary>
-function List: IAtlasExpressionCompletion;
+function List(ADebug: TAtlasDebugContext): IAtlasExpressionCompletion;
 begin
-  Result := TAtlasDebugHostSlot.Get.ExpressionCompletion();
+  Result := ADebug.Host.ExpressionCompletion();
 end;
 
 /// <summary>Offene Liste schließen, falls es eine gibt.</summary>
-procedure CloseList;
+procedure CloseList(ADebug: TAtlasDebugContext);
 var
   mList: IAtlasExpressionCompletion;
 begin
-  mList := List;
+  mList := List(ADebug);
   if mList <> nil then
   begin
     mList.Close;
@@ -424,20 +442,27 @@ begin
   Result.Right := Result.Left + 1;
 end;
 
-{ TAtlasIdeDebugDialogCompletion.TKeys }
+{ TAtlasIdeDebugDialogCompletionWorker.TKeys }
 
-function TAtlasIdeDebugDialogCompletion.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+constructor TAtlasIdeDebugDialogCompletionWorker.TKeys.Create(AOwner: TAtlasIdeDebugDialogCompletion;
+  APriority: Integer);
 begin
-  Result := (TAtlasIdeDebugDialogCompletion.FInstance <> nil) and
-    TAtlasIdeDebugDialogCompletion.FInstance.WantsKey(AKey, AShift);
+  inherited Create(APriority);
+  FOwner := AOwner;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
+function TAtlasIdeDebugDialogCompletionWorker.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+begin
+  Result := (FOwner.FInstance <> nil) and
+    FOwner.FInstance.WantsKey(AKey, AShift);
+end;
+
+procedure TAtlasIdeDebugDialogCompletionWorker.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
 begin
   try
-    if TAtlasIdeDebugDialogCompletion.FInstance <> nil then
+    if FOwner.FInstance <> nil then
     begin
-      TAtlasIdeDebugDialogCompletion.FInstance.HandleKey(AKey);
+      FOwner.FInstance.HandleKey(AKey);
     end;
   except
     on E: Exception do
@@ -445,20 +470,22 @@ begin
   end;
 end;
 
-{ TAtlasIdeDebugDialogCompletion }
+{ TAtlasIdeDebugDialogCompletionWorker }
 
-constructor TAtlasIdeDebugDialogCompletion.Create(const ASession: TAtlasDialogSessionFunc;
+constructor TAtlasIdeDebugDialogCompletionWorker.Create(AOwner: TAtlasIdeDebugDialogCompletion;
+  const ASession: TAtlasDialogSessionFunc;
   const ALog: TProc<string>; const AHistoryCaption: string);
 begin
+  FOwner := AOwner;
   inherited Create;
   FSession := ASession;
   FLog := ALog;
   FHistoryCaption := AHistoryCaption;
-  FHistory := TAtlasDebugDialogsSlot.Get.NewStore(cHistoryFileName, cHistoryWhat, cAtlasExpressionHistoryLimit);
+  FHistory := FOwner.FDebug.ValueLogic.Dialogs.NewStore(cHistoryFileName, cHistoryWhat, cAtlasExpressionHistoryLimit);
   FLogged := TStringList.Create;
   FLogged.Sorted := True;
   FLogged.Duplicates := dupIgnore;
-  FKeys := TKeys.Create(0);
+  FKeys := TKeys.Create(FOwner, 0);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
@@ -466,20 +493,20 @@ begin
   TAtlasKeyHook.Add(FKeys);
 end;
 
-destructor TAtlasIdeDebugDialogCompletion.Destroy;
+destructor TAtlasIdeDebugDialogCompletionWorker.Destroy;
 begin
   // Erst abmelden, dann freigeben: Hook und Zeitgeber riefen sonst in freigegebene Objekte.
   TAtlasKeyHook.Remove(FKeys);
   FTimer.Free;
   // Danach ruft die Liste nicht mehr in dieses Objekt.
-  CloseList;
+  CloseList(FOwner.FDebug);
   FKeys.Free;
   FLogged.Free;
   FHistory := nil;
   inherited;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Tick(Sender: TObject);
+procedure TAtlasIdeDebugDialogCompletionWorker.Tick(Sender: TObject);
 var
   mFocus: HWND;
 begin
@@ -504,14 +531,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Step;
+procedure TAtlasIdeDebugDialogCompletionWorker.Step;
 var
   mFocus: HWND;
   mText: string;
   mStart, mStop: Integer;
   mAllSelected: Boolean;
 begin
-  if not Enabled then
+  if not TAtlasIdeDebugDialogCompletion.Enabled then
   begin
     Untrack;
     Exit;
@@ -531,7 +558,7 @@ begin
   end;
   mText := WindowText(FEdit);
   Selection(FEdit, mStart, mStop);
-  mAllSelected := TAtlasDebugDialogsSlot.Get.AllSelected(mText, mStart, mStop);
+  mAllSelected := FOwner.FDebug.ValueLogic.Dialogs.AllSelected(mText, mStart, mStop);
   // Ausgewertet: Die IDE markiert danach das ganze Feld.
   if (mText = FText) and mAllSelected and not FAllSelected then
   begin
@@ -544,24 +571,24 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Follow(const AText: string; ACaret: Integer);
+procedure TAtlasIdeDebugDialogCompletionWorker.Follow(const AText: string; ACaret: Integer);
 var
   mPrefix: string;
   mOpens: Boolean;
   mList: IAtlasExpressionCompletion;
 begin
-  mOpens := TAtlasDebugDialogsSlot.Get.OpensAfter(FText, AText, ACaret);
+  mOpens := FOwner.FDebug.ValueLogic.Dialogs.OpensAfter(FText, AText, ACaret);
   FText := AText;
   FCaret := ACaret;
-  mPrefix := TAtlasDebugDialogsSlot.Get.PrefixAt(AText, ACaret);
-  mList := List;
+  mPrefix := FOwner.FDebug.ValueLogic.Dialogs.PrefixAt(AText, ACaret);
+  mList := List(FOwner.FDebug);
   if mList = nil then
   begin
     Exit;
   end;
   if mList.Active then
   begin
-    case TAtlasDebugDialogsSlot.Get.Follow(FHistoryMode, ACaret - Length(mPrefix) = FWordStart,
+    case FOwner.FDebug.ValueLogic.Dialogs.Follow(FHistoryMode, ACaret - Length(mPrefix) = FWordStart,
       mList.NeedsQuery(mPrefix)) of
       TAtlasDialogFollow.Close:
         mList.Close;
@@ -577,7 +604,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Track(AFocus: HWND);
+procedure TAtlasIdeDebugDialogCompletionWorker.Track(AFocus: HWND);
 var
   mControl: TWinControl;
   mForm: TCustomForm;
@@ -595,7 +622,7 @@ begin
   begin
     Exit;
   end;
-  FOwnField := Assigned(OwnField) and OwnField(mControl);
+  FOwnField := Assigned(FOwner.OwnField) and FOwner.OwnField(mControl);
   if FOwnField then
   begin
     // Angedockt ist Form das Hauptfenster der IDE: an Titel und Klasse nicht zu erkennen.
@@ -604,15 +631,15 @@ begin
   end
   else
   begin
-    mDialog := TAtlasDebugDialogsSlot.Get.DialogOf(mForm.ClassName, mForm.Caption);
+    mDialog := FOwner.FDebug.ValueLogic.Dialogs.DialogOf(mForm.ClassName, mForm.Caption);
     if mDialog = TAtlasDebugDialog.None then
     begin
       Exit;
     end;
     LogDialog(mForm);
-    mField := TAtlasDebugDialogsSlot.Get.FieldOf(mDialog, LabelOf(mForm, mControl));
+    mField := FOwner.FDebug.ValueLogic.Dialogs.FieldOf(mDialog, LabelOf(FOwner.FDebug, mForm, mControl));
   end;
-  if not TAtlasDebugDialogsSlot.Get.Completes(mField) then
+  if not FOwner.FDebug.ValueLogic.Dialogs.Completes(mField) then
   begin
     Exit;
   end;
@@ -621,19 +648,19 @@ begin
   FDialog := mDialog;
   FText := WindowText(FEdit);
   Selection(FEdit, mStart, mStop);
-  FAllSelected := TAtlasDebugDialogsSlot.Get.AllSelected(FText, mStart, mStop);
+  FAllSelected := FOwner.FDebug.ValueLogic.Dialogs.AllSelected(FText, mStart, mStop);
   FCaret := Max(mStop, 0);
   FWordStart := -1;
   FHistoryMode := False;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Untrack;
+procedure TAtlasIdeDebugDialogCompletionWorker.Untrack;
 begin
   if FEdit = 0 then
   begin
     Exit;
   end;
-  CloseList;
+  CloseList(FOwner.FDebug);
   // Mit einem Ausdruck verlassen: in den Verlauf.
   if IsWindow(FEdit) then
   begin
@@ -650,16 +677,16 @@ begin
   FText := '';
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Remember(const AExpression: string);
+procedure TAtlasIdeDebugDialogCompletionWorker.Remember(const AExpression: string);
 begin
   // Das Fenster „Auswerten“ führt seinen Verlauf selbst.
   if not FOwnField then
   begin
-    FHistory.Add(TAtlasIdeDebugCurrentProject.FileName, AExpression);
+    FHistory.Add(FOwner.FDebug.CurrentProject.FileName, AExpression);
   end;
 end;
 
-function TAtlasIdeDebugDialogCompletion.Request(const AProject: string): TAtlasExpressionRequest;
+function TAtlasIdeDebugDialogCompletionWorker.Request(const AProject: string): TAtlasExpressionRequest;
 begin
   Result := Default(TAtlasExpressionRequest);
   Result.Anchor := Anchor(FEdit, FWordStart, FText);
@@ -672,7 +699,7 @@ begin
     end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Query(AHistory, AAutomatic: Boolean);
+procedure TAtlasIdeDebugDialogCompletionWorker.Query(AHistory, AAutomatic: Boolean);
 var
   mContext: TAtlasContext;
   mSession: TLspSession;
@@ -680,7 +707,7 @@ var
   mRequest: TAtlasExpressionRequest;
   mProject: string;
 begin
-  mList := List;
+  mList := List(FOwner.FDebug);
   if mList = nil then
   begin
     Exit;
@@ -689,8 +716,8 @@ begin
   mContext.Automatic := AAutomatic;
   mContext.Text := FText;
   mContext.Character := FCaret;
-  mContext.Prefix := TAtlasDebugDialogsSlot.Get.PrefixAt(FText, FCaret);
-  mProject := TAtlasIdeDebugCurrentProject.FileName;
+  mContext.Prefix := FOwner.FDebug.ValueLogic.Dialogs.PrefixAt(FText, FCaret);
+  mProject := FOwner.FDebug.CurrentProject.FileName;
   if AHistory then
   begin
     FHistory.Load;
@@ -708,7 +735,7 @@ begin
     begin
       mSession := FSession();
     end;
-    if (mSession = nil) or not ServerContext(mSession, FForm, FDialog, mContext) then
+    if (mSession = nil) or not ServerContext(FOwner.FDebug, mSession, FForm, FDialog, mContext) then
     begin
       Exit;
     end;
@@ -729,7 +756,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.Commit(const AInsert: string);
+procedure TAtlasIdeDebugDialogCompletionWorker.Commit(const AInsert: string);
 var
   mCommit: TAtlasDialogCommit;
 begin
@@ -737,7 +764,7 @@ begin
   begin
     Exit;
   end;
-  mCommit := TAtlasDebugDialogsSlot.Get.Commit(FText, FCaret, FWordStart, AInsert, FHistoryMode);
+  mCommit := FOwner.FDebug.ValueLogic.Dialogs.Commit(FText, FCaret, FWordStart, AInsert, FHistoryMode);
   SendMessage(FEdit, EM_SETSEL, WPARAM(mCommit.SelStart), LPARAM(mCommit.SelStop));
   // Mit Rückgängig-Eintrag (wParam = 1): Strg+Z im Feld nimmt es zurück.
   SendMessage(FEdit, EM_REPLACESEL, 1, LPARAM(PChar(AInsert)));
@@ -747,14 +774,14 @@ begin
   FHistoryMode := False;
 end;
 
-function TAtlasIdeDebugDialogCompletion.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+function TAtlasIdeDebugDialogCompletionWorker.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
   mNavigation: TAtlasExpressionKey;
   mInput: TAtlasDialogKeyInput;
   mList: IAtlasExpressionCompletion;
 begin
   mInput := Default(TAtlasDialogKeyInput);
-  mInput.Tracked := (FEdit <> 0) and (GetFocus = FEdit) and Enabled;
+  mInput.Tracked := (FEdit <> 0) and (GetFocus = FEdit) and TAtlasIdeDebugDialogCompletion.Enabled;
   if not mInput.Tracked then
   begin
     Exit(False);
@@ -763,20 +790,20 @@ begin
   mInput.Plain := AShift = [];
   mInput.Navigation := NavigationOf(AKey, mNavigation);
   mInput.Down := AKey = VK_DOWN;
-  mList := List;
+  mList := List(FOwner.FDebug);
   mInput.ListVisible := (mList <> nil) and mList.Visible;
   mInput.ListActive := (mList <> nil) and mList.Active;
   mInput.OwnField := FOwnField;
   mInput.FieldEmpty := WindowText(FEdit) = '';
-  Result := TAtlasDebugDialogsSlot.Get.WantsKey(mInput);
+  Result := FOwner.FDebug.ValueLogic.Dialogs.WantsKey(mInput);
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.HandleKey(AKey: Word);
+procedure TAtlasIdeDebugDialogCompletionWorker.HandleKey(AKey: Word);
 var
   mNavigation: TAtlasExpressionKey;
   mList: IAtlasExpressionCompletion;
 begin
-  mList := List;
+  mList := List(FOwner.FDebug);
   if AKey = VK_SPACE then
   begin
     FText := WindowText(FEdit);
@@ -795,12 +822,12 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.LogLine(const AText: string);
+procedure TAtlasIdeDebugDialogCompletionWorker.LogLine(const AText: string);
 begin
   TAtlasCalls.Send(FLog, AText);
 end;
 
-procedure TAtlasIdeDebugDialogCompletion.LogDialog(AForm: TCustomForm);
+procedure TAtlasIdeDebugDialogCompletionWorker.LogDialog(AForm: TCustomForm);
 var
   mKey: string;
   mIndex: Integer;
@@ -829,25 +856,33 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugDialogCompletion.Start(const ASession: TAtlasDialogSessionFunc;
+{ TAtlasIdeDebugDialogCompletion }
+
+constructor TAtlasIdeDebugDialogCompletion.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugDialogCompletion.Start(const ASession: TAtlasDialogSessionFunc;
   const ALog: TProc<string>; const AHistoryCaption: string);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugDialogCompletion.Create(ASession, ALog, AHistoryCaption);
+    FInstance := TAtlasIdeDebugDialogCompletionWorker.Create(Self, ASession, ALog, AHistoryCaption);
   end;
 end;
 
-class procedure TAtlasIdeDebugDialogCompletion.Release;
+procedure TAtlasIdeDebugDialogCompletion.Release;
 var
-  mInstance: TAtlasIdeDebugDialogCompletion;
+  mInstance: TAtlasIdeDebugDialogCompletionWorker;
 begin
   mInstance := FInstance;
   FInstance := nil;
   mInstance.Free;
 end;
 
-class function TAtlasIdeDebugDialogCompletion.Started: Boolean;
+function TAtlasIdeDebugDialogCompletion.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -860,7 +895,7 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugCompletionInDialogs;
 end;
 
-class procedure TAtlasIdeDebugDialogCompletion.ApplySettings;
+procedure TAtlasIdeDebugDialogCompletion.ApplySettings;
 begin
   // Breiten des Popups liest die Liste bei jeder Anfrage selbst.
   if FInstance = nil then

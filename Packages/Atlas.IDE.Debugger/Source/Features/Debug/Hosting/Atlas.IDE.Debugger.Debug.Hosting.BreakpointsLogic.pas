@@ -9,7 +9,6 @@ unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
@@ -25,32 +24,35 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
-  /// <summary>Logik der Prüfung der Haltepunkte.</summary>
-  TAtlasDebugBreakpointCheckSlot = TAtlasDebugLogic<IAtlasBreakpointCheckLogic>;
-  /// <summary>Logik der Regeln an Haltepunkten.</summary>
-  TAtlasDebugBreakpointRulesSlot = TAtlasDebugLogic<IAtlasBreakpointRulesLogic>;
-  /// <summary>Logik der Etiketten an Haltepunkten.</summary>
-  TAtlasDebugBreakpointTagsSlot = TAtlasDebugLogic<IAtlasBreakpointTagsLogic>;
-  /// <summary>Logik der Haltepunkte auf Methoden.</summary>
-  TAtlasDebugMethodBreakpointsSlot = TAtlasDebugLogic<IAtlasMethodBreakpointsLogic>;
-  /// <summary>Logik der Logpunkte.</summary>
-  TAtlasDebugLogpointSlot = TAtlasDebugLogic<IAtlasLogpointLogic>;
-  /// <summary>Logik von „Ausführen bis“.</summary>
-  TAtlasDebugRunToSlot = TAtlasDebugLogic<IAtlasRunToLogic>;
-  /// <summary>Logik der nächsten Anweisung.</summary>
-  TAtlasDebugNextStatementSlot = TAtlasDebugLogic<IAtlasNextStatementLogic>;
-  /// <summary>Logik des Anhaltens bei Datenänderung.</summary>
-  TAtlasDebugDataBreakSlot = TAtlasDebugLogic<IAtlasDataBreakLogic>;
-  /// <summary>Logik der Datenhaltepunkte.</summary>
-  TAtlasDebugDataBreakpointSlot = TAtlasDebugLogic<IAtlasDataBreakpointLogic>;
-  /// <summary>Logik der Haltepunkte je Objekt.</summary>
-  TAtlasDebugInstanceBreakpointSlot = TAtlasDebugLogic<IAtlasInstanceBreakpointLogic>;
-  /// <summary>Logik des Anhaltens beim nächsten Ereignis.</summary>
-  TAtlasDebugEventBreakSlot = TAtlasDebugLogic<IAtlasEventBreakLogic>;
-  /// <summary>Logik der Anker an Haltepunkten.</summary>
-  TAtlasDebugBreakpointAnchorsSlot = TAtlasDebugLogic<IAtlasBreakpointAnchorsLogic>;
-  /// <summary>Logik der Haltepunktsätze.</summary>
-  TAtlasDebugBreakpointSetsSlot = TAtlasDebugLogic<IAtlasBreakpointSetsLogic>;
+  /// <summary>Logik der Haltepunkte; die Composition füllt jedes Feld.</summary>
+  TAtlasDebugBreakpointLogic = record
+    /// <summary>Logik der Prüfung der Haltepunkte.</summary>
+    BreakpointCheck: IAtlasBreakpointCheckLogic;
+    /// <summary>Logik der Regeln an Haltepunkten.</summary>
+    BreakpointRules: IAtlasBreakpointRulesLogic;
+    /// <summary>Logik der Etiketten an Haltepunkten.</summary>
+    BreakpointTags: IAtlasBreakpointTagsLogic;
+    /// <summary>Logik der Haltepunkte auf Methoden.</summary>
+    MethodBreakpoints: IAtlasMethodBreakpointsLogic;
+    /// <summary>Logik der Logpunkte.</summary>
+    Logpoint: IAtlasLogpointLogic;
+    /// <summary>Logik von „Ausführen bis“.</summary>
+    RunTo: IAtlasRunToLogic;
+    /// <summary>Logik der nächsten Anweisung.</summary>
+    NextStatement: IAtlasNextStatementLogic;
+    /// <summary>Logik des Anhaltens bei Datenänderung.</summary>
+    DataBreak: IAtlasDataBreakLogic;
+    /// <summary>Logik der Datenhaltepunkte.</summary>
+    DataBreakpoint: IAtlasDataBreakpointLogic;
+    /// <summary>Logik der Haltepunkte je Objekt.</summary>
+    InstanceBreakpoint: IAtlasInstanceBreakpointLogic;
+    /// <summary>Logik des Anhaltens beim nächsten Ereignis.</summary>
+    EventBreak: IAtlasEventBreakLogic;
+    /// <summary>Logik der Anker an Haltepunkten.</summary>
+    BreakpointAnchors: IAtlasBreakpointAnchorsLogic;
+    /// <summary>Logik der Haltepunktsätze.</summary>
+    BreakpointSets: IAtlasBreakpointSetsLogic;
+  end;
 
 implementation
 

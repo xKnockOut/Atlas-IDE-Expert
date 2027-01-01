@@ -33,7 +33,8 @@ uses
   Vcl.Forms,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   /// <summary>Ereignisse des Fensters an die IDE-Schicht.</summary>
@@ -54,7 +55,7 @@ type
     EditLogFiles: TProc;
   end;
 
-  TAtlasDebugEventLogFrame = class(TFrame)
+  TAtlasDebugEventLogFrame = class(TAtlasDebugLogicFrame)
   private type
     /// <summary>Kontextmenü der Liste: Springen, Kopieren, Speichern, gemerkten Filter entfernen, Leeren.</summary>
     TListMenu = class(TPopupMenu)
@@ -103,9 +104,15 @@ type
       procedure Select(AList: TAtlasListView; AIndex: Integer; AShow: Boolean);
     end;
   private
-    FKindBox: TComboBox;
-    FFilter: TComboBox;
-    FRemember: TButton;
+    /// <summary>Filterleiste oben.</summary>
+    FTop: record
+      /// <summary>Art der Einträge.</summary>
+      Kind: TComboBox;
+      /// <summary>Filtertext.</summary>
+      Filter: TComboBox;
+      /// <summary>„Filter merken“.</summary>
+      Remember: TButton;
+    end;
     /// <summary>Liste der Ereignisse.</summary>
     FList: TAtlasListView;
     FEmpty: TLabel;
@@ -153,6 +160,8 @@ type
     /// <summary>Setzt die Farben für AItem nach Thema und Art.</summary>
     procedure RowColor(AItem: TListItem);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -184,8 +193,8 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Contract.EventSites,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   Winapi.CommCtrl,
   Vcl.Clipbrd,
@@ -230,9 +239,9 @@ begin
 end;
 
 /// <summary>Text der Spalten: Zeit, Art, Thread, Text.</summary>
-function Cells(const AEntry: TAtlasEventEntry): TArray<string>;
+function Cells(ADebug: TAtlasDebugLogic; const AEntry: TAtlasEventEntry): TArray<string>;
 begin
-  Result := TArray<string>.Create(TAtlasDebugEventLogSlot.Get.EventTimeText(AEntry), KindCaption(AEntry.Kind),
+  Result := TArray<string>.Create(ADebug.StopLogic.EventLog.EventTimeText(AEntry), KindCaption(AEntry.Kind),
     AEntry.Thread, AEntry.Text);
 end;
 
@@ -333,6 +342,11 @@ begin
   FEmpty.Caption := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogEmpty);
 end;
 
+procedure TAtlasDebugEventLogFrame.DebugChanged;
+begin
+  Refill(False);
+end;
+
 procedure TAtlasDebugEventLogFrame.CreateWnd;
 begin
   inherited CreateWnd;
@@ -355,24 +369,24 @@ begin
   mTop.ShowCaption := False;
   mTop.ParentBackground := True;
 
-  FKindBox := TComboBox.Create(Self);
-  FKindBox.Parent := mTop;
-  FKindBox.Align := alLeft;
-  FKindBox.AlignWithMargins := True;
-  FKindBox.Style := csDropDownList;
-  FKindBox.Width := MulDiv(cKindBoxWidth, CurrentPPI, 96);
-  FKindBox.OnChange := FilterChange;
+  FTop.Kind := TComboBox.Create(Self);
+  FTop.Kind.Parent := mTop;
+  FTop.Kind.Align := alLeft;
+  FTop.Kind.AlignWithMargins := True;
+  FTop.Kind.Style := csDropDownList;
+  FTop.Kind.Width := MulDiv(cKindBoxWidth, CurrentPPI, 96);
+  FTop.Kind.OnChange := FilterChange;
 
-  FRemember := NewBarButton(mTop, TAtlasEventLogTextId.DebugEventLogRememberFilter, cRememberWidth, RememberClick);
+  FTop.Remember := NewBarButton(mTop, TAtlasEventLogTextId.DebugEventLogRememberFilter, cRememberWidth, RememberClick);
   NewBarButton(mTop, TAtlasEventLogTextId.LogFilesButton, cLogFilesWidth, LogFilesClick);
 
-  FFilter := TComboBox.Create(Self);
-  FFilter.Parent := mTop;
-  FFilter.Align := alClient;
-  FFilter.AlignWithMargins := True;
-  FFilter.Style := csDropDown;
-  FFilter.TextHint := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFilterHint);
-  FFilter.OnChange := FilterChange;
+  FTop.Filter := TComboBox.Create(Self);
+  FTop.Filter.Parent := mTop;
+  FTop.Filter.Align := alClient;
+  FTop.Filter.AlignWithMargins := True;
+  FTop.Filter.Style := csDropDown;
+  FTop.Filter.TextHint := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFilterHint);
+  FTop.Filter.OnChange := FilterChange;
 end;
 
 function TAtlasDebugEventLogFrame.NewBarButton(ABar: TPanel; AId: TAtlasEventLogTextId; AWidth: Integer;
@@ -417,7 +431,7 @@ begin
   mHas := FFrame.TrySelected(mEntry);
   mAny := (FFrame.FLog <> nil) and (FFrame.FLog.Count > 0);
   FOpenItem.Enabled := mHas
-    and ((TAtlasDebugEventLogSlot.Get.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None)
+    and ((FFrame.Debug.StopLogic.EventLog.EventJumpFind(mEntry.Text).Kind <> TAtlasEventJumpKind.None)
     or ((FFrame.FList.Columns.Count > cSiteColumn) and (mEntry.Kind in cAtlasEventSiteKinds)));
   FCopyItem.Enabled := mHas;
   FSaveItem.Enabled := mAny;
@@ -447,7 +461,7 @@ procedure TAtlasDebugEventLogFrame.TListMenu.ForgetClick(Sender: TObject);
 begin
   if Assigned(FFrame.FEvents.ForgetFilter) then
   begin
-    FFrame.FEvents.ForgetFilter(Trim(FFrame.FFilter.Text));
+    FFrame.FEvents.ForgetFilter(Trim(FFrame.FTop.Filter.Text));
   end;
 end;
 
@@ -500,23 +514,23 @@ begin
   begin
     Exit;
   end;
-  mKeep := FKindBox.ItemIndex;
-  FKindBox.Items.BeginUpdate;
+  mKeep := FTop.Kind.ItemIndex;
+  FTop.Kind.Items.BeginUpdate;
   try
-    FKindBox.Items.Clear;
-    FKindBox.Items.Add(TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogKindAll));
+    FTop.Kind.Items.Clear;
+    FTop.Kind.Items.Add(TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogKindAll));
     for mKind := Low(TAtlasEventKind) to High(TAtlasEventKind) do
     begin
-      FKindBox.Items.Add(KindCaption(mKind));
+      FTop.Kind.Items.Add(KindCaption(mKind));
     end;
   finally
-    FKindBox.Items.EndUpdate;
+    FTop.Kind.Items.EndUpdate;
   end;
   if mKeep < 0 then
   begin
     mKeep := 0;
   end;
-  FKindBox.ItemIndex := mKeep;
+  FTop.Kind.ItemIndex := mKeep;
 end;
 
 procedure TAtlasDebugEventLogFrame.FillSavedFilters;
@@ -529,23 +543,23 @@ begin
   begin
     Exit;
   end;
-  mText := FFilter.Text;
-  mStart := FFilter.SelStart;
-  mLength := FFilter.SelLength;
-  FFilter.Items.BeginUpdate;
+  mText := FTop.Filter.Text;
+  mStart := FTop.Filter.SelStart;
+  mLength := FTop.Filter.SelLength;
+  FTop.Filter.Items.BeginUpdate;
   try
-    FFilter.Items.Clear;
+    FTop.Filter.Items.Clear;
     for mFilter in FSavedFilters do
     begin
-      FFilter.Items.Add(mFilter);
+      FTop.Filter.Items.Add(mFilter);
     end;
   finally
-    FFilter.Items.EndUpdate;
+    FTop.Filter.Items.EndUpdate;
   end;
-  FFilter.Text := mText;
+  FTop.Filter.Text := mText;
   // Neuer Text setzt die Schreibmarke an den Anfang; der Benutzer kann gerade tippen.
-  FFilter.SelStart := mStart;
-  FFilter.SelLength := mLength;
+  FTop.Filter.SelStart := mStart;
+  FTop.Filter.SelLength := mLength;
 end;
 
 function TAtlasDebugEventLogFrame.CurrentFilter: TAtlasEventFilter;
@@ -553,11 +567,11 @@ var
   mKinds: TAtlasEventKinds;
 begin
   mKinds := cAtlasEventAllKinds;
-  if FKindBox.ItemIndex > 0 then
+  if FTop.Kind.ItemIndex > 0 then
   begin
-    mKinds := [TAtlasEventKind(FKindBox.ItemIndex - 1)];
+    mKinds := [TAtlasEventKind(FTop.Kind.ItemIndex - 1)];
   end;
-  Result := TAtlasEventFilter.Create(FFilter.Text, mKinds);
+  Result := TAtlasEventFilter.Create(FTop.Filter.Text, mKinds);
 end;
 
 procedure TAtlasDebugEventLogFrame.FilterChange(Sender: TObject);
@@ -567,9 +581,9 @@ end;
 
 procedure TAtlasDebugEventLogFrame.RememberClick(Sender: TObject);
 begin
-  if (Trim(FFilter.Text) <> '') and Assigned(FEvents.RememberFilter) then
+  if (Trim(FTop.Filter.Text) <> '') and Assigned(FEvents.RememberFilter) then
   begin
-    FEvents.RememberFilter(Trim(FFilter.Text));
+    FEvents.RememberFilter(Trim(FTop.Filter.Text));
   end;
 end;
 
@@ -588,7 +602,7 @@ begin
   Result := False;
   for mFilter in FSavedFilters do
   begin
-    Result := Result or SameText(mFilter, Trim(FFilter.Text));
+    Result := Result or SameText(mFilter, Trim(FTop.Filter.Text));
   end;
 end;
 
@@ -602,7 +616,7 @@ begin
   begin
     Exit;
   end;
-  mTexts := Cells(mEntry);
+  mTexts := Cells(Debug, mEntry);
   Item.Caption := mTexts[0];
   for mPart := 1 to High(mTexts) do
   begin
@@ -654,7 +668,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasDebugEventLogSlot.Get.EventColorOf(FColors, mEntry.Text, mColor) then
+  if Debug.StopLogic.EventLog.EventColorOf(FColors, mEntry.Text, mColor) then
   begin
     FList.Canvas.Font.Color := TColor(mColor);
   end;
@@ -688,8 +702,8 @@ begin
   begin
     FList.HandleNeeded;
   end;
-  // Items.Count der virtuellen Liste braucht ein Fenster (CreateWnd ruft erneut).
-  if not FList.HandleAllocated then
+  // Items.Count der virtuellen Liste braucht ein Fenster (CreateWnd ruft erneut), die Summe die Dienste (DebugChanged).
+  if not FList.HandleAllocated or (Debug = nil) then
   begin
     Exit;
   end;
@@ -716,7 +730,7 @@ begin
   FList.Invalidate;
   FEmpty.Visible := mTotal = 0;
   FList.Visible := mTotal > 0;
-  if not TAtlasDebugEventLogSlot.Get.EventFilterValid(mFilter) then
+  if not Debug.StopLogic.EventLog.EventFilterValid(mFilter) then
   begin
     FSummary.Caption := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogInvalidRegex);
   end

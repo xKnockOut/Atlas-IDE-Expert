@@ -20,12 +20,15 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
-  Atlas.IDE.Debugger.Debug.Hosting.TimeChart;
+  Atlas.IDE.Debugger.Debug.Hosting.TimeChart,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   /// <summary>Linie einer Reihe aus Logpunkten; Punkte als Kopie (gefiltert nach Thread).</summary>
   TAtlasDebugValueChart = class(TAtlasDebugTimeChart)
   private
+    FDebug: TAtlasDebugLogic;
     FPoints: TArray<TAtlasValuePoint>;
     /// <summary>Setzt die Punkte und zeichnet neu.</summary>
     procedure SetPoints(const AValue: TArray<TAtlasValuePoint>);
@@ -38,7 +41,7 @@ type
     function HoverOf(AIndex: Integer; const ASeconds: string): string; override;
   public
     /// <summary>„312,4 s · Thread 7 · Wert 48“ (Wert „keine Zahl“ bei einer Lücke).</summary>
-    class function PointText(const APoint: TAtlasValuePoint): string; static;
+    class function PointText(ADebug: TAtlasDebugLogic; const APoint: TAtlasValuePoint): string; static;
     /// <summary>Punkte der Linie.</summary>
     property Points: TArray<TAtlasValuePoint> read FPoints write SetPoints;
   end;
@@ -47,7 +50,7 @@ type
   TAtlasValuesCsvEvent = reference to procedure(const APlace, AThread: string);
   TAtlasValuesPointEvent = reference to procedure(const APoint: TAtlasValuePoint);
 
-  TAtlasDebugLogpointValuesFrame = class(TFrame)
+  TAtlasDebugLogpointValuesFrame = class(TAtlasDebugLogicFrame)
   private type
     TControls = record
       SeriesBox: TComboBox;
@@ -87,6 +90,8 @@ type
     /// <summary>Treffer AIndex angeklickt: zeigt ihn und meldet OnPoint.</summary>
     procedure ChartPointClick(Sender: TObject; AIndex: Integer);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -119,8 +124,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ToolRow,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
 
@@ -189,17 +193,17 @@ end;
 
 function TAtlasDebugValueChart.ValueText(AValue: Double): string;
 begin
-  Result := TAtlasDebugValueSeriesSlot.Get.ValueText(AValue, FormatSettings);
+  Result := FDebug.ValueLogic.ValueSeries.ValueText(AValue, FormatSettings);
 end;
 
-class function TAtlasDebugValueChart.PointText(const APoint: TAtlasValuePoint): string;
+class function TAtlasDebugValueChart.PointText(ADebug: TAtlasDebugLogic; const APoint: TAtlasValuePoint): string;
 var
   mValue: string;
 begin
   mValue := TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesGap);
   if not APoint.IsGap then
   begin
-    mValue := TAtlasDebugValueSeriesSlot.Get.ValueText(APoint.Value, FormatSettings);
+    mValue := ADebug.ValueLogic.ValueSeries.ValueText(APoint.Value, FormatSettings);
   end;
   Result := TAtlasLogpointsStrings.Fmt(TAtlasLogpointsTextId.ValuesPoint, [Seconds(APoint.AtMs), APoint.Thread,
     mValue]);
@@ -207,7 +211,7 @@ end;
 
 function TAtlasDebugValueChart.HoverOf(AIndex: Integer; const ASeconds: string): string;
 begin
-  Result := PointText(FPoints[AIndex]);
+  Result := PointText(FDebug, FPoints[AIndex]);
 end;
 
 { TAtlasDebugLogpointValuesFrame }
@@ -231,6 +235,11 @@ begin
   FControls.Chart.AlignWithMargins := True;
   FControls.Chart.EmptyText := TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesEmpty);
   FControls.Chart.OnPointClick := ChartPointClick;
+end;
+
+procedure TAtlasDebugLogpointValuesFrame.DebugChanged;
+begin
+  FControls.Chart.FDebug := Debug;
 end;
 
 procedure TAtlasDebugLogpointValuesFrame.BuildTopBar;
@@ -417,9 +426,9 @@ begin
   if mStats.Numbers > 0 then
   begin
     FControls.StatsLabel.Caption := TAtlasLogpointsStrings.Fmt(TAtlasLogpointsTextId.ValuesStats, [mStats.Count,
-      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Min, FormatSettings),
-      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Max, FormatSettings),
-      TAtlasDebugValueSeriesSlot.Get.ValueText(mStats.Last, FormatSettings)]);
+      Debug.ValueLogic.ValueSeries.ValueText(mStats.Min, FormatSettings),
+      Debug.ValueLogic.ValueSeries.ValueText(mStats.Max, FormatSettings),
+      Debug.ValueLogic.ValueSeries.ValueText(mStats.Last, FormatSettings)]);
   end
   else if mStats.Count > 0 then
   begin
@@ -481,7 +490,7 @@ begin
     Exit;
   end;
   mPoint := FControls.Chart.Points[AIndex];
-  FControls.PointLabel.Caption := TAtlasDebugValueChart.PointText(mPoint) + ' → ' +
+  FControls.PointLabel.Caption := TAtlasDebugValueChart.PointText(Debug, mPoint) + ' → ' +
     TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesCaption);
   if Assigned(FOnPoint) then
   begin

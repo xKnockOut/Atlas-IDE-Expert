@@ -29,20 +29,27 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeRunTo = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cStateFile = 'debug-runto.json';
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeRunTo;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeRunTo);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugEnded; override;
     end;
-  private class var
+  private
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
     FState: TAtlasRunToState;
@@ -52,50 +59,51 @@ type
     /// <summary>Datei für den Zustand unter %LOCALAPPDATA%\Atlas.</summary>
     class function StateFile: string; static;
     /// <summary>Speichert den Zustand; ohne aktiven Lauf wird die Datei gelöscht.</summary>
-    class procedure SaveState; static;
+    procedure SaveState;
     /// <summary>Lädt einen gespeicherten Zustand und stellt die Haltepunkte wieder her.</summary>
-    class procedure LoadState; static;
+    procedure LoadState;
     /// <summary>Halt: ausgeschaltete Haltepunkte wieder einschalten und den einmaligen Haltepunkt entfernen.</summary>
-    class procedure Arrived; static;
+    procedure Arrived;
     /// <summary>Entfernt den einmaligen Haltepunkt an der Stelle des Halts und meldet es.</summary>
-    class procedure RemoveOnce; static;
+    procedure RemoveOnce;
     /// <summary>Zustand aller Haltepunkte im Quelltext.</summary>
     class function SourceStates: TAtlasBreakpointStates; static;
     /// <summary>Datei und Zeile (0-basiert) des Ziels: Zeile am Rand, sonst die Schreibmarke im aktiven Editor; ohne
     /// Editor Meldung.</summary>
-    class function TargetLine(out AFileName: string; out ALine: Integer): Boolean; static;
+    function TargetLine(out AFileName: string; out ALine: Integer): Boolean;
     /// <summary>Haltepunkt am Ziel einschalten oder anlegen; False mit Meldung.</summary>
-    class function PrepareTarget(const AFileName: string; ALine: Integer; var AState: TAtlasRunToState): Boolean;
-      static;
+    function PrepareTarget(const AFileName: string; ALine: Integer; var AState: TAtlasRunToState): Boolean;
     /// <summary>Schaltet die übrigen Haltepunkte aus und merkt sie in AState.</summary>
-    class procedure DisableOthers(var AState: TAtlasRunToState); static;
+    procedure DisableOthers(var AState: TAtlasRunToState);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung. AMessage schreibt eine Zeile in die Meldungsansicht.
     /// </summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil und vergisst den Zustand.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.runToClick an und Teil gestartet?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Ist ALine (ab 0) von AFileName das Ziel eines laufenden „Bis hier ausführen“?</summary>
-    class function IsTarget(const AFileName: string; ALine: Integer): Boolean; static;
+    function IsTarget(const AFileName: string; ALine: Integer): Boolean;
     /// <summary>Ausführbarer Code an ALine (ab 0) von AFileName?</summary>
-    class function CodeLine(const AFileName: string; ALine: Integer): Boolean; static;
+    function CodeLine(const AFileName: string; ALine: Integer): Boolean;
     /// <summary>Bis ALine (ab 0) von AFileName ausführen; ASkip: andere Haltepunkte überspringen.</summary>
-    class procedure RunToLine(const AFileName: string; ALine: Integer; ASkip: Boolean); static;
+    procedure RunToLine(const AFileName: string; ALine: Integer; ASkip: Boolean);
     /// <summary>Was Atlas für den letzten Lauf geändert hat, zurücksetzen.</summary>
-    class procedure Restore; static;
+    procedure Restore;
     /// <summary>Befehle Atlas.RunToHere und Atlas.RunToHereSkip.</summary>
-    class procedure RunHere; static;
+    procedure RunHere;
     /// <summary>Bis hier ausführen ohne die übrigen Haltepunkte.</summary>
-    class procedure RunHereSkip; static;
+    procedure RunHereSkip;
     /// <summary>Taste von „Haltepunkte überspringen“: False, wenn das Programm nicht angehalten ist (die Taste
     /// geht dann an die IDE).</summary>
-    class function TryRunHereSkip: Boolean; static;
+    function TryRunHereSkip: Boolean;
     /// <summary>Befehl Atlas.OnceBreakpoint.</summary>
-    class procedure SetOnce; static;
+    procedure SetOnce;
   end;
 
 implementation
@@ -110,43 +118,53 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.Text.PathKeys,
   Atlas.Text.AppData;
 
 { TAtlasIdeRunTo.TListener }
 
+constructor TAtlasIdeRunTo.TListener.Create(AOwner: TAtlasIdeRunTo);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeRunTo.TListener.DebugStarted;
 begin
   // Rest einer Sitzung, die mit der IDE abgestürzt ist.
-  TAtlasIdeRunTo.Restore;
+  FOwner.Restore;
 end;
 
 procedure TAtlasIdeRunTo.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  TAtlasIdeRunTo.Arrived;
+  FOwner.Arrived;
 end;
 
 procedure TAtlasIdeRunTo.TListener.DebugEnded;
 begin
-  TAtlasIdeRunTo.Restore;
+  FOwner.Restore;
 end;
 
 { TAtlasIdeRunTo }
+
+constructor TAtlasIdeRunTo.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
 
 class function TAtlasIdeRunTo.StateFile: string;
 begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cStateFile);
 end;
 
-class procedure TAtlasIdeRunTo.SaveState;
+procedure TAtlasIdeRunTo.SaveState;
 begin
   try
     if FState.Active then
     begin
       ForceDirectories(ExtractFileDir(StateFile));
-      TAtlasDataFile.Write(StateFile, TAtlasDebugRunToSlot.Get.ToJson(FState));
+      TAtlasDataFile.Write(StateFile, FDebug.BreakpointLogic.RunTo.ToJson(FState));
     end
     else if TFile.Exists(StateFile) then
     begin
@@ -159,28 +177,28 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.LoadState;
+procedure TAtlasIdeRunTo.LoadState;
 var
   mText: string;
 begin
-  if TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugRunToSlot.Get.Parse(mText, FState) then
+  if TAtlasDataFile.TryRead(StateFile, mText) and FDebug.BreakpointLogic.RunTo.Parse(mText, FState) then
   begin
     FFromFile := True;
     Restore;
   end;
 end;
 
-class procedure TAtlasIdeRunTo.Arrived;
+procedure TAtlasIdeRunTo.Arrived;
 begin
   // Erst ein Halt nach dem Weiter zählt; der Halt, von dem aus gestartet wurde, kann noch gemeldet werden.
-  if FState.Active and (TAtlasIdeDebugSession.StopCount > FStopCount) then
+  if FState.Active and (FDebug.Session.StopCount > FStopCount) then
   begin
     Restore;
   end;
   RemoveOnce;
 end;
 
-class procedure TAtlasIdeRunTo.RemoveOnce;
+procedure TAtlasIdeRunTo.RemoveOnce;
 var
   mThread: IOTAThread;
   mFileName: string;
@@ -224,7 +242,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeRunTo.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
+function TAtlasIdeRunTo.TargetLine(out AFileName: string; out ALine: Integer): Boolean;
 var
   mView: IOTAEditView;
 begin
@@ -238,13 +256,13 @@ begin
     Exit;
   end;
   AFileName := mView.Buffer.FileName;
-  if not TAtlasDebugHostSlot.Get.TakeGutterLine(AFileName, ALine) then
+  if not FDebug.Host.TakeGutterLine(AFileName, ALine) then
   begin
     ALine := mView.CursorPos.Line - 1;
   end;
 end;
 
-class function TAtlasIdeRunTo.PrepareTarget(const AFileName: string; ALine: Integer;
+function TAtlasIdeRunTo.PrepareTarget(const AFileName: string; ALine: Integer;
   var AState: TAtlasRunToState): Boolean;
 var
   mBreakpoint: IOTABreakpoint;
@@ -267,12 +285,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.DisableOthers(var AState: TAtlasRunToState);
+procedure TAtlasIdeRunTo.DisableOthers(var AState: TAtlasRunToState);
 var
   mState: TAtlasBreakpointState;
   mBreakpoint: IOTABreakpoint;
 begin
-  for mState in TAtlasDebugRunToSlot.Get.ToDisable(SourceStates, AState.FileName, AState.Line) do
+  for mState in FDebug.BreakpointLogic.RunTo.ToDisable(SourceStates, AState.FileName, AState.Line) do
   begin
     mBreakpoint := TAtlasIdeBreakpoints.Find(mState.FileName, mState.Line);
     if mBreakpoint <> nil then
@@ -283,23 +301,23 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeRunTo.Start(const AMessage: TProc<string>);
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
-    TAtlasIdeDebugSession.Start;
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
+    FDebug.Session.Start;
     LoadState;
   end;
 end;
 
-class procedure TAtlasIdeRunTo.Release;
+procedure TAtlasIdeRunTo.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FMessage.Clear;
@@ -307,29 +325,29 @@ begin
   FState := Default(TAtlasRunToState);
 end;
 
-class function TAtlasIdeRunTo.Started: Boolean;
+function TAtlasIdeRunTo.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class function TAtlasIdeRunTo.Enabled: Boolean;
+function TAtlasIdeRunTo.Enabled: Boolean;
 begin
   Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugRunToClick;
 end;
 
-class function TAtlasIdeRunTo.IsTarget(const AFileName: string; ALine: Integer): Boolean;
+function TAtlasIdeRunTo.IsTarget(const AFileName: string; ALine: Integer): Boolean;
 begin
   Result := FState.Active and (FState.Line = ALine) and TPathKeys.Same(FState.FileName, AFileName);
 end;
 
-class function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer): Boolean;
+function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer): Boolean;
 var
   mText: string;
 begin
-  Result := TAtlasIdeFiles.SourceText(AFileName, mText) and TAtlasDebugRunToSlot.Get.CodeLine(mText, ALine);
+  Result := TAtlasIdeFiles.SourceText(AFileName, mText) and FDebug.BreakpointLogic.RunTo.CodeLine(mText, ALine);
 end;
 
-class procedure TAtlasIdeRunTo.RunToLine(const AFileName: string; ALine: Integer; ASkip: Boolean);
+procedure TAtlasIdeRunTo.RunToLine(const AFileName: string; ALine: Integer; ASkip: Boolean);
 var
   mProcess: IOTAProcess;
   mState: TAtlasRunToState;
@@ -360,12 +378,12 @@ begin
   end;
   FState := mState;
   FFromFile := False;
-  FStopCount := TAtlasIdeDebugSession.StopCount;
+  FStopCount := FDebug.Session.StopCount;
   SaveState;
   mProcess.Run(ormRun);
 end;
 
-class procedure TAtlasIdeRunTo.Restore;
+procedure TAtlasIdeRunTo.Restore;
 var
   mState: TAtlasBreakpointState;
   mBreakpoint: IOTABreakpoint;
@@ -394,7 +412,7 @@ begin
     FState.Created := False;
   end;
   // Aus der Datei bleibt, was die IDE noch nicht geladen hat; nach einem Lauf dieser IDE ist Fehlendes gelöscht.
-  FState := TAtlasDebugRunToSlot.Get.AfterRestore(FState, mDone, FFromFile);
+  FState := FDebug.BreakpointLogic.RunTo.AfterRestore(FState, mDone, FFromFile);
   SaveState;
   if Length(mDone) > 1 then
   begin
@@ -402,7 +420,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.RunHere;
+procedure TAtlasIdeRunTo.RunHere;
 var
   mFileName: string;
   mLine: Integer;
@@ -413,7 +431,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.RunHereSkip;
+procedure TAtlasIdeRunTo.RunHereSkip;
 var
   mFileName: string;
   mLine: Integer;
@@ -424,7 +442,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeRunTo.TryRunHereSkip: Boolean;
+function TAtlasIdeRunTo.TryRunHereSkip: Boolean;
 begin
   Result := Enabled and (TAtlasIdeBreakpoints.StoppedProcess <> nil);
   if Result then
@@ -433,7 +451,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunTo.SetOnce;
+procedure TAtlasIdeRunTo.SetOnce;
 var
   mFileName: string;
   mLine: Integer;

@@ -17,10 +17,7 @@
 ///   (IAtlasDebugReportSource, Atlas.IDE.Base.Foundation.DebugReport) und den Halt
 ///   für „Test daraus anlegen …“ (IAtlasDebugStopSource, #1873); beide stellt
 ///   Atlas.IDE.Debugger.Shell.Contracts bereit.
-/// Das erste Teil („DebugCommands“, ab dem abgesicherten Start) installiert
-/// „Gezielt hineinspringen“, „Beim nächsten Ereignis anhalten“ und die Befehle
-/// des Schrittfilters; es stoppt als letztes, nimmt sie zurück und hängt F7 ab
-/// (Trace). Start und Stop des Moduls selbst tun nichts weiter. Abmelden in der Finalisierung, solange Base
+/// Start und Stop des Moduls selbst tun nichts weiter. Abmelden in der Finalisierung, solange Base
 /// läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das
 /// Modul nicht an (Regel 7).
 /// Modulklasse in Atlas.IDE.Debugger.Adapters.Module, ihre eigenen Befehle, Menü und Tasten in
@@ -33,258 +30,83 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Shell.SettingsParts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,
-  Atlas.IDE.Debugger.Debug.Hosting.StepInto,
-  Atlas.IDE.Debugger.Debug.Hosting.Trace,
-  Atlas.IDE.Debugger.Debug.Hosting.StepFilter,
-  Atlas.IDE.Debugger.Shell.Contracts,
   Atlas.IDE.Debugger.Debug.Composition,
-  Atlas.IDE.Debugger.Shell.Values,
-  Atlas.IDE.Debugger.Shell.Activity,
-  Atlas.IDE.Debugger.Shell.Entries,
-  Atlas.IDE.Debugger.Shell.Breakpoints,
-  Atlas.IDE.Debugger.Shell.Run,
-  Atlas.IDE.Debugger.Shell.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
+  Atlas.IDE.Debugger.Debug.Composition.Objects,
   Atlas.IDE.Debugger.Adapters.Module,
+  Atlas.IDE.Debugger.Shell.Activity,
+  Atlas.IDE.Debugger.Shell.Commands,
+  Atlas.IDE.Debugger.Shell.Contracts,
   Atlas.IDE.Debugger.Shell.Host,
-  Atlas.IDE.Debugger.Shell.Commands;
+  Atlas.IDE.Debugger.Shell.Parts,
+  Atlas.IDE.Debugger.Shell.SettingsParts;
+
+type
+  /// <summary>Was zwischen Anmelden und Abmelden des Moduls lebt.</summary>
+  TAtlasDebugShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+    FParts: TAtlasDebugPartsShell;
+    FCommands: TAtlasDebugCommandsShell;
+    FActivity: TAtlasDebugActivityShell;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Beiträge der Modulklasse: eigene vor denen der Teile.</summary>
+    function ModuleHooks: TAtlasDebugModuleHooks;
+    /// <summary>Teile, Verträge, Fenster, Schichten der Rinne und Einstellungen über AScope; AModule ist die
+    /// Modulklasse.</summary>
+    procedure Provide(const AScope: IAtlasModuleScope; const AModule: IInterface);
+  end;
 
 var
   GScope: IAtlasModuleScope;
-  GCommandsInstalled: Boolean;
+  GShell: TAtlasDebugShell;
 
-{ Start der Teile (aus der Kompositionswurzel hierher gezogen, #1455) }
+{ TAtlasDebugShell }
 
-procedure StartDisplayRules;
+constructor TAtlasDebugShell.Create;
 begin
-  // Nur eine laufende Sitzung; die Regeln warten sonst auf den nächsten Versuch.
-  TAtlasIdeDisplayRules.Start(
-    function: TLspSession
-    begin
-      Result := TAtlasIdeHost.RunningSession;
-    end);
+  inherited Create;
+  // Dienste von Base und Logik, die das Hosting nicht direkt nimmt (#3093).
+  FObjects := TAtlasDebugObjects.Create(NewDebugHost, NewDebugLogic);
+  FParts := TAtlasDebugPartsShell.Create(FObjects);
+  FCommands := TAtlasDebugCommandsShell.Create(FObjects);
+  FActivity := TAtlasDebugActivityShell.Create(FObjects);
 end;
 
-/// <summary>Scope des Moduls für Befehle mit Antwort des Servers; nil vor dem Anmelden.</summary>
-function CurrentScope: IAtlasModuleScope;
+destructor TAtlasDebugShell.Destroy;
 begin
-  Result := GScope;
+  FActivity.Free;
+  FCommands.Free;
+  FParts.Free;
+  FObjects.Free;
+  inherited Destroy;
 end;
 
-procedure InstallCommands;
+function TAtlasDebugShell.ModuleHooks: TAtlasDebugModuleHooks;
 begin
-  // Gezielt hineinspringen (#836): Liste der Aufrufe am Ausführungspunkt.
-  TAtlasIdeStepInto.Install(
-    function: TLspSession
-    begin
-      Result := TAtlasIdeHost.RunningSession;
-    end, TAtlasIdeHost.Messages());
-  // Beim nächsten Ereignis anhalten (#856): Eintrag im Menü Start.
-  InstallBreakCommands;
-  // Schrittfilter (#850): Fenster und Befehle; den Ablauf startet das Teil DebugStepFilter.
-  TAtlasIdeDebugStepFilter.Install(
-    function: TLspSession
-    begin
-      Result := TAtlasIdeHost.RunningSession;
-    end, TAtlasIdeHost.Messages());
-  GCommandsInstalled := True;
+  Result := FCommands.DebugModuleHooks(FParts.ModuleHooks);
 end;
 
-procedure UninstallCommands;
+procedure TAtlasDebugShell.Provide(const AScope: IAtlasModuleScope; const AModule: IInterface);
 begin
-  GCommandsInstalled := False;
-  TAtlasIdeStepInto.Uninstall;
-  UninstallBreakCommands;
-  TAtlasIdeDebugStepFilter.Uninstall;
-  // Nach allen anderen Teilen: Was von F7 übrig ist, hängt der Debugger hier ab (#850).
-  TAtlasIdeDebugTrace.Release;
-end;
-
-function CommandsInstalled: Boolean;
-begin
-  Result := GCommandsInstalled;
-end;
-
-{ Teile der Feature-Tabelle }
-
-/// <summary>Befehle des Debuggers (schon im abgesicherten Start, stoppen als letztes), Visualisierer und eigene
-/// Wertdarstellungen.</summary>
-function LeadingParts: TArray<IAtlasFeaturePart>;
-begin
-  Result := [
-    // Zuerst: Befehle des Debuggers, schon im abgesicherten Start; stoppt als letztes Teil.
-    TAtlasFeaturePart.AtLevel('DebugCommands', TAtlasSafeLevel.Safe, CommandsInstalled, InstallCommands,
-      UninstallCommands),
-    // Visualisierer für häufige Typen (#835): nur im normalen Start und solange debug.visualizers an ist.
-    TAtlasFeaturePart.When('Visualizers',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.DebugVisualizers;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeVisualizers.Started;
-      end, TAtlasIdeVisualizers.Start, TAtlasIdeVisualizers.Stop),
-    // Eigene Wertdarstellungen (#854): nur im normalen Start und solange debug.displayRules an ist.
-    TAtlasFeaturePart.When('DisplayRules',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasDebuggerSettings.Current.DebugDisplayRules;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeDisplayRules.Started;
-      end, StartDisplayRules, TAtlasIdeDisplayRules.Stop)]
-end;
-
-/// <summary>Schrittfilter (#850): Zuhörer der Debug-Sitzung und Empfänger von F7; aus = F7 wie bisher.</summary>
-function StepFilterPart: IAtlasFeaturePart;
-begin
-  Result := TAtlasFeaturePart.When('DebugStepFilter',
-    function(ALevel: TAtlasSafeLevel): Boolean
-    begin
-      Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugStepFilters;
-    end,
-    function: Boolean
-    begin
-      Result := TAtlasIdeDebugStepFilter.Started;
-    end, TAtlasIdeDebugStepFilter.Start, TAtlasIdeDebugStepFilter.Release);
-end;
-
-/// <summary>Alle Teile in ihrer Startreihenfolge; Werte und Ausdrücke aus Atlas.IDE.Debugger.Shell.Values.
-/// </summary>
-function Parts: TArray<IAtlasFeaturePart>;
-begin
-  Result := LeadingParts + DebugExceptionParts + DebugValueParts(GScope);
-  Result := Result + [StepFilterPart] + DebugThreadParts(GScope) + DebugLeakParts(GScope) +
-    BreakpointParts + RunParts(CurrentScope) + DebugMemoryParts;
-end;
-
-{ Beiträge der Teile an die Modulklasse }
-
-function DebugEvaluateVisible: Boolean;
-begin
-  Result := TAtlasDebuggerSettings.Current.DebugEvaluateWindow;
-end;
-
-/// <summary>Fenster „Auswerten“ (#784) und der Dialog der IDE daneben, Fenster „Variablen“ (#853); nur sichtbar,
-/// solange ihre Einstellung an ist.</summary>
-function WindowCommands: TArray<TAtlasModuleCommand>;
-begin
-  Result := [
-    TAtlasDebugModule.Command('Atlas.DebugEvaluate',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEvaluateCommand),
-      TAtlasIdeDebugEvaluate.ShowWindow,
-      DebugEvaluateVisible),
-    TAtlasDebugModule.Command('Atlas.DebugEvaluateIdeDialog',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugEvaluateIdeDialogCommand),
-      TAtlasIdeDebugEvaluate.OpenIdeDialog, DebugEvaluateVisible),
-    TAtlasDebugModule.Command('Atlas.DebugVariables',
-      TAtlasVariablesStrings.Text(TAtlasVariablesTextId.VariablesCommand),
-      ShowVariablesWindow, VariablesWindowVisible),
-    // Speicherverlauf (#858); nur sichtbar, solange debug.memoryTimeline an ist.
-    TAtlasDebugModule.Command('Atlas.DebugMemory', DebugMemoryCommandText, ShowDebugMemory, DebugMemoryVisible)];
-end;
-
-/// <summary>Befehle der Teile: Exception-Regeln, Was wartet worauf?, parallele Stapel und Auswertung, Lecks,
-/// Fenster, Threads, Lauf, Haltepunkte und Werte.</summary>
-function PartCommands: TArray<TAtlasModuleCommand>;
-var
-  mCommand: TAtlasModuleCommand;
-begin
-  Result := [
-    // Exception-Regeln nach Klasse, Ort und Meldung (#838, #2549).
-    TAtlasDebugModule.Command('Atlas.DebugExceptionRules',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugExceptionRulesCommand),
-      ShowDebugExceptionRules, DebugExceptionRulesVisible),
-    // Was wartet worauf? (#587); nur sichtbar, solange debug.deadlocks an ist.
-    TAtlasDebugModule.Command('Atlas.DebugDeadlocks',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugWaitsCommand),
-      RunDebugDeadlocks, DebugDeadlocksVisible),
-    // Parallele Aufrufstapel (#837); nur sichtbar, solange debug.parallelStacks an ist.
-    TAtlasDebugModule.Command('Atlas.DebugParallelStacks',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ParallelStacksCommand),
-      ShowDebugParallelStacks, DebugParallelStacksVisible),
-    // Parallel auswerten (#866); nur sichtbar, solange debug.parallelWatch an ist.
-    TAtlasDebugModule.Command('Atlas.DebugParallelWatch', DebugParallelWatchCommandText, ShowDebugParallelWatch,
-      DebugParallelWatchVisible),
-    // Atlas-Lecks (#1875); nur sichtbar, solange debug.leakReport an ist.
-    TAtlasDebugModule.Command('Atlas.DebugLeaks', DebugLeaksCommandText, ShowDebugLeaks, DebugLeaksVisible)];
-  // Fenster „Auswerten“ (#784) mit dem Dialog der IDE daneben und Fenster „Variablen“ (#853).
-  Result := Result + WindowCommands;
-  // Threads im Quelltext (#852): markieren, einfrieren, auftauen; Atlas-Aufrufstapel (#843).
-  Result := Result + DebugThreadCommands;
-  // Werkzeuge rund um den Lauf: Ereignisprotokoll (#580).
-  Result := Result + RunCommands(CurrentScope);
-  // Anhalten und Haltepunkte (#856, #577) aus Atlas.IDE.Debugger.Shell.Breakpoints, unter der Sicherung.
-  for mCommand in BreakpointCommands do
-  begin
-    Result := Result + [TAtlasDebugModule.Command(mCommand.Id, mCommand.Caption, mCommand.Run, mCommand.Visible)];
-  end;
-  // Werte ändern (#868) aus Atlas.IDE.Debugger.Shell.Values, unter der Sicherung.
-  for mCommand in ValueCommands do
-  begin
-    Result := Result + [TAtlasDebugModule.CommandWithKey(mCommand.Id, mCommand.Caption, mCommand.Run,
-      mCommand.Visible, mCommand.Key)];
-  end;
-end;
-
-/// <summary>Ereignisprotokoll, Logpunkte, Neu starten und Laufzeitberichte (#580, #583, #872, #74), Haltepunkte
-/// und Werte ändern (#868).</summary>
-function PartMenuEntries: TArray<TAtlasMenuEntry>;
-begin
-  Result := RunMenuEntries + BreakpointMenuEntries + ValueMenuEntries;
-end;
-
-/// <summary>Tasten des Laufs, bis hier und Haltepunkte überspringen (#851), Wert ändern mit F2 (#868).</summary>
-function PartKeys: TArray<TAtlasModuleKey>;
-begin
-  Result := RunKeys + BreakpointKeys + ValueKeys;
-end;
-
-procedure ApplyPartSettings;
-begin
-  // debug.breakOnNextEvent (#856).
-  ApplyBreakSettings;
-  // debug.explainUnavailable (#840), debug.completionInDialogs (#538), debug.evaluateWindow.replaceCtrlF7 (#784),
-  // debug.memoryTimeline* (#858).
-  ApplyValueSettings;
-  // debug.eventLog* (#580).
-  ApplyRunSettings;
-end;
-
-procedure PartThemeChanged;
-begin
-  // Fenster „Auswerten“ (#784), „Variablen“ (#853) und „Atlas: Speicher“ (#858).
-  ValueThemeChanged;
-  RunThemeChanged;
-  DebugThreadsThemeChanged;
-  BreakpointsThemeChanged;
-end;
-
-/// <summary>Was die Teile zur Modulklasse beitragen.</summary>
-function ModuleHooks: TAtlasDebugModuleHooks;
-begin
-  Result := Default(TAtlasDebugModuleHooks);
-  Result.Commands := PartCommands;
-  Result.MenuEntries := PartMenuEntries;
-  Result.Keys := PartKeys;
-  Result.ApplySettings := ApplyPartSettings;
-  Result.ThemeChanged := PartThemeChanged;
+  FParts.Provide(AScope);
+  AScope.Provide(IAtlasCommandSource, AModule);
+  AScope.Provide(IAtlasMenuSource, AModule);
+  AScope.Provide(IAtlasKeySource, AModule);
+  AScope.Provide(IAtlasAppliesSettings, AModule);
+  AScope.Provide(IAtlasFollowsTheme, AModule);
+  AScope.Provide(IAtlasFollowsEditorView, AModule);
+  AScope.Provide(IAtlasHoverValueSource, AModule);
+  FActivity.ProvideDebugActivities(AScope);
+  // Verträge zwischen Modulen: Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (#1276), Halt für
+  // „Test daraus anlegen …“ (#1873).
+  ProvideDebugContracts(AScope, FObjects);
+  FParts.ProvideLayers;
+  ProvideSettings(AScope);
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -294,7 +116,6 @@ var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasDebugModule;
   mRef: IInterface;
-  mPart: IAtlasFeaturePart;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -303,43 +124,19 @@ begin
   begin
     Exit;
   end;
-  mModule := TAtlasDebugModule.Create(DebugModuleHooks(ModuleHooks));
+  GShell := TAtlasDebugShell.Create;
+  mModule := TAtlasDebugModule.Create(GShell.ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
-  UseDebugAdapters;
-  // Dienste von Base und Logik, die das Hosting nicht direkt nimmt (#3093).
-  UseDebugHost;
-  UseDebugLogic;
-  for mPart in Parts do
-  begin
-    GScope.Provide(IAtlasFeaturePart, mPart);
-  end;
-  GScope.Provide(IAtlasCommandSource, mRef);
-  GScope.Provide(IAtlasMenuSource, mRef);
-  GScope.Provide(IAtlasKeySource, mRef);
-  GScope.Provide(IAtlasAppliesSettings, mRef);
-  GScope.Provide(IAtlasFollowsTheme, mRef);
-  GScope.Provide(IAtlasFollowsEditorView, mRef);
-  GScope.Provide(IAtlasHoverValueSource, mRef);
-  ProvideDebugActivities(GScope);
-  // Verträge zwischen Modulen: Debug-Notiz und Exception-Verlauf für „An Issue anhängen …“ (#1276), Halt für
-  // „Test daraus anlegen …“ (#1873).
-  ProvideDebugContracts(GScope);
-  ProvideDebugThreadLayers(GScope);
-  // Logpunkte in der Rinne (#583).
-  ProvideRun(GScope);
-  // Haltepunkte mit Aufrufer in der Rinne (#2548).
-  ProvideBreakpoints(GScope);
-  ProvideSettings(GScope);
+  GShell.Provide(GScope, mRef);
   Result := True;
 end;
 
 procedure UnregisterModule;
 begin
+  // Erst stoppt Base alle Teile und löst die Beiträge, dann gehen die Objekte dahinter.
   TAtlasModuleHost.Unregister(GScope, TAtlasDebugModule.cModuleId, HInstance, nil);
-  ReleaseDebugAdapters;
-  ReleaseDebugLogic;
-  ReleaseDebugHost;
+  FreeAndNil(GShell);
 end;
 
 initialization

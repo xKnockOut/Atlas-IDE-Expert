@@ -39,7 +39,7 @@ type
       Name: string;
       OnMoved: TAtlasBreakpointMoved;
     end;
-  private class var
+  private
     FMoveHandlers: TArray<TMoveHandler>;
     /// <summary>Ruft einen Empfänger geschützt auf.</summary>
     class procedure CallMoved(const AHandler: TAtlasBreakpointMoved; const AFileName: string; AFromLine,
@@ -69,12 +69,12 @@ type
     /// <summary>ABreakpoint auf ALine (ab 0) derselben Datei: neu anlegen mit Bedingung, Durchlaufzähler,
     /// Gruppe, Aktionen und Aktiv-Zustand, alten entfernen. Ergebnis: der Haltepunkt an der neuen Zeile (auch ein
     /// schon vorhandener); nil, wenn es nicht ging (der alte bleibt dann). Meldet den Umzug (NotifyMoved).</summary>
-    class function MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint; static;
+    function MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint;
     /// <summary>Empfänger AName für Umzüge anmelden bzw. ersetzen; AHandler nil meldet ihn ab.</summary>
-    class procedure SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved); static;
+    procedure SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved);
     /// <summary>Meldet den Umzug eines Haltepunkts in AFileName von AFromLine nach AToLine (ab 0) an alle Empfänger.
     /// </summary>
-    class procedure NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer); static;
+    procedure NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer);
     /// <summary>Alle Eigenschaften von ABreakpoint außer Datei und Zeile.</summary>
     class function PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps; static;
     /// <summary>Setzt die Eigenschaften AProps an ABreakpoint, den Aktiv-Zustand zuletzt.</summary>
@@ -242,7 +242,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeBreakpoints.MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint;
+function TAtlasIdeBreakpoints.MoveTo(const ABreakpoint: IOTABreakpoint; ALine: Integer): IOTABreakpoint;
 var
   mServices: IOTADebuggerServices;
   mFileName: string;
@@ -292,7 +292,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpoints.SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved);
+procedure TAtlasIdeBreakpoints.SetMoveHandler(const AName: string; const AHandler: TAtlasBreakpointMoved);
 var
   mKept: TArray<TMoveHandler>;
   mHandler, mNew: TMoveHandler;
@@ -324,7 +324,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeBreakpoints.NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer);
+procedure TAtlasIdeBreakpoints.NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer);
 var
   mHandler: TMoveHandler;
 begin
@@ -393,6 +393,8 @@ begin
     end;
   end;
 end;
+
+{ TAtlasIdeBreakpoints }
 
 class procedure TAtlasIdeBreakpoints.RemoveAll(var ABreakpoints: TArray<IOTABreakpoint>);
 var

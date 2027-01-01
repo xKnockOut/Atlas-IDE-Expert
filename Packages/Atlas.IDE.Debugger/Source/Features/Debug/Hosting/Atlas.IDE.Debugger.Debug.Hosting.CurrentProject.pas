@@ -4,27 +4,39 @@ unit Atlas.IDE.Debugger.Debug.Hosting.CurrentProject;
 
 interface
 
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
+
 type
   /// <summary>Aktuelles Projekt aus Sicht des Debuggers.</summary>
   TAtlasIdeDebugCurrentProject = class
+  private
+    FSession: TAtlasIdeDebugSession;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ASession: TAtlasIdeDebugSession);
     /// <summary>Projektdatei: beim Debuggen das gestartete Projekt, sonst das aktive; '' ohne.</summary>
-    class function FileName: string; static;
+    function FileName: string;
   end;
 
 implementation
 
 uses
-  ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  ToolsAPI;
 
 { TAtlasIdeDebugCurrentProject }
 
-class function TAtlasIdeDebugCurrentProject.FileName: string;
+constructor TAtlasIdeDebugCurrentProject.Create(ASession: TAtlasIdeDebugSession);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
+function TAtlasIdeDebugCurrentProject.FileName: string;
 var
   mProject: IOTAProject;
 begin
-  Result := TAtlasIdeDebugSession.LaunchProject;
+  Result := FSession.Launch.Project;
   if Result <> '' then
   begin
     Exit;

@@ -33,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
+  Atlas.Tests.DebugLogic;
 
 const
   cClass = 'EKonfigFehler';
@@ -62,7 +63,7 @@ procedure TAtlasExceptionMessageRuleDialogTests.SuggestsPatternAndUnit;
 var
   mDialog: TAtlasExceptionMessageRuleDialog;
 begin
-  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(nil, Input(TAtlasMessageRuleMode.StopOnly));
+  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(TestDebugLogic, nil, Input(TAtlasMessageRuleMode.StopOnly));
   try
     Assert.AreEqual('Nur bei dieser Meldung anhalten', mDialog.Caption);
     mDialog.HandleNeeded;
@@ -84,7 +85,7 @@ var
   mDialog: TAtlasExceptionMessageRuleDialog;
   mRule: TAtlasExceptionRule;
 begin
-  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(nil, Input(TAtlasMessageRuleMode.StopOnly));
+  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(TestDebugLogic, nil, Input(TAtlasMessageRuleMode.StopOnly));
   try
     mDialog.HandleNeeded;
     mDialog.Fill;
@@ -112,7 +113,7 @@ var
   mDialog: TAtlasExceptionMessageRuleDialog;
   mRule: TAtlasExceptionRule;
 begin
-  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(nil, Input(TAtlasMessageRuleMode.Ignore));
+  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(TestDebugLogic, nil, Input(TAtlasMessageRuleMode.Ignore));
   try
     Assert.AreEqual('Meldungen wie diese ignorieren', mDialog.Caption);
     mDialog.HandleNeeded;

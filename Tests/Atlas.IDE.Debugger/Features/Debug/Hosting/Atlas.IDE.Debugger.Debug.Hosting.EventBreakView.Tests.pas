@@ -30,8 +30,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.EventBreak,
   Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.EventBreakView,
-  Atlas.Tests.DebugLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakView;
 
 { TAtlasEventBreakWindowTests }
 

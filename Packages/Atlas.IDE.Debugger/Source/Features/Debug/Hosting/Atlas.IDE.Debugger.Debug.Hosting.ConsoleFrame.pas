@@ -32,13 +32,16 @@ uses
   Vcl.Menus,
   Vcl.Forms,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Debugger.Debug.Contract.Console;
+  Atlas.IDE.Debugger.Debug.Contract.Console,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   /// <summary>Virtuelle Liste der Zeilen in fester Schrift: Farben je Strom, Fundstellen unterstrichen, Klick auf
   /// eine Fundstelle meldet OnOpen, Strg+C kopiert die Zeile, Enter öffnet die Fundstelle.</summary>
   TAtlasConsoleList = class(TAtlasListBox)
   private
+    FDebug: TAtlasDebugLogic;
     FBuffer: IAtlasConsoleBuffer;
     FOnOpen: TProc<TAtlasConsoleLocation>;
     /// <summary>Anzahl der Zeilen samt noch offener.</summary>
@@ -81,7 +84,7 @@ type
     property OnOpen: TProc<TAtlasConsoleLocation> read FOnOpen write FOnOpen;
   end;
 
-  TAtlasDebugConsoleFrame = class(TFrame)
+  TAtlasDebugConsoleFrame = class(TAtlasDebugLogicFrame)
   private type
     /// <summary>Ereignisse an die IDE-Schicht.</summary>
     TEvents = record
@@ -95,9 +98,15 @@ type
     FStop: TButton;
     FClear: TButton;
     FList: TAtlasConsoleList;
-    FInput: TEdit;
-    FSend: TButton;
-    FEndInput: TButton;
+    /// <summary>Eingabezeile unten.</summary>
+    FEntry: record
+      /// <summary>Eingabefeld.</summary>
+      Edit: TEdit;
+      /// <summary>„Senden“.</summary>
+      Send: TButton;
+      /// <summary>„Eingabe beenden“.</summary>
+      Close: TButton;
+    end;
     FMenu: TPopupMenu;
     FOpenItem: TMenuItem;
     FRunning: Boolean;
@@ -137,6 +146,8 @@ type
     /// <summary>Gibt „Öffnen“ nur frei, wenn die gewählte Zeile eine Fundstelle hat.</summary>
     procedure MenuPopup(Sender: TObject);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -171,8 +182,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.Menus,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
 
 {$R *.dfm}
 
@@ -271,7 +281,7 @@ var
     Result := TColor(mDefault);
     if not mSelected then
     begin
-      Result := TColor(TAtlasDebugConsoleSlot.Get.ColorFor(AStream, mBackground, mDefault));
+      Result := TColor(FDebug.RunLogic.Console.ColorFor(AStream, mBackground, mDefault));
     end;
   end;
 
@@ -310,7 +320,7 @@ begin
   Canvas.Font.Color := ColorOf(mLine.Stream);
   Canvas.TextOut(mX, mY, Copy(mLine.Text, mLine.PromptLength + 1, MaxInt));
   if (mLine.Stream in [TAtlasConsoleStream.Output, TAtlasConsoleStream.Error]) and
-    TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, mLocation) then
+    FDebug.RunLogic.Console.FindLocation(mLine.Text, mLocation) then
   begin
     // Fundstelle unterstreichen: Linie unter dem Text der Fundstelle.
     mX := ARect.Left + TextLeft + Canvas.TextWidth(Copy(mLine.Text, 1, mLocation.Start - 1));
@@ -329,7 +339,7 @@ begin
   ALocation := Default(TAtlasConsoleLocation);
   mIndex := ItemAtPos(TPoint.Create(AX, AY), True);
   Result := RowAt(mIndex, mLine) and (mLine.Stream in [TAtlasConsoleStream.Output, TAtlasConsoleStream.Error]) and
-    TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, ALocation);
+    FDebug.RunLogic.Console.FindLocation(mLine.Text, ALocation);
   if not Result then
   begin
     Exit;
@@ -394,7 +404,7 @@ var
   mLine: TAtlasConsoleLine;
 begin
   ALocation := Default(TAtlasConsoleLocation);
-  Result := RowAt(ItemIndex, mLine) and TAtlasDebugConsoleSlot.Get.FindLocation(mLine.Text, ALocation);
+  Result := RowAt(ItemIndex, mLine) and FDebug.RunLogic.Console.FindLocation(mLine.Text, ALocation);
 end;
 
 procedure TAtlasConsoleList.OpenSelected;
@@ -469,6 +479,11 @@ begin
   SetState(TAtlasConsoleStrings.Text(TAtlasConsoleTextId.StateIdle), False);
 end;
 
+procedure TAtlasDebugConsoleFrame.DebugChanged;
+begin
+  FList.FDebug := Debug;
+end;
+
 procedure TAtlasDebugConsoleFrame.CreateWnd;
 begin
   inherited CreateWnd;
@@ -523,14 +538,14 @@ begin
   mBottom.BevelOuter := bvNone;
   mBottom.ShowCaption := False;
   mBottom.ParentBackground := True;
-  FEndInput := AddButton(mBottom, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CloseInput), EndInputClick);
-  FSend := AddButton(mBottom, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.Send), SendClick);
-  FInput := TEdit.Create(Self);
-  FInput.Parent := mBottom;
-  FInput.Align := alClient;
-  FInput.AlignWithMargins := True;
-  FInput.TextHint := TAtlasConsoleStrings.Text(TAtlasConsoleTextId.InputHint);
-  FInput.OnKeyPress := InputKeyPress;
+  FEntry.Close := AddButton(mBottom, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.CloseInput), EndInputClick);
+  FEntry.Send := AddButton(mBottom, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.Send), SendClick);
+  FEntry.Edit := TEdit.Create(Self);
+  FEntry.Edit.Parent := mBottom;
+  FEntry.Edit.Align := alClient;
+  FEntry.Edit.AlignWithMargins := True;
+  FEntry.Edit.TextHint := TAtlasConsoleStrings.Text(TAtlasConsoleTextId.InputHint);
+  FEntry.Edit.OnKeyPress := InputKeyPress;
 end;
 
 procedure TAtlasDebugConsoleFrame.CreateMenu;
@@ -561,8 +576,8 @@ begin
   begin
     Exit;
   end;
-  mText := FInput.Text;
-  FInput.Text := '';
+  mText := FEntry.Edit.Text;
+  FEntry.Edit.Text := '';
   FEvents.Send(mText);
 end;
 
@@ -593,9 +608,9 @@ end;
 procedure TAtlasDebugConsoleFrame.UpdateButtons;
 begin
   FStop.Enabled := FRunning;
-  FSend.Enabled := FRunning;
-  FEndInput.Enabled := FRunning;
-  FInput.Enabled := FRunning;
+  FEntry.Send.Enabled := FRunning;
+  FEntry.Close.Enabled := FRunning;
+  FEntry.Edit.Enabled := FRunning;
 end;
 
 procedure TAtlasDebugConsoleFrame.SetState(const AText: string; ARunning: Boolean);
@@ -608,10 +623,10 @@ end;
 function TAtlasDebugConsoleFrame.FocusInput: Boolean;
 begin
   // CanFocus allein prüft das Formular nicht; ist es gesperrt oder versteckt, würfe SetFocus.
-  Result := FRunning and TAtlasControls.CanFocusNow(FInput);
+  Result := FRunning and TAtlasControls.CanFocusNow(FEntry.Edit);
   if Result then
   begin
-    FInput.SetFocus;
+    FEntry.Edit.SetFocus;
   end;
 end;
 

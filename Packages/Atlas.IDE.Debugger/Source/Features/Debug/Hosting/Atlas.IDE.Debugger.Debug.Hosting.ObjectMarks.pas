@@ -28,17 +28,17 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  TAtlasIdeDebugObjectMarks = class(TAtlasIdeDebugStopView)
+  /// <summary>Laufender Teil zu TAtlasIdeDebugObjectMarks; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugObjectMarksView = class(TAtlasIdeDebugStopView)
   public const
     /// <summary>So lange wartet Atlas auf die Adresse eines Ausdrucks (verzögert unter LLDB).</summary>
     cAddressTimeoutMs = 300;
     /// <summary>Ab dem Halt bis zum Abgleich mit dem Speicher.</summary>
     cCheckDelayMs = 50;
-  private class var
-    FInstance: TAtlasIdeDebugObjectMarks;
   private
     FMarks: IAtlasObjectMarks;
     /// <summary>Adresse je Ausdruck im jetzigen Halt; 0 = kein Objekt.</summary>
@@ -46,7 +46,7 @@ type
     FPanel: TAtlasIdeDebugDockPanel;
     FMessage: TProc<string>;
     /// <summary>Legt Markierungen und Fenster an; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    constructor Create(const AMessage: TProc<string>);
+    constructor Create(ADebug: TAtlasDebugContext; const AMessage: TProc<string>);
     /// <summary>Adresse des Objekts zum Ausdruck AExpression, ohne Nebenwirkungen ausgewertet und je Ausdruck gemerkt;
     /// 0, wenn keine.</summary>
     function AddressOf(const AExpression: string): UInt64;
@@ -68,36 +68,45 @@ type
     procedure Advance; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugObjectMarks = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugObjectMarksView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.objectMarks an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Etikett des Objekts unter AExpression mit dem Wert AValueText an AFileName, ALine (1-basiert); ''
     /// ohne Markierung. Merkt das Objekt als gesehen.</summary>
-    class function Caption(const AExpression, AValueText, AFileName: string; ALine: Integer): string; static;
+    function Caption(const AExpression, AValueText, AFileName: string; ALine: Integer): string;
     /// <summary>AValueText mit dem Etikett dahinter („(FNr: 4)  ‹Kunde A›“); ohne Etikett unverändert.</summary>
-    class function Decorate(const AExpression, AValueText, AFileName: string; ALine: Integer): string; static;
+    function Decorate(const AExpression, AValueText, AFileName: string; ALine: Integer): string;
     /// <summary>Für Werte im Editor: Etikett vorn („‹Kunde A› (FNr: 4)“), weil lange Werte hinten gekürzt werden.
     /// </summary>
-    class function DecorateInline(const AExpression, AValueText, AFileName: string; ALine: Integer): string; static;
+    function DecorateInline(const AExpression, AValueText, AFileName: string; ALine: Integer): string;
     /// <summary>Für das Fenster „Auswerten“: nur der Zusatz hinter dem Wert („  ‹Kunde A›“); '' ohne Etikett.
     /// </summary>
-    class function Suffix(const AExpression, AValueText, AFileName: string; ALine: Integer): string; static;
+    function Suffix(const AExpression, AValueText, AFileName: string; ALine: Integer): string;
     /// <summary>Für den Debug-Hover: Wert mit Etikett.</summary>
-    class function DecorateHover(const AValue: TAtlasDebugValue; const AFileName: string;
-      ALine: Integer): TAtlasDebugValue; static;
+    function DecorateHover(const AValue: TAtlasDebugValue; const AFileName: string;
+      ALine: Integer): TAtlasDebugValue;
     /// <summary>AExpression markieren: Adresse und Klasse lesen, Etikett abfragen. False ohne Objekt.</summary>
-    class function MarkExpression(const AExpression, AFileName: string; ALine: Integer): Boolean; static;
+    function MarkExpression(const AExpression, AFileName: string; ALine: Integer): Boolean;
     /// <summary>Befehl Atlas.DebugMarkObject: Ausdruck an der Schreibmarke markieren.</summary>
-    class procedure MarkAtCursor; static;
+    procedure MarkAtCursor;
     /// <summary>Befehl Atlas.DebugObjectMarks: Fenster „Markierte Objekte“.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -110,19 +119,16 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>Zeigergröße des Programms: 8 unter Win64, sonst 4.</summary>
-function PointerSize: Integer;
+function PointerSize(ADebug: TAtlasDebugContext): Integer;
 begin
   Result := cAtlasObjectPointerSize32;
-  if SameText(TAtlasIdeDebugSession.LaunchPlatform, 'Win64') then
+  if SameText(ADebug.Session.Launch.Target, 'Win64') then
   begin
     Result := cAtlasObjectPointerSize64;
   end;
@@ -130,9 +136,9 @@ end;
 
 /// <summary>Klasse des Objekts an AAddress aus dem Speicher des angehaltenen Programms; '' wenn nicht lesbar.
 /// </summary>
-function ClassAt(AAddress: UInt64): string;
+function ClassAt(ADebug: TAtlasDebugContext; AAddress: UInt64): string;
 begin
-  Result := TAtlasDebugObjectMarksSlot.Get.ReadClassName(AAddress, PointerSize,
+  Result := ADebug.ValueLogic.ObjectMarks.ReadClassName(AAddress, PointerSize(ADebug),
     function(AAt: UInt64; ACount: Integer; out ABytes: TBytes): Boolean
     begin
       Result := TAtlasIdeDebugEvaluator.ReadMemory(AAt, ACount, ABytes);
@@ -141,25 +147,25 @@ end;
 
 /// <summary>AExpression im angehaltenen Programm als eigene Auswertung der Sitzung (Zustandswechsel sind kein
 /// Fortsetzen).</summary>
-function EvaluateQuietly(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
+function EvaluateQuietly(ADebug: TAtlasDebugContext; const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
   out AText: string): Boolean;
 begin
-  TAtlasIdeDebugSession.BeginInternal;
+  ADebug.Session.BeginInternal;
   try
     Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, AEvaluation,
-      TAtlasIdeDebugObjectMarks.cAddressTimeoutMs, AText);
+      TAtlasIdeDebugObjectMarksView.cAddressTimeoutMs, AText);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    ADebug.Session.EndInternal;
   end;
 end;
 
-{ TAtlasIdeDebugObjectMarks }
+{ TAtlasIdeDebugObjectMarksView }
 
-constructor TAtlasIdeDebugObjectMarks.Create(const AMessage: TProc<string>);
+constructor TAtlasIdeDebugObjectMarksView.Create(ADebug: TAtlasDebugContext; const AMessage: TProc<string>);
 begin
-  inherited Create;
+  inherited Create(ADebug);
   FMessage := AMessage;
-  FMarks := TAtlasDebugObjectMarksSlot.Get.NewMarks();
+  FMarks := FDebug.ValueLogic.ObjectMarks.NewMarks();
   FAddresses := TDictionary<string, UInt64>.Create;
   FPanel := TAtlasIdeDebugDockPanel.Create('AtlasDebugObjectMarks', TAtlasDebugObjectMarksFrame,
     function: string
@@ -169,7 +175,7 @@ begin
   CreateTimer(cCheckDelayMs);
 end;
 
-destructor TAtlasIdeDebugObjectMarks.Destroy;
+destructor TAtlasIdeDebugObjectMarksView.Destroy;
 begin
   FreeAndNil(FPanel);
   FreeAndNil(FAddresses);
@@ -178,7 +184,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasIdeDebugObjectMarks.Frame: TAtlasDebugObjectMarksFrame;
+function TAtlasIdeDebugObjectMarksView.Frame: TAtlasDebugObjectMarksFrame;
 begin
   Result := nil;
   if (FPanel <> nil) and (FPanel.ExistingFrame is TAtlasDebugObjectMarksFrame) then
@@ -187,7 +193,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.Refresh;
+procedure TAtlasIdeDebugObjectMarksView.Refresh;
 var
   mFrame: TAtlasDebugObjectMarksFrame;
 begin
@@ -198,14 +204,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.SessionStarted;
+procedure TAtlasIdeDebugObjectMarksView.SessionStarted;
 begin
   FMarks.Clear;
   FAddresses.Clear;
   Refresh;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.SessionStopped;
+procedure TAtlasIdeDebugObjectMarksView.SessionStopped;
 begin
   FAddresses.Clear;
   if FMarks.Count > 0 then
@@ -215,13 +221,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.SessionResumed;
+procedure TAtlasIdeDebugObjectMarksView.SessionResumed;
 begin
   FTimer.Enabled := False;
   FAddresses.Clear;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.SessionEnded;
+procedure TAtlasIdeDebugObjectMarksView.SessionEnded;
 begin
   FTimer.Enabled := False;
   FMarks.Clear;
@@ -229,13 +235,13 @@ begin
   Refresh;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.Advance;
+procedure TAtlasIdeDebugObjectMarksView.Advance;
 begin
   FTimer.Enabled := False;
   CheckMarks;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.CheckMarks;
+procedure TAtlasIdeDebugObjectMarksView.CheckMarks;
 var
   mMark: TAtlasObjectMark;
   mChanged: Boolean;
@@ -247,7 +253,7 @@ begin
   mChanged := False;
   for mMark in FMarks.Items do
   begin
-    if not mMark.Freed and FMarks.Check(mMark.Address, ClassAt(mMark.Address)) then
+    if not mMark.Freed and FMarks.Check(mMark.Address, ClassAt(FDebug, mMark.Address)) then
     begin
       mChanged := True;
     end;
@@ -258,7 +264,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugObjectMarks.AddressOf(const AExpression: string): UInt64;
+function TAtlasIdeDebugObjectMarksView.AddressOf(const AExpression: string): UInt64;
 var
   mKey, mText: string;
 begin
@@ -268,8 +274,8 @@ begin
     Exit;
   end;
   Result := 0;
-  if EvaluateQuietly(Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
-    TAtlasVisualizerEvaluation.Fields, mText) and not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mText,
+  if EvaluateQuietly(FDebug, Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
+    TAtlasVisualizerEvaluation.Fields, mText) and not FDebug.BreakpointLogic.InstanceBreakpoint.TryParseAddress(mText,
       Result) then
   begin
     Result := 0;
@@ -277,48 +283,56 @@ begin
   FAddresses.AddOrSetValue(mKey, Result);
 end;
 
-class function TAtlasIdeDebugObjectMarks.Caption(const AExpression, AValueText, AFileName: string;
+{ TAtlasIdeDebugObjectMarks }
+
+constructor TAtlasIdeDebugObjectMarks.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeDebugObjectMarks.Caption(const AExpression, AValueText, AFileName: string;
   ALine: Integer): string;
 var
   mAddress: UInt64;
 begin
   Result := '';
   if (FInstance = nil) or (FInstance.FMarks.Count = 0) or
-    not TAtlasDebugObjectMarksSlot.Get.LooksLikeObject(AValueText) or (TAtlasIdeDebugValues.StoppedThread = nil) then
+    not FDebug.ValueLogic.ObjectMarks.LooksLikeObject(AValueText) or (TAtlasIdeDebugValues.StoppedThread = nil) then
   begin
     Exit;
   end;
   mAddress := FInstance.AddressOf(AExpression);
   Result := FInstance.FMarks.CaptionOf(mAddress);
   if (Result <> '') and FInstance.FMarks.Seen(mAddress, AExpression,
-    TAtlasDebugObjectMarksSlot.Get.PlaceText(AFileName, ALine)) then
+    FDebug.ValueLogic.ObjectMarks.PlaceText(AFileName, ALine)) then
   begin
     FInstance.Refresh;
   end;
 end;
 
-class function TAtlasIdeDebugObjectMarks.Decorate(const AExpression, AValueText, AFileName: string;
+function TAtlasIdeDebugObjectMarks.Decorate(const AExpression, AValueText, AFileName: string;
   ALine: Integer): string;
 begin
-  Result := TAtlasDebugObjectMarksSlot.Get.Decorate(AValueText, Caption(AExpression, AValueText, AFileName, ALine),
+  Result := FDebug.ValueLogic.ObjectMarks.Decorate(AValueText, Caption(AExpression, AValueText, AFileName, ALine),
     TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.ObjectMarksValueFormat));
 end;
 
-class function TAtlasIdeDebugObjectMarks.DecorateInline(const AExpression, AValueText, AFileName: string;
+function TAtlasIdeDebugObjectMarks.DecorateInline(const AExpression, AValueText, AFileName: string;
   ALine: Integer): string;
 begin
-  Result := TAtlasDebugObjectMarksSlot.Get.Decorate(AValueText, Caption(AExpression, AValueText, AFileName, ALine),
+  Result := FDebug.ValueLogic.ObjectMarks.Decorate(AValueText, Caption(AExpression, AValueText, AFileName, ALine),
     TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.ObjectMarksInlineFormat));
 end;
 
-class function TAtlasIdeDebugObjectMarks.Suffix(const AExpression, AValueText, AFileName: string;
+function TAtlasIdeDebugObjectMarks.Suffix(const AExpression, AValueText, AFileName: string;
   ALine: Integer): string;
 begin
-  Result := TAtlasDebugObjectMarksSlot.Get.Decorate('', Caption(AExpression, AValueText, AFileName, ALine),
+  Result := FDebug.ValueLogic.ObjectMarks.Decorate('', Caption(AExpression, AValueText, AFileName, ALine),
     TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.ObjectMarksValueFormat));
 end;
 
-class function TAtlasIdeDebugObjectMarks.DecorateHover(const AValue: TAtlasDebugValue; const AFileName: string;
+function TAtlasIdeDebugObjectMarks.DecorateHover(const AValue: TAtlasDebugValue; const AFileName: string;
   ALine: Integer): TAtlasDebugValue;
 begin
   Result := AValue;
@@ -328,7 +342,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugObjectMarks.MarkExpression(const AExpression, AFileName: string; ALine: Integer): Boolean;
+function TAtlasIdeDebugObjectMarks.MarkExpression(const AExpression, AFileName: string; ALine: Integer): Boolean;
 var
   mAddress: UInt64;
   mText, mTypeName, mName, mCaption: string;
@@ -339,17 +353,18 @@ begin
     Exit;
   end;
   mAddress := 0;
-  if not EvaluateQuietly(Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
-    TAtlasVisualizerEvaluation.Fields, mText) or not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mText,
+  if not EvaluateQuietly(FDebug, Format(cAtlasObjectAddressExpression, [Trim(AExpression)]),
+    TAtlasVisualizerEvaluation.Fields, mText) or not FDebug.BreakpointLogic.InstanceBreakpoint.TryParseAddress(mText,
       mAddress) then
   begin
     FInstance.FMessage(TAtlasObjectMarksStrings.Fmt(TAtlasObjectMarksTextId.MarkObjectNoObject, [AExpression]));
     Exit;
   end;
-  mTypeName := ClassAt(mAddress);
+  mTypeName := ClassAt(FDebug, mAddress);
   mName := '';
   // Namensfeld nur als Vorschlag: Getter erlaubt, Aufrufe nicht.
-  if (mTypeName <> '') and not EvaluateQuietly(Trim(AExpression) + '.Name', TAtlasVisualizerEvaluation.Properties,
+  if (mTypeName <> '') and not EvaluateQuietly(FDebug, Trim(AExpression) + '.Name',
+    TAtlasVisualizerEvaluation.Properties,
     mName) then
   begin
     mName := '';
@@ -357,7 +372,7 @@ begin
   mCaption := FInstance.FMarks.CaptionOf(mAddress);
   if mCaption = '' then
   begin
-    mCaption := TAtlasDebugObjectMarksSlot.Get.Suggest(mTypeName, mName);
+    mCaption := FDebug.ValueLogic.ObjectMarks.Suggest(mTypeName, mName);
   end;
   if not InputQuery(TAtlasObjectMarksStrings.Text(TAtlasObjectMarksTextId.MarkObjectTitle),
     TAtlasObjectMarksStrings.Fmt(TAtlasObjectMarksTextId.MarkObjectPrompt, [AExpression]), mCaption) then
@@ -365,18 +380,18 @@ begin
     Exit;
   end;
   Result := FInstance.FMarks.Mark(mAddress, mCaption, mTypeName, AExpression,
-    TAtlasDebugObjectMarksSlot.Get.PlaceText(AFileName, ALine));
+    FDebug.ValueLogic.ObjectMarks.PlaceText(AFileName, ALine));
   if Result then
   begin
     FInstance.FTimer.Enabled := False;
     FInstance.Refresh;
     // Werte im Editor und Fenster zeigen das Etikett beim nächsten Halt; der Hover sofort.
     FInstance.FMessage(TAtlasObjectMarksStrings.Fmt(TAtlasObjectMarksTextId.MarkObjectDone,
-      [mCaption, TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mAddress)]));
+      [mCaption, FDebug.BreakpointLogic.InstanceBreakpoint.AddressText(mAddress)]));
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectMarks.MarkAtCursor;
+procedure TAtlasIdeDebugObjectMarks.MarkAtCursor;
 var
   mView: IOTAEditView;
   mLine, mExpression: string;
@@ -405,7 +420,9 @@ begin
   MarkExpression(mExpression, mView.Buffer.FileName, mView.CursorPos.Line);
 end;
 
-procedure TAtlasIdeDebugObjectMarks.Rename(AAddress: UInt64);
+{ TAtlasIdeDebugObjectMarksView }
+
+procedure TAtlasIdeDebugObjectMarksView.Rename(AAddress: UInt64);
 var
   mMark: TAtlasObjectMark;
   mCaption: string;
@@ -423,8 +440,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugObjectMarks.WireFrame(AFrame: TAtlasDebugObjectMarksFrame);
+procedure TAtlasIdeDebugObjectMarksView.WireFrame(AFrame: TAtlasDebugObjectMarksFrame);
 begin
+  AFrame.Debug := FDebug;
   AFrame.OnRemove :=
     procedure(AAddress: UInt64)
     begin
@@ -451,13 +469,15 @@ begin
   AFrame.SetMarks(FMarks.Items);
 end;
 
-class procedure TAtlasIdeDebugObjectMarks.Start(const AMessage: TProc<string>);
+{ TAtlasIdeDebugObjectMarks }
+
+procedure TAtlasIdeDebugObjectMarks.Start(const AMessage: TProc<string>);
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
-  FInstance := TAtlasIdeDebugObjectMarks.Create(AMessage);
+  FInstance := TAtlasIdeDebugObjectMarksView.Create(FDebug, AMessage);
   FInstance.FPanel.OnFrame :=
     procedure(AFrame: TCustomFrame)
     begin
@@ -469,15 +489,15 @@ begin
   // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
   FInstance.FPanel.Prepare;
   FInstance.Listen;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugObjectMarks.Release;
+procedure TAtlasIdeDebugObjectMarks.Release;
 begin
   FreeAndNil(FInstance);
 end;
 
-class function TAtlasIdeDebugObjectMarks.Started: Boolean;
+function TAtlasIdeDebugObjectMarks.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -487,7 +507,7 @@ begin
   Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugObjectMarks;
 end;
 
-class procedure TAtlasIdeDebugObjectMarks.ShowWindow;
+procedure TAtlasIdeDebugObjectMarks.ShowWindow;
 begin
   if FInstance <> nil then
   begin
@@ -496,7 +516,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectMarks.ThemeChanged;
+procedure TAtlasIdeDebugObjectMarks.ThemeChanged;
 begin
   if FInstance <> nil then
   begin

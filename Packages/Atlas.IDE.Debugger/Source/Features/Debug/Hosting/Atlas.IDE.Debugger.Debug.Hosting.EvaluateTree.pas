@@ -32,7 +32,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Contract.Evaluate;
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   {$SCOPEDENUMS ON}
@@ -54,6 +55,8 @@ type
   TAtlasEvalNodeText = reference to function(ANode: IAtlasEvalNode): string;
 
   TAtlasEvalTreeSync = class
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     /// <summary>Höchstens so viele Zeichen eines Werts im Baum; der ganze steht unten.</summary>
     cMaxTreeValue = 200;
@@ -108,20 +111,21 @@ type
     class function LookOf(ANode: IAtlasEvalNode): TAtlasEvalLook; static;
     /// <summary>Zeigt das Aufklappzeichen ohne geholte Kinder: aufklappbarer Wert oder, solange neu ausgewertet
     /// wird, aufklappbarer Wert des letzten Halts.</summary>
-    class function ShowsExpander(ANode: IAtlasEvalNode): Boolean; static;
+    class function ShowsExpander(ADebug: TAtlasDebugLogic; ANode: IAtlasEvalNode): Boolean; static;
     /// <summary>Zeigt der Baum den Knoten? nil: alle.</summary>
     property Visible: TAtlasEvalNodeTest read FVisible write FVisible;
     /// <summary>Steht der Knoten fett? nil: festgeheftete Zeilen.</summary>
     property Emphasis: TAtlasEvalNodeTest read FEmphasis write FEmphasis;
     /// <summary>Text hinter „Name = Wert“ (Bindung im Fenster „Variablen“, #2550); nil: keiner.</summary>
     property Suffix: TAtlasEvalNodeText read FSuffix write FSuffix;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 const
   // Zusätzliche Plätze beim Vergrößern der Eintragsliste und Spielraum, bevor sie neu nummeriert wird.
@@ -380,7 +384,7 @@ begin
   begin
     SyncLevel(AItem, Filtered(ChildrenOf(ANode)));
   end
-  else if ShowsExpander(ANode) then
+  else if ShowsExpander(FDebug, ANode) then
   begin
     // Platzhalter für das Aufklappzeichen; die Felder holt OnExpand.
     SyncPlaceholder(AItem, TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending));
@@ -526,10 +530,10 @@ begin
   end;
 end;
 
-class function TAtlasEvalTreeSync.ShowsExpander(ANode: IAtlasEvalNode): Boolean;
+class function TAtlasEvalTreeSync.ShowsExpander(ADebug: TAtlasDebugLogic; ANode: IAtlasEvalNode): Boolean;
 begin
   Result := ANode.CanExpand or ((ANode.State = TAtlasEvalState.Pending) and (ANode.Value <> '') and
-    not TAtlasDebugEvaluateSlot.Get.IsSimple(ANode.Value));
+    not ADebug.ValueLogic.Evaluate.IsSimple(ANode.Value));
 end;
 
 end.

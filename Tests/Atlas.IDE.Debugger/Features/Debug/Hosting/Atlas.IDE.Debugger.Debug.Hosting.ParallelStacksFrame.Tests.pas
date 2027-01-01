@@ -38,7 +38,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame,
+  Atlas.Tests.DebugLogic;
 
 function Stacks: TAtlasDebugThreadStacks;
 begin
@@ -76,6 +77,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugParallelStacksFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mStacks := Stacks;
@@ -102,6 +104,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugParallelStacksFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.OnFilter :=
@@ -139,6 +142,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugParallelStacksFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mStacks := Stacks;

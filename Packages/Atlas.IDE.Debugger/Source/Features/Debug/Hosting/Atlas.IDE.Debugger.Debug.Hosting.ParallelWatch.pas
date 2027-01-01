@@ -27,10 +27,15 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
 
 type
-  TAtlasIdeDebugParallelWatch = class(TAtlasIdeDebugStopView)
+  /// <summary>Laufender Teil zu TAtlasIdeDebugParallelWatch; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugParallelWatchView = class(TAtlasIdeDebugStopView)
+  private
+    FThreadsInSource: TAtlasIdeDebugThreadsInSource;
   public const
     cTickMs = 10;
     cSliceMs = 30;
@@ -44,8 +49,6 @@ type
     {$SCOPEDENUMS ON}
     TStep = (Idle, Read, Evaluate);
     {$SCOPEDENUMS OFF}
-  private class var
-    FInstance: TAtlasIdeDebugParallelWatch;
   private
     FPanel: TAtlasIdeDebugDockPanel;
     FStore: IAtlasExpressionStore;
@@ -58,7 +61,7 @@ type
     /// <summary>„Auswerten“ gedrückt: in diesem Halt auch ab cAutoLimit Threads.</summary>
     FAsked: Boolean;
     /// <summary>Legt Ablage und Fenster an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext; AThreadsInSource: TAtlasIdeDebugThreadsInSource);
     /// <summary>Inhalt des Fensters, wenn es sichtbar ist; sonst nil.</summary>
     function Frame: TAtlasDebugParallelWatchFrame;
     /// <summary>Ausdrücke des aktuellen Projekts; die Ablage wird beim ersten Aufruf geladen.</summary>
@@ -96,18 +99,28 @@ type
     procedure Advance; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugParallelWatch = class
+  private
+    FDebug: TAtlasDebugContext;
+    FThreadsInSource: TAtlasIdeDebugThreadsInSource;
+    FInstance: TAtlasIdeDebugParallelWatchView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AThreadsInSource: TAtlasIdeDebugThreadsInSource);
     /// <summary>Teil starten.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.parallelWatch an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl Atlas.DebugParallelWatch: Fenster zeigen und füllen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -120,12 +133,9 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts;
 
 const
   /// <summary>Für das Protokoll beim Lesen und Schreiben der Datei.</summary>
@@ -147,21 +157,23 @@ begin
 end;
 
 /// <summary>Markierte Threads (#852), sofern „Threads im Quelltext“ läuft.</summary>
-function Flagged: TAtlasDebugThreadSet;
+function Flagged(AThreadsInSource: TAtlasIdeDebugThreadsInSource): TAtlasDebugThreadSet;
 begin
   Result := Default(TAtlasDebugThreadSet);
-  if TAtlasIdeDebugThreadsInSource.Started then
+  if AThreadsInSource.Started then
   begin
-    Result := TAtlasIdeDebugThreadsInSource.Flagged;
+    Result := AThreadsInSource.Flagged;
   end;
 end;
 
-{ TAtlasIdeDebugParallelWatch }
+{ TAtlasIdeDebugParallelWatchView }
 
-constructor TAtlasIdeDebugParallelWatch.Create;
+constructor TAtlasIdeDebugParallelWatchView.Create(ADebug: TAtlasDebugContext;
+  AThreadsInSource: TAtlasIdeDebugThreadsInSource);
 begin
-  inherited Create;
-  FStore := TAtlasDebugDialogsSlot.Get.NewStore(cFileName, cWhat, cLimit);
+  FThreadsInSource := AThreadsInSource;
+  inherited Create(ADebug);
+  FStore := FDebug.ValueLogic.Dialogs.NewStore(cFileName, cWhat, cLimit);
   FPanel := TAtlasIdeDebugDockPanel.Create('AtlasDebugParallelWatch', TAtlasDebugParallelWatchFrame,
     function: string
     begin
@@ -170,7 +182,7 @@ begin
   CreateTimer(cTickMs);
 end;
 
-destructor TAtlasIdeDebugParallelWatch.Destroy;
+destructor TAtlasIdeDebugParallelWatchView.Destroy;
 begin
   FreeAndNil(FPanel);
   FStore := nil;
@@ -179,7 +191,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasIdeDebugParallelWatch.Frame: TAtlasDebugParallelWatchFrame;
+function TAtlasIdeDebugParallelWatchView.Frame: TAtlasDebugParallelWatchFrame;
 begin
   Result := nil;
   if (FPanel <> nil) and FPanel.Visible and (FPanel.ExistingFrame is TAtlasDebugParallelWatchFrame) then
@@ -188,14 +200,14 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugParallelWatch.Expressions: TArray<string>;
+function TAtlasIdeDebugParallelWatchView.Expressions: TArray<string>;
 var
   mItems: TArray<string>;
   mIndex: Integer;
 begin
   FStore.Load;
   // Gespeichert jüngster zuerst; angezeigt ältester links.
-  mItems := FStore.Items(TAtlasIdeDebugCurrentProject.FileName);
+  mItems := FStore.Items(FDebug.CurrentProject.FileName);
   Result := nil;
   SetLength(Result, Length(mItems));
   for mIndex := 0 to High(mItems) do
@@ -204,28 +216,28 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.SetExpressions(const AList: TArray<string>);
+procedure TAtlasIdeDebugParallelWatchView.SetExpressions(const AList: TArray<string>);
 begin
-  FStore.Replace(TAtlasIdeDebugCurrentProject.FileName, AList);
+  FStore.Replace(FDebug.CurrentProject.FileName, AList);
 end;
 
-procedure TAtlasIdeDebugParallelWatch.SessionStopped;
+procedure TAtlasIdeDebugParallelWatchView.SessionStopped;
 begin
   FAsked := False;
   Refresh;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.SessionResumed;
+procedure TAtlasIdeDebugParallelWatchView.SessionResumed;
 begin
   ShowRunning;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.SessionEnded;
+procedure TAtlasIdeDebugParallelWatchView.SessionEnded;
 begin
   ShowRunning;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.ShowRunning;
+procedure TAtlasIdeDebugParallelWatchView.ShowRunning;
 begin
   FTimer.Enabled := False;
   FStep := TStep.Idle;
@@ -234,7 +246,7 @@ begin
   Show(TAtlasParallelWatchStrings.Text(TAtlasParallelWatchTextId.ParallelWatchRunning));
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Show(const ANote: string);
+procedure TAtlasIdeDebugParallelWatchView.Show(const ANote: string);
 var
   mFrame: TAtlasDebugParallelWatchFrame;
 begin
@@ -245,7 +257,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Refresh;
+procedure TAtlasIdeDebugParallelWatchView.Refresh;
 begin
   FTimer.Enabled := False;
   FStep := TStep.Idle;
@@ -266,7 +278,7 @@ begin
   FTimer.Enabled := True;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Advance;
+procedure TAtlasIdeDebugParallelWatchView.Advance;
 begin
   FTimer.Enabled := False;
   if (TAtlasIdeDebugSession.StoppedThread = nil) or (Frame = nil) then
@@ -284,7 +296,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.ReadStacks;
+procedure TAtlasIdeDebugParallelWatchView.ReadStacks;
 var
   mProcess: IOTAProcess;
   mStacks: TAtlasDebugThreadStacks;
@@ -296,7 +308,7 @@ begin
     Exit;
   end;
   mStacks := nil;
-  if TAtlasIdeDebugThreads.ReadRange(mProcess, 0, mProcess.ThreadCount, mStacks) and (FRetries < cRetries) then
+  if FDebug.Threads.ReadRange(mProcess, 0, mProcess.ThreadCount, mStacks) and (FRetries < cRetries) then
   begin
     // Der Debugger liefert noch (LLDB): gleich noch einmal.
     Inc(FRetries);
@@ -310,12 +322,12 @@ begin
   StartValues;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.StartValues;
+procedure TAtlasIdeDebugParallelWatchView.StartValues;
 begin
-  FRows := TAtlasDebugParallelWatchSlot.Get.Rows(FStacks, Length(Expressions), Flagged);
+  FRows := FDebug.ValueLogic.ParallelWatch.Rows(FStacks, Length(Expressions), Flagged(FThreadsInSource));
   FNext := 0;
   FStep := TStep.Idle;
-  if (Expressions <> nil) and (TAtlasDebugParallelWatchSlot.Get.Automatic(Length(FStacks)) or FAsked) then
+  if (Expressions <> nil) and (FDebug.ValueLogic.ParallelWatch.Automatic(Length(FStacks)) or FAsked) then
   begin
     FStep := TStep.Evaluate;
     Show(TAtlasParallelWatchStrings.Fmt(TAtlasParallelWatchTextId.ParallelWatchEvaluating,
@@ -333,7 +345,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.EvaluateCells;
+procedure TAtlasIdeDebugParallelWatchView.EvaluateCells;
 var
   mProcess: IOTAProcess;
   mCurrent: IOTAThread;
@@ -349,7 +361,7 @@ begin
   end;
   mCurrent := mProcess.CurrentThread;
   mUntil := TThread.GetTickCount64 + cSliceMs;
-  TAtlasIdeDebugSession.BeginInternal;
+  FDebug.Session.BeginInternal;
   try
     while (FNext < mTotal) and (TThread.GetTickCount64 < mUntil) and EvaluateCell(mProcess, FNext) do
     begin
@@ -362,7 +374,7 @@ begin
     begin
       mProcess.CurrentThread := mCurrent;
     end;
-    TAtlasIdeDebugSession.EndInternal;
+    FDebug.Session.EndInternal;
   end;
   if FNext >= mTotal then
   begin
@@ -375,7 +387,7 @@ begin
   FTimer.Enabled := True;
 end;
 
-function TAtlasIdeDebugParallelWatch.EvaluateCell(const AProcess: IOTAProcess; ACell: Integer): Boolean;
+function TAtlasIdeDebugParallelWatchView.EvaluateCell(const AProcess: IOTAProcess; ACell: Integer): Boolean;
 var
   mExpressions: TArray<string>;
   mRow, mColumn: Integer;
@@ -403,7 +415,7 @@ begin
   FRows[mRow].Cells[mColumn] := TAtlasParallelCell.Create(mOk, mText);
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Open(ARow: Integer);
+procedure TAtlasIdeDebugParallelWatchView.Open(ARow: Integer);
 begin
   if (ARow < 0) or (ARow > High(FRows)) then
   begin
@@ -416,7 +428,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Add(const AExpression: string);
+procedure TAtlasIdeDebugParallelWatchView.Add(const AExpression: string);
 var
   mList: TArray<string>;
   mExpression: string;
@@ -434,7 +446,7 @@ begin
   Refresh;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Rename(AIndex: Integer; const AExpression: string);
+procedure TAtlasIdeDebugParallelWatchView.Rename(AIndex: Integer; const AExpression: string);
 var
   mList: TArray<string>;
 begin
@@ -448,7 +460,7 @@ begin
   Refresh;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.Remove(AIndex: Integer);
+procedure TAtlasIdeDebugParallelWatchView.Remove(AIndex: Integer);
 var
   mList: TArray<string>;
 begin
@@ -457,9 +469,9 @@ begin
   begin
     Exit;
   end;
-  FStore.Remove(TAtlasIdeDebugCurrentProject.FileName, mList[AIndex]);
+  FStore.Remove(FDebug.CurrentProject.FileName, mList[AIndex]);
   // Die übrigen Werte bleiben; eine laufende Auswertung beginnt neu. Beim Lesen der Stapel läuft der Zeitgeber weiter.
-  TAtlasDebugParallelWatchSlot.Get.DeleteColumn(FRows, AIndex);
+  FDebug.ValueLogic.ParallelWatch.DeleteColumn(FRows, AIndex);
   if FStep = TStep.Evaluate then
   begin
     FTimer.Enabled := False;
@@ -471,10 +483,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugParallelWatch.WireFrame(AFrame: TAtlasDebugParallelWatchFrame);
+procedure TAtlasIdeDebugParallelWatchView.WireFrame(AFrame: TAtlasDebugParallelWatchFrame);
 var
   mEvents: TAtlasParallelWatchEvents;
 begin
+  AFrame.Debug := FDebug;
   mEvents := Default(TAtlasParallelWatchEvents);
   mEvents.OnAdd :=
     procedure(AExpression: string)
@@ -508,14 +521,23 @@ begin
   AFrame.Events := mEvents;
 end;
 
+{ TAtlasIdeDebugParallelWatch }
 
-class procedure TAtlasIdeDebugParallelWatch.Start;
+constructor TAtlasIdeDebugParallelWatch.Create(ADebug: TAtlasDebugContext;
+  AThreadsInSource: TAtlasIdeDebugThreadsInSource);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FThreadsInSource := AThreadsInSource;
+end;
+
+procedure TAtlasIdeDebugParallelWatch.Start;
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
-  FInstance := TAtlasIdeDebugParallelWatch.Create;
+  FInstance := TAtlasIdeDebugParallelWatchView.Create(FDebug, FThreadsInSource);
   FInstance.FPanel.OnFrame :=
     procedure(AFrame: TCustomFrame)
     begin
@@ -527,15 +549,15 @@ begin
   // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
   FInstance.FPanel.Prepare;
   FInstance.Listen;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugParallelWatch.Release;
+procedure TAtlasIdeDebugParallelWatch.Release;
 begin
   FreeAndNil(FInstance);
 end;
 
-class function TAtlasIdeDebugParallelWatch.Started: Boolean;
+function TAtlasIdeDebugParallelWatch.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -545,7 +567,7 @@ begin
   Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugParallelWatch;
 end;
 
-class procedure TAtlasIdeDebugParallelWatch.ShowWindow;
+procedure TAtlasIdeDebugParallelWatch.ShowWindow;
 begin
   if FInstance = nil then
   begin
@@ -555,7 +577,7 @@ begin
   FInstance.Refresh;
 end;
 
-class procedure TAtlasIdeDebugParallelWatch.ThemeChanged;
+procedure TAtlasIdeDebugParallelWatch.ThemeChanged;
 begin
   if Started then
   begin

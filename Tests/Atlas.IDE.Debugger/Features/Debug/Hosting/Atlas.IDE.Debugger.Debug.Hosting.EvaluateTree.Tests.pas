@@ -160,17 +160,17 @@ begin
   mList := TAtlasEvalList.Create;
   try
     mNode := mList.Add('P');
-    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(mNode), 'noch kein Wert');
+    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode), 'noch kein Wert');
     mList.SetResult(mNode, True, '(X: 1; Y: 2)');
-    Assert.IsTrue(TAtlasEvalTreeSync.ShowsExpander(mNode));
+    Assert.IsTrue(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode));
     mList.BeginStop;
-    Assert.IsTrue(TAtlasEvalTreeSync.ShowsExpander(mNode), 'alter Wert war aufklappbar');
+    Assert.IsTrue(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode), 'alter Wert war aufklappbar');
     mList.SetResult(mNode, True, '7');
-    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(mNode));
+    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode));
     mList.BeginStop;
-    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(mNode), 'alter Wert einfach');
+    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode), 'alter Wert einfach');
     mList.SetResult(mNode, False, 'E2003 (Undeclared identifier)');
-    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(mNode), 'Fehler');
+    Assert.IsFalse(TAtlasEvalTreeSync.ShowsExpander(TestDebugLogic, mNode), 'Fehler');
   finally
     mList := nil;
   end;

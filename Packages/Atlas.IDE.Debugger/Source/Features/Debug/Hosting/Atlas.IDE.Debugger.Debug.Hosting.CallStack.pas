@@ -31,7 +31,10 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
 type
   /// <summary>Serverbefehl im Hintergrund; ADone im Hauptthread mit der Antwort als JSON-Text ('' bei Fehler).
@@ -43,6 +46,10 @@ type
   TAtlasCallStackOrigin = reference to procedure(var AStack: TAtlasDebugStackView);
 
   TAtlasIdeDebugCallStack = class
+  private
+    FDebug: TAtlasDebugContext;
+    FCallStackWindow: TAtlasIdeDebugCallStackWindow;
+    FVisualizers: TAtlasIdeVisualizers;
   public const
     cTickMs = 30;
     cRetries = 10;
@@ -50,21 +57,29 @@ type
     cEvaluateTimeoutMs = 500;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugCallStack;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugCallStack);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugCallStack;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugCallStack);
       /// <summary>Zeitgeber: führt den nächsten Schritt aus.</summary>
       procedure Tick(Sender: TObject);
     end;
     {$SCOPEDENUMS ON}
     TPhase = (Idle, Read, Names, Waiting, Values);
     {$SCOPEDENUMS OFF}
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
@@ -80,81 +95,86 @@ type
     FStop: Integer;
     FRequest: Integer;
     /// <summary>Neuer Halt: merkt den alten Stapel und beginnt das Lesen, wenn das Fenster zu sehen ist.</summary>
-    class procedure Refresh; static;
+    procedure Refresh;
     /// <summary>Nächster Schritt je nach Phase: Stapel lesen, Server fragen oder Parameter auswerten.</summary>
-    class procedure Step; static;
+    procedure Step;
     /// <summary>Liest den Stapel des angehaltenen Threads; liefert der Debugger ihn noch nicht, später
     /// erneut.</summary>
-    class procedure ReadStep; static;
+    procedure ReadStep;
     /// <summary>Fragt den Server nach Namen und Typen der Parameter des nächsten Rahmens ohne sie; sonst weiter zu den
     /// Werten.</summary>
-    class procedure AskNext; static;
+    procedure AskNext;
     /// <summary>Antwort AAnswer des Servers zum Rahmen AFrame der Anfrage ARequest: übernimmt die Parameter, wenn sie
     /// noch gilt.</summary>
-    class procedure Accept(ARequest, AFrame: Integer; const AAnswer: string); static;
+    procedure Accept(ARequest, AFrame: Integer; const AAnswer: string);
     /// <summary>Wertet den nächsten Parameter aus, wenn die Einstellung es erlaubt; sonst fertig.</summary>
-    class procedure EvaluateNext; static;
+    procedure EvaluateNext;
     /// <summary>Wert des Parameters AParam im Rahmen AFrame als Text; leer, wenn die Auswertung scheitert.</summary>
-    class function EvaluateParam(AFrame, AParam: Integer): string; static;
+    function EvaluateParam(AFrame, AParam: Integer): string;
     /// <summary>Gibt den aktuellen Stapel an den Verlauf und beginnt leer.</summary>
-    class procedure Remember; static;
+    procedure Remember;
     /// <summary>Beginnt ohne Stapel und ohne Vergleich.</summary>
-    class procedure ClearStack; static;
+    procedure ClearStack;
     /// <summary>Programm läuft: zeigt das im Fenster und beendet laufende Schritte.</summary>
-    class procedure ShowRunning; static;
+    procedure ShowRunning;
     /// <summary>Füllt das Fenster mit dem Stapel, beim Vergleich gegen den Stapel des letzten Halts an derselben
     /// Stelle.</summary>
-    class procedure ShowUpdate; static;
+    procedure ShowUpdate;
     /// <summary>Wechselt in die Phase APhase; der Zeitgeber läuft nur außerhalb des Leerlaufs.</summary>
-    class procedure Schedule(APhase: TPhase); static;
+    procedure Schedule(APhase: TPhase);
     /// <summary>Steht noch derselbe Halt, und ist das Fenster zu sehen?</summary>
-    class function StillStopped: Boolean; static;
+    function StillStopped: Boolean;
     /// <summary>Öffnet den Rahmen AIndex im Editor, wenn er Quelltext hat.</summary>
-    class procedure OpenFrame(AIndex: Integer); static;
+    procedure OpenFrame(AIndex: Integer);
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
-    class procedure WireFrame(AFrame: TAtlasDebugCallStackFrame); static;
+    procedure WireFrame(AFrame: TAtlasDebugCallStackFrame);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ACallStackWindow: TAtlasIdeDebugCallStackWindow;
+      AVisualizers: TAtlasIdeVisualizers);
     /// <summary>Startet das Fenster mit dem Ausführer ARun und der Meldungsausgabe AMessage.</summary>
-    class procedure Start(const ARun: TAtlasCallStackRunner; const AMessage: TProc<string>); static;
+    procedure Start(const ARun: TAtlasCallStackRunner; const AMessage: TProc<string>);
     /// <summary>Meldet den Empfänger ab und gibt Zeitgeber und Verlauf frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist das Fenster gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugCallStack: Fenster zeigen und füllen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Ergänzung der Herkunft setzen; nil löst sie. Gehört dem Teil „DebugAsyncOrigin“ und bleibt beim
     /// Lösen dieses Teils bestehen.</summary>
-    class procedure SetOrigin(const AOrigin: TAtlasCallStackOrigin); static;
+    procedure SetOrigin(const AOrigin: TAtlasCallStackOrigin);
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts;
 
 /// <summary>Fenster, falls es sichtbar ist; sonst nil.</summary>
-function ShownFrame: TAtlasDebugCallStackFrame;
+function ShownFrame(ACallStackWindow: TAtlasIdeDebugCallStackWindow): TAtlasDebugCallStackFrame;
 begin
   Result := nil;
-  if TAtlasIdeDebugCallStackWindow.Visible then
+  if ACallStackWindow.Visible then
   begin
-    Result := TAtlasIdeDebugCallStackWindow.ExistingFrame;
+    Result := ACallStackWindow.ExistingFrame;
   end;
 end;
 
 { TAtlasIdeDebugCallStack.TListener }
+
+constructor TAtlasIdeDebugCallStack.TListener.Create(AOwner: TAtlasIdeDebugCallStack);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
 
 procedure TAtlasIdeDebugCallStack.TListener.DebugStarted;
 begin
@@ -162,62 +182,77 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if TAtlasIdeDebugCallStack.FHistory <> nil then
+      if FOwner.FHistory <> nil then
       begin
-        TAtlasIdeDebugCallStack.FHistory.Clear;
+        FOwner.FHistory.Clear;
       end;
     end);
 end;
 
 procedure TAtlasIdeDebugCallStack.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.Refresh);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Refresh);
 end;
 
 procedure TAtlasIdeDebugCallStack.TListener.DebugResumed;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.ShowRunning);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ShowRunning);
 end;
 
 procedure TAtlasIdeDebugCallStack.TListener.DebugEnded;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.ShowRunning);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ShowRunning);
 end;
 
 { TAtlasIdeDebugCallStack.TTicker }
 
+constructor TAtlasIdeDebugCallStack.TTicker.Create(AOwner: TAtlasIdeDebugCallStack);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugCallStack.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.Step);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Step);
 end;
 
 { TAtlasIdeDebugCallStack }
 
-class procedure TAtlasIdeDebugCallStack.Refresh;
+constructor TAtlasIdeDebugCallStack.Create(ADebug: TAtlasDebugContext; ACallStackWindow: TAtlasIdeDebugCallStackWindow;
+  AVisualizers: TAtlasIdeVisualizers);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FCallStackWindow := ACallStackWindow;
+  FVisualizers := AVisualizers;
+end;
+
+procedure TAtlasIdeDebugCallStack.Refresh;
 var
   mFrame: TAtlasDebugCallStackFrame;
 begin
   // Am selben Halt noch einmal (Befehl erneut): Er ist nicht der vorige.
   if FHistory <> nil then
   begin
-    FHistory.RememberStop(FStack, FStop, TAtlasIdeDebugSession.StopCount);
+    FHistory.RememberStop(FStack, FStop, FDebug.Session.StopCount);
   end;
   ClearStack;
   Inc(FRequest);
-  mFrame := ShownFrame;
+  mFrame := ShownFrame(FCallStackWindow);
   if (FTimer = nil) or (mFrame = nil) then
   begin
     Schedule(TPhase.Idle);
     Exit;
   end;
-  FStop := TAtlasIdeDebugSession.StopCount;
+  FStop := FDebug.Session.StopCount;
   FRetries := 0;
   mFrame.ShowStatus(TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackReading));
   FPhase := TPhase.Read;
   ReadStep;
 end;
 
-class procedure TAtlasIdeDebugCallStack.Step;
+procedure TAtlasIdeDebugCallStack.Step;
 begin
   if FTimer = nil then
   begin
@@ -241,7 +276,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ReadStep;
+procedure TAtlasIdeDebugCallStack.ReadStep;
 var
   mFrames: TAtlasDebugFrames;
   mFrame: TAtlasDebugCallStackFrame;
@@ -255,7 +290,7 @@ begin
     mFrames) of
     TAtlasDebugStackRead.Wait:
       begin
-        if TAtlasDebugCallStackSlot.Get.RetryRead(FRetries, cRetries) then
+        if FDebug.CallStackLogic.RetryRead(FRetries, cRetries) then
         begin
           Schedule(TPhase.Read);
           Exit;
@@ -265,30 +300,30 @@ begin
     TAtlasDebugStackRead.None:
       mFrames := nil;
   end;
-  TAtlasIdeDebugSources.MarkFrames(mFrames);
-  FStack := TAtlasDebugCallStackSlot.Get.StackFromFrames(mFrames);
-  FHasPrevious := FHistory.Previous(TAtlasDebugCallStackSlot.Get.StackKey(FStack), FPrevious);
-  mFrame := ShownFrame;
+  FDebug.Sources.MarkFrames(mFrames);
+  FStack := FDebug.CallStackLogic.StackFromFrames(mFrames);
+  FHasPrevious := FHistory.Previous(FDebug.CallStackLogic.StackKey(FStack), FPrevious);
+  mFrame := ShownFrame(FCallStackWindow);
   if Assigned(FOrigin) then
   begin
     FOrigin(FStack);
   end;
   if FHasPrevious then
   begin
-    TAtlasDebugCallStackSlot.Get.CompareStacks(FStack, FPrevious);
-    TAtlasDebugCallStackSlot.Get.CompareStacks(FPrevious, FStack);
+    FDebug.CallStackLogic.CompareStacks(FStack, FPrevious);
+    FDebug.CallStackLogic.CompareStacks(FPrevious, FStack);
   end;
   mFrame.SetStack(FStack, FPrevious, FHasPrevious);
   Schedule(TPhase.Names);
 end;
 
-class procedure TAtlasIdeDebugCallStack.AskNext;
+procedure TAtlasIdeDebugCallStack.AskNext;
 var
   mUnnamed: TArray<Integer>;
   mFrame, mTarget, mRequest: Integer;
   mArguments: string;
 begin
-  mUnnamed := TAtlasDebugCallStackSlot.Get.StackUnnamed(FStack, ShownFrame.Rows);
+  mUnnamed := FDebug.CallStackLogic.StackUnnamed(FStack, ShownFrame(FCallStackWindow).Rows);
   if mUnnamed = nil then
   begin
     Schedule(TPhase.Values);
@@ -302,7 +337,7 @@ begin
     Schedule(TPhase.Names);
     Exit;
   end;
-  mArguments := TAtlasDebugCallStackSlot.Get.ParamArguments(
+  mArguments := FDebug.CallStackLogic.ParamArguments(
     TLspSession.PathToUri(FStack.Entries[mTarget].Frame.FileName), FStack.Entries[mTarget].Frame.Line - 1);
   Inc(FRequest);
   mRequest := FRequest;
@@ -310,7 +345,7 @@ begin
   if not FRun(cAtlasCallStackParamsCommand, mArguments, cRequestTimeoutMs,
     procedure(AAnswer: string)
     begin
-      TAtlasIdeDebugCallStack.Accept(mRequest, mTarget, AAnswer);
+      Accept(mRequest, mTarget, AAnswer);
     end) then
   begin
     // Kein Server: alle sichtbaren Rahmen bleiben ohne Namen.
@@ -322,13 +357,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.Accept(ARequest, AFrame: Integer; const AAnswer: string);
+procedure TAtlasIdeDebugCallStack.Accept(ARequest, AFrame: Integer; const AAnswer: string);
 var
   mRoutine: string;
   mDeclared: TAtlasCallStackDeclaredList;
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if not TAtlasDebugCallStackSlot.Get.AcceptsParam(ARequest, FRequest, FPhase = TPhase.Waiting, AFrame, FStack) then
+  if not FDebug.CallStackLogic.AcceptsParam(ARequest, FRequest, FPhase = TPhase.Waiting, AFrame, FStack) then
   begin
     Exit;
   end;
@@ -337,21 +372,21 @@ begin
     Schedule(TPhase.Idle);
     Exit;
   end;
-  if TAtlasDebugCallStackSlot.Get.ReadParamAnswer(AAnswer, mRoutine, mDeclared) and
-    TAtlasDebugCallStackSlot.Get.CombineParams(FStack.Entries[AFrame].Params, mDeclared, Pos('.', mRoutine) > 0) then
+  if FDebug.CallStackLogic.ReadParamAnswer(AAnswer, mRoutine, mDeclared) and
+    FDebug.CallStackLogic.CombineParams(FStack.Entries[AFrame].Params, mDeclared, Pos('.', mRoutine) > 0) then
   begin
     ShowUpdate;
   end;
   Schedule(TPhase.Names);
 end;
 
-class procedure TAtlasIdeDebugCallStack.EvaluateNext;
+procedure TAtlasIdeDebugCallStack.EvaluateNext;
 var
   mFrame, mParam: Integer;
   mValue: string;
 begin
   if not TAtlasDebuggerSettings.Current.DebugCallStackWindowEvaluateParams or
-    not TAtlasDebugCallStackSlot.Get.NextParam(FStack, ShownFrame.Rows, mFrame, mParam) then
+    not FDebug.CallStackLogic.NextParam(FStack, ShownFrame(FCallStackWindow).Rows, mFrame, mParam) then
   begin
     Schedule(TPhase.Idle);
     Exit;
@@ -367,15 +402,15 @@ begin
   Schedule(TPhase.Values);
 end;
 
-class function TAtlasIdeDebugCallStack.EvaluateParam(AFrame, AParam: Integer): string;
+function TAtlasIdeDebugCallStack.EvaluateParam(AFrame, AParam: Integer): string;
 var
   mParam: TAtlasCallStackParam;
   mExpression, mText, mName: string;
 begin
   Result := '';
   mParam := FStack.Entries[AFrame].Params[AParam];
-  mExpression := TAtlasDebugCallStackSlot.Get.ParamExpression(mParam, AFrame = 0);
-  TAtlasIdeDebugSession.BeginInternal;
+  mExpression := FDebug.CallStackLogic.ParamExpression(mParam, AFrame = 0);
+  FDebug.Session.BeginInternal;
   try
     if not TAtlasIdeDebugEvaluator.Evaluate(mExpression, TAtlasVisualizerEvaluation.Fields, cEvaluateTimeoutMs,
       mText) then
@@ -385,31 +420,31 @@ begin
     // Ersatztext der Visualisierer (#835), etwa für TObjectList<TKunde>.
     if mParam.TypeName <> '' then
     begin
-      Result := TAtlasIdeVisualizers.HoverText(mExpression, [mParam.TypeName], mText);
+      Result := FVisualizers.HoverText(mExpression, [mParam.TypeName], mText);
     end;
     if Result <> '' then
     begin
       Exit;
     end;
-    if not TAtlasDebugCallStackSlot.Get.IsStructure(mText) then
+    if not FDebug.CallStackLogic.IsStructure(mText) then
     begin
-      Result := TAtlasDebugCallStackSlot.Get.ParamValueText(mText,
-        TAtlasDebugCallStackSlot.Get.IsStringType(mParam.TypeName));
+      Result := FDebug.CallStackLogic.ParamValueText(mText,
+        FDebug.CallStackLogic.IsStringType(mParam.TypeName));
       Exit;
     end;
     // Objekt: Klasse laut Deklaration und, falls vorhanden, das Namensfeld.
-    if TAtlasDebugCallStackSlot.Get.AsksName(mParam.Raw, AFrame) then
+    if FDebug.CallStackLogic.AsksName(mParam.Raw, AFrame) then
     begin
-      mName := TAtlasDebugCallStackSlot.Get.NameOf(TAtlasIdeDebugEvaluator.Evaluate(mExpression + '.Name',
+      mName := FDebug.CallStackLogic.NameOf(TAtlasIdeDebugEvaluator.Evaluate(mExpression + '.Name',
         TAtlasVisualizerEvaluation.Fields, cEvaluateTimeoutMs, mText), mText);
-      Result := TAtlasDebugCallStackSlot.Get.ParamObjectText(mParam.TypeName, mName, mParam.Raw);
+      Result := FDebug.CallStackLogic.ParamObjectText(mParam.TypeName, mName, mParam.Raw);
     end;
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FDebug.Session.EndInternal;
   end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.Remember;
+procedure TAtlasIdeDebugCallStack.Remember;
 begin
   // Der Stapel des zu Ende gehenden Halts, mit den Werten, die bis dahin da waren.
   if (FHistory <> nil) and (FStack.Count > 0) then
@@ -419,45 +454,45 @@ begin
   ClearStack;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ClearStack;
+procedure TAtlasIdeDebugCallStack.ClearStack;
 begin
   FStack := Default(TAtlasDebugStackView);
   FPrevious := Default(TAtlasDebugStackView);
   FHasPrevious := False;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ShowRunning;
+procedure TAtlasIdeDebugCallStack.ShowRunning;
 var
   mFrame: TAtlasDebugCallStackFrame;
 begin
   Remember;
   Inc(FRequest);
   Schedule(TPhase.Idle);
-  mFrame := ShownFrame;
+  mFrame := ShownFrame(FCallStackWindow);
   if mFrame <> nil then
   begin
     mFrame.ShowStatus(TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackRunning));
   end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ShowUpdate;
+procedure TAtlasIdeDebugCallStack.ShowUpdate;
 var
   mFrame: TAtlasDebugCallStackFrame;
 begin
-  mFrame := ShownFrame;
+  mFrame := ShownFrame(FCallStackWindow);
   if mFrame = nil then
   begin
     Exit;
   end;
   if FHasPrevious then
   begin
-    TAtlasDebugCallStackSlot.Get.CompareStacks(FStack, FPrevious);
-    TAtlasDebugCallStackSlot.Get.CompareStacks(FPrevious, FStack);
+    FDebug.CallStackLogic.CompareStacks(FStack, FPrevious);
+    FDebug.CallStackLogic.CompareStacks(FPrevious, FStack);
   end;
   mFrame.UpdateStack(FStack, FPrevious);
 end;
 
-class procedure TAtlasIdeDebugCallStack.Schedule(APhase: TPhase);
+procedure TAtlasIdeDebugCallStack.Schedule(APhase: TPhase);
 begin
   FPhase := APhase;
   if FTimer <> nil then
@@ -466,22 +501,22 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugCallStack.StillStopped: Boolean;
+function TAtlasIdeDebugCallStack.StillStopped: Boolean;
 begin
   Result := (FTimer <> nil) and (TAtlasIdeDebugSession.StoppedThread <> nil) and
-    (TAtlasIdeDebugSession.StopCount = FStop) and (ShownFrame <> nil);
+    (FDebug.Session.StopCount = FStop) and (ShownFrame(FCallStackWindow) <> nil);
 end;
 
-class procedure TAtlasIdeDebugCallStack.OpenFrame(AIndex: Integer);
+procedure TAtlasIdeDebugCallStack.OpenFrame(AIndex: Integer);
 begin
-  if not TAtlasDebugCallStackSlot.Get.CanOpenFrame(FStack, AIndex) then
+  if not FDebug.CallStackLogic.CanOpenFrame(FStack, AIndex) then
   begin
     Exit;
   end;
   TAtlasIdeNavigation.MarkLine(FStack.Entries[AIndex].Frame.FileName, FStack.Entries[AIndex].Frame.Line - 1);
 end;
 
-class procedure TAtlasIdeDebugCallStack.WireFrame(AFrame: TAtlasDebugCallStackFrame);
+procedure TAtlasIdeDebugCallStack.WireFrame(AFrame: TAtlasDebugCallStackFrame);
 begin
   AFrame.OnOpenFrame :=
     procedure(AIndex: Integer)
@@ -511,13 +546,13 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.Start(const ARun: TAtlasCallStackRunner; const AMessage: TProc<string>);
+procedure TAtlasIdeDebugCallStack.Start(const ARun: TAtlasCallStackRunner; const AMessage: TProc<string>);
 begin
   FRun := ARun;
   FMessage := AMessage;
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FTimer = nil then
   begin
@@ -528,27 +563,27 @@ begin
   end;
   if FHistory = nil then
   begin
-    FHistory := TAtlasDebugCallStackSlot.Get.NewStackHistory();
+    FHistory := FDebug.CallStackLogic.NewStackHistory();
   end;
-  TAtlasIdeDebugCallStackWindow.Prepare;
-  TAtlasIdeDebugCallStackWindow.OnFrame :=
+  FCallStackWindow.Prepare;
+  FCallStackWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugCallStackFrame)
     begin
       WireFrame(AFrame);
     end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugCallStack.Release;
+procedure TAtlasIdeDebugCallStack.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   // Späte Serverantworten vergleichen ihre Nummer und verfallen.
@@ -556,7 +591,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FHistory := nil;
-  TAtlasIdeDebugCallStackWindow.Release;
+  FCallStackWindow.Release;
   FRun := nil;
   FMessage := nil;
   FStack := Default(TAtlasDebugStackView);
@@ -564,18 +599,18 @@ begin
   FPhase := TPhase.Idle;
 end;
 
-class function TAtlasIdeDebugCallStack.Started: Boolean;
+function TAtlasIdeDebugCallStack.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ShowWindow;
+procedure TAtlasIdeDebugCallStack.ShowWindow;
 begin
   if not Started then
   begin
     Exit;
   end;
-  if TAtlasIdeDebugCallStackWindow.Show = nil then
+  if FCallStackWindow.Show = nil then
   begin
     Exit;
   end;
@@ -589,12 +624,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugCallStack.ThemeChanged;
+procedure TAtlasIdeDebugCallStack.ThemeChanged;
 begin
-  TAtlasIdeDebugCallStackWindow.ApplyTheme;
+  FCallStackWindow.ApplyTheme;
 end;
 
-class procedure TAtlasIdeDebugCallStack.SetOrigin(const AOrigin: TAtlasCallStackOrigin);
+procedure TAtlasIdeDebugCallStack.SetOrigin(const AOrigin: TAtlasCallStackOrigin);
 begin
   FOrigin := AOrigin;
 end;

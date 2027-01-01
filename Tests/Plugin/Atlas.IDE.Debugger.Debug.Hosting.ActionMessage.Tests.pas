@@ -19,6 +19,8 @@ type
     procedure ActionMayRemoveItsLine;
     [Test]
     procedure SingleClickDoesNothing;
+    [Test]
+    procedure NothingRunsAfterTheModuleEnded;
   end;
 
 implementation
@@ -27,18 +29,21 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.ActionMessage;
+  Atlas.IDE.Debugger.Debug.Hosting.ActionMessage,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark;
 
 { TAtlasDebugActionMessageTests }
 
 procedure TAtlasDebugActionMessageTests.ActionRunsAfterTheDoubleClick;
 var
+  mMark: IAtlasDebugLifeMark;
   mLine: IOTACustomMessage100;
   mCount: Integer;
   mDefault: Boolean;
 begin
   mCount := 0;
-  mLine := TAtlasDebugActionMessage.Create('Issue anlegen …',
+  mMark := TAtlasDebugLifeMark.Create;
+  mLine := TAtlasDebugActionMessage.Create(mMark, 'Issue anlegen …',
     procedure
     begin
       Inc(mCount);
@@ -53,10 +58,12 @@ end;
 
 procedure TAtlasDebugActionMessageTests.ActionMayRemoveItsLine;
 var
+  mMark: IAtlasDebugLifeMark;
   mLine: IOTACustomMessage100;
   mDefault: Boolean;
 begin
-  mLine := TAtlasDebugActionMessage.Create('Issue anlegen …',
+  mMark := TAtlasDebugLifeMark.Create;
+  mLine := TAtlasDebugActionMessage.Create(mMark, 'Issue anlegen …',
     procedure
     begin
       mLine := nil;
@@ -70,12 +77,14 @@ end;
 
 procedure TAtlasDebugActionMessageTests.SingleClickDoesNothing;
 var
+  mMark: IAtlasDebugLifeMark;
   mLine: IOTACustomMessage100;
   mCount: Integer;
   mDefault: Boolean;
 begin
   mCount := 0;
-  mLine := TAtlasDebugActionMessage.Create('Issue anlegen …',
+  mMark := TAtlasDebugLifeMark.Create;
+  mLine := TAtlasDebugActionMessage.Create(mMark, 'Issue anlegen …',
     procedure
     begin
       Inc(mCount);
@@ -85,6 +94,27 @@ begin
   CheckSynchronize;
   Assert.IsFalse(mDefault);
   Assert.AreEqual(0, mCount);
+end;
+
+procedure TAtlasDebugActionMessageTests.NothingRunsAfterTheModuleEnded;
+var
+  mMark: IAtlasDebugLifeMark;
+  mLine: IOTACustomMessage100;
+  mCount: Integer;
+  mDefault: Boolean;
+begin
+  mCount := 0;
+  mMark := TAtlasDebugLifeMark.Create;
+  mLine := TAtlasDebugActionMessage.Create(mMark, 'Issue anlegen …',
+    procedure
+    begin
+      Inc(mCount);
+    end);
+  mDefault := True;
+  mLine.GotoSource(mDefault);
+  mMark.Finish;
+  CheckSynchronize;
+  Assert.AreEqual(0, mCount, 'die Zeile überlebt das Modul, ihre Aktion nicht');
 end;
 
 initialization

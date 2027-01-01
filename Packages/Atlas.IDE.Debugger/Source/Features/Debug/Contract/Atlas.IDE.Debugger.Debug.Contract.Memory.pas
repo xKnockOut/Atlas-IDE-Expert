@@ -4,7 +4,7 @@
 /// Speicherverlauf (#858) als Vertrag für Logik und Hosting (#3093): Reihen, Messungen, Marken, Zuwachs, der Verlauf
 /// IAtlasMemoryTimeline, die Messwerte IAtlasMemoryCounters und die Logik IAtlasDebugMemoryLogic. Gerechnet wird in
 /// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline, gemessen in .MemoryCounters; das Hosting erreicht sie über
-/// TAtlasDebugMemorySlot (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// TAtlasDebugLogic.RunLogic.Memory.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 interface

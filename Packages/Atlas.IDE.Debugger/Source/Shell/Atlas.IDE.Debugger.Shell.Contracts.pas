@@ -8,66 +8,39 @@
 /// (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
 /// (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
 /// werden beim Abmelden mit ihm gelöst (Regel 4).
-/// Die Adapter dahinter setzt Atlas.IDE.Debugger.Debug.Composition.Contracts zusammen.
-/// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
-/// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung und Auswertung im
-/// Thread.</remarks>
+/// Die Adapter dahinter setzt Atlas.IDE.Debugger.Debug.Composition.Contracts zusammen.</remarks>
 unit Atlas.IDE.Debugger.Shell.Contracts;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>Verträge des Debuggers über AScope bereitstellen.</summary>
-procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
-/// <summary>Adapter für die Teile des Moduls setzen (Ziel der Debug-Sitzung, Auswertung im Thread); vor dem ersten
-/// Teil.</summary>
-procedure UseDebugAdapters;
-/// <summary>Beim Abmelden: Ziel und Auswertung lösen.</summary>
-procedure ReleaseDebugAdapters;
+/// <summary>Verträge des Debuggers über AScope bereitstellen; AObjects muss die Anmeldung überleben.</summary>
+procedure ProvideDebugContracts(const AScope: IAtlasModuleScope; AObjects: TAtlasDebugObjects);
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Composition.Contracts,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Base.Foundation.DebugControl,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.DebugStop,
   Atlas.IDE.Base.Foundation.DebugValues;
 
-procedure ProvideDebugContracts(const AScope: IAtlasModuleScope);
+procedure ProvideDebugContracts(const AScope: IAtlasModuleScope; AObjects: TAtlasDebugObjects);
 var
   mContracts: TAtlasDebugContracts;
 begin
-  mContracts := TAtlasDebugContracts.New;
+  mContracts := TAtlasDebugContracts.New(AObjects);
   AScope.Provide(IAtlasDebugReportSource, mContracts.Report);
   AScope.Provide(IAtlasDebugStopSource, mContracts.Stop);
   AScope.Provide(IAtlasDebugValueSource, mContracts.Values);
   AScope.Provide(IAtlasDebugValueDetails, mContracts.Details);
   AScope.Provide(IAtlasDebugControl, mContracts.Control);
   AScope.Provide(IAtlasKnownErrorsView, mContracts.KnownErrors);
-end;
-
-/// <summary>Neue Auswertung im angehaltenen Thread.</summary>
-function NewEvaluator: IAtlasDebugEvaluator;
-begin
-  Result := TAtlasIdeDebugThreadEvaluator.Create;
-end;
-
-procedure UseDebugAdapters;
-begin
-  TAtlasIdeDebugSession.UseAdapters(TAtlasIdeDebugTarget.Create, NewEvaluator);
-end;
-
-procedure ReleaseDebugAdapters;
-begin
-  TAtlasIdeDebugSession.UseAdapters(nil, nil);
 end;
 
 end.

@@ -9,7 +9,7 @@
 ///     Fensters (je Projekt).
 ///   - Ausgewertet wird über TAtlasIdeVariablesLists in Zeitscheiben ohne
 ///     Nebenwirkungen; Werte strukturierter Typen gehen als Ganzes in die
-///     Notiz (Teile zerlegt TAtlasDebugNoteSlot.Get.NoteValuesOf), Felder werden nicht
+///     Notiz (Teile zerlegt TAtlasDebugLogic.StopLogic.Note.NoteValuesOf), Felder werden nicht
 ///     nachgeladen.
 ///   - Fertig ist die Sammlung, wenn alles ausgewertet ist, nach cTimeoutMs
 ///     oder wenn das Programm weiterläuft; was dann fehlt, steht als „nicht
@@ -25,7 +25,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Variables,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesLists,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesStore,
-  Atlas.IDE.Debugger.Debug.Contract.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Werte des Halts sind gesammelt.</summary>
@@ -37,9 +39,8 @@ type
     cRequestTimeoutMs = 3000;
     /// <summary>Länger wartet die Notiz nicht auf Werte.</summary>
     cTimeoutMs = 5000;
-  private class var
-    FLive: TAtlasIdeDebugNoteValues;
   private
+    FMark: IAtlasDebugLifeMark;
     FSession: TAtlasVariablesSessionFunc;
     FRun: TAtlasVariablesRunner;
     FLists: TAtlasIdeVariablesLists;
@@ -60,7 +61,8 @@ type
     procedure EvaluateSlice; override;
   public
     /// <summary>Legt die Auswertung an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    constructor Create(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner);
+    constructor Create(ADebug: TAtlasDebugContext; const ASession: TAtlasVariablesSessionFunc;
+      const ARun: TAtlasVariablesRunner);
     destructor Destroy; override;
     /// <summary>Werte am Halt AFileName, ALine (1-basiert) sammeln; ADone kommt genau einmal, auch ohne Ort oder
     /// Server (dann nur mit den Ausdrücken). Ohne angehaltenes Programm sofort mit leeren Listen.</summary>
@@ -75,13 +77,9 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Contract.Variables,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Contract.Variables;
 
 /// <summary>Alle Ausdrücke der Überwachung als Text, ohne Rücksicht auf ihre Bindung: Die Notiz hält jeden fest.
 /// </summary>
@@ -99,11 +97,14 @@ end;
 
 /// <summary>Antwort des Servers an AValues, solange es dieselbe Sammlung gibt.</summary>
 function Answered(AValues: TAtlasIdeDebugNoteValues; ARequest: Integer): TProc<string>;
+var
+  mMark: IAtlasDebugLifeMark;
 begin
+  mMark := AValues.FMark;
   Result :=
     procedure(AAnswer: string)
     begin
-      if TAtlasIdeDebugNoteValues.FLive = AValues then
+      if mMark.Alive then
       begin
         AValues.Accept(ARequest, AAnswer);
       end;
@@ -112,24 +113,25 @@ end;
 
 { TAtlasIdeDebugNoteValues }
 
-constructor TAtlasIdeDebugNoteValues.Create(const ASession: TAtlasVariablesSessionFunc;
+constructor TAtlasIdeDebugNoteValues.Create(ADebug: TAtlasDebugContext; const ASession: TAtlasVariablesSessionFunc;
   const ARun: TAtlasVariablesRunner);
 begin
-  inherited Create;
+  inherited Create(ADebug);
+  FMark := TAtlasDebugLifeMark.Create;
   FSession := ASession;
   FRun := ARun;
-  FLists := TAtlasIdeVariablesLists.Create(nil);
-  FStore := TAtlasIdeVariablesStore.Create;
+  FLists := TAtlasIdeVariablesLists.Create(FDebug, nil);
+  FStore := TAtlasIdeVariablesStore.Create(FDebug);
   CreateTimer(cTickMs);
-  FLive := Self;
   Listen;
 end;
 
 destructor TAtlasIdeDebugNoteValues.Destroy;
 begin
-  if FLive = Self then
+  // Scheitert der Konstruktor vorher, gibt es die Marke noch nicht.
+  if FMark <> nil then
   begin
-    FLive := nil;
+    FMark.Finish;
   end;
   FDone := nil;
   FreeAndNil(FStore);
@@ -152,13 +154,13 @@ begin
   FFileName := AFileName;
   FLine := ALine - 1;
   FStarted := GetTickCount64;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  FDebug.StopLogic.StopProgress.StopRestart(FProgress, FDebug.Session.StopCount);
   FLists.Cancel;
   FLists.BeginStop;
   FLists[TAtlasVariablesTab.Autos].Replace(nil);
   FLists[TAtlasVariablesTab.Locals].Replace(nil);
   // Nur das Projekt; ob es gewechselt hat, braucht die Notiz nicht (eigener Store, jede Sammlung liest neu).
-  mProject := TAtlasIdeDebugCurrentProject.FileName;
+  mProject := FDebug.CurrentProject.FileName;
   FLists[TAtlasVariablesTab.Watch].Replace(ExpressionsOf(FStore.Items(mProject)));
   if not StillAtStop then
   begin
@@ -174,7 +176,7 @@ var
   mText: string;
   mRequest: Integer;
 begin
-  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
+  mRequest := FDebug.StopLogic.StopProgress.StopNextRequest(FProgress);
   FProgress.Phase := TAtlasStopPhase.Request;
   mSession := nil;
   if Assigned(FSession) then
@@ -191,7 +193,7 @@ begin
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FFileName, mText);
   if not FRun(cAtlasVariablesCommand,
-    TAtlasDebugVariablesSlot.Get.Arguments(TLspSession.PathToUri(FFileName), FLine, -1), cRequestTimeoutMs,
+    FDebug.ValueLogic.Variables.Arguments(TLspSession.PathToUri(FFileName), FLine, -1), cRequestTimeoutMs,
     Answered(Self, mRequest)) then
   begin
     Accept(mRequest, '');
@@ -202,7 +204,7 @@ procedure TAtlasIdeDebugNoteValues.Accept(ARequest: Integer; const AAnswer: stri
 var
   mAnswer: TAtlasVariablesAnswer;
 begin
-  if not Busy or not TAtlasDebugStopProgressSlot.Get.StopAccepts(FProgress, ARequest) then
+  if not Busy or not FDebug.StopLogic.StopProgress.StopAccepts(FProgress, ARequest) then
   begin
     Exit;
   end;
@@ -211,7 +213,7 @@ begin
     Finish;
     Exit;
   end;
-  if TAtlasDebugVariablesSlot.Get.ReadAnswerText(AAnswer, mAnswer) then
+  if FDebug.ValueLogic.Variables.ReadAnswerText(AAnswer, mAnswer) then
   begin
     FLists[TAtlasVariablesTab.Locals].Replace(mAnswer.Locals);
   end;
@@ -262,7 +264,7 @@ var
   mTexts: TAtlasDebugNoteTexts;
 begin
   FTimer.Enabled := False;
-  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FDebug.StopLogic.StopProgress.StopDiscard(FProgress);
   FLists.Cancel;
   mDone := FDone;
   FDone := nil;
@@ -271,8 +273,8 @@ begin
     Exit;
   end;
   mTexts := TAtlasIdeDebugReport.NoteTexts;
-  mDone(TAtlasDebugNoteSlot.Get.NoteValuesOf(FLists[TAtlasVariablesTab.Locals], mTexts),
-    TAtlasDebugNoteSlot.Get.NoteValuesOf(FLists[TAtlasVariablesTab.Watch], mTexts));
+  mDone(FDebug.StopLogic.Note.NoteValuesOf(FLists[TAtlasVariablesTab.Locals], mTexts),
+    FDebug.StopLogic.Note.NoteValuesOf(FLists[TAtlasVariablesTab.Watch], mTexts));
 end;
 
 end.

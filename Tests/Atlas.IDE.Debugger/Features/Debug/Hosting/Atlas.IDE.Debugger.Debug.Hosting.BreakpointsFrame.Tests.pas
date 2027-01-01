@@ -181,6 +181,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugBreakpointsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetRows(Rows, True);
@@ -212,6 +213,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugBreakpointsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetRows(Rows, True);
@@ -242,6 +244,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugBreakpointsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Events.OnToggle := WatchToggle(mLog);
@@ -274,6 +277,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugBreakpointsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     Assert.AreEqual(Integer(Ord(High(TAtlasBreakpointColumn))) + 1, mFrame.List.Columns.Count);
@@ -304,6 +308,7 @@ begin
     mHost.ClientWidth := AWidth;
     mHost.ClientHeight := 400;
     mFrame := TAtlasDebugBreakpointsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Align := alClient;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;

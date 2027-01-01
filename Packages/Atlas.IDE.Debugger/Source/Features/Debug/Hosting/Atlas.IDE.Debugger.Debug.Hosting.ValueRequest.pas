@@ -16,7 +16,8 @@ interface
 
 uses
   Atlas.Plugin.Hover.Contract.DebugValue,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Ergebnis einer Auswertung; AOk = False: nicht auswertbar.</summary>
@@ -30,6 +31,7 @@ type
 
   TAtlasIdeDebugValueRequest = class
   private
+    FDebug: TAtlasDebugContext;
     FEvaluator: TAtlasIdeDebugThreadValues;
     FTimeoutMs: Cardinal;
     FWaiting: Boolean;
@@ -41,7 +43,7 @@ type
     procedure Finish(const AText: string; AOk: Boolean);
   public
     /// <summary>Legt die Anfrage an; ATimeoutMs begrenzt die Wartezeit auf nachgereichte Werte.</summary>
-    constructor Create(ATimeoutMs: Cardinal);
+    constructor Create(ADebug: TAtlasDebugContext; ATimeoutMs: Cardinal);
     destructor Destroy; override;
     /// <summary>AExpression an AFileName, ALine (1-basiert) auswerten; ASideEffects erlaubt Aufrufe.</summary>
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
@@ -61,11 +63,12 @@ uses
 
 { TAtlasIdeDebugValueRequest }
 
-constructor TAtlasIdeDebugValueRequest.Create(ATimeoutMs: Cardinal);
+constructor TAtlasIdeDebugValueRequest.Create(ADebug: TAtlasDebugContext; ATimeoutMs: Cardinal);
 begin
+  FDebug := ADebug;
   inherited Create;
   FTimeoutMs := ATimeoutMs;
-  FEvaluator := TAtlasIdeDebugThreadValues.Create;
+  FEvaluator := TAtlasIdeDebugThreadValues.Create(FDebug.Session);
 end;
 
 destructor TAtlasIdeDebugValueRequest.Destroy;

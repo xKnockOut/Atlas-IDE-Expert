@@ -1,8 +1,7 @@
 ﻿/// <summary>Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen (Ordner, Modul, Quelltext der Bibliothek)
 /// für die Entscheidung.</summary>
 /// <remarks>
-/// Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen für
-/// TAtlasDebugNoSourceSlot.Get.Decide.
+/// Fenster „Kein Quelltext“ (#869): sammelt in der IDE die Tatsachen für TAtlasDebugLogic.StopLogic.NoSource.Decide.
 /// - Ordner: gemerkte Ordner des Projekts (Quelltext suchen …), Suchpfad des
 ///   Projekts, Bibliothekspfad der IDE (mit $(…) wie die IDE), dazu
 ///   $(BDS)\source mit Unterordnern für die PAS der Bibliothek.
@@ -19,48 +18,48 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
-  Atlas.IDE.Debugger.Debug.Contract.NoSource;
+  Atlas.IDE.Debugger.Debug.Contract.NoSource,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeNoSourceFacts = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cFolderFileName = 'debug-source-folders.json';
     cFoldersPerProject = 20;
-  private class var
+  private
     /// <summary>Gemerkte Ordner je Projekt; nil vor dem ersten Zugriff.</summary>
     FFolders: IAtlasExpressionStore;
     /// <summary>Ablage der gemerkten Ordner, gelesen; beim ersten Aufruf angelegt.</summary>
-    class function FolderStore: IAtlasExpressionStore; static;
+    function FolderStore: IAtlasExpressionStore;
     /// <summary>Ordner, in denen Atlas den Quelltext sucht: gemerkte des Projekts, Projektordner, Suchpfad und
     /// Bibliothekspfad.</summary>
-    class function Folders: TArray<string>; static;
+    function Folders: TArray<string>;
     /// <summary>Ordner lib der Delphi-Installation; leer ohne IDE-Dienste.</summary>
     class function LibraryFolder: string; static;
     /// <summary>Pfad von AUnit.pas unter $(BDS)\source mit Unterordnern; leer, wenn nicht gefunden.</summary>
     class function FindLibrarySource(const AUnit: string): string; static;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Vergisst die gemerkten Ordner.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Tatsachen zur Kopfzeile AHeader des obersten Rahmens.</summary>
-    class function Collect(const AHeader: string): TAtlasNoSourceFacts; static;
+    function Collect(const AHeader: string): TAtlasNoSourceFacts;
     /// <summary>Ordner AFolder für das aktuelle Projekt merken.</summary>
-    class procedure RememberFolder(const AFolder: string); static;
+    procedure RememberFolder(const AFolder: string);
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.IOUtils,
   ToolsAPI,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Debugger.Debug.Contract.Unavailable,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
-  Atlas.Text.Files,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.Text.Files;
 
 const
   cFoldersWhat = 'debug source folders';
@@ -77,17 +76,23 @@ end;
 
 { TAtlasIdeNoSourceFacts }
 
-class function TAtlasIdeNoSourceFacts.FolderStore: IAtlasExpressionStore;
+constructor TAtlasIdeNoSourceFacts.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeNoSourceFacts.FolderStore: IAtlasExpressionStore;
 begin
   if FFolders = nil then
   begin
-    FFolders := TAtlasDebugDialogsSlot.Get.NewStore(cFolderFileName, cFoldersWhat, cFoldersPerProject);
+    FFolders := FDebug.ValueLogic.Dialogs.NewStore(cFolderFileName, cFoldersWhat, cFoldersPerProject);
     FFolders.Load;
   end;
   Result := FFolders;
 end;
 
-class function TAtlasIdeNoSourceFacts.Folders: TArray<string>;
+function TAtlasIdeNoSourceFacts.Folders: TArray<string>;
 var
   mProject: IOTAProject;
   mContext: TAtlasProjectContext;
@@ -96,18 +101,18 @@ var
   mSkipped: TArray<string>;
   mFolder: string;
 begin
-  Result := FolderStore.Items(TAtlasIdeDebugCurrentProject.FileName);
+  Result := FolderStore.Items(FDebug.CurrentProject.FileName);
   mProject := GetActiveProject;
   if mProject = nil then
   begin
     Exit;
   end;
-  mContext := TAtlasDebugHostSlot.Get.ReadContext(mProject);
+  mContext := FDebug.Host.ReadContext(mProject);
   if mContext.Project = '' then
   begin
     Exit;
   end;
-  mMacros := TAtlasDebugHostSlot.Get.Macros(mContext);
+  mMacros := FDebug.Host.Macros(mContext);
   mVariable := mMacros.Variable();
   mSkipped := nil;
   mFolder := ExtractFileDir(mContext.Project);
@@ -156,43 +161,43 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeNoSourceFacts.Release;
+procedure TAtlasIdeNoSourceFacts.Release;
 begin
   FFolders := nil;
 end;
 
-class function TAtlasIdeNoSourceFacts.Collect(const AHeader: string): TAtlasNoSourceFacts;
+function TAtlasIdeNoSourceFacts.Collect(const AHeader: string): TAtlasNoSourceFacts;
 var
   mPlace: TAtlasNoSourcePlace;
   mLibrary: string;
 begin
   Result := Default(TAtlasNoSourceFacts);
-  mPlace := TAtlasDebugNoSourceSlot.Get.ParsePlace(AHeader);
+  mPlace := FDebug.StopLogic.NoSource.ParsePlace(AHeader);
   Result.Place := mPlace;
-  Result.SystemModule := TAtlasDebugNoSourceSlot.Get.IsSystemModule(mPlace.Module);
+  Result.SystemModule := FDebug.StopLogic.NoSource.IsSystemModule(mPlace.Module);
   if Result.SystemModule then
   begin
     Exit;
   end;
-  TAtlasDebugNoSourceSlot.Get.Locate(mPlace, Folders, FileExistsFunc(), Result);
+  FDebug.StopLogic.NoSource.Locate(mPlace, Folders, FileExistsFunc(), Result);
   mLibrary := LibraryFolder;
   Result.LibraryUnit := (Result.DcuPath <> '') and (mLibrary <> '') and
-    TAtlasDebugNoSourceSlot.Get.IsUnder(Result.DcuPath, [mLibrary]);
+    FDebug.StopLogic.NoSource.IsUnder(Result.DcuPath, [mLibrary]);
   if Result.LibraryUnit and (Result.PasPath = '') then
   begin
     Result.PasPath := FindLibrarySource(Result.UnitName);
   end;
-  Result.DebugDcus := TAtlasDebugUnavailableSlot.Get.OptionOn(TAtlasIdeDebugSession.LaunchValue(cDebugDcusOption),
+  Result.DebugDcus := FDebug.ValueLogic.Unavailable.OptionOn(FDebug.Session.Launch.Value(cDebugDcusOption),
     False);
   if Result.PasPath <> '' then
   begin
-    Result.DebugInfoOff := TAtlasDebugNoSourceSlot.Get.SourceDebugInfoOff(Result.PasPath);
+    Result.DebugInfoOff := FDebug.StopLogic.NoSource.SourceDebugInfoOff(Result.PasPath);
   end;
 end;
 
-class procedure TAtlasIdeNoSourceFacts.RememberFolder(const AFolder: string);
+procedure TAtlasIdeNoSourceFacts.RememberFolder(const AFolder: string);
 begin
-  FolderStore.Add(TAtlasIdeDebugCurrentProject.FileName, ExcludeTrailingPathDelimiter(AFolder));
+  FolderStore.Add(FDebug.CurrentProject.FileName, ExcludeTrailingPathDelimiter(AFolder));
 end;
 
 end.

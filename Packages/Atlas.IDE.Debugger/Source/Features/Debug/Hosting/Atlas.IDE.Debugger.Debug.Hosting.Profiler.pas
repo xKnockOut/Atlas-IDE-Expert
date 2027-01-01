@@ -32,17 +32,26 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Text.Profile,
   Atlas.IDE.Debugger.Debug.Contract.Profiler,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow;
 
 type
   TAtlasIdeDebugProfiler = class
+  private
+    FDebug: TAtlasDebugContext;
+    FProfileWindow: TAtlasIdeDebugProfileWindow;
   public const
     cStatusIntervalMs = 1000;
     cRequestTimeoutMs = 15000;
   private type
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugProfiler;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugProfiler);
       /// <summary>Zeitgeber: fragt den Stand der Messung ab.</summary>
       procedure Tick(Sender: TObject);
     end;
@@ -56,7 +65,7 @@ type
       Path: string;
       Profile: TAtlasProfile;
     end;
-  private class var
+  private
     FScopeOf: TFunc<IAtlasModuleScope>;
     FMessage: TProc<string>;
     FTicker: TTicker;
@@ -66,59 +75,61 @@ type
     FCurrent: TLoaded;
     FPrevious: TLoaded;
     /// <summary>Schreibt AText in die Meldungsansicht.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Schickt ACommand mit AArguments an den Server; ADone erhält die Antwort. False, wenn nichts gesendet
     /// wurde.</summary>
-    class function Request(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean; static;
+    function Request(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean;
     /// <summary>Startet die Messung für ATarget.</summary>
-    class procedure StartFor(const ATarget: TAtlasProfilerTarget); static;
+    procedure StartFor(const ATarget: TAtlasProfilerTarget);
     /// <summary>Antwort auf den Start für den Prozess AProcessId: Messung läuft oder Meldung.</summary>
-    class procedure StartAnswered(const AJson: string; AProcessId: Cardinal); static;
+    procedure StartAnswered(const AJson: string; AProcessId: Cardinal);
     /// <summary>Beendet die Messung.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Antwort auf das Beenden: Datei melden und zeigen.</summary>
-    class procedure Stopped(const AJson: string); static;
+    procedure Stopped(const AJson: string);
     /// <summary>Fragt den Stand der Messung ab, wenn keine Anfrage offen ist.</summary>
-    class procedure PollStatus; static;
+    procedure PollStatus;
     /// <summary>Antwort auf die Standabfrage: Zwischenstand zeigen oder den beendeten Lauf übernehmen.</summary>
-    class procedure StatusArrived(const AJson: string); static;
+    procedure StatusArrived(const AJson: string);
     /// <summary>Lauf beendet: Fenster zeigen und AFile laden; ohne Datei den neuesten Lauf laden.</summary>
-    class procedure Finished(const AFile: string); static;
+    procedure Finished(const AFile: string);
     /// <summary>Setzt den Zustand „Messung läuft“ in Zeitgeber und Fenster.</summary>
-    class procedure SetRunning(ARunning: Boolean); static;
+    procedure SetRunning(ARunning: Boolean);
     /// <summary>Ziel aus dem aktiven Projekt (Programm, Projekt, Plattform); False ohne Projekt.</summary>
-    class function TargetOfActiveProject(out ATarget: TAtlasProfilerTarget): Boolean; static;
+    function TargetOfActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
     /// <summary>Aktives Projekt bei Bedarf übersetzen und ohne Debugger starten; False mit Meldung.</summary>
-    class function LaunchActiveProject(out ATarget: TAtlasProfilerTarget): Boolean; static;
+    function LaunchActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
     /// <summary>Lädt den Lauf APath in ALoaded, falls nicht schon geladen; sonst Meldung und False.</summary>
-    class function Load(const APath: string; var ALoaded: TLoaded): Boolean; static;
+    function Load(const APath: string; var ALoaded: TLoaded): Boolean;
     /// <summary>Verbindet die Ereignisse des Fensters AFrame.</summary>
-    class procedure WireFrame(AFrame: TAtlasDebugProfileFrame); static;
+    procedure WireFrame(AFrame: TAtlasDebugProfileFrame);
     /// <summary>Zeigt den gewählten Lauf, auf Wunsch im Vergleich mit dem vorigen.</summary>
-    class procedure ShowRun; static;
+    procedure ShowRun;
     /// <summary>Öffnet die Quelle der Methode ARow; sonst Meldung.</summary>
-    class procedure OpenRow(const ARow: TAtlasProfileRow); static;
+    procedure OpenRow(const ARow: TAtlasProfileRow);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AProfileWindow: TAtlasIdeDebugProfileWindow);
     /// <summary>AScopeOf: Scope des Moduls für Antworten des Servers; AMessage: Zeile für die Meldungsansicht.
     /// </summary>
-    class procedure Start(const AScopeOf: TFunc<IAtlasModuleScope>; const AMessage: TProc<string>); static;
+    procedure Start(const AScopeOf: TFunc<IAtlasModuleScope>; const AMessage: TProc<string>);
     /// <summary>Beendet den Teil: Zeitgeber freigeben, Ereignisse des Fensters lösen und Zustand vergessen.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Verbirgt das Fenster, wenn der Profiler abgeschaltet ist.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Fenster „Atlas: Profil“ zeigen; ohne debug.profiler nur ein Hinweis.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>„Mit Profil ausführen“: startet das aktive Projekt mit Messung oder schaltet eine laufende Messung
     /// um.</summary>
-    class procedure RunWithProfile; static;
+    procedure RunWithProfile;
     /// <summary>Startet die Messung für den laufenden Prozess oder beendet sie.</summary>
-    class procedure Toggle; static;
+    procedure Toggle;
     /// <summary>Läufe neu einlesen und ASelect (Pfad oder Dateiname; '' = neuester) zeigen.</summary>
-    class procedure Reload(const ASelect: string); static;
+    procedure Reload(const ASelect: string);
     /// <summary>Ordner der Profildateien (wie im Server: Atlas-Cache unter %LOCALAPPDATA%).</summary>
     class function Folder: string; static;
   end;
@@ -128,52 +139,61 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
-  Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.Plugin.Calls.Optional;
 
 { TAtlasIdeDebugProfiler.TTicker }
 
+constructor TAtlasIdeDebugProfiler.TTicker.Create(AOwner: TAtlasIdeDebugProfiler);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugProfiler.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugProfiler.PollStatus);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.PollStatus);
 end;
 
 { TAtlasIdeDebugProfiler }
 
-class procedure TAtlasIdeDebugProfiler.Say(const AText: string);
+constructor TAtlasIdeDebugProfiler.Create(ADebug: TAtlasDebugContext; AProfileWindow: TAtlasIdeDebugProfileWindow);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FProfileWindow := AProfileWindow;
+end;
+
+procedure TAtlasIdeDebugProfiler.Say(const AText: string);
 begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-class function TAtlasIdeDebugProfiler.Request(const ACommand, AArguments: string;
+function TAtlasIdeDebugProfiler.Request(const ACommand, AArguments: string;
   const ADone: TProc<string>): Boolean;
 begin
   // Nebenläufig zu anderen Befehlen: Der Zeitgeber fragt den Status, während andere Fenster den Server fragen.
-  Result := Assigned(FScopeOf) and TAtlasDebugHostSlot.Get.RunServerCommand(FScopeOf(),
+  Result := Assigned(FScopeOf) and FDebug.Host.RunServerCommand(FScopeOf(),
     ACommand, AArguments, cRequestTimeoutMs, ADone);
 end;
 
-class procedure TAtlasIdeDebugProfiler.StartFor(const ATarget: TAtlasProfilerTarget);
+procedure TAtlasIdeDebugProfiler.StartFor(const ATarget: TAtlasProfilerTarget);
 var
   mPid: Cardinal;
 begin
   // Der Server misst; läuft er noch nicht, startet ihn ActiveSession.
-  if not TAtlasDebugHostSlot.Get.StartSession() then
+  if not FDebug.Host.StartSession() then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileServerFailed));
     Exit;
   end;
   mPid := ATarget.ProcessId;
-  FRun.Busy := Request(cAtlasProfilerStartCommand, TAtlasDebugProfilerSlot.Get.StartArguments(ATarget),
+  FRun.Busy := Request(cAtlasProfilerStartCommand, FDebug.RunLogic.Profiler.StartArguments(ATarget),
     procedure(AJson: string)
     begin
       StartAnswered(AJson, mPid);
@@ -184,12 +204,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugProfiler.StartAnswered(const AJson: string; AProcessId: Cardinal);
+procedure TAtlasIdeDebugProfiler.StartAnswered(const AJson: string; AProcessId: Cardinal);
 var
   mAnswer: TAtlasProfilerStartAnswer;
 begin
   FRun.Busy := False;
-  if not TAtlasDebugProfilerSlot.Get.ReadStart(AJson, mAnswer) then
+  if not FDebug.RunLogic.Profiler.ReadStart(AJson, mAnswer) then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileServerFailed));
     Exit;
@@ -204,7 +224,7 @@ begin
   SetRunning(True);
 end;
 
-class procedure TAtlasIdeDebugProfiler.Stop;
+procedure TAtlasIdeDebugProfiler.Stop;
 begin
   FRun.Busy := Request(cAtlasProfilerStopCommand, cAtlasProfilerEmptyArguments,
     procedure(AJson: string)
@@ -217,12 +237,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugProfiler.Stopped(const AJson: string);
+procedure TAtlasIdeDebugProfiler.Stopped(const AJson: string);
 var
   mAnswer: TAtlasProfilerStopAnswer;
 begin
   FRun.Busy := False;
-  if not TAtlasDebugProfilerSlot.Get.ReadStop(AJson, mAnswer) then
+  if not FDebug.RunLogic.Profiler.ReadStop(AJson, mAnswer) then
   begin
     // Das Programm kann gerade geendet haben; dann kennt der Status die Datei.
     PollStatus;
@@ -230,10 +250,10 @@ begin
   end;
   Say(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileStopped, [mAnswer.FileName, mAnswer.Samples]));
   SetRunning(False);
-  Finished(TAtlasDebugProfilerSlot.Get.ResultFile(mAnswer.Path, mAnswer.FileName));
+  Finished(FDebug.RunLogic.Profiler.ResultFile(mAnswer.Path, mAnswer.FileName));
 end;
 
-class procedure TAtlasIdeDebugProfiler.PollStatus;
+procedure TAtlasIdeDebugProfiler.PollStatus;
 begin
   if FRun.Busy then
   begin
@@ -246,19 +266,19 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeDebugProfiler.StatusArrived(const AJson: string);
+procedure TAtlasIdeDebugProfiler.StatusArrived(const AJson: string);
 var
   mAnswer: TAtlasProfilerStatusAnswer;
   mFrame: TAtlasDebugProfileFrame;
 begin
   FRun.Busy := False;
-  if not TAtlasDebugProfilerSlot.Get.ReadStatus(AJson, mAnswer) then
+  if not FDebug.RunLogic.Profiler.ReadStatus(AJson, mAnswer) then
   begin
     Exit;
   end;
   if mAnswer.Running then
   begin
-    mFrame := TAtlasIdeDebugProfileWindow.ExistingFrame;
+    mFrame := FProfileWindow.ExistingFrame;
     if mFrame <> nil then
     begin
       mFrame.SetSummary(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileRunning, [mAnswer.ProcessId,
@@ -272,7 +292,7 @@ begin
   Finished(mAnswer.LastFile);
 end;
 
-class procedure TAtlasIdeDebugProfiler.Finished(const AFile: string);
+procedure TAtlasIdeDebugProfiler.Finished(const AFile: string);
 begin
   if AFile = '' then
   begin
@@ -282,12 +302,12 @@ begin
   end;
   if TAtlasDebuggerSettings.Current.DebugProfiler then
   begin
-    TAtlasIdeDebugProfileWindow.Show;
+    FProfileWindow.Show;
   end;
   Reload(AFile);
 end;
 
-class procedure TAtlasIdeDebugProfiler.SetRunning(ARunning: Boolean);
+procedure TAtlasIdeDebugProfiler.SetRunning(ARunning: Boolean);
 var
   mFrame: TAtlasDebugProfileFrame;
 begin
@@ -296,7 +316,7 @@ begin
   begin
     FTimer.Enabled := ARunning;
   end;
-  mFrame := TAtlasIdeDebugProfileWindow.ExistingFrame;
+  mFrame := FProfileWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.SetRunning(ARunning);
@@ -305,13 +325,13 @@ end;
 
 { Messung }
 
-class function TAtlasIdeDebugProfiler.TargetOfActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
+function TAtlasIdeDebugProfiler.TargetOfActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
 var
   mProject: IOTAProject;
 begin
   ATarget := Default(TAtlasProfilerTarget);
   ATarget.IntervalMs := TAtlasDebuggerSettings.Current.DebugProfilerIntervalMs;
-  mProject := TAtlasDebugHostSlot.Get.ActiveProject();
+  mProject := FDebug.Host.ActiveProject();
   Result := (mProject <> nil) and (mProject.ProjectOptions <> nil);
   if Result then
   begin
@@ -321,7 +341,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugProfiler.LaunchActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
+function TAtlasIdeDebugProfiler.LaunchActiveProject(out ATarget: TAtlasProfilerTarget): Boolean;
 var
   mProject: IOTAProject;
   mOptions: TAtlasStartOptions;
@@ -332,7 +352,7 @@ begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileNoProject));
     Exit;
   end;
-  mProject := TAtlasDebugHostSlot.Get.ActiveProject();
+  mProject := FDebug.Host.ActiveProject();
   if (mProject.ProjectBuilder <> nil) and mProject.ProjectBuilder.ShouldBuild and
     not mProject.ProjectBuilder.BuildProject(cmOTAMake, True, True) then
   begin
@@ -345,11 +365,11 @@ begin
     Exit;
   end;
   // Ohne Konfiguration startet das Programm ohne Parameter im Ordner der EXE.
-  if not TAtlasDebugHostSlot.Get.ReadStartOptions(mProject, mOptions) then
+  if not FDebug.Host.ReadStartOptions(mProject, mOptions) then
   begin
     mOptions := Default(TAtlasStartOptions);
   end;
-  ATarget.ProcessId := TAtlasDebugLaunchSlot.Get.StartProgram(ATarget.ProgramName, mOptions.Parameters,
+  ATarget.ProcessId := FDebug.RunLogic.Launch.StartProgram(ATarget.ProgramName, mOptions.Parameters,
     mOptions.WorkingDir, mOptions.Environment);
   Result := ATarget.ProcessId <> 0;
   if not Result then
@@ -358,9 +378,9 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugProfiler.Load(const APath: string; var ALoaded: TLoaded): Boolean;
+function TAtlasIdeDebugProfiler.Load(const APath: string; var ALoaded: TLoaded): Boolean;
 begin
-  Result := TAtlasDebugProfilerSlot.Get.IsLoaded(ALoaded.Path, APath);
+  Result := FDebug.RunLogic.Profiler.IsLoaded(ALoaded.Path, APath);
   if Result then
   begin
     Exit;
@@ -378,7 +398,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugProfiler.WireFrame(AFrame: TAtlasDebugProfileFrame);
+procedure TAtlasIdeDebugProfiler.WireFrame(AFrame: TAtlasDebugProfileFrame);
 begin
   if AFrame = nil then
   begin
@@ -401,7 +421,7 @@ begin
   AFrame.SetRunning(FRun.Running);
 end;
 
-class procedure TAtlasIdeDebugProfiler.OpenRow(const ARow: TAtlasProfileRow);
+procedure TAtlasIdeDebugProfiler.OpenRow(const ARow: TAtlasProfileRow);
 var
   mPath: string;
 begin
@@ -409,37 +429,37 @@ begin
   begin
     Exit;
   end;
-  mPath := TAtlasIdeDebugSources.Resolve(ARow.FileName);
+  mPath := FDebug.Sources.Resolve(ARow.FileName);
   if mPath = '' then
   begin
     Say(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileNoSource, [ARow.FileName]));
     Exit;
   end;
-  TAtlasIdeNavigation.GoToLocation(mPath, TAtlasDebugProfilerSlot.Get.EditorLine(ARow.Line), 0);
+  TAtlasIdeNavigation.GoToLocation(mPath, FDebug.RunLogic.Profiler.EditorLine(ARow.Line), 0);
 end;
 
-class procedure TAtlasIdeDebugProfiler.Start(const AScopeOf: TFunc<IAtlasModuleScope>;
+procedure TAtlasIdeDebugProfiler.Start(const AScopeOf: TFunc<IAtlasModuleScope>;
   const AMessage: TProc<string>);
 begin
   FScopeOf := AScopeOf;
   FMessage := AMessage;
   if FTimer = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
     FTimer := TTimer.Create(nil);
     FTimer.Enabled := False;
     FTimer.Interval := cStatusIntervalMs;
     FTimer.OnTimer := FTicker.Tick;
   end;
-  TAtlasIdeDebugProfileWindow.OnFrame :=
+  FProfileWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugProfileFrame)
     begin
       WireFrame(AFrame);
     end;
-  TAtlasIdeDebugProfileWindow.Prepare;
+  FProfileWindow.Prepare;
 end;
 
-class procedure TAtlasIdeDebugProfiler.Release;
+procedure TAtlasIdeDebugProfiler.Release;
 var
   mFrame: TAtlasDebugProfileFrame;
 begin
@@ -447,7 +467,7 @@ begin
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   // Der Frame kann das Abmelden überleben (angedocktes Fenster): Ereignisse lösen.
-  mFrame := TAtlasIdeDebugProfileWindow.ExistingFrame;
+  mFrame := FProfileWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.OnRunChange := nil;
@@ -456,8 +476,8 @@ begin
     mFrame.OnReload := nil;
     mFrame.OnOpen := nil;
   end;
-  TAtlasIdeDebugProfileWindow.OnFrame := nil;
-  TAtlasIdeDebugProfileWindow.Release;
+  FProfileWindow.OnFrame := nil;
+  FProfileWindow.Release;
   FRun := Default(TRunState);
   FRuns := nil;
   FCurrent := Default(TLoaded);
@@ -466,40 +486,40 @@ begin
   FMessage := nil;
 end;
 
-class function TAtlasIdeDebugProfiler.Started: Boolean;
+function TAtlasIdeDebugProfiler.Started: Boolean;
 begin
   Result := FTimer <> nil;
 end;
 
-class procedure TAtlasIdeDebugProfiler.ApplySettings;
+procedure TAtlasIdeDebugProfiler.ApplySettings;
 begin
   if not TAtlasDebuggerSettings.Current.DebugProfiler then
   begin
-    TAtlasIdeDebugProfileWindow.Hide;
+    FProfileWindow.Hide;
   end;
 end;
 
-class procedure TAtlasIdeDebugProfiler.ThemeChanged;
+procedure TAtlasIdeDebugProfiler.ThemeChanged;
 begin
-  TAtlasIdeDebugProfileWindow.ApplyTheme;
+  FProfileWindow.ApplyTheme;
 end;
 
-class procedure TAtlasIdeDebugProfiler.ShowWindow;
+procedure TAtlasIdeDebugProfiler.ShowWindow;
 begin
   if not (Started and TAtlasDebuggerSettings.Current.DebugProfiler) then
   begin
     Say(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileOff));
     Exit;
   end;
-  WireFrame(TAtlasIdeDebugProfileWindow.Show);
+  WireFrame(FProfileWindow.Show);
   Reload(FCurrent.Path);
 end;
 
-class procedure TAtlasIdeDebugProfiler.RunWithProfile;
+procedure TAtlasIdeDebugProfiler.RunWithProfile;
 var
   mTarget: TAtlasProfilerTarget;
 begin
-  if TAtlasDebugProfilerSlot.Get.ActsAsToggle(FRun.Busy, FRun.Running) then
+  if FDebug.RunLogic.Profiler.ActsAsToggle(FRun.Busy, FRun.Running) then
   begin
     Toggle;
   end
@@ -511,14 +531,14 @@ end;
 
 { Anzeige }
 
-class procedure TAtlasIdeDebugProfiler.Toggle;
+procedure TAtlasIdeDebugProfiler.Toggle;
 var
   mTarget: TAtlasProfilerTarget;
   mProcess: IOTAProcess;
   mPid: Cardinal;
 begin
   mPid := 0;
-  if not FRun.Busy and not FRun.Running and TAtlasIdeDebugSession.Active then
+  if not FRun.Busy and not FRun.Running and FDebug.Session.Active then
   begin
     mProcess := TAtlasIdeDebugSession.Process;
     if mProcess <> nil then
@@ -526,7 +546,7 @@ begin
       mPid := mProcess.ProcessId;
     end;
   end;
-  case TAtlasDebugProfilerSlot.Get.Toggle(FRun.Busy, FRun.Running, mPid) of
+  case FDebug.RunLogic.Profiler.Toggle(FRun.Busy, FRun.Running, mPid) of
     TAtlasProfilerToggle.Stop:
       Stop;
     TAtlasProfilerToggle.NoProcess:
@@ -540,13 +560,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugProfiler.Reload(const ASelect: string);
+procedure TAtlasIdeDebugProfiler.Reload(const ASelect: string);
 var
   mFrame: TAtlasDebugProfileFrame;
   mFiles, mTitles: TArray<string>;
   mIndex: Integer;
 begin
-  mFrame := TAtlasIdeDebugProfileWindow.ExistingFrame;
+  mFrame := FProfileWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -560,9 +580,9 @@ begin
   SetLength(mTitles, Length(FRuns));
   for mIndex := 0 to High(FRuns) do
   begin
-    mTitles[mIndex] := TAtlasDebugProfilerSlot.Get.RunTitle(FRuns[mIndex]);
+    mTitles[mIndex] := FDebug.RunLogic.Profiler.RunTitle(FRuns[mIndex]);
   end;
-  mFrame.SetRuns(mTitles, TAtlasDebugProfilerSlot.Get.SelectedRun(FRuns, ASelect));
+  mFrame.SetRuns(mTitles, FDebug.RunLogic.Profiler.SelectedRun(FRuns, ASelect));
   // Neu einlesen: Eine Datei gleichen Namens kann neu geschrieben sein.
   FCurrent := Default(TLoaded);
   FPrevious := Default(TLoaded);
@@ -576,12 +596,14 @@ begin
     AProfile.Samples, FormatFloat('0.0', AProfile.DurationMs / 1000, FormatSettings), AProfile.IntervalMs]);
 end;
 
-class procedure TAtlasIdeDebugProfiler.ShowRun;
+{ TAtlasIdeDebugProfiler }
+
+procedure TAtlasIdeDebugProfiler.ShowRun;
 var
   mFrame: TAtlasDebugProfileFrame;
   mPrevious: string;
 begin
-  mFrame := TAtlasIdeDebugProfileWindow.ExistingFrame;
+  mFrame := FProfileWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -595,17 +617,17 @@ begin
   mPrevious := '';
   if mFrame.CompareWanted then
   begin
-    mPrevious := TAtlasDebugProfilerSlot.Get.PreviousRun(FRuns, FCurrent.Path);
+    mPrevious := FDebug.RunLogic.Profiler.PreviousRun(FRuns, FCurrent.Path);
   end;
   if (mPrevious <> '') and Load(mPrevious, FPrevious) then
   begin
-    mFrame.ShowRows(TAtlasDebugProfilerSlot.Get.CompareRows(FPrevious.Profile, FCurrent.Profile, mFrame.OwnOnly,
+    mFrame.ShowRows(FDebug.RunLogic.Profiler.CompareRows(FPrevious.Profile, FCurrent.Profile, mFrame.OwnOnly,
       FormatSettings), True);
     mFrame.SetSummary(TAtlasProfileStrings.Fmt(TAtlasProfileTextId.ProfileCompareSummary,
-      [TAtlasDebugProfilerSlot.Get.RunTitle(FPrevious.Path), TAtlasDebugProfilerSlot.Get.RunTitle(FCurrent.Path)]));
+      [FDebug.RunLogic.Profiler.RunTitle(FPrevious.Path), FDebug.RunLogic.Profiler.RunTitle(FCurrent.Path)]));
     Exit;
   end;
-  mFrame.ShowRows(TAtlasDebugProfilerSlot.Get.MethodRows(FCurrent.Profile, mFrame.OwnOnly, FormatSettings), False);
+  mFrame.ShowRows(FDebug.RunLogic.Profiler.MethodRows(FCurrent.Profile, mFrame.OwnOnly, FormatSettings), False);
   if mFrame.CompareWanted then
   begin
     mFrame.SetSummary(TAtlasProfileStrings.Text(TAtlasProfileTextId.ProfileNoPrevious));

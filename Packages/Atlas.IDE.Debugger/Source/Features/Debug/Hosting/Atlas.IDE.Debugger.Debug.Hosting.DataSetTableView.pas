@@ -28,7 +28,8 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Controls.ListView;
+  Atlas.Vcl.Controls.ListView,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Datensatz ARecNo (ab 1) und Feld AField (ab 0).</summary>
@@ -69,6 +70,7 @@ type
 
   TAtlasDebugDataSetForm = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FParts: TAtlasDataSetFormParts;
     FEvents: TAtlasDataSetFormEvents;
     FNames: TArray<string>;
@@ -106,7 +108,7 @@ type
     function RowText(AIndex: Integer): string;
   public
     /// <summary>Legt das Fenster an.</summary>
-    constructor CreateTable(AOwner: TComponent);
+    constructor CreateTable(ADebug: TAtlasDebugLogic; AOwner: TComponent);
     /// <summary>Ereignisse der Knöpfe setzen; Default(TAtlasDataSetFormEvents) löst alle.</summary>
     procedure Connect(const AEvents: TAtlasDataSetFormEvents);
     /// <summary>Titel und Kopfzeile.</summary>
@@ -143,7 +145,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Winapi.CommCtrl,
   System.Types,
@@ -168,8 +169,9 @@ const
 
 { TAtlasDebugDataSetForm }
 
-constructor TAtlasDebugDataSetForm.CreateTable(AOwner: TComponent);
+constructor TAtlasDebugDataSetForm.CreateTable(ADebug: TAtlasDebugLogic; AOwner: TComponent);
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, '', cFormWidth);
   BorderStyle := bsSizeable;
   BorderIcons := [biSystemMenu, biMaximize];
@@ -351,11 +353,11 @@ begin
   end
   else if Sender = FParts.CopyCsvButton then
   begin
-    TAtlasControls.CopyText(TAtlasDebugDataSetTableSlot.Get.ToCsv(FNames, FRows));
+    TAtlasControls.CopyText(FDebug.ValueLogic.DataSetTable.ToCsv(FNames, FRows));
   end
   else if Sender = FParts.CopyJsonButton then
   begin
-    TAtlasControls.CopyText(TAtlasDebugDataSetTableSlot.Get.ToJson(FNames, FRows));
+    TAtlasControls.CopyText(FDebug.ValueLogic.DataSetTable.ToJson(FNames, FRows));
   end
   else if Sender = FParts.RefreshButton then
   begin

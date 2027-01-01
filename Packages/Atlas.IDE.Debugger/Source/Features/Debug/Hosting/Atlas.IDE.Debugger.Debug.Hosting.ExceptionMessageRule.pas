@@ -25,7 +25,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   {$SCOPEDENUMS ON}
@@ -46,6 +47,7 @@ type
 
   TAtlasExceptionMessageRuleDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FInput: TAtlasMessageRuleInput;
     FMode: TComboBox;
     FPattern: TEdit;
@@ -64,7 +66,7 @@ type
     procedure DoShow; override;
   public
     /// <summary>Legt den Dialog für AInput an.</summary>
-    constructor CreateFor(AOwner: TComponent; const AInput: TAtlasMessageRuleInput);
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AInput: TAtlasMessageRuleInput);
     /// <summary>Auswahlfelder füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
     procedure Fill;
     /// <summary>Regel aus den Feldern; False bei leerem oder ungültigem Muster.</summary>
@@ -73,7 +75,8 @@ type
     class function RuleOf(const AClass, APattern: string; ARegex: Boolean; AMode: TAtlasMessageRuleMode;
       const AUnitName: string): TAtlasExceptionRule; static;
     /// <summary>Modal zeigen; True mit der angelegten Regel.</summary>
-    class function Execute(const AInput: TAtlasMessageRuleInput; out ARule: TAtlasExceptionRule): Boolean; static;
+    class function Execute(ADebug: TAtlasDebugLogic; const AInput: TAtlasMessageRuleInput;
+      out ARule: TAtlasExceptionRule): Boolean; static;
     /// <summary>Auswahl der Art.</summary>
     property ModeBox: TComboBox read FMode;
     /// <summary>Muster der Meldung.</summary>
@@ -91,7 +94,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
@@ -128,11 +130,13 @@ end;
 
 { TAtlasExceptionMessageRuleDialog }
 
-constructor TAtlasExceptionMessageRuleDialog.CreateFor(AOwner: TComponent; const AInput: TAtlasMessageRuleInput);
+constructor TAtlasExceptionMessageRuleDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const AInput: TAtlasMessageRuleInput);
 var
   mRow: TPanel;
   mButtons: TAtlasButtonRow;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TitleOf(AInput.Mode), cWidth);
   FInput := AInput;
   mRow := AddField(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugMessageRuleClass));
@@ -148,7 +152,7 @@ begin
   FPattern.Left := ScaleValue(cLabelWidth);
   FPattern.Width := ScaleValue(cFieldWidth);
   FPattern.Parent := mRow;
-  FPattern.Text := TAtlasDebugExceptionRulesSlot.Get.SuggestPattern(AInput.Message);
+  FPattern.Text := FDebug.StopLogic.ExceptionRules.SuggestPattern(AInput.Message);
   FPattern.OnChange := InputChange;
   FRegex := TCheckBox.Create(Self);
   FRegex.Left := ScaleValue(cLabelWidth + cFieldWidth + cGap);
@@ -210,7 +214,7 @@ procedure TAtlasExceptionMessageRuleDialog.InputChange(Sender: TObject);
 var
   mError: string;
 begin
-  if TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FPattern.Text, FRegex.Checked, mError) then
+  if FDebug.StopLogic.ExceptionRules.ValidPattern(FPattern.Text, FRegex.Checked, mError) then
   begin
     FNote.ShowNote(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugMessageRuleHint), TAtlasSignalKind.Info);
     FCreate.Enabled := True;
@@ -257,7 +261,7 @@ var
   mError, mUnit: string;
   mMode: TAtlasMessageRuleMode;
 begin
-  Result := TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FPattern.Text, FRegex.Checked, mError);
+  Result := FDebug.StopLogic.ExceptionRules.ValidPattern(FPattern.Text, FRegex.Checked, mError);
   mMode := FInput.Mode;
   if FMode.ItemIndex = Ord(TAtlasMessageRuleMode.Ignore) then
   begin
@@ -275,13 +279,14 @@ begin
   ARule := RuleOf(FInput.ExceptionClass, Trim(FPattern.Text), FRegex.Checked, mMode, mUnit);
 end;
 
-class function TAtlasExceptionMessageRuleDialog.Execute(const AInput: TAtlasMessageRuleInput;
+class function TAtlasExceptionMessageRuleDialog.Execute(ADebug: TAtlasDebugLogic;
+  const AInput: TAtlasMessageRuleInput;
   out ARule: TAtlasExceptionRule): Boolean;
 var
   mDialog: TAtlasExceptionMessageRuleDialog;
 begin
   ARule := Default(TAtlasExceptionRule);
-  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(nil, AInput);
+  mDialog := TAtlasExceptionMessageRuleDialog.CreateFor(ADebug, nil, AInput);
   try
     Result := (mDialog.ShowModal = mrOk) and mDialog.TryRule(ARule);
   finally

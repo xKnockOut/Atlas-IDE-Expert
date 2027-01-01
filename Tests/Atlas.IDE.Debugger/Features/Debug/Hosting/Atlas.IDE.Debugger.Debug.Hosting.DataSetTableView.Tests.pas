@@ -33,7 +33,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.DataSetTable,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView,
-  Atlas.Tests.DialogSmoke;
+  Atlas.Tests.DialogSmoke,
+  Atlas.Tests.DebugLogic;
 
 function NewRow(ARecNo: Int64; const AId, AName: string): TAtlasDataSetRow;
 begin
@@ -45,7 +46,7 @@ end;
 
 function NewForm: TAtlasDebugDataSetForm;
 begin
-  Result := TAtlasDebugDataSetForm.CreateTable(nil);
+  Result := TAtlasDebugDataSetForm.CreateTable(TestDebugLogic, nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(Result) > 1);
     Result.SetColumns(TArray<string>.Create('ID', 'Name'));

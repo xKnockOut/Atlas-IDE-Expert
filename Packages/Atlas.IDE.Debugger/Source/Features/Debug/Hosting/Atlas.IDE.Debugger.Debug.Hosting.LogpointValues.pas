@@ -26,59 +26,78 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.ValueSeries,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame,
-  Atlas.IDE.Debugger.Debug.Contract.EventLog;
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLog,
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.Logpoints;
 
 type
   TAtlasIdeLogpointValues = class
+  private
+    FDebug: TAtlasDebugContext;
+    FEventLog: TAtlasIdeDebugEventLog;
+    FLogpointValuesWindow: TAtlasIdeLogpointValuesWindow;
+    FLogpoints: TAtlasIdeLogpoints;
   public const
     /// <summary>Kürzester Abstand zwischen zwei Neuzeichnungen des Fensters.</summary>
     cRefreshMs = 500;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeLogpointValues;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeLogpointValues);
       procedure DebugStarted; override;
     end;
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
+    private
+      FOwner: TAtlasIdeLogpointValues;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeLogpointValues);
       /// <summary>Zeitgeber: aktualisiert das Fenster einmal.</summary>
       procedure Tick(Sender: TObject);
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
     FSet: IAtlasValueSeriesSet;
     FMessage: TProc<string>;
     /// <summary>Aktualisiert das Fenster, wenn es zu sehen ist.</summary>
-    class procedure RefreshWindow; static;
+    procedure RefreshWindow;
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
-    class procedure WireFrame(AFrame: TAtlasDebugLogpointValuesFrame); static;
+    procedure WireFrame(AFrame: TAtlasDebugLogpointValuesFrame);
     /// <summary>Kopiert die Reihe am Ort APlace, auf Wunsch nur Thread AThread, als CSV.</summary>
-    class procedure CopyCsv(const APlace, AThread: string); static;
+    procedure CopyCsv(const APlace, AThread: string);
     /// <summary>Zeigt den Treffer APoint im Ereignisprotokoll.</summary>
-    class procedure JumpTo(const APoint: TAtlasValuePoint); static;
+    procedure JumpTo(const APoint: TAtlasValuePoint);
     /// <summary>Neue Sitzung: Reihen leeren.</summary>
-    class procedure SessionStarted; static;
+    procedure SessionStarted;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AEventLog: TAtlasIdeDebugEventLog;
+      ALogpointValuesWindow: TAtlasIdeLogpointValuesWindow; ALogpoints: TAtlasIdeLogpoints);
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Meldet ab und gibt den Zeitgeber frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist der Verlauf gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Wendet die Einstellungen an; ausgeschaltet wird das Fenster verborgen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Eine Zeile des Ereignisprotokolls aufnehmen, wenn ihr Logpunkt aufzeichnet.</summary>
-    class procedure Collect(const AEntry: TAtlasEventEntry); static;
+    procedure Collect(const AEntry: TAtlasEventEntry);
     /// <summary>Fenster „Atlas: Logpunkt-Verlauf“ zeigen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Reihen der Sitzung (für Tests und das Fenster); nil vor Start.</summary>
-    class function Series: IAtlasValueSeriesSet; static;
+    function Series: IAtlasValueSeriesSet;
   end;
 
 implementation
@@ -86,48 +105,66 @@ implementation
 uses
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
-  Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 { TAtlasIdeLogpointValues.TListener }
 
+constructor TAtlasIdeLogpointValues.TListener.Create(AOwner: TAtlasIdeLogpointValues);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeLogpointValues.TListener.DebugStarted;
 begin
-  TAtlasIdeLogpointValues.SessionStarted;
+  FOwner.SessionStarted;
 end;
 
 { TAtlasIdeLogpointValues.TTicker }
 
+constructor TAtlasIdeLogpointValues.TTicker.Create(AOwner: TAtlasIdeLogpointValues);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeLogpointValues.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasIdeLogpointValues.FTimer.Enabled := False;
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeLogpointValues.RefreshWindow);
+  FOwner.FTimer.Enabled := False;
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.RefreshWindow);
 end;
 
 { TAtlasIdeLogpointValues }
 
-class procedure TAtlasIdeLogpointValues.Collect(const AEntry: TAtlasEventEntry);
+constructor TAtlasIdeLogpointValues.Create(ADebug: TAtlasDebugContext; AEventLog: TAtlasIdeDebugEventLog;
+  ALogpointValuesWindow: TAtlasIdeLogpointValuesWindow; ALogpoints: TAtlasIdeLogpoints);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FEventLog := AEventLog;
+  FLogpointValuesWindow := ALogpointValuesWindow;
+  FLogpoints := ALogpoints;
+end;
+
+procedure TAtlasIdeLogpointValues.Collect(const AEntry: TAtlasEventEntry);
 var
   mMessage, mPlace: string;
   mInput: TAtlasLogpointInput;
   mPoint: TAtlasValuePoint;
   mName: string;
 begin
-  if (FSet = nil) or not TAtlasDebugValueSeriesSlot.Get.Split(AEntry.Text,
+  if (FSet = nil) or not FDebug.ValueLogic.ValueSeries.Split(AEntry.Text,
     TAtlasDebuggerSettings.Current.DebugLogpointPrefix, mMessage, mPlace) then
   begin
     Exit;
   end;
-  if not TAtlasIdeLogpoints.RecordedInput(mPlace, mInput) then
+  if not FLogpoints.RecordedInput(mPlace, mInput) then
   begin
     Exit;
   end;
-  if not TAtlasDebugValueSeriesSlot.Get.PointOf(mInput.Text, mMessage, AEntry.ElapsedMs,
+  if not FDebug.ValueLogic.ValueSeries.PointOf(mInput.Text, mMessage, AEntry.ElapsedMs,
     AEntry.Thread, AEntry.Text, mPoint) then
   begin
     Exit;
@@ -145,18 +182,18 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLogpointValues.RefreshWindow;
+procedure TAtlasIdeLogpointValues.RefreshWindow;
 var
   mFrame: TAtlasDebugLogpointValuesFrame;
 begin
-  mFrame := TAtlasIdeLogpointValuesWindow.ExistingFrame;
-  if (mFrame <> nil) and TAtlasIdeLogpointValuesWindow.Visible then
+  mFrame := FLogpointValuesWindow.ExistingFrame;
+  if (mFrame <> nil) and FLogpointValuesWindow.Visible then
   begin
     mFrame.Refresh;
   end;
 end;
 
-class procedure TAtlasIdeLogpointValues.WireFrame(AFrame: TAtlasDebugLogpointValuesFrame);
+procedure TAtlasIdeLogpointValues.WireFrame(AFrame: TAtlasDebugLogpointValuesFrame);
 begin
   if AFrame = nil then
   begin
@@ -175,7 +212,7 @@ begin
   AFrame.SetSeries(FSet);
 end;
 
-class procedure TAtlasIdeLogpointValues.CopyCsv(const APlace, AThread: string);
+procedure TAtlasIdeLogpointValues.CopyCsv(const APlace, AThread: string);
 var
   mSeries: IAtlasValueSeries;
 begin
@@ -195,12 +232,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLogpointValues.JumpTo(const APoint: TAtlasValuePoint);
+procedure TAtlasIdeLogpointValues.JumpTo(const APoint: TAtlasValuePoint);
 begin
-  TAtlasIdeDebugEventLog.ShowEntry(APoint.AtMs, APoint.Line);
+  FEventLog.ShowEntry(APoint.AtMs, APoint.Line);
 end;
 
-class procedure TAtlasIdeLogpointValues.SessionStarted;
+procedure TAtlasIdeLogpointValues.SessionStarted;
 begin
   if FSet <> nil then
   begin
@@ -209,28 +246,28 @@ begin
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeLogpointValues.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeLogpointValues.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FSet = nil then
   begin
-    FSet := TAtlasDebugValueSeriesSlot.Get.NewSeriesSet();
+    FSet := FDebug.ValueLogic.ValueSeries.NewSeriesSet();
   end;
   if FTimer = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
     FTimer := TTimer.Create(nil);
     FTimer.Enabled := False;
     FTimer.Interval := cRefreshMs;
     FTimer.OnTimer := FTicker.Tick;
   end;
-  TAtlasIdeLogpointValuesWindow.OnFrame :=
+  FLogpointValuesWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugLogpointValuesFrame)
     begin
       WireFrame(AFrame);
     end;
-  TAtlasIdeLogpointValuesWindow.Prepare;
-  TAtlasIdeDebugEventLog.OnLogpoint :=
+  FLogpointValuesWindow.Prepare;
+  FEventLog.OnLogpoint :=
     procedure(AEntry: TAtlasEventEntry)
     begin
       // Läuft im Zeitgeber des Ereignisprotokolls, der schon über TAtlasGuard gesichert ist.
@@ -238,50 +275,50 @@ begin
     end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
 end;
 
-class procedure TAtlasIdeLogpointValues.Release;
+procedure TAtlasIdeLogpointValues.Release;
 var
   mFrame: TAtlasDebugLogpointValuesFrame;
 begin
-  TAtlasIdeDebugEventLog.OnLogpoint := nil;
+  FEventLog.OnLogpoint := nil;
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   // Zuerst der Zeitgeber: Nach dem Abmelden darf nichts mehr neu zeichnen.
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   // Der Frame kann das Abmelden überleben (angedocktes Fenster): Ereignisse und Reihen lösen.
-  mFrame := TAtlasIdeLogpointValuesWindow.ExistingFrame;
+  mFrame := FLogpointValuesWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.OnCopyCsv := nil;
     mFrame.OnPoint := nil;
     mFrame.SetSeries(nil);
   end;
-  TAtlasIdeLogpointValuesWindow.OnFrame := nil;
-  TAtlasIdeLogpointValuesWindow.Release;
+  FLogpointValuesWindow.OnFrame := nil;
+  FLogpointValuesWindow.Release;
   FSet := nil;
   FMessage := nil;
 end;
 
-class function TAtlasIdeLogpointValues.Started: Boolean;
+function TAtlasIdeLogpointValues.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeLogpointValues.ApplySettings;
+procedure TAtlasIdeLogpointValues.ApplySettings;
 var
   mIndex: Integer;
 begin
   if not TAtlasDebuggerSettings.Current.DebugLogpointsRecordValues then
   begin
-    TAtlasIdeLogpointValuesWindow.Hide;
+    FLogpointValuesWindow.Hide;
   end;
   if FSet = nil then
   begin
@@ -294,21 +331,21 @@ begin
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeLogpointValues.ThemeChanged;
+procedure TAtlasIdeLogpointValues.ThemeChanged;
 begin
-  TAtlasIdeLogpointValuesWindow.ApplyTheme;
+  FLogpointValuesWindow.ApplyTheme;
 end;
 
-class procedure TAtlasIdeLogpointValues.ShowWindow;
+procedure TAtlasIdeLogpointValues.ShowWindow;
 begin
   if not Started then
   begin
     Exit;
   end;
-  WireFrame(TAtlasIdeLogpointValuesWindow.Show);
+  WireFrame(FLogpointValuesWindow.Show);
 end;
 
-class function TAtlasIdeLogpointValues.Series: IAtlasValueSeriesSet;
+function TAtlasIdeLogpointValues.Series: IAtlasValueSeriesSet;
 begin
   Result := FSet;
 end;

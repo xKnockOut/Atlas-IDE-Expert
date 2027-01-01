@@ -30,7 +30,8 @@ uses
   Vcl.ComCtrls,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Knöpfe unter der Liste.</summary>
@@ -41,6 +42,7 @@ type
 
   TAtlasExceptionRuleListDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FRules: TAtlasExceptionRuleList;
     FHits: TAtlasExceptionRuleHits;
     FList: TListView;
@@ -89,7 +91,7 @@ type
     procedure DoShow; override;
   public
     /// <summary>Legt den Dialog mit einer Kopie der Regeln ARules und den Treffern AHits an.</summary>
-    constructor CreateFor(AOwner: TComponent; const ARules: TAtlasExceptionRuleList;
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const ARules: TAtlasExceptionRuleList;
       const AHits: TAtlasExceptionRuleHits);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded der Liste).</summary>
     procedure Fill;
@@ -102,9 +104,11 @@ type
     /// <summary>Gewählte Regel an die Stelle ATarget ziehen (nur in ihrer Gruppe); False sonst.</summary>
     function DropAt(ATarget: Integer): Boolean;
     /// <summary>Spalten einer Zeile: Ein, Klasse, Ort, Meldung, Aktion, Herkunft, Treffer.</summary>
-    class function Cells(const ARule: TAtlasExceptionRule; AHits: Integer): TArray<string>; static;
+    class function Cells(ADebug: TAtlasDebugLogic; const ARule: TAtlasExceptionRule; AHits: Integer): TArray<string>;
+      static;
     /// <summary>Fenster zeigen; True mit den Regeln je Herkunft nach „Übernehmen“.</summary>
-    class function Execute(const ARules: TAtlasExceptionRuleList; const AHits: TAtlasExceptionRuleHits;
+    class function Execute(ADebug: TAtlasDebugLogic; const ARules: TAtlasExceptionRuleList;
+      const AHits: TAtlasExceptionRuleHits;
       const AOpenProject: TProc; out APersonal, AProject: TAtlasExceptionRuleList): Boolean; static;
     /// <summary>Liste der Regeln.</summary>
     property List: TListView read FList;
@@ -122,7 +126,6 @@ implementation
 
 uses
   Atlas.Vcl.Controls.ListView,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
 
@@ -137,29 +140,31 @@ const
     TAtlasExceptionsTextId.DebugRulesColumnMessage, TAtlasExceptionsTextId.DebugRulesColumnAction,
     TAtlasExceptionsTextId.DebugRulesColumnOrigin, TAtlasExceptionsTextId.DebugRulesColumnHits);
 
-function DefaultEditor: TAtlasExceptionRuleEditor;
+function DefaultEditor(ADebug: TAtlasDebugLogic): TAtlasExceptionRuleEditor;
 begin
   Result :=
     function(var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean
     begin
-      Result := TAtlasExceptionRuleEditDialog.Execute(ARule, ANew);
+      Result := TAtlasExceptionRuleEditDialog.Execute(ADebug, ARule, ANew);
     end;
 end;
 
 { TAtlasExceptionRuleListDialog }
 
-constructor TAtlasExceptionRuleListDialog.CreateFor(AOwner: TComponent; const ARules: TAtlasExceptionRuleList;
+constructor TAtlasExceptionRuleListDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const ARules: TAtlasExceptionRuleList;
   const AHits: TAtlasExceptionRuleHits);
 var
   mButtons: TAtlasButtonRow;
   mNote: TAtlasNoteLabel;
   mSave: TButton;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesTitle), cWidth);
   FRules := Copy(ARules);
   FHits := AHits;
   // Mit (): ohne Klammern liest Delphi DefaultEditor als Routine statt als ihr Ergebnis (E2010).
-  FEditor := DefaultEditor();
+  FEditor := DefaultEditor(FDebug);
   CreateList;
   CreateButtons;
   mNote := AddNote(cNoteHeight);
@@ -235,7 +240,8 @@ begin
   Result := FButtons[AKind];
 end;
 
-class function TAtlasExceptionRuleListDialog.Cells(const ARule: TAtlasExceptionRule; AHits: Integer): TArray<string>;
+class function TAtlasExceptionRuleListDialog.Cells(ADebug: TAtlasDebugLogic; const ARule: TAtlasExceptionRule;
+  AHits: Integer): TArray<string>;
 var
   mPlace, mMessage, mOrigin, mOn, mClass: string;
 begin
@@ -250,7 +256,7 @@ begin
     mPlace := TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugRulesAnywhere);
   end;
   mMessage := ARule.Message;
-  if TAtlasDebugExceptionRulesSlot.Get.RuleHasMessage(ARule)
+  if ADebug.StopLogic.ExceptionRules.RuleHasMessage(ARule)
     and (ARule.MessageMatch = TAtlasMessageMatch.NotMatches) then
   begin
     mMessage := TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesNotMessage, [ARule.Message]);
@@ -282,7 +288,7 @@ begin
     FList.Items.Clear;
     for mRule in FRules do
     begin
-      mCells := Cells(mRule, FHits.CountOf(TAtlasDebugExceptionRulesSlot.Get.RuleKey(mRule)));
+      mCells := Cells(FDebug, mRule, FHits.CountOf(FDebug.StopLogic.ExceptionRules.RuleKey(mRule)));
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
       for mCell := 1 to High(mCells) do
@@ -408,7 +414,7 @@ var
 begin
   mIndex := Selected;
   Result := (ATarget <> mIndex) and SameGroup(mIndex, ATarget) and
-    TAtlasDebugExceptionRulesSlot.Get.MoveRule(FRules, mIndex, ATarget - mIndex);
+    FDebug.StopLogic.ExceptionRules.MoveRule(FRules, mIndex, ATarget - mIndex);
   if Result then
   begin
     Fill;
@@ -516,7 +522,7 @@ begin
   end;
 end;
 
-class function TAtlasExceptionRuleListDialog.Execute(const ARules: TAtlasExceptionRuleList;
+class function TAtlasExceptionRuleListDialog.Execute(ADebug: TAtlasDebugLogic; const ARules: TAtlasExceptionRuleList;
   const AHits: TAtlasExceptionRuleHits; const AOpenProject: TProc; out APersonal, AProject: TAtlasExceptionRuleList):
   Boolean;
 var
@@ -524,7 +530,7 @@ var
 begin
   APersonal := nil;
   AProject := nil;
-  mDialog := TAtlasExceptionRuleListDialog.CreateFor(nil, ARules, AHits);
+  mDialog := TAtlasExceptionRuleListDialog.CreateFor(ADebug, nil, ARules, AHits);
   try
     mDialog.OpenProject := AOpenProject;
     Result := mDialog.ShowModal = mrOk;

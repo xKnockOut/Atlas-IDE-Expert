@@ -30,26 +30,29 @@ uses
   System.Classes,
   System.Types,
   Atlas.IDE.Debugger.Debug.Hosting.Pace,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.ToolsApi.Editor.CaretPopup;
+  Atlas.ToolsApi.Editor.CaretPopup,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasStepIntoSessionFunc = reference to function: TLspSession;
 
-  TAtlasIdeStepInto = class
+  TAtlasIdeStepInto = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeStepInto; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeStepIntoWorker = class
+  private
+    FOwner: TAtlasIdeStepInto;
   private const
     /// <summary>Die Namensauflösung je Aufruf braucht etwas länger als eine einfache Anfrage.</summary>
     cTimeoutMs = 10000;
     /// <summary>Zeitlimit je Auswertung des Laufzeittyps.</summary>
     cEvaluateMs = 1500;
     cTickMs = 100;
-  private class var
-    FInstance: TAtlasIdeStepInto;
   private
     FSession: TAtlasStepIntoSessionFunc;
     FMessage: TAtlasMessageSink;
@@ -91,31 +94,41 @@ type
     procedure Finish;
     /// <summary>Entfernt die vorübergehenden Haltepunkte.</summary>
     procedure RemoveBreakpoints;
-    /// <summary>Darf in AFileName ein Haltepunkt stehen? Dateien der Bibliothek nur mit Debug-DCUs.</summary>
-    class function CanBreak(const AFileName: string): Boolean; static;
-    /// <summary>Wertet AExpression mit Aufrufen aus.</summary>
-    class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
   public
     /// <summary>Legt den Teil an; ASession liefert die Sitzung, AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    constructor Create(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
+    constructor Create(AOwner: TAtlasIdeStepInto; const ASession: TAtlasStepIntoSessionFunc;
+      const AMessage: TProc<string>);
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeStepInto = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeStepIntoWorker;
+    /// <summary>Darf in AFileName ein Haltepunkt stehen? Dateien der Bibliothek nur mit Debug-DCUs.</summary>
+    function CanBreak(const AFileName: string): Boolean;
+    /// <summary>Wertet AExpression mit Aufrufen aus.</summary>
+    class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    class procedure Install(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>); static;
+    procedure Install(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
     /// <summary>Gibt den Teil frei.</summary>
-    class procedure Uninstall; static;
+    procedure Uninstall;
     /// <summary>debug.stepIntoTarget an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Hält das Programm gerade an?</summary>
     class function Stopped: Boolean; static;
     /// <summary>Befehl Atlas.StepIntoTarget (Palette, Kontextmenü): ohne angehaltenes Programm eine Meldung.</summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Für die Taste: False, wenn das Programm nicht angehalten ist (die Taste geht dann an die IDE).
     /// </summary>
-    class function TryRun: Boolean; static;
+    function TryRun: Boolean;
     /// <summary>Schließt die Liste, falls offen.</summary>
-    class procedure Dismiss; static;
+    procedure Dismiss;
   end;
 
 implementation
@@ -137,17 +150,15 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.ToolsApi.Editor.Caret,
-  Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.ToolsApi.Debugger.Services;
 
 /// <summary>Taste AKey in der offenen Liste ausführen; False, wenn die Liste sie nicht kennt.</summary>
-function ListKey(AWindow: TAtlasStepIntoWindow; AKey: Word): Boolean;
+function ListKey(ADebug: TAtlasDebugContext; AWindow: TAtlasStepIntoWindow; AKey: Word): Boolean;
 var
   mDigit: Integer;
 begin
   Result := True;
-  case TAtlasDebugStepIntoSlot.Get.KeyOf(AKey, mDigit) of
+  case ADebug.RunLogic.StepInto.KeyOf(AKey, mDigit) of
     TAtlasStepKey.Accept:
       AWindow.Accept;
     TAtlasStepKey.Cancel:
@@ -164,10 +175,12 @@ begin
   end;
 end;
 
-{ TAtlasIdeStepInto }
+{ TAtlasIdeStepIntoWorker }
 
-constructor TAtlasIdeStepInto.Create(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
+constructor TAtlasIdeStepIntoWorker.Create(AOwner: TAtlasIdeStepInto; const ASession: TAtlasStepIntoSessionFunc;
+  const AMessage: TProc<string>);
 begin
+  FOwner := AOwner;
   inherited Create;
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
@@ -176,7 +189,7 @@ begin
   FPace := TAtlasIdeDebugPace.Create(cTickMs, Step);
 end;
 
-destructor TAtlasIdeStepInto.Destroy;
+destructor TAtlasIdeStepIntoWorker.Destroy;
 begin
   FreeAndNil(FHooks);
   FreeAndNil(FPace);
@@ -188,9 +201,9 @@ begin
   inherited;
 end;
 
-procedure TAtlasIdeStepInto.KeyDown(AKey: Word; var AHandled: Boolean);
+procedure TAtlasIdeStepIntoWorker.KeyDown(AKey: Word; var AHandled: Boolean);
 begin
-  if (GetKeyState(VK_CONTROL) >= 0) and (GetKeyState(VK_MENU) >= 0) and ListKey(FWindow, AKey) then
+  if (GetKeyState(VK_CONTROL) >= 0) and (GetKeyState(VK_MENU) >= 0) and ListKey(FOwner.FDebug, FWindow, AKey) then
   begin
     AHandled := True;
   end
@@ -201,7 +214,7 @@ begin
   end;
 end;
 
-function TAtlasIdeStepInto.Execute: Boolean;
+function TAtlasIdeStepIntoWorker.Execute: Boolean;
 var
   mProcess: IOTAProcess;
   mLine: Integer;
@@ -229,7 +242,7 @@ begin
   end;
 end;
 
-function TAtlasIdeStepInto.Query(ALine: Integer; const AText: string): Boolean;
+function TAtlasIdeStepIntoWorker.Query(ALine: Integer; const AText: string): Boolean;
 var
   mSession: TLspSession;
   mAnswer: TJSONValue;
@@ -248,9 +261,9 @@ begin
   try
     mSession.Sync(FFileName, AText);
     mAnswer := mSession.RunCommand(cAtlasStepIntoCommand,
-      TAtlasDebugStepIntoSlot.Get.Arguments(TLspSession.PathToUri(FFileName), ALine), cTimeoutMs);
+      FOwner.FDebug.RunLogic.StepInto.Arguments(TLspSession.PathToUri(FFileName), ALine), cTimeoutMs);
     try
-      if not TAtlasDebugStepIntoSlot.Get.ReadAnswer(mAnswer, FAnswer) then
+      if not FOwner.FDebug.RunLogic.StepInto.ReadAnswer(mAnswer, FAnswer) then
       begin
         FAnswer := Default(TAtlasStepAnswer);
       end;
@@ -266,19 +279,19 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.Offer;
+procedure TAtlasIdeStepIntoWorker.Offer;
 begin
-  FRows := TAtlasDebugStepIntoSlot.Get.Rows(FAnswer,
+  FRows := FOwner.FDebug.RunLogic.StepInto.Rows(FAnswer,
     function(const AExpression: string; out AValue: string): Boolean
     begin
-      Result := Evaluate(AExpression, AValue);
+      Result := TAtlasIdeStepInto.Evaluate(AExpression, AValue);
     end,
     function(const AFileName: string): Boolean
     begin
-      Result := CanBreak(AFileName);
+      Result := FOwner.CanBreak(AFileName);
     end);
   // Höchstens ein Aufruf: wie F7.
-  case TAtlasDebugStepIntoSlot.Get.Offer(FRows) of
+  case FOwner.FDebug.RunLogic.StepInto.Offer(FRows) of
     TAtlasStepOffer.StepInto:
       StepInto;
     TAtlasStepOffer.Nothing:
@@ -291,13 +304,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.ShowWindow;
+procedure TAtlasIdeStepIntoWorker.ShowWindow;
 var
   mPoint: TPoint;
 begin
   if FWindow = nil then
   begin
-    FWindow := TAtlasStepIntoWindow.Create(nil);
+    FWindow := TAtlasStepIntoWindow.Create(FOwner.FDebug, nil);
     FHooks.Popup := FWindow;
     FWindow.OnAccept :=
       procedure(AIndex: Integer)
@@ -305,9 +318,9 @@ begin
         TAtlasGuard.Run(TAtlasFeature.Debugger,
           procedure
           begin
-            if FInstance <> nil then
+            if FOwner.FInstance <> nil then
             begin
-              FInstance.Accept(AIndex);
+              FOwner.FInstance.Accept(AIndex);
             end;
           end);
       end;
@@ -317,9 +330,9 @@ begin
         TAtlasGuard.Run(TAtlasFeature.Debugger,
           procedure
           begin
-            if FInstance <> nil then
+            if FOwner.FInstance <> nil then
             begin
-              FInstance.Close;
+              FOwner.FInstance.Close;
             end;
           end);
       end;
@@ -330,7 +343,7 @@ begin
   FWindow.ShowFor(FRows, mPoint);
 end;
 
-procedure TAtlasIdeStepInto.Step;
+procedure TAtlasIdeStepIntoWorker.Step;
 var
   mServices: IOTADebuggerServices;
   mProcess: IOTAProcess;
@@ -362,14 +375,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.Arrived(const AProcess: IOTAProcess);
+procedure TAtlasIdeStepIntoWorker.Arrived(const AProcess: IOTAProcess);
 var
   mFileName: string;
   mLine: Integer;
   mArrival: TAtlasStepArrival;
 begin
   TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
-  mArrival := TAtlasDebugStepIntoSlot.Get.Arrival(FJump, mFileName, mLine, FFileName,
+  mArrival := FOwner.FDebug.RunLogic.StepInto.Arrival(FJump, mFileName, mLine, FFileName,
     AProcess.ProcessState = psStopped);
   // Noch am Start und nie gelaufen: Run ist noch nicht angekommen.
   if mArrival = TAtlasStepArrival.NotYet then
@@ -389,9 +402,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.Accept(AIndex: Integer);
+procedure TAtlasIdeStepIntoWorker.Accept(AIndex: Integer);
 begin
-  if not TAtlasDebugStepIntoSlot.Get.CanAccept(FRows, AIndex) then
+  if not FOwner.FDebug.RunLogic.StepInto.CanAccept(FRows, AIndex) then
   begin
     Close;
     Exit;
@@ -400,7 +413,7 @@ begin
   Launch(FRows[AIndex]);
 end;
 
-procedure TAtlasIdeStepInto.Launch(const ARow: TAtlasStepRow);
+procedure TAtlasIdeStepIntoWorker.Launch(const ARow: TAtlasStepRow);
 var
   mProcess: IOTAProcess;
 begin
@@ -416,7 +429,7 @@ begin
   FJump.FollowLine := FAnswer.FollowLine;
   FBreaks := [TAtlasIdeBreakpoints.Add(FJump.Target.FileName, FJump.Target.Line)];
   // Hält das Programm zuerst an der Folgeanweisung, ist der Aufruf nicht erfolgt.
-  if TAtlasDebugStepIntoSlot.Get.NeedsFollowBreak(FJump, FFileName) then
+  if FOwner.FDebug.RunLogic.StepInto.NeedsFollowBreak(FJump, FFileName) then
   begin
     FBreaks := FBreaks + [TAtlasIdeBreakpoints.Add(FFileName, FJump.FollowLine)];
   end;
@@ -426,7 +439,7 @@ begin
   mProcess.Run(ormRun);
 end;
 
-procedure TAtlasIdeStepInto.StepInto;
+procedure TAtlasIdeStepIntoWorker.StepInto;
 var
   mProcess: IOTAProcess;
 begin
@@ -437,7 +450,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.Close;
+procedure TAtlasIdeStepIntoWorker.Close;
 begin
   if (FWindow <> nil) and FWindow.IsShown then
   begin
@@ -445,19 +458,27 @@ begin
   end;
 end;
 
-procedure TAtlasIdeStepInto.Finish;
+procedure TAtlasIdeStepIntoWorker.Finish;
 begin
   FPace.Timer.Enabled := False;
   FJump.Running := False;
   RemoveBreakpoints;
 end;
 
-procedure TAtlasIdeStepInto.RemoveBreakpoints;
+procedure TAtlasIdeStepIntoWorker.RemoveBreakpoints;
 begin
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
 end;
 
-class function TAtlasIdeStepInto.CanBreak(const AFileName: string): Boolean;
+{ TAtlasIdeStepInto }
+
+constructor TAtlasIdeStepInto.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeStepInto.CanBreak(const AFileName: string): Boolean;
 var
   mServices: IOTAServices;
   mModules: IOTAModuleServices;
@@ -470,7 +491,7 @@ begin
     Exit;
   end;
   mRoot := mServices.GetRootDirectory;
-  if not TAtlasDebugStepIntoSlot.Get.IsLibraryFile(AFileName, mRoot) then
+  if not FDebug.RunLogic.StepInto.IsLibraryFile(AFileName, mRoot) then
   begin
     Exit;
   end;
@@ -485,26 +506,27 @@ begin
   begin
     Exit;
   end;
-  mValue := TAtlasDebugHostSlot.Get.ConfigurationValue(mProject, mProject.CurrentConfiguration,
+  mValue := FDebug.Host.ConfigurationValue(mProject, mProject.CurrentConfiguration,
     mProject.CurrentPlatform, 'DCC_DebugDCUs');
-  Result := TAtlasDebugStepIntoSlot.Get.DebugDcus(mValue);
+  Result := FDebug.RunLogic.StepInto.DebugDcus(mValue);
 end;
 
 class function TAtlasIdeStepInto.Evaluate(const AExpression: string; out AValue: string): Boolean;
 begin
   // ClassName ist eine Klassenfunktion: Aufrufe erlauben. Der Empfänger selbst ruft nichts auf (receiverSimple).
-  Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Calls, cEvaluateMs, AValue);
+  Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Calls,
+    TAtlasIdeStepIntoWorker.cEvaluateMs, AValue);
 end;
 
-class procedure TAtlasIdeStepInto.Install(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
+procedure TAtlasIdeStepInto.Install(const ASession: TAtlasStepIntoSessionFunc; const AMessage: TProc<string>);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeStepInto.Create(ASession, AMessage);
+    FInstance := TAtlasIdeStepIntoWorker.Create(Self, ASession, AMessage);
   end;
 end;
 
-class procedure TAtlasIdeStepInto.Uninstall;
+procedure TAtlasIdeStepInto.Uninstall;
 begin
   FreeAndNil(FInstance);
 end;
@@ -522,7 +544,7 @@ begin
   Result := TAtlasIdeBreakpoints.StoppedProcess <> nil;
 end;
 
-class procedure TAtlasIdeStepInto.Run;
+procedure TAtlasIdeStepInto.Run;
 begin
   if FInstance = nil then
   begin
@@ -541,7 +563,7 @@ begin
   FInstance.Execute;
 end;
 
-class function TAtlasIdeStepInto.TryRun: Boolean;
+function TAtlasIdeStepInto.TryRun: Boolean;
 begin
   Result := (FInstance <> nil) and Enabled and Stopped;
   if Result then
@@ -550,7 +572,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeStepInto.Dismiss;
+procedure TAtlasIdeStepInto.Dismiss;
 begin
   if FInstance <> nil then
   begin

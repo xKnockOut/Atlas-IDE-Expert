@@ -28,10 +28,16 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.DataSetTable,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
-  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView;
+  Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  TAtlasIdeDebugDataSetTable = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugDataSetTable = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugDataSetTable; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugDataSetTableView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugDataSetTable;
   public const
     cTickMs = 10;
     /// <summary>Zeit je Schritt und für die Probe (Feldnamen, Hilfs-Unit).</summary>
@@ -40,8 +46,6 @@ type
     /// <summary>Ändern: bis zu sieben Aufrufe (Bewegen, Edit, Setter, Zurücklesen, Post, zurück), jeder lässt das
     /// Programm kurz laufen; 3 s reichten nicht.</summary>
     cEditBudgetMs = 15000;
-  private class var
-    FCurrent: TAtlasIdeDebugDataSetTable;
   private
     FOnChanged: TProc;
     FForm: TAtlasDebugDataSetForm;
@@ -74,9 +78,6 @@ type
     procedure ReaderDone;
     /// <summary>Beendet das Lesen; steht das Programm noch, erst nach dem Zurückstellen des Cursors.</summary>
     procedure StopReading;
-    /// <summary>Stellt für den abgebrochenen AReader Cursor und Steuerelemente zurück, solange das Programm steht.
-    /// </summary>
-    class procedure Abandon(const AReader: IAtlasDataSetReader); static;
     /// <summary>Zeigt die Frage nach der Erlaubnis, den Cursor zu bewegen, wenn der Weg AWay sie braucht.</summary>
     procedure ShowConsentFor(AWay: TAtlasDataSetWay);
     /// <summary>Statuszeile zum Weg AWay; AAtEnd sagt, ob das Ende erreicht ist.</summary>
@@ -99,7 +100,7 @@ type
     procedure Advance; override;
   public
     /// <summary>AOnChanged: nach Springen oder Ändern (Fenster „Auswerten“ neu auswerten).</summary>
-    constructor Create(const AOnChanged: TProc);
+    constructor Create(AOwner: TAtlasIdeDebugDataSetTable; const AOnChanged: TProc);
     destructor Destroy; override;
     /// <summary>Tabelle für AExpression am Ausführungspunkt AFileName, ALine (1-basiert) öffnen bzw. neu zeigen.
     /// </summary>
@@ -108,23 +109,33 @@ type
     procedure CloseForm;
     /// <summary>Fenster; nil, solange keins offen ist.</summary>
     property Form: TAtlasDebugDataSetForm read FForm;
+  end;
+
+  TAtlasIdeDebugDataSetTable = class
+  private
+    FDebug: TAtlasDebugContext;
+    FCurrent: TAtlasIdeDebugDataSetTableView;
+    /// <summary>Stellt für den abgebrochenen AReader Cursor und Steuerelemente zurück, solange das Programm steht.
+    /// </summary>
+    procedure Abandon(const AReader: IAtlasDataSetReader);
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Die Tabelle für AExpression zeigen (legt sie beim ersten Mal an); AOnChanged wie bei Create.
     /// </summary>
-    class procedure ShowFor(const AExpression, AFileName: string; ALine: Integer; const AOnChanged: TProc); static;
+    procedure ShowFor(const AExpression, AFileName: string; ALine: Integer; const AOnChanged: TProc);
     /// <summary>Fenster schließen und die Tabelle freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.UITypes,
   Vcl.Forms,
   Vcl.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
 
 function StillStopped: Boolean;
@@ -151,30 +162,31 @@ begin
   Result := TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTablePageSize;
 end;
 
-function MoveCursor: TAtlasDataSetMoveCursor;
+function MoveCursor(ADebug: TAtlasDebugContext): TAtlasDataSetMoveCursor;
 begin
-  Result := TAtlasDebugDataSetTableSlot.Get.MoveCursorOf(
+  Result := ADebug.ValueLogic.DataSetTable.MoveCursorOf(
     TAtlasDebuggerSettings.Current.DebugEvaluateDataSetTableMoveCursor);
 end;
 
-{ TAtlasIdeDebugDataSetTable }
+{ TAtlasIdeDebugDataSetTableView }
 
-constructor TAtlasIdeDebugDataSetTable.Create(const AOnChanged: TProc);
+constructor TAtlasIdeDebugDataSetTableView.Create(AOwner: TAtlasIdeDebugDataSetTable; const AOnChanged: TProc);
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FOnChanged := AOnChanged;
   CreateTimer(cTickMs);
   Listen;
 end;
 
-destructor TAtlasIdeDebugDataSetTable.Destroy;
+destructor TAtlasIdeDebugDataSetTableView.Destroy;
 begin
   CloseForm;
   FOnChanged := nil;
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.CloseForm;
+procedure TAtlasIdeDebugDataSetTableView.CloseForm;
 var
   mForm: TAtlasDebugDataSetForm;
 begin
@@ -189,14 +201,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.FormClosed;
+procedure TAtlasIdeDebugDataSetTableView.FormClosed;
 begin
   // Das Fenster gibt sich selbst frei (caFree).
   FForm := nil;
   StopReading;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.WireForm;
+procedure TAtlasIdeDebugDataSetTableView.WireForm;
 var
   mEvents: TAtlasDataSetFormEvents;
 begin
@@ -250,23 +262,33 @@ begin
   FForm.Connect(mEvents);
 end;
 
-class procedure TAtlasIdeDebugDataSetTable.ShowFor(const AExpression, AFileName: string; ALine: Integer;
+{ TAtlasIdeDebugDataSetTable }
+
+constructor TAtlasIdeDebugDataSetTable.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugDataSetTable.ShowFor(const AExpression, AFileName: string; ALine: Integer;
   const AOnChanged: TProc);
 begin
   if FCurrent = nil then
   begin
-    FCurrent := TAtlasIdeDebugDataSetTable.Create(AOnChanged);
+    FCurrent := TAtlasIdeDebugDataSetTableView.Create(Self, AOnChanged);
   end;
   FCurrent.FOnChanged := AOnChanged;
   FCurrent.Show(AExpression, AFileName, ALine);
 end;
 
-class procedure TAtlasIdeDebugDataSetTable.Release;
+procedure TAtlasIdeDebugDataSetTable.Release;
 begin
   FreeAndNil(FCurrent);
 end;
 
-procedure TAtlasIdeDebugDataSetTable.Show(const AExpression, AFileName: string; ALine: Integer);
+{ TAtlasIdeDebugDataSetTableView }
+
+procedure TAtlasIdeDebugDataSetTableView.Show(const AExpression, AFileName: string; ALine: Integer);
 begin
   if Trim(AExpression) = '' then
   begin
@@ -279,7 +301,7 @@ begin
   FConsented := False;
   if FForm = nil then
   begin
-    FForm := TAtlasDebugDataSetForm.CreateTable(Application);
+    FForm := TAtlasDebugDataSetForm.CreateTable(FOwner.FDebug, Application);
     WireForm;
   end;
   FForm.SetPageSize(PageSize);
@@ -288,15 +310,19 @@ begin
   Reload;
 end;
 
-class procedure TAtlasIdeDebugDataSetTable.Abandon(const AReader: IAtlasDataSetReader);
+{ TAtlasIdeDebugDataSetTable }
+
+procedure TAtlasIdeDebugDataSetTable.Abandon(const AReader: IAtlasDataSetReader);
 begin
   if StillStopped then
   begin
-    AReader.Abandon(TAtlasIdeInternalEvaluator.Context(cStepBudgetMs));
+    AReader.Abandon(FDebug.ThreadEvaluator.Context(TAtlasIdeDebugDataSetTableView.cStepBudgetMs));
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.StopReading;
+{ TAtlasIdeDebugDataSetTableView }
+
+procedure TAtlasIdeDebugDataSetTableView.StopReading;
 var
   mReader: IAtlasDataSetReader;
 begin
@@ -310,7 +336,7 @@ begin
   // Mitten in einem Schritt stellt StepReader zurück, sobald der Schritt zu Ende ist.
   if (mReader <> nil) and not FStepping then
   begin
-    Abandon(mReader);
+    FOwner.Abandon(mReader);
   end;
   if FForm <> nil then
   begin
@@ -318,7 +344,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.ShowInfo;
+procedure TAtlasIdeDebugDataSetTableView.ShowInfo;
 var
   mHeader: string;
 begin
@@ -336,7 +362,7 @@ begin
   FForm.ShowHint(not FInfo.HasHelper);
 end;
 
-procedure TAtlasIdeDebugDataSetTable.Reload;
+procedure TAtlasIdeDebugDataSetTableView.Reload;
 begin
   StopReading;
   if FForm = nil then
@@ -349,7 +375,8 @@ begin
     Exit;
   end;
   FRows := nil;
-  FInfo := TAtlasDebugDataSetTableSlot.Get.Probe(FExpression, TAtlasIdeInternalEvaluator.Context(cProbeBudgetMs));
+  FInfo := FOwner.FDebug.ValueLogic.DataSetTable.Probe(FExpression,
+    FOwner.FDebug.ThreadEvaluator.Context(cProbeBudgetMs));
   if not FInfo.Valid then
   begin
     FForm.SetColumns(nil);
@@ -365,7 +392,7 @@ begin
   Load(1);
 end;
 
-procedure TAtlasIdeDebugDataSetTable.ShowConsentFor(AWay: TAtlasDataSetWay);
+procedure TAtlasIdeDebugDataSetTableView.ShowConsentFor(AWay: TAtlasDataSetWay);
 var
   mReason: string;
 begin
@@ -374,7 +401,7 @@ begin
   begin
     Exit;
   end;
-  if FInfo.CanMoveCursor and (MoveCursor = TAtlasDataSetMoveCursor.Ask) and not FConsented then
+  if FInfo.CanMoveCursor and (MoveCursor(FOwner.FDebug) = TAtlasDataSetMoveCursor.Ask) and not FConsented then
   begin
     FForm.ShowConsent(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.ConsentNote, [FExpression,
       FInfo.RecNo]), PageSize);
@@ -397,7 +424,7 @@ begin
   FForm.SetStatus(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.NoMoveNote, [mReason]));
 end;
 
-procedure TAtlasIdeDebugDataSetTable.Load(AFirst: Int64);
+procedure TAtlasIdeDebugDataSetTableView.Load(AFirst: Int64);
 var
   mWay: TAtlasDataSetWay;
 begin
@@ -406,13 +433,13 @@ begin
   begin
     Exit;
   end;
-  mWay := TAtlasDebugDataSetTableSlot.Get.WayFor(FInfo, MoveCursor, FConsented);
+  mWay := FOwner.FDebug.ValueLogic.DataSetTable.WayFor(FInfo, MoveCursor(FOwner.FDebug), FConsented);
   ShowConsentFor(mWay);
   if mWay = TAtlasDataSetWay.CurrentOnly then
   begin
     FRows := nil;
   end;
-  FReader := TAtlasDebugDataSetTableSlot.Get.NewReader(FExpression, FInfo, mWay, AFirst, PageSize);
+  FReader := FOwner.FDebug.ValueLogic.DataSetTable.NewReader(FExpression, FInfo, mWay, AFirst, PageSize);
   FForm.SetReading(True);
   if mWay <> TAtlasDataSetWay.CurrentOnly then
   begin
@@ -421,7 +448,7 @@ begin
   FTimer.Enabled := True;
 end;
 
-function TAtlasIdeDebugDataSetTable.StatusText(AWay: TAtlasDataSetWay; AAtEnd: Boolean): string;
+function TAtlasIdeDebugDataSetTableView.StatusText(AWay: TAtlasDataSetWay; AAtEnd: Boolean): string;
 var
   mParts: TArray<string>;
 begin
@@ -446,7 +473,7 @@ begin
   Result := string.Join(' · ', mParts);
 end;
 
-procedure TAtlasIdeDebugDataSetTable.ReaderDone;
+procedure TAtlasIdeDebugDataSetTableView.ReaderDone;
 var
   mReader: IAtlasDataSetReader;
   mStatus: string;
@@ -481,7 +508,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.StepReader;
+procedure TAtlasIdeDebugDataSetTableView.StepReader;
 var
   mReader: IAtlasDataSetReader;
   mDone: Boolean;
@@ -490,7 +517,7 @@ begin
   FStepping := True;
   FStoppedInStep := False;
   try
-    mDone := mReader.Step(TAtlasIdeInternalEvaluator.Context(cStepBudgetMs));
+    mDone := mReader.Step(FOwner.FDebug.ThreadEvaluator.Context(cStepBudgetMs));
   finally
     FStepping := False;
   end;
@@ -499,7 +526,7 @@ begin
     // Am neuen Halt gilt der Ausdruck vielleicht nicht mehr: dann nicht zurückstellen.
     if not FStoppedInStep then
     begin
-      Abandon(mReader);
+      FOwner.Abandon(mReader);
     end;
   end
   else if mDone then
@@ -508,7 +535,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.Advance;
+procedure TAtlasIdeDebugDataSetTableView.Advance;
 begin
   // Der Debugger verarbeitet beim Warten auf eine Antwort Ereignisse: keinen zweiten Schritt darin beginnen.
   if FStepping then
@@ -534,7 +561,7 @@ begin
   StepReader;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.SessionStopped;
+procedure TAtlasIdeDebugDataSetTableView.SessionStopped;
 begin
   // Ein Leser des vorigen Halts: Am neuen gilt sein Ausdruck vielleicht nicht mehr, also nicht zurückstellen.
   FReader := nil;
@@ -550,7 +577,7 @@ begin
   FTimer.Enabled := True;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.SessionResumed;
+procedure TAtlasIdeDebugDataSetTableView.SessionResumed;
 begin
   StopReading;
   if FForm <> nil then
@@ -559,12 +586,12 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.SessionEnded;
+procedure TAtlasIdeDebugDataSetTableView.SessionEnded;
 begin
   SessionResumed;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.GoToRecord(ARecNo: Int64);
+procedure TAtlasIdeDebugDataSetTableView.GoToRecord(ARecNo: Int64);
 var
   mMessage: string;
 begin
@@ -573,8 +600,8 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasDebugDataSetTableSlot.Get.MoveTo(FExpression, FInfo, ARecNo,
-    TAtlasIdeInternalEvaluator.Context(cStepBudgetMs), mMessage) then
+  if not FOwner.FDebug.ValueLogic.DataSetTable.MoveTo(FExpression, FInfo, ARecNo,
+    FOwner.FDebug.ThreadEvaluator.Context(cStepBudgetMs), mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.GoToFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;
@@ -585,7 +612,7 @@ begin
   Reload;
 end;
 
-function TAtlasIdeDebugDataSetTable.EditQuestion(ARecNo: Int64; AField: Integer; const AValue: string): string;
+function TAtlasIdeDebugDataSetTableView.EditQuestion(ARecNo: Int64; AField: Integer; const AValue: string): string;
 begin
   if FInfo.EditsInBuffer(ARecNo) then
   begin
@@ -599,7 +626,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugDataSetTable.EditAllowed(ARecNo: Int64): Boolean;
+function TAtlasIdeDebugDataSetTableView.EditAllowed(ARecNo: Int64): Boolean;
 begin
   Result := not FInfo.Editing;
   if Result then
@@ -614,7 +641,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugDataSetTable.AskValue(ARecNo: Int64; AField: Integer; out AValue: string): Boolean;
+function TAtlasIdeDebugDataSetTableView.AskValue(ARecNo: Int64; AField: Integer; out AValue: string): Boolean;
 var
   mRow: TAtlasDataSetRow;
 begin
@@ -631,7 +658,7 @@ begin
     Confirmed(EditQuestion(ARecNo, AField, AValue)) and StillStopped;
 end;
 
-procedure TAtlasIdeDebugDataSetTable.EditValue(ARecNo: Int64; AField: Integer);
+procedure TAtlasIdeDebugDataSetTableView.EditValue(ARecNo: Int64; AField: Integer);
 var
   mValue, mMessage: string;
   mModify: TAtlasDataSetModify;
@@ -651,10 +678,11 @@ begin
   mModify :=
     function(const AExpression, ANewValue: string; out AResult: string): Boolean
     begin
-      Result := TAtlasIdeDebugSession.NewEvaluator.Modify(AExpression, FFileName, FLine, ANewValue, AResult);
+      Result := FOwner.FDebug.Session.NewEvaluator.Modify(AExpression, FFileName, FLine, ANewValue, AResult);
     end;
-  if not TAtlasDebugDataSetTableSlot.Get.EditCell(FExpression, FInfo, TAtlasDataSetCell.Create(ARecNo, AField, mValue),
-    TAtlasIdeInternalEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
+  if not FOwner.FDebug.ValueLogic.DataSetTable.EditCell(FExpression, FInfo,
+    TAtlasDataSetCell.Create(ARecNo, AField, mValue),
+    FOwner.FDebug.ThreadEvaluator.Context(cEditBudgetMs), mModify, mMessage) then
   begin
     MessageDlg(TAtlasDataSetTableStrings.Fmt(TAtlasDataSetTableTextId.EditFailed, [mMessage]), mtWarning, [mbOK], 0);
   end;

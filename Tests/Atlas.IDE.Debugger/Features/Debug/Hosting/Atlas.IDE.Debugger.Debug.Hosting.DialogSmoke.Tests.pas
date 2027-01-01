@@ -70,7 +70,7 @@ procedure TAtlasDebuggerDialogSmokeTests.RealizeEditValue(const AInfo: TAtlasEdi
 var
   mDialog: TAtlasEditValueDialog;
 begin
-  mDialog := TAtlasEditValueDialog.CreateFor(nil, AInfo, 'Rot');
+  mDialog := TAtlasEditValueDialog.CreateFor(TestDebugLogic, nil, AInfo, 'Rot');
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -82,7 +82,7 @@ procedure TAtlasDebuggerDialogSmokeTests.Viewer;
 var
   mDialog: TAtlasDebugViewer;
 begin
-  mDialog := TAtlasDebugViewer.CreateViewer(nil);
+  mDialog := TAtlasDebugViewer.CreateViewer(TestDebugLogic, nil);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     mDialog.MarkUnavailable('Prozess beendet');
@@ -101,7 +101,7 @@ begin
   mView.Columns := TArray<TAtlasVisualizerColumn>.Create(TAtlasVisualizerColumn.Index, TAtlasVisualizerColumn.Value);
   mView.Rows := TArray<TArray<string>>.Create(TArray<string>.Create('0', 'b'), TArray<string>.Create('1', 'c'),
     TArray<string>.Create('2', 'a'));
-  mDialog := TAtlasDebugViewer.CreateViewer(nil);
+  mDialog := TAtlasDebugViewer.CreateViewer(TestDebugLogic, nil);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.ShowView('mListe', mView);
@@ -166,7 +166,7 @@ procedure TAtlasDebuggerDialogSmokeTests.Logpoint;
 var
   mDialog: TAtlasLogpointDialog;
 begin
-  mDialog := TAtlasLogpointDialog.CreateFor(nil, 'Unit1.pas:12', True, True);
+  mDialog := TAtlasLogpointDialog.CreateFor(TestDebugLogic, nil, 'Unit1.pas:12', True, True);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -178,7 +178,7 @@ procedure TAtlasDebuggerDialogSmokeTests.ProcessChoice;
 var
   mDialog: TAtlasProcessChoiceDialog;
 begin
-  mDialog := TAtlasProcessChoiceDialog.CreateFor(nil, 'Kunden.exe',
+  mDialog := TAtlasProcessChoiceDialog.CreateFor(TestDebugLogic, nil, 'Kunden.exe',
     TArray<TAtlasReattachProcess>.Create(TAtlasReattachProcess.Create(42, 'C:\Kunden\Kunden.exe', 'Kunden.exe')));
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);

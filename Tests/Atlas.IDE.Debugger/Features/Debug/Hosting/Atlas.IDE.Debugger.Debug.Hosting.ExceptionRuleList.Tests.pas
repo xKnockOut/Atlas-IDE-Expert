@@ -36,7 +36,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
+  Atlas.Tests.DebugLogic;
 
 function Rule(const AClass: string; AAction: TAtlasExceptionAction): TAtlasExceptionRule;
 begin
@@ -99,7 +100,7 @@ begin
   mRule := TAtlasExceptionRule.Create('EKonfig', 'unbekannt', TAtlasMessageMatch.NotMatches,
     TAtlasExceptionAction.Log);
   mRule.Origin := TAtlasExceptionRuleOrigin.Project;
-  mCells := TAtlasExceptionRuleListDialog.Cells(mRule, 3);
+  mCells := TAtlasExceptionRuleListDialog.Cells(TestDebugLogic, mRule, 3);
   Assert.AreEqual(7, Integer(Length(mCells)));
   Assert.AreEqual('✓', mCells[0]);
   Assert.AreEqual('EKonfig', mCells[1]);
@@ -110,11 +111,11 @@ begin
   Assert.AreEqual('3', mCells[6]);
   mRule.Enabled := False;
   mRule.Location := 'Kunden.*';
-  mCells := TAtlasExceptionRuleListDialog.Cells(mRule, 0);
+  mCells := TAtlasExceptionRuleListDialog.Cells(TestDebugLogic, mRule, 0);
   Assert.AreEqual('', mCells[0], 'ausgeschaltet');
   Assert.AreEqual('Kunden.*', mCells[2]);
   mRule.Descendants := True;
-  mCells := TAtlasExceptionRuleListDialog.Cells(mRule, 0);
+  mCells := TAtlasExceptionRuleListDialog.Cells(TestDebugLogic, mRule, 0);
   Assert.AreEqual('EKonfig (mit Nachfahren)', mCells[1]);
 end;
 
@@ -127,7 +128,7 @@ begin
   mRules := SampleRules;
   mHits := Default(TAtlasExceptionRuleHits);
   mHits.Add(mRules[2].Key);
-  mDialog := TAtlasExceptionRuleListDialog.CreateFor(nil, mRules, mHits);
+  mDialog := TAtlasExceptionRuleListDialog.CreateFor(TestDebugLogic, nil, mRules, mHits);
   try
     mDialog.List.HandleNeeded;
     mDialog.Fill;
@@ -155,7 +156,7 @@ var
   mDialog: TAtlasExceptionRuleListDialog;
   mPersonal: TAtlasExceptionRuleList;
 begin
-  mDialog := TAtlasExceptionRuleListDialog.CreateFor(nil, SampleRules, Default(TAtlasExceptionRuleHits));
+  mDialog := TAtlasExceptionRuleListDialog.CreateFor(TestDebugLogic, nil, SampleRules, Default(TAtlasExceptionRuleHits));
   try
     mDialog.Editor := FakeEditor();
     mDialog.List.HandleNeeded;
@@ -187,7 +188,7 @@ var
   mDialog: TAtlasExceptionRuleListDialog;
   mProject: TAtlasExceptionRuleList;
 begin
-  mDialog := TAtlasExceptionRuleListDialog.CreateFor(nil, SampleRules, Default(TAtlasExceptionRuleHits));
+  mDialog := TAtlasExceptionRuleListDialog.CreateFor(TestDebugLogic, nil, SampleRules, Default(TAtlasExceptionRuleHits));
   try
     mDialog.Editor := ToProjectEditor();
     mDialog.List.HandleNeeded;

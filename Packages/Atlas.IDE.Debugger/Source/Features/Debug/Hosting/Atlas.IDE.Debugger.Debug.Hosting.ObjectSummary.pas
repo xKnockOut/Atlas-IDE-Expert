@@ -12,40 +12,51 @@ unit Atlas.IDE.Debugger.Debug.Hosting.ObjectSummary;
 interface
 
 uses
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
 type
-  TAtlasIdeDebugObjectSummary = class abstract
-  private class var
+  TAtlasIdeDebugObjectSummary = class
+  private
+    FDebug: TAtlasDebugContext;
+    FVisualizers: TAtlasIdeVisualizers;
     FCache: TDictionary<string, string>;
     FStop: Integer;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AVisualizers: TAtlasIdeVisualizers);
     /// <summary>Zusammenfassung des Werts AText von AExpression; ATypeName ist der deklarierte Typ ('' unbekannt),
     /// ACalls erlaubt Aufrufe (ClassName ohne Typ). '' = den Text des Debuggers lassen.</summary>
-    class function Summary(const AExpression, ATypeName, AText: string; ACalls: Boolean): string; static;
+    function Summary(const AExpression, ATypeName, AText: string; ACalls: Boolean): string;
     /// <summary>Wie Summary ohne Typ, je Halt zwischengespeichert.</summary>
-    class function Cached(const AExpression, AText: string; ACalls: Boolean): string; static;
+    function Cached(const AExpression, AText: string; ACalls: Boolean): string;
     /// <summary>Zwischenspeicher freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 { TAtlasIdeDebugObjectSummary }
 
-class function TAtlasIdeDebugObjectSummary.Summary(const AExpression, ATypeName, AText: string;
+constructor TAtlasIdeDebugObjectSummary.Create(ADebug: TAtlasDebugContext; AVisualizers: TAtlasIdeVisualizers);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FVisualizers := AVisualizers;
+end;
+
+function TAtlasIdeDebugObjectSummary.Summary(const AExpression, ATypeName, AText: string;
   ACalls: Boolean): string;
 var
   mChain: TArray<string>;
 begin
   Result := '';
-  if (AExpression = '') or not TAtlasDebugEvaluateSlot.Get.IsStructured(AText) or
+  if (AExpression = '') or not FDebug.ValueLogic.Evaluate.IsStructured(AText) or
     (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
     Exit;
@@ -55,15 +66,15 @@ begin
   begin
     mChain := [ATypeName];
   end;
-  TAtlasIdeDebugSession.BeginInternal;
+  FDebug.Session.BeginInternal;
   try
-    Result := TAtlasIdeVisualizers.HoverText(AExpression, mChain, AText, ACalls);
+    Result := FVisualizers.HoverText(AExpression, mChain, AText, ACalls);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FDebug.Session.EndInternal;
   end;
 end;
 
-class function TAtlasIdeDebugObjectSummary.Cached(const AExpression, AText: string; ACalls: Boolean): string;
+function TAtlasIdeDebugObjectSummary.Cached(const AExpression, AText: string; ACalls: Boolean): string;
 var
   mKey: string;
 begin
@@ -72,10 +83,10 @@ begin
     FCache := TDictionary<string, string>.Create;
   end;
   // Neuer Halt: Werte können sich geändert haben.
-  if FStop <> TAtlasIdeDebugSession.StopCount then
+  if FStop <> FDebug.Session.StopCount then
   begin
     FCache.Clear;
-    FStop := TAtlasIdeDebugSession.StopCount;
+    FStop := FDebug.Session.StopCount;
   end;
   mKey := AExpression + #0 + AText + #0 + BoolToStr(ACalls, True);
   if not FCache.TryGetValue(mKey, Result) then
@@ -85,7 +96,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectSummary.Release;
+procedure TAtlasIdeDebugObjectSummary.Release;
 begin
   FreeAndNil(FCache);
   FStop := 0;

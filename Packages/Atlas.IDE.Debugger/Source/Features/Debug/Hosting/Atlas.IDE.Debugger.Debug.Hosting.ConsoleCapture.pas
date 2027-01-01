@@ -45,27 +45,38 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleRun,
   Atlas.IDE.Debugger.Debug.Hosting.DockPanel,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  /// <summary>Teil „DebugCaptureConsole“: Fenster, Takt und Start der Läufe.</summary>
-  TAtlasIdeConsoleCapture = class
+  TAtlasIdeConsoleCapture = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeConsoleCapture; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeConsoleCaptureWorker = class
+  private
+    FOwner: TAtlasIdeConsoleCapture;
   private type
     /// <summary>Fragt vor jedem Start mit Debugger, ob Atlas ihn übernimmt.</summary>
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
+    private
+      FOwner: TAtlasIdeConsoleCapture;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeConsoleCapture);
       /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
     THandler = class
+    private
+      FOwner: TAtlasIdeConsoleCapture;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeConsoleCapture);
       /// <summary>Zeitgeber: gibt den Takt an die Instanz weiter.</summary>
       procedure Tick(Sender: TObject);
       /// <summary>Knopf „Ohne Debugger ausführen“.</summary>
       procedure RunClick(Sender: TObject);
     end;
-  private class var
-    FInstance: TAtlasIdeConsoleCapture;
   private
     FMessage: TProc<string>;
     FListener: IAtlasDebugListener;
@@ -81,7 +92,7 @@ type
     /// offen, sonst Zeitpunkt des Starts.</summary>
     FFocusSince: UInt64;
     /// <summary>Legt Puffer, Fenster und Zeitgeber mit der Meldungsausgabe AMessage an.</summary>
-    constructor Create(const AMessage: TProc<string>);
+    constructor Create(AOwner: TAtlasIdeConsoleCapture; const AMessage: TProc<string>);
     /// <summary>Gibt AText an die Meldungsausgabe.</summary>
     procedure Say(const AText: string);
     /// <summary>Takt: startet das vorgemerkte Projekt, fragt den Lauf ab und holt den Fokus nach.</summary>
@@ -117,21 +128,31 @@ type
   public
     /// <summary>Hebt Menüpunkt, Zeitgeber und Zuhörer auf; ein Programm läuft weiter.</summary>
     destructor Destroy; override;
+  end;
+
+  /// <summary>Teil „DebugCaptureConsole“: Fenster, Takt und Start der Läufe.</summary>
+  TAtlasIdeConsoleCapture = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeConsoleCaptureWorker;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Konsolenausgabe gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.captureConsole an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl Atlas.ConsoleOutput: Fenster zeigen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Befehl Atlas.ConsoleRunNoDebug: aktives Projekt bauen und ohne Debugger mit Konsolenausgabe
     /// starten.</summary>
-    class procedure RunWithoutDebugger; static;
+    procedure RunWithoutDebugger;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -144,8 +165,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.RunMenu,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
@@ -161,14 +180,20 @@ begin
   Result := TThread.GetTickCount64;
 end;
 
-{ TAtlasIdeConsoleCapture.TListener }
+{ TAtlasIdeConsoleCaptureWorker.TListener }
 
-function TAtlasIdeConsoleCapture.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
+constructor TAtlasIdeConsoleCaptureWorker.TListener.Create(AOwner: TAtlasIdeConsoleCapture);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+function TAtlasIdeConsoleCaptureWorker.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
 var
-  mInstance: TAtlasIdeConsoleCapture;
+  mInstance: TAtlasIdeConsoleCaptureWorker;
 begin
   Result := True;
-  mInstance := TAtlasIdeConsoleCapture.FInstance;
+  mInstance := FOwner.FInstance;
   if (mInstance = nil) or (AProject = nil) then
   begin
     Exit;
@@ -188,33 +213,40 @@ begin
   end;
 end;
 
-{ TAtlasIdeConsoleCapture.THandler }
+{ TAtlasIdeConsoleCaptureWorker.THandler }
 
-procedure TAtlasIdeConsoleCapture.THandler.Tick(Sender: TObject);
+constructor TAtlasIdeConsoleCaptureWorker.THandler.Create(AOwner: TAtlasIdeConsoleCapture);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TAtlasIdeConsoleCaptureWorker.THandler.Tick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if TAtlasIdeConsoleCapture.FInstance <> nil then
+      if FOwner.FInstance <> nil then
       begin
-        TAtlasIdeConsoleCapture.FInstance.Tick;
+        FOwner.FInstance.Tick;
       end;
     end);
 end;
 
-procedure TAtlasIdeConsoleCapture.THandler.RunClick(Sender: TObject);
+procedure TAtlasIdeConsoleCaptureWorker.THandler.RunClick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeConsoleCapture.RunWithoutDebugger);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.RunWithoutDebugger);
 end;
 
-{ TAtlasIdeConsoleCapture }
+{ TAtlasIdeConsoleCaptureWorker }
 
-constructor TAtlasIdeConsoleCapture.Create(const AMessage: TProc<string>);
+constructor TAtlasIdeConsoleCaptureWorker.Create(AOwner: TAtlasIdeConsoleCapture; const AMessage: TProc<string>);
 begin
+  FOwner := AOwner;
   inherited Create;
   FMessage := AMessage;
-  FBuffer := TAtlasDebugConsoleSlot.Get.NewBuffer(Integer(GetACP), cAtlasConsoleMaxLines);
-  FHandler := THandler.Create;
+  FBuffer := FOwner.FDebug.RunLogic.Console.NewBuffer(Integer(GetACP), cAtlasConsoleMaxLines);
+  FHandler := THandler.Create(FOwner);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := FHandler.Tick;
@@ -226,16 +258,16 @@ begin
     end);
   FRunItem := TAtlasIdeRunMenu.AddItem(cRunItemName, TAtlasConsoleStrings.Text(TAtlasConsoleTextId.MenuRunNoDebug),
     FHandler.RunClick);
-  FListener := TListener.Create;
+  FListener := TListener.Create(FOwner);
 end;
 
-destructor TAtlasIdeConsoleCapture.Destroy;
+destructor TAtlasIdeConsoleCaptureWorker.Destroy;
 var
   mFrame: TAtlasDebugConsoleFrame;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FOwner.FDebug.Session.RemoveListener(FListener);
     FListener := nil;
   end;
   FreeAndNil(FTimer);
@@ -259,17 +291,17 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeConsoleCapture.Say(const AText: string);
+procedure TAtlasIdeConsoleCaptureWorker.Say(const AText: string);
 begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-function TAtlasIdeConsoleCapture.Busy: Boolean;
+function TAtlasIdeConsoleCaptureWorker.Busy: Boolean;
 begin
   Result := (FRun <> nil) and FRun.Running;
 end;
 
-function TAtlasIdeConsoleCapture.RunName: string;
+function TAtlasIdeConsoleCaptureWorker.RunName: string;
 begin
   Result := '';
   if FRun <> nil then
@@ -278,20 +310,20 @@ begin
   end;
 end;
 
-function TAtlasIdeConsoleCapture.Choose(const AProject: IOTAProject): TAtlasConsoleLaunchChoice;
+function TAtlasIdeConsoleCaptureWorker.Choose(const AProject: IOTAProject): TAtlasConsoleLaunchChoice;
 var
   mFacts: TAtlasConsoleLaunchFacts;
 begin
   mFacts := Default(TAtlasConsoleLaunchFacts);
-  mFacts.Enabled := Enabled;
+  mFacts.Enabled := TAtlasIdeConsoleCapture.Enabled;
   mFacts.Platform := AProject.CurrentPlatform;
-  mFacts.Kind := TAtlasDebugConsoleSlot.Get.KindOfFile(TAtlasIdeConsoleRun.TargetOf(AProject));
-  mFacts.Host := TAtlasIdeConsoleRun.OptionsOf(AProject).Host;
+  mFacts.Kind := FOwner.FDebug.RunLogic.Console.KindOfFile(TAtlasIdeConsoleRun.TargetOf(AProject));
+  mFacts.Host := TAtlasIdeConsoleRun.OptionsOf(FOwner.FDebug, AProject).Host;
   mFacts.Busy := Busy;
-  Result := TAtlasDebugConsoleSlot.Get.Choose(mFacts);
+  Result := FOwner.FDebug.RunLogic.Console.Choose(mFacts);
 end;
 
-function TAtlasIdeConsoleCapture.Frame: TAtlasDebugConsoleFrame;
+function TAtlasIdeConsoleCaptureWorker.Frame: TAtlasDebugConsoleFrame;
 begin
   Result := nil;
   if (FPanel <> nil) and (FPanel.ExistingFrame is TAtlasDebugConsoleFrame) then
@@ -300,7 +332,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.Refill;
+procedure TAtlasIdeConsoleCaptureWorker.Refill;
 var
   mFrame: TAtlasDebugConsoleFrame;
 begin
@@ -311,7 +343,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.ShowState;
+procedure TAtlasIdeConsoleCaptureWorker.ShowState;
 var
   mFrame: TAtlasDebugConsoleFrame;
   mRunning: Boolean;
@@ -331,59 +363,63 @@ begin
   mFrame.SetState(mText, mRunning);
 end;
 
-procedure TAtlasIdeConsoleCapture.WireFrame(AFrame: TAtlasDebugConsoleFrame);
+procedure TAtlasIdeConsoleCaptureWorker.WireFrame(AFrame: TAtlasDebugConsoleFrame);
+var
+  mOwner: TAtlasIdeConsoleCapture;
 begin
+  mOwner := FOwner;
+  AFrame.Debug := FOwner.FDebug;
   // Die Ereignisse fragen FInstance: Ein Frame, den die IDE länger hält, erreicht nach Release nichts mehr.
   AFrame.OnSend :=
     procedure(AText: string)
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        FInstance.SendInput(AText);
+        mOwner.FInstance.SendInput(AText);
       end;
     end;
   AFrame.OnCloseInput :=
     procedure
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        FInstance.CloseInput;
+        mOwner.FInstance.CloseInput;
       end;
     end;
   AFrame.OnStop :=
     procedure
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        FInstance.StopProgram;
+        mOwner.FInstance.StopProgram;
       end;
     end;
   AFrame.OnClear :=
     procedure
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        FInstance.ClearOutput;
+        mOwner.FInstance.ClearOutput;
       end;
     end;
   AFrame.OnOpen :=
     procedure(ALocation: TAtlasConsoleLocation)
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        FInstance.OpenLocation(ALocation);
+        mOwner.FInstance.OpenLocation(ALocation);
       end;
     end;
   AFrame.SetBuffer(FBuffer);
   ShowState;
 end;
 
-procedure TAtlasIdeConsoleCapture.Launch(const AProject: IOTAProject; ADebug: Boolean);
+procedure TAtlasIdeConsoleCaptureWorker.Launch(const AProject: IOTAProject; ADebug: Boolean);
 begin
   FreeAndNil(FRun);
   FBuffer.Clear;
   FPanel.Show;
-  FRun := TAtlasIdeConsoleRun.Create(FBuffer, FMessage);
+  FRun := TAtlasIdeConsoleRun.Create(FOwner.FDebug, FBuffer, FMessage);
   FRun.Start(AProject, ADebug);
   ShowState;
   Refill;
@@ -392,7 +428,7 @@ begin
   FFocusSince := NowMs;
 end;
 
-procedure TAtlasIdeConsoleCapture.FocusWhenReady;
+procedure TAtlasIdeConsoleCaptureWorker.FocusWhenReady;
 var
   mFrame: TAtlasDebugConsoleFrame;
 begin
@@ -413,13 +449,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.Tick;
+procedure TAtlasIdeConsoleCaptureWorker.Tick;
 var
   mProject: IOTAProject;
 begin
   if FQueued <> '' then
   begin
-    mProject := TAtlasDebugHostSlot.Get.FindProject(FQueued);
+    mProject := FOwner.FDebug.Host.FindProject(FQueued);
     FQueued := '';
     if mProject <> nil then
     begin
@@ -434,7 +470,7 @@ begin
   FocusWhenReady;
 end;
 
-procedure TAtlasIdeConsoleCapture.SendInput(const AText: string);
+procedure TAtlasIdeConsoleCaptureWorker.SendInput(const AText: string);
 begin
   if FRun <> nil then
   begin
@@ -443,7 +479,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.CloseInput;
+procedure TAtlasIdeConsoleCaptureWorker.CloseInput;
 begin
   if FRun <> nil then
   begin
@@ -452,7 +488,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.StopProgram;
+procedure TAtlasIdeConsoleCaptureWorker.StopProgram;
 begin
   if FRun <> nil then
   begin
@@ -460,13 +496,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleCapture.ClearOutput;
+procedure TAtlasIdeConsoleCaptureWorker.ClearOutput;
 begin
   FBuffer.Clear;
   Refill;
 end;
 
-procedure TAtlasIdeConsoleCapture.OpenLocation(const ALocation: TAtlasConsoleLocation);
+procedure TAtlasIdeConsoleCaptureWorker.OpenLocation(const ALocation: TAtlasConsoleLocation);
 var
   mFileName: string;
   mColumn: Integer;
@@ -484,13 +520,21 @@ begin
   TAtlasIdeNavigation.GoToLocation(mFileName, ALocation.Line - 1, mColumn);
 end;
 
-class procedure TAtlasIdeConsoleCapture.Start(const AMessage: TProc<string>);
+{ TAtlasIdeConsoleCapture }
+
+constructor TAtlasIdeConsoleCapture.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeConsoleCapture.Start(const AMessage: TProc<string>);
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
-  FInstance := TAtlasIdeConsoleCapture.Create(AMessage);
+  FInstance := TAtlasIdeConsoleCaptureWorker.Create(Self, AMessage);
   FInstance.FPanel.OnFrame :=
     procedure(AFrame: TCustomFrame)
     begin
@@ -501,16 +545,16 @@ begin
     end;
   // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
   FInstance.FPanel.Prepare;
-  TAtlasIdeDebugSession.AddListener(FInstance.FListener);
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.AddListener(FInstance.FListener);
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeConsoleCapture.Release;
+procedure TAtlasIdeConsoleCapture.Release;
 begin
   FreeAndNil(FInstance);
 end;
 
-class function TAtlasIdeConsoleCapture.Started: Boolean;
+function TAtlasIdeConsoleCapture.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -520,7 +564,7 @@ begin
   Result := TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugCaptureConsole;
 end;
 
-class procedure TAtlasIdeConsoleCapture.ShowWindow;
+procedure TAtlasIdeConsoleCapture.ShowWindow;
 begin
   if FInstance <> nil then
   begin
@@ -529,7 +573,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeConsoleCapture.RunWithoutDebugger;
+procedure TAtlasIdeConsoleCapture.RunWithoutDebugger;
 var
   mProject: IOTAProject;
 begin
@@ -561,7 +605,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeConsoleCapture.ThemeChanged;
+procedure TAtlasIdeConsoleCapture.ThemeChanged;
 begin
   if FInstance <> nil then
   begin

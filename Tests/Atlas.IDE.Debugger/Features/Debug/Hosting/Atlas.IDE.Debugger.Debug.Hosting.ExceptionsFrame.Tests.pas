@@ -49,7 +49,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Internals.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.Tests.DebugLogic;
 
 function Sample(ATime: TDateTime; const AClass, AMessage, AFile: string; ALine: Integer): TAtlasDebugException;
 begin
@@ -84,7 +85,7 @@ var
 begin
   mEntry := Sample(EncodeTime(14, 3, 7, 0), 'EConvertError', 'kein Integer', 'C:\P\Kunde.pas', 10);
   mEntry.Count := 4;
-  mTexts := TAtlasDebugExceptionsFrame.Cells(mEntry, False);
+  mTexts := TAtlasDebugExceptionsFrame.Cells(TestDebugLogic, mEntry, False);
   Assert.AreEqual(6, Integer(Length(mTexts)));
   Assert.AreEqual('14:03:07', mTexts[0]);
   Assert.AreEqual('EConvertError', mTexts[1]);
@@ -92,7 +93,7 @@ begin
   Assert.AreEqual('4', mTexts[3]);
   Assert.AreEqual('Kunde.pas:10', mTexts[4]);
   Assert.AreEqual('Hauptthread 77', mTexts[5]);
-  mTexts := TAtlasDebugExceptionsFrame.Cells(mEntry, True);
+  mTexts := TAtlasDebugExceptionsFrame.Cells(TestDebugLogic, mEntry, True);
   Assert.AreEqual('4 · ignoriert', mTexts[3]);
 end;
 
@@ -107,6 +108,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mIgnore := TAtlasDebugIgnoreList.Empty;
@@ -139,6 +141,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetHistory(mHistory, TAtlasDebugIgnoreList.Empty);
@@ -172,6 +175,7 @@ begin
   try
     mHost.ClientWidth := 300;
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.Align := alClient;
     mFrame.HandleNeeded;
@@ -197,6 +201,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetHistory(nil, TAtlasDebugIgnoreList.Empty);
@@ -224,6 +229,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetHistory(mHistory, TAtlasDebugIgnoreList.Empty);
@@ -277,6 +283,7 @@ begin
       TAtlasDebugFrame.Create('System.SysUtils.StrToInt', '', 0), mOwn);
     mHistory.Add(mEntry);
     mFrame := TAtlasDebugExceptionsFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Stack.JustMyCode := True;

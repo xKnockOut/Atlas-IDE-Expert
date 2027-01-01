@@ -33,10 +33,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDataBreakpoint = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cTimeoutMs = 2000;
     cStatusId = 'atlas.debug.dataBreakpoint';
@@ -52,54 +55,60 @@ type
     end;
 
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDataBreakpoint;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDataBreakpoint);
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
-  private class var
+  private
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
     FWatches: TList<TWatch>;
     /// <summary>Wertet AExpression intern mit Zeitgrenze aus; False ohne Wert.</summary>
-    class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
+    function Evaluate(const AExpression: string; out AValue: string): Boolean;
     /// <summary>Ausdruck unter der Schreibmarke des obersten Editors; '' ohne.</summary>
-    class function CursorExpression: string; static;
+    function CursorExpression: string;
     /// <summary>Ausdruck für den Befehl: Teil an, Programm angehalten, Feld unter der Schreibmarke, Platz frei;
     /// False mit Meldung sonst.</summary>
-    class function TargetExpression(out AExpression: string): Boolean; static;
+    function TargetExpression(out AExpression: string): Boolean;
     /// <summary>Neuer Eintrag mit aktuellem Wert und Bytes, noch ohne Haltepunkt.</summary>
-    class function NewWatch(const AExpression: string; const APlan: TAtlasDataWatchPlan): TWatch; static;
+    function NewWatch(const AExpression: string; const APlan: TAtlasDataWatchPlan): TWatch;
     /// <summary>Aktive Datenhaltepunkte der IDE (Adresshaltepunkte zum Lesen oder Schreiben).</summary>
     class function UsedSlots: Integer; static;
     /// <summary>Plan für AExpression aus Adresse und Größe; False mit Meldung, wenn der Debugger sie nicht liefert.
     /// </summary>
-    class function PlanFor(const AExpression: string; out APlan: TAtlasDataWatchPlan): Boolean; static;
+    function PlanFor(const AExpression: string; out APlan: TAtlasDataWatchPlan): Boolean;
     /// <summary>Nur einen Teil überwachen? Fragt bei zu großen Feldern; True ohne Frage sonst.</summary>
     class function AcceptPlan(const AExpression: string; const APlan: TAtlasDataWatchPlan): Boolean; static;
     /// <summary>Legt den Adresshaltepunkt nach APlan an; nil ohne Debugger oder bei Fehler.</summary>
     class function CreateBreakpoint(const APlan: TAtlasDataWatchPlan): IOTABreakpoint; static;
     /// <summary>Anzeigetext des Werts nach einer Änderung.</summary>
-    class function NewValue(const AWatch: TWatch; const ABytes: TBytes): string; static;
+    function NewValue(const AWatch: TWatch; const ABytes: TBytes): string;
     /// <summary>Prüft die beobachteten Felder auf Änderungen und zeigt die letzte in der Statusleiste.</summary>
-    class procedure CheckChanges; static;
+    procedure CheckChanges;
     /// <summary>Leert den Eintrag in der Statusleiste.</summary>
-    class procedure ClearStatus; static;
+    procedure ClearStatus;
     /// <summary>Entfernt alle Datenhaltepunkte; AReport meldet das.</summary>
-    class procedure RemoveWatches(AReport: Boolean); static;
+    procedure RemoveWatches(AReport: Boolean);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Zuhörer abmelden, eigene Datenhaltepunkte entfernen.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Text des Befehls: mit dem Ausdruck unter der Schreibmarke, solange das Programm angehalten ist.
     /// </summary>
-    class function CommandCaption: string; static;
+    function CommandCaption: string;
     /// <summary>Befehl Atlas.BreakOnFieldChange.</summary>
-    class procedure WatchAtCursor; static;
+    procedure WatchAtCursor;
   end;
 
 implementation
@@ -114,41 +123,51 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeDataBreakpoint.TListener }
 
+constructor TAtlasIdeDataBreakpoint.TListener.Create(AOwner: TAtlasIdeDataBreakpoint);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDataBreakpoint.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  TAtlasIdeDataBreakpoint.CheckChanges;
+  FOwner.CheckChanges;
 end;
 
 procedure TAtlasIdeDataBreakpoint.TListener.DebugResumed;
 begin
-  TAtlasIdeDataBreakpoint.ClearStatus;
+  FOwner.ClearStatus;
 end;
 
 procedure TAtlasIdeDataBreakpoint.TListener.DebugEnded;
 begin
-  TAtlasIdeDataBreakpoint.RemoveWatches(True);
+  FOwner.RemoveWatches(True);
 end;
 
 { TAtlasIdeDataBreakpoint }
 
-class function TAtlasIdeDataBreakpoint.Evaluate(const AExpression: string; out AValue: string): Boolean;
+constructor TAtlasIdeDataBreakpoint.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeDataBreakpoint.Evaluate(const AExpression: string; out AValue: string): Boolean;
 begin
   // Eigene Auswertung: Zustandswechsel dabei sind kein Weiterlaufen.
-  TAtlasIdeDebugSession.BeginInternal;
+  FDebug.Session.BeginInternal;
   try
     Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Fields, cTimeoutMs, AValue);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FDebug.Session.EndInternal;
   end;
 end;
 
-class function TAtlasIdeDataBreakpoint.CursorExpression: string;
+function TAtlasIdeDataBreakpoint.CursorExpression: string;
 var
   mView: IOTAEditView;
   mCursor: TOTAEditPos;
@@ -162,11 +181,11 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasDebugDataBreakpointSlot.Get.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
+  Result := FDebug.BreakpointLogic.DataBreakpoint.ExpressionAt(mLine, TLspSession.ColumnToIndex(mLine, mCursor.Col,
     TAtlasEditorBuffer.TabWidth(mView.Buffer)));
 end;
 
-class function TAtlasIdeDataBreakpoint.TargetExpression(out AExpression: string): Boolean;
+function TAtlasIdeDataBreakpoint.TargetExpression(out AExpression: string): Boolean;
 begin
   AExpression := '';
   Result := False;
@@ -185,7 +204,7 @@ begin
     begin
       FMessage.Say(TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataNoExpression));
     end
-    else if TAtlasDebugDataBreakpointSlot.Get.FreeSlots(UsedSlots) = 0 then
+    else if FDebug.BreakpointLogic.DataBreakpoint.FreeSlots(UsedSlots) = 0 then
     begin
       FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoSlot,
         [cAtlasDataBreakpointSlots]));
@@ -197,7 +216,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDataBreakpoint.NewWatch(const AExpression: string; const APlan: TAtlasDataWatchPlan): TWatch;
+function TAtlasIdeDataBreakpoint.NewWatch(const AExpression: string; const APlan: TAtlasDataWatchPlan): TWatch;
 var
   mValue: string;
 begin
@@ -213,7 +232,7 @@ begin
   begin
     Result.Bytes := nil;
   end;
-  Result.Kind := TAtlasDebugDataBreakpointSlot.Get.KindOf(mValue, Result.Bytes, APlan.Partial);
+  Result.Kind := FDebug.BreakpointLogic.DataBreakpoint.KindOf(mValue, Result.Bytes, APlan.Partial);
 end;
 
 class function TAtlasIdeDataBreakpoint.UsedSlots: Integer;
@@ -239,7 +258,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDataBreakpoint.PlanFor(const AExpression: string; out APlan: TAtlasDataWatchPlan): Boolean;
+function TAtlasIdeDataBreakpoint.PlanFor(const AExpression: string; out APlan: TAtlasDataWatchPlan): Boolean;
 var
   mValue: string;
   mAddress: UInt64;
@@ -247,25 +266,25 @@ var
 begin
   APlan := Default(TAtlasDataWatchPlan);
   Result := False;
-  if not Evaluate(TAtlasDebugDataBreakpointSlot.Get.AddressExpression(AExpression), mValue) or
-    not TAtlasDebugInstanceBreakpointSlot.Get.TryParseAddress(mValue, mAddress) then
+  if not Evaluate(FDebug.BreakpointLogic.DataBreakpoint.AddressExpression(AExpression), mValue) or
+    not FDebug.BreakpointLogic.InstanceBreakpoint.TryParseAddress(mValue, mAddress) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoAddress, [AExpression, mValue]));
     Exit;
   end;
-  if not Evaluate(TAtlasDebugDataBreakpointSlot.Get.SizeExpression(AExpression), mValue) or
-    not TAtlasDebugDataBreakpointSlot.Get.TryParseSize(mValue, mSize) then
+  if not Evaluate(FDebug.BreakpointLogic.DataBreakpoint.SizeExpression(AExpression), mValue) or
+    not FDebug.BreakpointLogic.DataBreakpoint.TryParseSize(mValue, mSize) then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataNoSize, [AExpression, mValue]));
     Exit;
   end;
   if not Evaluate(cAtlasDataBreakpointPointerSizeExpression, mValue) or
-    not TAtlasDebugDataBreakpointSlot.Get.TryParseSize(mValue, mPointerSize) then
+    not FDebug.BreakpointLogic.DataBreakpoint.TryParseSize(mValue, mPointerSize) then
   begin
     mPointerSize := 0;
   end;
-  APlan := TAtlasDebugDataBreakpointSlot.Get.Plan(mAddress, mSize,
-    TAtlasDebugDataBreakpointSlot.Get.MaxLength(mPointerSize));
+  APlan := FDebug.BreakpointLogic.DataBreakpoint.Plan(mAddress, mSize,
+    FDebug.BreakpointLogic.DataBreakpoint.MaxLength(mPointerSize));
   Result := APlan.Length > 0;
 end;
 
@@ -301,7 +320,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDataBreakpoint.NewValue(const AWatch: TWatch; const ABytes: TBytes): string;
+function TAtlasIdeDataBreakpoint.NewValue(const AWatch: TWatch; const ABytes: TBytes): string;
 var
   mElementSize: TBytes;
   mExpression: string;
@@ -309,15 +328,15 @@ begin
   mElementSize := nil;
   // string und AnsiString unterscheidet erst der Kopf des neuen Texts; ein leerer String (nil) hat keinen.
   if (AWatch.Kind = TAtlasDataValueKind.Text) and
-    not TAtlasIdeDebugEvaluator.ReadMemory(TAtlasDebugDataBreakpointSlot.Get.ElementSizeAddress(ABytes),
+    not TAtlasIdeDebugEvaluator.ReadMemory(FDebug.BreakpointLogic.DataBreakpoint.ElementSizeAddress(ABytes),
       cAtlasDataBreakpointElementSizeBytes, mElementSize) then
   begin
     mElementSize := nil;
   end;
-  mExpression := TAtlasDebugDataBreakpointSlot.Get.TextExpression(AWatch.Kind, AWatch.Plan.Address, mElementSize);
+  mExpression := FDebug.BreakpointLogic.DataBreakpoint.TextExpression(AWatch.Kind, AWatch.Plan.Address, mElementSize);
   if mExpression = '' then
   begin
-    Result := TAtlasDebugDataBreakpointSlot.Get.ValueText(AWatch.Kind, ABytes);
+    Result := FDebug.BreakpointLogic.DataBreakpoint.ValueText(AWatch.Kind, ABytes);
   end
   else if not Evaluate(mExpression, Result) then
   begin
@@ -325,7 +344,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDataBreakpoint.CheckChanges;
+procedure TAtlasIdeDataBreakpoint.CheckChanges;
 var
   mIndex: Integer;
   mWatch: TWatch;
@@ -341,7 +360,7 @@ begin
   begin
     mWatch := FWatches[mIndex];
     if not TAtlasIdeDebugEvaluator.ReadMemory(mWatch.Plan.Address, mWatch.Plan.Length, mBytes) or
-      not TAtlasDebugDataBreakpointSlot.Get.Changed(mWatch.Bytes, mBytes) then
+      not FDebug.BreakpointLogic.DataBreakpoint.Changed(mWatch.Bytes, mBytes) then
     begin
       Continue;
     end;
@@ -356,16 +375,16 @@ begin
   end;
   if mLast <> '' then
   begin
-    TAtlasDebugHostSlot.Get.SetStatusExtra(cStatusId, mLast);
+    FDebug.Host.SetStatusExtra(cStatusId, mLast);
   end;
 end;
 
-class procedure TAtlasIdeDataBreakpoint.ClearStatus;
+procedure TAtlasIdeDataBreakpoint.ClearStatus;
 begin
-  TAtlasDebugHostSlot.Get.SetStatusExtra(cStatusId, '');
+  FDebug.Host.SetStatusExtra(cStatusId, '');
 end;
 
-class procedure TAtlasIdeDataBreakpoint.RemoveWatches(AReport: Boolean);
+procedure TAtlasIdeDataBreakpoint.RemoveWatches(AReport: Boolean);
 var
   mBreakpoints: TArray<IOTABreakpoint>;
   mIndex: Integer;
@@ -388,7 +407,7 @@ begin
   TAtlasIdeBreakpoints.RemoveAll(mBreakpoints);
 end;
 
-class procedure TAtlasIdeDataBreakpoint.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDataBreakpoint.Start(const AMessage: TProc<string>);
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FWatches = nil then
@@ -397,17 +416,17 @@ begin
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
-    TAtlasIdeDebugSession.Start;
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
+    FDebug.Session.Start;
   end;
 end;
 
-class procedure TAtlasIdeDataBreakpoint.Release;
+procedure TAtlasIdeDataBreakpoint.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   RemoveWatches(False);
@@ -416,12 +435,12 @@ begin
   FreeAndNil(FWatches);
 end;
 
-class function TAtlasIdeDataBreakpoint.Started: Boolean;
+function TAtlasIdeDataBreakpoint.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class function TAtlasIdeDataBreakpoint.CommandCaption: string;
+function TAtlasIdeDataBreakpoint.CommandCaption: string;
 var
   mExpression: string;
 begin
@@ -440,7 +459,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDataBreakpoint.WatchAtCursor;
+procedure TAtlasIdeDataBreakpoint.WatchAtCursor;
 var
   mExpression: string;
   mPlan: TAtlasDataWatchPlan;
@@ -460,7 +479,7 @@ begin
   end;
   FWatches.Add(mWatch);
   FMessage.Say(TAtlasDataBreakpointsStrings.Fmt(TAtlasDataBreakpointsTextId.DataSet, [mExpression, mPlan.Length,
-    TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mPlan.Address), mWatch.Value]));
+    FDebug.BreakpointLogic.InstanceBreakpoint.AddressText(mPlan.Address), mWatch.Value]));
   if mWatch.Kind = TAtlasDataValueKind.Text then
   begin
     FMessage.Say(TAtlasDataBreakpointsStrings.Text(TAtlasDataBreakpointsTextId.DataTextHint));

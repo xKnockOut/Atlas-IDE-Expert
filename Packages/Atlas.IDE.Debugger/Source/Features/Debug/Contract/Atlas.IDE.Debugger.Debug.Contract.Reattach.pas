@@ -2,8 +2,7 @@
 /// <remarks>
 /// Erneut anhängen (#2171) als Vertrag für Logik und Hosting (#3093): Prozesse eines Programms, die Entscheidung und
 /// die Logik IAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow,
-/// abgefragt in .Processes; das Hosting erreicht sie über TAtlasDebugReattachSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// abgefragt in .Processes; das Hosting erreicht sie über TAtlasDebugLogic.RunLogic.Reattach.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 interface

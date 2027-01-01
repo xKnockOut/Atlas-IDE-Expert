@@ -30,7 +30,8 @@ uses
   System.SysUtils,
   System.Classes,
   System.Actions,
-  Atlas.ToolsApi.Commands.ActionHook;
+  Atlas.ToolsApi.Commands.ActionHook,
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 type
   {$SCOPEDENUMS ON}
@@ -44,6 +45,8 @@ type
   TAtlasTraceEvent = reference to procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
 
   TAtlasIdeDebugTrace = class
+  private
+    FSession: TAtlasIdeDebugSession;
   public const
     /// <summary>Namen der Aktionen in der Aktionsliste der IDE.</summary>
     cActionNames: array[TAtlasTraceKind] of string = ('RunTraceIntoCommand', 'RunTraceToSourceCommand',
@@ -54,44 +57,46 @@ type
     /// <summary>Hängt an einer Aktion: meldet den Schritt, dann die Aktion wie bisher.</summary>
     THook = class(TAtlasIdeActionHook)
     private
+      FOwner: TAtlasIdeDebugTrace;
       FKind: TAtlasTraceKind;
     protected
       procedure Intercept; override;
     public
       /// <summary>Hängt sich an die Aktion AAction für den Schritt AKind.</summary>
-      constructor Create(AKind: TAtlasTraceKind; AAction: TContainedAction); reintroduce;
+      constructor Create(AOwner: TAtlasIdeDebugTrace; AKind: TAtlasTraceKind; AAction: TContainedAction); reintroduce;
     end;
     THandler = record
       Name: string;
       Kinds: TAtlasTraceKinds;
       Event: TAtlasTraceEvent;
     end;
-  private class var
+  private
     FHooks: array[TAtlasTraceKind] of THook;
     FHandlers: TArray<THandler>;
     /// <summary>Aktion der IDE für den Schritt AKind; nil, wenn sie fehlt.</summary>
     class function FindAction(AKind: TAtlasTraceKind): TContainedAction; static;
     /// <summary>Meldet den Schritt AKind mit Herkunft AOrigin an alle passenden Handler.</summary>
-    class procedure Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin); static;
+    procedure Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
     /// <summary>Hängt sich an die Aktionen der Schritte, die Handler wollen; eine fehlende Aktion wird
     /// protokolliert.</summary>
-    class procedure Hook; static;
+    procedure Hook;
     /// <summary>Löst alle Haken an den Aktionen.</summary>
-    class procedure Unhook; static;
+    procedure Unhook;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ASession: TAtlasIdeDebugSession);
     /// <summary>Empfänger unter AName für F7 und Umschalt+F7 anmelden (ein zweiter Aufruf mit demselben Namen
     /// ersetzt ihn); hängt Atlas an die Aktionen.</summary>
-    class procedure AddHandler(const AName: string; const AEvent: TAtlasTraceEvent); static;
+    procedure AddHandler(const AName: string; const AEvent: TAtlasTraceEvent);
     /// <summary>Wie AddHandler, für die Schritte AKinds.</summary>
-    class procedure AddStepHandler(const AName: string; AKinds: TAtlasTraceKinds; const AEvent: TAtlasTraceEvent);
-      static;
+    procedure AddStepHandler(const AName: string; AKinds: TAtlasTraceKinds; const AEvent: TAtlasTraceEvent);
     /// <summary>Empfänger abmelden; beim letzten hängt Atlas sich von den Aktionen ab.</summary>
-    class procedure RemoveHandler(const AName: string); static;
+    procedure RemoveHandler(const AName: string);
     /// <summary>Aus Atlas „Einzelne Anweisung“: Empfänger melden (Origin Atlas), dann fortsetzen; False ohne
     /// angehaltenen Prozess.</summary>
-    class function StepInto: Boolean; static;
+    function StepInto: Boolean;
     /// <summary>Vergisst alle Handler und löst die Haken.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
@@ -101,13 +106,14 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.ToolsApi.Commands.IdeActions,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeDebugTrace.THook }
 
-constructor TAtlasIdeDebugTrace.THook.Create(AKind: TAtlasTraceKind; AAction: TContainedAction);
+constructor TAtlasIdeDebugTrace.THook.Create(AOwner: TAtlasIdeDebugTrace; AKind: TAtlasTraceKind;
+  AAction: TContainedAction);
 begin
+  FOwner := AOwner;
   FKind := AKind;
   inherited Create(AAction);
 end;
@@ -115,7 +121,7 @@ end;
 procedure TAtlasIdeDebugTrace.THook.Intercept;
 begin
   // Melden darf den Schritt nie verhindern; jeder Empfänger läuft unter der Sicherung.
-  TAtlasIdeDebugTrace.Notify(FKind, TAtlasTraceOrigin.User);
+  FOwner.Notify(FKind, TAtlasTraceOrigin.User);
   RunOriginal;
 end;
 
@@ -133,6 +139,12 @@ const
 
 { TAtlasIdeDebugTrace }
 
+constructor TAtlasIdeDebugTrace.Create(ASession: TAtlasIdeDebugSession);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
 class function TAtlasIdeDebugTrace.FindAction(AKind: TAtlasTraceKind): TContainedAction;
 var
   mShortCut: TShortCut;
@@ -142,7 +154,7 @@ begin
   Result := TAtlasIdeActions.Find(cActionNames[AKind], mShortCut);
 end;
 
-class procedure TAtlasIdeDebugTrace.Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
+procedure TAtlasIdeDebugTrace.Notify(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
 var
   mHandlers: TArray<THandler>;
   mHandler: THandler;
@@ -162,7 +174,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugTrace.Hook;
+procedure TAtlasIdeDebugTrace.Hook;
 var
   mKind: TAtlasTraceKind;
   mAction: TContainedAction;
@@ -183,7 +195,7 @@ begin
     mAction := FindAction(mKind);
     if mAction <> nil then
     begin
-      FHooks[mKind] := THook.Create(mKind, mAction);
+      FHooks[mKind] := THook.Create(Self, mKind, mAction);
     end
     else
     begin
@@ -193,7 +205,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugTrace.Unhook;
+procedure TAtlasIdeDebugTrace.Unhook;
 var
   mKind: TAtlasTraceKind;
 begin
@@ -203,12 +215,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugTrace.AddHandler(const AName: string; const AEvent: TAtlasTraceEvent);
+procedure TAtlasIdeDebugTrace.AddHandler(const AName: string; const AEvent: TAtlasTraceEvent);
 begin
   AddStepHandler(AName, cTraceKinds, AEvent);
 end;
 
-class procedure TAtlasIdeDebugTrace.AddStepHandler(const AName: string; AKinds: TAtlasTraceKinds;
+procedure TAtlasIdeDebugTrace.AddStepHandler(const AName: string; AKinds: TAtlasTraceKinds;
   const AEvent: TAtlasTraceEvent);
 var
   mIndex: Integer;
@@ -232,7 +244,7 @@ begin
   Hook;
 end;
 
-class procedure TAtlasIdeDebugTrace.RemoveHandler(const AName: string);
+procedure TAtlasIdeDebugTrace.RemoveHandler(const AName: string);
 var
   mIndex: Integer;
 begin
@@ -250,7 +262,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugTrace.StepInto: Boolean;
+function TAtlasIdeDebugTrace.StepInto: Boolean;
 begin
   Result := TAtlasIdeDebugSession.StoppedThread <> nil;
   if not Result then
@@ -258,10 +270,10 @@ begin
     Exit;
   end;
   Notify(TAtlasTraceKind.TraceInto, TAtlasTraceOrigin.Atlas);
-  Result := TAtlasIdeDebugSession.RunMode(ormStmtStepInto);
+  Result := FSession.RunMode(ormStmtStepInto);
 end;
 
-class procedure TAtlasIdeDebugTrace.Release;
+procedure TAtlasIdeDebugTrace.Release;
 var
   mIndex: Integer;
 begin

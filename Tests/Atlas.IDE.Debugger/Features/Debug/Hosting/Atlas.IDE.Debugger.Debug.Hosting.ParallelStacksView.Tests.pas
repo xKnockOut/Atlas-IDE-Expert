@@ -69,9 +69,9 @@ begin
   mTree := Tree(mStacks);
   // Wurzel: TWorker.Execute für alle drei; darüber TMonitor.Enter (zwei, wartend) und TWorker.Step (einer).
   Assert.AreEqual('Unit2.TWorker.Execute (Unit2.pas:30) · 3 Threads',
-    TAtlasParallelStacksTexts.NodeText(mTree.Nodes[mTree.Roots[0]]));
-  Assert.AreEqual('System.TMonitor.Enter · 2 Threads · wartend', TAtlasParallelStacksTexts.NodeText(mTree.Nodes[1]));
-  Assert.AreEqual('Unit2.TWorker.Step (Unit2.pas:12) · 1 Thread', TAtlasParallelStacksTexts.NodeText(mTree.Nodes[2]));
+    TAtlasParallelStacksTexts.NodeText(TestDebugLogic, mTree.Nodes[mTree.Roots[0]]));
+  Assert.AreEqual('System.TMonitor.Enter · 2 Threads · wartend', TAtlasParallelStacksTexts.NodeText(TestDebugLogic, mTree.Nodes[1]));
+  Assert.AreEqual('Unit2.TWorker.Step (Unit2.pas:12) · 1 Thread', TAtlasParallelStacksTexts.NodeText(TestDebugLogic, mTree.Nodes[2]));
 end;
 
 procedure TAtlasParallelStacksTextsTests.ThreadsAndStatus;
@@ -91,7 +91,7 @@ var
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   mTree := Tree(mStacks);
-  Assert.AreEqual('System.TMonitor.Enter · 2 threads · waiting', TAtlasParallelStacksTexts.NodeText(mTree.Nodes[1]));
+  Assert.AreEqual('System.TMonitor.Enter · 2 threads · waiting', TAtlasParallelStacksTexts.NodeText(TestDebugLogic, mTree.Nodes[1]));
   Assert.AreEqual('3 threads, 2 waiting', TAtlasParallelStacksTexts.StatusText(mTree));
 end;
 

@@ -4,10 +4,9 @@
 /// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
 /// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
 /// Atlas.IDE.Debugger.Debug.Internals.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
-/// IAtlasDebugDialogsLogic (TAtlasDebugDialogsSlot in Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).
-/// Dazu die Dateien des Benutzers unter %LOCALAPPDATA%\Atlas, in denen die Teile des Debuggers sich etwas je Projekt
-/// merken: IAtlasDebugUserFile für beliebigen Text, IAtlasExpressionStore für einen Verlauf mit seiner Datei
-/// (.Internals.UserFile und .ExpressionStore).</remarks>
+/// TAtlasDebugLogic.ValueLogic.Dialogs. Dazu die Dateien des Benutzers unter %LOCALAPPDATA%\Atlas, in denen die Teile
+/// des Debuggers sich etwas je Projekt merken: IAtlasDebugUserFile für beliebigen Text, IAtlasExpressionStore für einen
+/// Verlauf mit seiner Datei (.Internals.UserFile und .ExpressionStore).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 interface

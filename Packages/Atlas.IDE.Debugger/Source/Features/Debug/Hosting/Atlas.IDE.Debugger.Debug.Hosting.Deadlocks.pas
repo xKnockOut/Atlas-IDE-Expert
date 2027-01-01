@@ -17,10 +17,13 @@ interface
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugDeadlocks = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     /// <summary>Besitzer der Liste im Ergebnisfenster.</summary>
     cOwner = 'debug.deadlocks';
@@ -30,11 +33,15 @@ type
     cMaxThreads = 512;
   private type
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugDeadlocks;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugDeadlocks);
       /// <summary>Zeitgeber: zeigt das Ergebnis, sobald die Stapel gelesen sind.</summary>
       procedure Tick(Sender: TObject);
     end;
-  private class var
+  private
     FTicker: TTicker;
     FTimer: TTimer;
     FMessage: TProc<string>;
@@ -42,26 +49,27 @@ type
     FReport: TAtlasDebugWaitReport;
     FStarted: Boolean;
     /// <summary>Stapel lesen; False, solange der Debugger noch Stapel nachliefert und Versuche übrig sind.</summary>
-    class function TryRead: Boolean; static;
+    function TryRead: Boolean;
     /// <summary>Zeigt Muster und Wartepunkte im Ergebnisfenster; ohne Halt nur eine Meldung.</summary>
-    class procedure Show; static;
+    procedure Show;
     /// <summary>Wechselt zum Thread des Eintrags AItemId und springt auf seine erste eigene Codezeile.</summary>
-    class procedure Open(const AItemId: string); static;
+    procedure Open(const AItemId: string);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Startet den Befehl mit der Meldungsausgabe AMessage.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Gibt Zeitgeber und Ergebnis frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist der Befehl gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugDeadlocks.</summary>
-    class procedure Run; static;
+    procedure Run;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.Results,
@@ -69,30 +77,41 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 const
   cPatternPrefix = 'p';
 
 { TAtlasIdeDebugDeadlocks.TTicker }
 
+constructor TAtlasIdeDebugDeadlocks.TTicker.Create(AOwner: TAtlasIdeDebugDeadlocks);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugDeadlocks.TTicker.Tick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if TAtlasIdeDebugDeadlocks.TryRead then
+      if FOwner.TryRead then
       begin
-        TAtlasIdeDebugDeadlocks.FTimer.Enabled := False;
-        TAtlasIdeDebugDeadlocks.Show;
+        FOwner.FTimer.Enabled := False;
+        FOwner.Show;
       end;
     end);
 end;
 
 { TAtlasIdeDebugDeadlocks }
 
-class function TAtlasIdeDebugDeadlocks.TryRead: Boolean;
+constructor TAtlasIdeDebugDeadlocks.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeDebugDeadlocks.TryRead: Boolean;
 var
   mProcess: IOTAProcess;
   mStacks: TAtlasDebugThreadStacks;
@@ -107,13 +126,13 @@ begin
     Exit;
   end;
   mStacks := nil;
-  mPending := TAtlasIdeDebugThreads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
+  mPending := FDebug.Threads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
   Inc(FRetries);
   Result := (not mPending) or (FRetries > cRetries);
-  FReport := TAtlasDebugThreadsSlot.Get.AnalyzeWaits(mStacks);
+  FReport := FDebug.StopLogic.Threads.AnalyzeWaits(mStacks);
 end;
 
-class procedure TAtlasIdeDebugDeadlocks.Show;
+procedure TAtlasIdeDebugDeadlocks.Show;
 var
   mList: TAtlasResultsItemList;
   mGroup: TAtlasResultsItemGroup;
@@ -135,7 +154,7 @@ begin
   begin
     mItem := Default(TAtlasResultsItem);
     mItem.Id := cPatternPrefix + IntToStr(FReport.Patterns[mIndex].Threads[0]) + '.' + IntToStr(mIndex);
-    mItem.Caption := TAtlasDebugWaitTexts.PatternText(FReport, FReport.Patterns[mIndex]);
+    mItem.Caption := TAtlasDebugWaitTexts.PatternText(FDebug, FReport, FReport.Patterns[mIndex]);
     mGroup.Items := mGroup.Items + [mItem];
   end;
   if FReport.Patterns = nil then
@@ -152,14 +171,14 @@ begin
   begin
     mItem := Default(TAtlasResultsItem);
     mItem.Id := IntToStr(mIndex);
-    mItem.Caption := TAtlasDebugWaitTexts.ThreadItem(FReport, mIndex);
+    mItem.Caption := TAtlasDebugWaitTexts.ThreadItem(FDebug, FReport, mIndex);
     mGroup.Items := mGroup.Items + [mItem];
   end;
   mList.Groups := mList.Groups + [mGroup];
-  TAtlasDebugHostSlot.Get.ShowResults(mList);
+  FDebug.Host.ShowResults(mList);
 end;
 
-class procedure TAtlasIdeDebugDeadlocks.Open(const AItemId: string);
+procedure TAtlasIdeDebugDeadlocks.Open(const AItemId: string);
 var
   mId: string;
   mIndex, mJump: Integer;
@@ -176,7 +195,7 @@ begin
     Exit;
   end;
   TAtlasIdeDebugThreads.Select(FReport.Stacks[mIndex].ThreadId);
-  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(FReport.Stacks[mIndex]);
+  mJump := FDebug.StopLogic.Threads.JumpFrame(FReport.Stacks[mIndex]);
   if mJump >= 0 then
   begin
     TAtlasIdeNavigation.MarkLine(FReport.Stacks[mIndex].Frames[mJump].FileName,
@@ -184,12 +203,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugDeadlocks.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugDeadlocks.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FTimer = nil then
   begin
@@ -201,22 +220,22 @@ begin
   FStarted := True;
 end;
 
-class procedure TAtlasIdeDebugDeadlocks.Release;
+procedure TAtlasIdeDebugDeadlocks.Release;
 begin
   FStarted := False;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   FMessage := nil;
   FReport := Default(TAtlasDebugWaitReport);
-  TAtlasDebugHostSlot.Get.ReleaseResults(cOwner);
+  FDebug.Host.ReleaseResults(cOwner);
 end;
 
-class function TAtlasIdeDebugDeadlocks.Started: Boolean;
+function TAtlasIdeDebugDeadlocks.Started: Boolean;
 begin
   Result := FStarted;
 end;
 
-class procedure TAtlasIdeDebugDeadlocks.Run;
+procedure TAtlasIdeDebugDeadlocks.Run;
 begin
   if not FStarted then
   begin

@@ -33,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit,
+  Atlas.Tests.DebugLogic;
 
 function PlaceRule: TAtlasExceptionRule;
 begin
@@ -59,7 +60,7 @@ procedure TAtlasExceptionRuleEditDialogTests.FillsFromRule;
 var
   mDialog: TAtlasExceptionRuleEditDialog;
 begin
-  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(nil, PlaceRule, False);
+  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(TestDebugLogic, nil, PlaceRule, False);
   try
     Assert.AreEqual('Exception-Regel bearbeiten', mDialog.Caption);
     mDialog.HandleNeeded;
@@ -86,7 +87,7 @@ var
 begin
   mStart := PlaceRule;
   mStart.Origin := TAtlasExceptionRuleOrigin.Project;
-  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(nil, mStart, True);
+  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(TestDebugLogic, nil, mStart, True);
   try
     Assert.AreEqual('Exception-Regel anlegen', mDialog.Caption);
     mDialog.HandleNeeded;
@@ -121,7 +122,7 @@ var
   mDialog: TAtlasExceptionRuleEditDialog;
   mRule: TAtlasExceptionRule;
 begin
-  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(nil, PlaceRule, True);
+  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(TestDebugLogic, nil, PlaceRule, True);
   try
     mDialog.HandleNeeded;
     mDialog.Fill;

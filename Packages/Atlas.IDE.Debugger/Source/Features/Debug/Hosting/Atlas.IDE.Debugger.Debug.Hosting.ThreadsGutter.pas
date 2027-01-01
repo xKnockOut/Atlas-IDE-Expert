@@ -16,11 +16,16 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
-  Atlas.ToolsApi.Editor.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
 
 type
   /// <summary>Schicht „Threads im Quelltext“ der Rinne: Zeichen mit Anzahl, Tooltip und Links zum Wechseln.</summary>
   TAtlasIdeDebugThreadsGutter = class(TAtlasGutterLayer)
+  private
+    FDebug: TAtlasDebugContext;
+    FThreadsInSource: TAtlasIdeDebugThreadsInSource;
   public const
     /// <summary>Höchstens so viele Links im Tooltip.</summary>
     cMaxLinks = 8;
@@ -34,6 +39,8 @@ type
     procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AThreadsInSource: TAtlasIdeDebugThreadsInSource);
     /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
     /// <inheritdoc/>
@@ -61,10 +68,8 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 const
   /// <summary>Zahlen ab hier zeigt das Zeichen als „9+“.</summary>
@@ -79,12 +84,21 @@ const
   cBorderMix = 0.8;
 
 /// <summary>Marke an ALine (0-basiert) von AFileName; -1 ohne.</summary>
-function MarkIndex(const AFileName: string; ALine: Integer): Integer;
+function MarkIndex(ADebug: TAtlasDebugContext; AThreadsInSource: TAtlasIdeDebugThreadsInSource; const AFileName: string;
+  ALine: Integer): Integer;
 begin
-  Result := TAtlasDebugThreadsSlot.Get.MarkIndexAt(TAtlasIdeDebugThreadsInSource.Marks, AFileName, ALine + 1);
+  Result := ADebug.StopLogic.Threads.MarkIndexAt(AThreadsInSource.Marks, AFileName, ALine + 1);
 end;
 
 { TAtlasIdeDebugThreadsGutter }
+
+constructor TAtlasIdeDebugThreadsGutter.Create(ADebug: TAtlasDebugContext;
+  AThreadsInSource: TAtlasIdeDebugThreadsInSource);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FThreadsInSource := AThreadsInSource;
+end;
 
 function TAtlasIdeDebugThreadsGutter.Feature: TAtlasFeature;
 begin
@@ -98,7 +112,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.Wanted: Boolean;
 begin
-  Result := TAtlasDebuggerSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugThreadsInSource and FThreadsInSource.Started;
 end;
 
 procedure TAtlasIdeDebugThreadsGutter.Track(const AFileName, AText: string; AOpened: Boolean);
@@ -108,7 +122,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := TAtlasDebugThreadsSlot.Get.MarksHaveFile(TAtlasIdeDebugThreadsInSource.Marks, AFileName);
+  Result := FDebug.StopLogic.Threads.MarksHaveFile(FThreadsInSource.Marks, AFileName);
 end;
 
 function TAtlasIdeDebugThreadsGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
@@ -119,7 +133,7 @@ var
   mFrozen: TAtlasDebugThreadSet;
   mIndex, mThread: Integer;
 begin
-  mIndex := MarkIndex(AFileName, ALine);
+  mIndex := MarkIndex(FDebug, FThreadsInSource, AFileName, ALine);
   Result := mIndex >= 0;
   FCount := 0;
   FAllFrozen := False;
@@ -127,14 +141,14 @@ begin
   begin
     Exit;
   end;
-  mMarks := TAtlasIdeDebugThreadsInSource.Marks;
+  mMarks := FThreadsInSource.Marks;
   mStacks := mMarks.Marks[mIndex].Threads;
   FCount := Length(mStacks);
   FAllFrozen := True;
-  mFrozen := TAtlasIdeDebugThreadsInSource.Frozen;
+  mFrozen := FThreadsInSource.Frozen;
   for mThread in mStacks do
   begin
-    if not mFrozen.Contains(TAtlasIdeDebugThreadsInSource.Stacks[mThread].ThreadId) then
+    if not mFrozen.Contains(FThreadsInSource.Stacks[mThread].ThreadId) then
     begin
       FAllFrozen := False;
       Break;
@@ -174,16 +188,16 @@ var
 begin
   ATitle := '';
   AText := '';
-  mIndex := MarkIndex(AFileName, ALine);
+  mIndex := MarkIndex(FDebug, FThreadsInSource, AFileName, ALine);
   Result := mIndex >= 0;
   if not Result then
   begin
     Exit;
   end;
-  mMarks := TAtlasIdeDebugThreadsInSource.Marks;
+  mMarks := FThreadsInSource.Marks;
   ATitle := TAtlasThreadMarkTexts.TipTitle(Length(mMarks.Marks[mIndex].Threads));
-  AText := TAtlasThreadMarkTexts.TipText(TAtlasIdeDebugThreadsInSource.Stacks, mMarks.Marks[mIndex],
-    TAtlasIdeDebugThreadsInSource.Flagged, TAtlasIdeDebugThreadsInSource.Frozen);
+  AText := TAtlasThreadMarkTexts.TipText(FDebug, FThreadsInSource.Stacks, mMarks.Marks[mIndex],
+    FThreadsInSource.Flagged, FThreadsInSource.Frozen);
 end;
 
 function TAtlasIdeDebugThreadsGutter.TipLinks(const AFileName: string; ALine: Integer): TArray<string>;
@@ -192,16 +206,16 @@ var
   mThreads: TArray<Integer>;
 begin
   Result := nil;
-  mIndex := MarkIndex(AFileName, ALine);
+  mIndex := MarkIndex(FDebug, FThreadsInSource, AFileName, ALine);
   if mIndex < 0 then
   begin
     Exit;
   end;
-  mThreads := TAtlasIdeDebugThreadsInSource.Marks.Marks[mIndex].Threads;
+  mThreads := FThreadsInSource.Marks.Marks[mIndex].Threads;
   SetLength(Result, Min(Length(mThreads), cMaxLinks));
   for mLink := 0 to High(Result) do
   begin
-    Result[mLink] := TAtlasThreadMarkTexts.SwitchLink(TAtlasIdeDebugThreadsInSource.Stacks[mThreads[mLink]]);
+    Result[mLink] := TAtlasThreadMarkTexts.SwitchLink(FThreadsInSource.Stacks[mThreads[mLink]]);
   end;
 end;
 
@@ -210,15 +224,15 @@ var
   mIndex: Integer;
   mThreads: TArray<Integer>;
 begin
-  mIndex := MarkIndex(AFileName, ALine);
+  mIndex := MarkIndex(FDebug, FThreadsInSource, AFileName, ALine);
   if mIndex < 0 then
   begin
     Exit;
   end;
-  mThreads := TAtlasIdeDebugThreadsInSource.Marks.Marks[mIndex].Threads;
+  mThreads := FThreadsInSource.Marks.Marks[mIndex].Threads;
   if (AIndex >= 0) and (AIndex <= High(mThreads)) then
   begin
-    TAtlasIdeDebugThreadsInSource.Switch(mThreads[AIndex]);
+    FThreadsInSource.Switch(mThreads[AIndex]);
   end;
 end;
 

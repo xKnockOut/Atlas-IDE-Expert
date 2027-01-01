@@ -35,6 +35,9 @@ type
     procedure StatusClearsList;
     [Test]
     procedure NarrowWindowWrapsBar;
+    /// <summary>Die IDE legt den Frame an, bevor das Fenster die Dienste setzt: erst leer, dann gefüllt.</summary>
+    [Test]
+    procedure FillsOnceServicesArrive;
   end;
 
 implementation
@@ -46,7 +49,8 @@ uses
   Vcl.Controls,
   Atlas.IDE.Debugger.Debug.Internals.CallStackView,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.Tests.DebugLogic;
 
 function Frame(const AHeader, AFileName: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin
@@ -66,6 +70,7 @@ end;
 function NewFrame(AHost: TForm): TAtlasDebugCallStackFrame;
 begin
   Result := TAtlasDebugCallStackFrame.Create(AHost);
+  Result.Debug := TestDebugLogic;
   Result.Parent := AHost;
   Result.HandleNeeded;
 end;
@@ -122,6 +127,25 @@ begin
     Assert.AreEqual('▸ 2 Aufrufe in VCL', mFrame.List.Items[1].Caption);
     Assert.AreEqual('Vcl.Controls.TControl.Click … Vcl.Forms.TApplication.Run', mFrame.List.Items[1].SubItems[0]);
     Assert.AreEqual('4 Rahmen, davon 2 eigene', mFrame.Bar.StatusLabel.Caption);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasDebugCallStackFrameTests.FillsOnceServicesArrive;
+var
+  mHost: TForm;
+  mFrame: TAtlasDebugCallStackFrame;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasDebugCallStackFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.HandleNeeded;
+    mFrame.SetStack(ClickStack('Meier'), Default(TAtlasDebugStackView), False);
+    Assert.AreEqual(0, Integer(mFrame.List.Items.Count), 'ohne Dienste');
+    mFrame.Debug := TestDebugLogic;
+    Assert.AreEqual(3, Integer(mFrame.List.Items.Count), 'mit Diensten');
   finally
     mHost.Free;
   end;

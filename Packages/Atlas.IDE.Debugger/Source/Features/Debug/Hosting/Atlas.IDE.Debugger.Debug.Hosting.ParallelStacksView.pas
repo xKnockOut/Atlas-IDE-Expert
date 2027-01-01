@@ -8,13 +8,14 @@ unit Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasParallelStacksTexts = class
   public
     /// <summary>Text eines Knotens: Routine, Ort, Zahl der Threads, „wartend“, wenn alle warten.</summary>
-    class function NodeText(const ANode: TAtlasDebugStackNode): string; static;
+    class function NodeText(ADebug: TAtlasDebugLogic; const ANode: TAtlasDebugStackNode): string; static;
     /// <summary>„Threads: 7 „Worker“, 8, 9“ für den gewählten Knoten.</summary>
     class function ThreadsText(const ANode: TAtlasDebugStackNode; const AStacks: TAtlasDebugThreadStacks): string;
       static;
@@ -28,14 +29,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 { TAtlasParallelStacksTexts }
 
-class function TAtlasParallelStacksTexts.NodeText(const ANode: TAtlasDebugStackNode): string;
+class function TAtlasParallelStacksTexts.NodeText(ADebug: TAtlasDebugLogic;
+  const ANode: TAtlasDebugStackNode): string;
 begin
-  Result := TAtlasDebugCallStackSlot.Get.RoutineOf(ANode.Frame.Header);
+  Result := ADebug.CallStackLogic.RoutineOf(ANode.Frame.Header);
   if ANode.Frame.HasSource then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsPlace,

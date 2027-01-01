@@ -33,12 +33,17 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.Pins,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
-
   Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
-  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
+  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  TAtlasIdeDebugPins = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugPins = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugPins; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugPinsView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugPins;
   public const
     /// <summary>Id der Aktion „Anheften“ im Debug-Hover.</summary>
     cPinAction = 526;
@@ -48,8 +53,6 @@ type
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    FInstance: TAtlasIdeDebugPins;
   private
     FPins: IAtlasDebugPins;
     FKept: Boolean;
@@ -66,7 +69,7 @@ type
     FHits: TList<TAtlasPinHit>;
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Legt die Liste an; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    constructor Create(const AMessage: TProc<string>);
+    constructor Create(AOwner: TAtlasIdeDebugPins; const AMessage: TProc<string>);
     /// <summary>Lädt die angehefteten Werte; eine unlesbare Datei bleibt unangetastet.</summary>
     procedure Load;
     /// <summary>Speichert die angehefteten Werte, außer die Datei ließ sich nicht lesen.</summary>
@@ -103,20 +106,29 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugPins = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugPinsView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.pinnedValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Aktionen unter dem Wert im Debug-Hover: „Anheften“, solange der Teil läuft.</summary>
-    class function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; static;
+    function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
     /// <summary>Aktion AAction für AValue an AFileName, ALine (1-basiert).</summary>
-    class procedure Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer); static;
+    procedure Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer);
     /// <summary>Im selben Halt neu auswerten, etwa nach dem Ändern eines Werts (#868).</summary>
-    class procedure Reevaluate; static;
+    procedure Reevaluate;
   end;
 
 implementation
@@ -126,17 +138,14 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Text.AppData;
 
@@ -164,29 +173,30 @@ begin
   Result.LeftColumn := AView.LeftColumn;
 end;
 
-{ TAtlasIdeDebugPins.TEvents }
+{ TAtlasIdeDebugPinsView.TEvents }
 
-function TAtlasIdeDebugPins.TEvents.AllowedEvents: TCodeEditorEvents;
+function TAtlasIdeDebugPinsView.TEvents.AllowedEvents: TCodeEditorEvents;
 begin
   Result := [cevPaintLineEvents, cevMouseEvents];
 end;
 
-function TAtlasIdeDebugPins.TEvents.AllowedLineStages: TPaintLineStages;
+function TAtlasIdeDebugPinsView.TEvents.AllowedLineStages: TPaintLineStages;
 begin
   Result := [plsEndPaint];
 end;
 
-{ TAtlasIdeDebugPins }
+{ TAtlasIdeDebugPinsView }
 
-constructor TAtlasIdeDebugPins.Create(const AMessage: TProc<string>);
+constructor TAtlasIdeDebugPinsView.Create(AOwner: TAtlasIdeDebugPins; const AMessage: TProc<string>);
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FMessage := AMessage;
   FIndex := -1;
-  FPins := TAtlasDebugPinsSlot.Get.NewPins();
-  FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
+  FPins := FOwner.FDebug.ValueLogic.Pins.NewPins();
+  FValues := TAtlasIdeDebugValueRequest.Create(FOwner.FDebug, cDeferredTimeoutMs);
   FQueue := TList<TAtlasDebugPin>.Create;
   FHits := TList<TAtlasPinHit>.Create;
   FStyle := TAtlasInlineValuePainter.Create;
@@ -202,7 +212,7 @@ begin
   Load;
 end;
 
-destructor TAtlasIdeDebugPins.Destroy;
+destructor TAtlasIdeDebugPinsView.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
@@ -227,7 +237,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugPins.Load;
+procedure TAtlasIdeDebugPinsView.Load;
 begin
   // Gesperrt: leer beginnen und die Datei nicht überschreiben; TAtlasDataFile protokolliert ohne Pfad.
   FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile, cWhat,
@@ -237,7 +247,7 @@ begin
     end));
 end;
 
-procedure TAtlasIdeDebugPins.Save;
+procedure TAtlasIdeDebugPinsView.Save;
 begin
   if FKept then
   begin
@@ -251,16 +261,16 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugPins.SessionStopped;
+procedure TAtlasIdeDebugPinsView.SessionStopped;
 var
   mPin: TAtlasDebugPin;
 begin
   FValues.Cancel;
   FQueue.Clear;
   FPins.NewStop;
-  FStop := TAtlasIdeDebugSession.StopCount;
-  FProject := TAtlasIdeDebugCurrentProject.FileName;
-  FVisible := Enabled;
+  FStop := FOwner.FDebug.Session.StopCount;
+  FProject := FOwner.FDebug.CurrentProject.FileName;
+  FVisible := TAtlasIdeDebugPins.Enabled;
   if not FVisible then
   begin
     Exit;
@@ -278,7 +288,7 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-procedure TAtlasIdeDebugPins.SessionEnded;
+procedure TAtlasIdeDebugPinsView.SessionEnded;
 begin
   if FTimer <> nil then
   begin
@@ -295,12 +305,12 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugPins.Advance;
+procedure TAtlasIdeDebugPinsView.Advance;
 begin
   EvaluateSlice;
 end;
 
-procedure TAtlasIdeDebugPins.EvaluateSlice;
+procedure TAtlasIdeDebugPinsView.EvaluateSlice;
 
 var
   mStartedAt: UInt64;
@@ -337,7 +347,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugPins.EvaluateOne(const APin: TAtlasDebugPin): Boolean;
+function TAtlasIdeDebugPinsView.EvaluateOne(const APin: TAtlasDebugPin): Boolean;
 var
   mPin: TAtlasDebugPin;
 begin
@@ -345,9 +355,9 @@ begin
   case FValues.Evaluate(mPin.Expression, mPin.FileName, mPin.Line, False,
     procedure(const AText: string; AOk: Boolean)
     begin
-      if FInstance <> nil then
+      if FOwner.FInstance <> nil then
       begin
-        FInstance.ValueArrived(mPin, AText, AOk);
+        FOwner.FInstance.ValueArrived(mPin, AText, AOk);
       end;
     end) of
     TAtlasDebugRequestState.Waiting:
@@ -363,20 +373,20 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugPins.ValueArrived(const APin: TAtlasDebugPin; const AText: string; AOk: Boolean);
+procedure TAtlasIdeDebugPinsView.ValueArrived(const APin: TAtlasDebugPin; const AText: string; AOk: Boolean);
 begin
   FPins.Put(APin, AText, AOk);
   // Verzögerte Antworten kommen außerhalb einer Zeitscheibe: neu zeichnen.
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-function TAtlasIdeDebugPins.StillStopped: Boolean;
+function TAtlasIdeDebugPinsView.StillStopped: Boolean;
 begin
-  Result := TAtlasDebugPinsSlot.Get.StillStopped(FVisible, FStop, TAtlasIdeDebugSession.StopCount,
+  Result := FOwner.FDebug.ValueLogic.Pins.StillStopped(FVisible, FStop, FOwner.FDebug.Session.StopCount,
     TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
-procedure TAtlasIdeDebugPins.Pin(const APin: TAtlasDebugPin);
+procedure TAtlasIdeDebugPinsView.Pin(const APin: TAtlasDebugPin);
 var
   mAdded: Boolean;
 begin
@@ -393,13 +403,13 @@ begin
     end;
     TAtlasDebugLineEnd.Invalidate;
   end
-  else if TAtlasDebugPinsSlot.Get.ReportLimit(mAdded, Length(FPins.All(APin.Project))) and Assigned(FMessage) then
+  else if FOwner.FDebug.ValueLogic.Pins.ReportLimit(mAdded, Length(FPins.All(APin.Project))) and Assigned(FMessage) then
   begin
     FMessage(TAtlasValuesStrings.Fmt(TAtlasValuesTextId.PinLimit, [cAtlasDebugPinLimit]));
   end;
 end;
 
-procedure TAtlasIdeDebugPins.Unpin(const APin: TAtlasDebugPin);
+procedure TAtlasIdeDebugPinsView.Unpin(const APin: TAtlasDebugPin);
 var
   mIndex: Integer;
 begin
@@ -409,7 +419,7 @@ begin
   end;
   for mIndex := FQueue.Count - 1 downto 0 do
   begin
-    if TAtlasDebugPinsSlot.Get.Same(FQueue[mIndex], APin) then
+    if FOwner.FDebug.ValueLogic.Pins.Same(FQueue[mIndex], APin) then
     begin
       FQueue.Delete(mIndex);
     end;
@@ -418,7 +428,7 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-procedure TAtlasIdeDebugPins.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
+procedure TAtlasIdeDebugPinsView.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mPin: TAtlasDebugPin;
@@ -439,7 +449,8 @@ begin
   end;
   try
     mX := -1;
-    for mPin in TAtlasDebugPinsSlot.Get.OnLine(FPins.InFile(FProject, Context.FileName), Context.LogicalLineNum) do
+    for mPin in FOwner.FDebug.ValueLogic.Pins.OnLine(FPins.InFile(FProject, Context.FileName),
+      Context.LogicalLineNum) do
     begin
       if mX < 0 then
       begin
@@ -466,12 +477,14 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugPins.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState;
+procedure TAtlasIdeDebugPinsView.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState;
   X, Y: Integer);
 var
+  mOwner: TAtlasIdeDebugPins;
   mPin: TAtlasDebugPin;
 begin
-  if not TAtlasDebugPinsSlot.Get.WantsClick(Button = mbLeft, Shift * [ssShift, ssCtrl, ssAlt] <> [], FVisible) then
+  if not FOwner.FDebug.ValueLogic.Pins.WantsClick(Button = mbLeft, Shift * [ssShift, ssCtrl, ssAlt] <> [],
+    FVisible) then
   begin
     Exit;
   end;
@@ -480,24 +493,18 @@ begin
     Exit;
   end;
   // Nach dem Mausereignis lösen: Der Editor setzt sonst danach noch den Cursor in die gelöste Zeile.
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  mOwner := FOwner;
+  mOwner.FDebug.Later(
     procedure
     begin
-      if FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        TAtlasGuard.Run(TAtlasFeature.Debugger,
-          procedure
-          begin
-            if FInstance <> nil then
-            begin
-              FInstance.Unpin(mPin);
-            end;
-          end);
+        mOwner.FInstance.Unpin(mPin);
       end;
     end);
 end;
 
-function TAtlasIdeDebugPins.HitUnder(const AEditor: TWinControl; const APoint: TPoint;
+function TAtlasIdeDebugPinsView.HitUnder(const AEditor: TWinControl; const APoint: TPoint;
   out APin: TAtlasDebugPin): Boolean;
 var
   mServices: INTACodeEditorServices;
@@ -514,24 +521,25 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasDebugPinsSlot.Get.HitAt(FHits.ToArray, PlaceOf(AEditor, mState.View, mState.View.Buffer.FileName),
+  Result := FOwner.FDebug.ValueLogic.Pins.HitAt(FHits.ToArray,
+    PlaceOf(AEditor, mState.View, mState.View.Buffer.FileName),
     APoint, APin);
 end;
 
-procedure TAtlasIdeDebugPins.DropOverpainted(const AEditor: TWinControl; const ARect: TRect);
+procedure TAtlasIdeDebugPinsView.DropOverpainted(const AEditor: TWinControl; const ARect: TRect);
 var
   mIndex: Integer;
 begin
   for mIndex := FHits.Count - 1 downto 0 do
   begin
-    if TAtlasDebugPinsSlot.Get.Overpainted(FHits[mIndex], Pointer(AEditor), ARect) then
+    if FOwner.FDebug.ValueLogic.Pins.Overpainted(FHits[mIndex], Pointer(AEditor), ARect) then
     begin
       FHits.Delete(mIndex);
     end;
   end;
 end;
 
-procedure TAtlasIdeDebugPins.RememberHit(const APin: TAtlasDebugPin; const ARect: TRect;
+procedure TAtlasIdeDebugPinsView.RememberHit(const APin: TAtlasDebugPin; const ARect: TRect;
   const AContext: INTACodeEditorPaintContext);
 var
   mHit: TAtlasPinHit;
@@ -547,7 +555,7 @@ begin
   for mIndex := FHits.Count - 1 downto 0 do
   begin
     if (FHits[mIndex].Place.Editor = mHit.Place.Editor) and
-      TAtlasDebugPinsSlot.Get.Same(FHits[mIndex].Pin, APin) then
+      FOwner.FDebug.ValueLogic.Pins.Same(FHits[mIndex].Pin, APin) then
     begin
       FHits.Delete(mIndex);
     end;
@@ -555,29 +563,37 @@ begin
   FHits.Add(mHit);
 end;
 
-function TAtlasIdeDebugPins.CanPaint(const AContext: INTACodeEditorPaintContext): Boolean;
+function TAtlasIdeDebugPinsView.CanPaint(const AContext: INTACodeEditorPaintContext): Boolean;
 begin
   Result := FVisible and (AContext <> nil) and (AContext.LineState <> nil) and
     not TAtlasGuard.Disabled(TAtlasFeature.Debugger);
 end;
 
-class procedure TAtlasIdeDebugPins.Start(const AMessage: TProc<string>);
+{ TAtlasIdeDebugPins }
+
+constructor TAtlasIdeDebugPins.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugPins.Start(const AMessage: TProc<string>);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugPins.Create(AMessage);
+    FInstance := TAtlasIdeDebugPinsView.Create(Self, AMessage);
     FInstance.Listen;
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
   if TAtlasIdeDebugSession.StoppedThread <> nil then
   begin
     FInstance.SessionStopped;
   end;
 end;
 
-class procedure TAtlasIdeDebugPins.Release;
+procedure TAtlasIdeDebugPins.Release;
 var
-  mInstance: TAtlasIdeDebugPins;
+  mInstance: TAtlasIdeDebugPinsView;
 begin
   if FInstance = nil then
   begin
@@ -589,7 +605,7 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugPins.Started: Boolean;
+function TAtlasIdeDebugPins.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -602,27 +618,27 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugPinnedValues;
 end;
 
-class function TAtlasIdeDebugPins.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+function TAtlasIdeDebugPins.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
   Result := nil;
-  if TAtlasDebugPinsSlot.Get.CanOffer(FInstance <> nil, AValue.Expression) then
+  if FDebug.ValueLogic.Pins.CanOffer(FInstance <> nil, AValue.Expression) then
   begin
-    Result := TArray<TAtlasDebugValueFix>.Create(TAtlasDebugValueFix.Create(cPinAction,
+    Result := TArray<TAtlasDebugValueFix>.Create(TAtlasDebugValueFix.Create(TAtlasIdeDebugPinsView.cPinAction,
       TAtlasValuesStrings.Text(TAtlasValuesTextId.PinAction)));
   end;
 end;
 
-class procedure TAtlasIdeDebugPins.Act(const AValue: TAtlasDebugValue; const AFileName: string;
+procedure TAtlasIdeDebugPins.Act(const AValue: TAtlasDebugValue; const AFileName: string;
   ALine, AAction: Integer);
 begin
-  if (FInstance <> nil) and (AAction = cPinAction) then
+  if (FInstance <> nil) and (AAction = TAtlasIdeDebugPinsView.cPinAction) then
   begin
-    FInstance.Pin(TAtlasDebugPin.Create(TAtlasIdeDebugCurrentProject.FileName, AFileName, ALine,
+    FInstance.Pin(TAtlasDebugPin.Create(FDebug.CurrentProject.FileName, AFileName, ALine,
       AValue.Expression));
   end;
 end;
 
-class procedure TAtlasIdeDebugPins.Reevaluate;
+procedure TAtlasIdeDebugPins.Reevaluate;
 begin
   if (FInstance <> nil) and FInstance.FVisible and (TAtlasIdeDebugSession.StoppedThread <> nil) then
   begin

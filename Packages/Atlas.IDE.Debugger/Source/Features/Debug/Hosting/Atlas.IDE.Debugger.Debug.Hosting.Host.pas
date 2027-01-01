@@ -25,8 +25,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.IDE.Base.Foundation.KnownErrors,
-  Atlas.IDE.Base.Foundation.IssueDrafts,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.IDE.Base.Foundation.IssueDrafts;
 
 type
   /// <summary>Text weitergeben (Meldung, Diagnoselog, Befehl).</summary>
@@ -143,10 +142,6 @@ type
     VcsFor: TAtlasDebugHostVcsFor;
     VcsRun: TAtlasDebugHostVcsRun;
   end;
-
-  /// <summary>Dienste von Base; wie in Atlas.IDE.Debugger.Debug.Hosting.Logic nur über diesen Namen zugreifen.
-  /// </summary>
-  TAtlasDebugHostSlot = TAtlasDebugLogic<TAtlasDebugHost>;
 
 implementation
 

@@ -43,7 +43,9 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.InlineValues,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
+  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -56,7 +58,12 @@ type
   /// </summary>
   TAtlasInlineValueSummary = reference to function(const AName, ATypeName, AText: string): string;
 
-  TAtlasIdeDebugInlineValues = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugInlineValues = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugInlineValues; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugInlineValuesView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugInlineValues;
   public const
     /// <summary>Höchstens so lange wertet Atlas am Stück aus.</summary>
     cSliceMs = 30;
@@ -78,13 +85,6 @@ type
       Name: string;
       Since: UInt64;
     end;
-  public class var
-    /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
-    OnMarked: TAtlasInlineValueMarker;
-    /// <summary>Setzt die Composition (Visualisierer, #3110); nil = Text des Debuggers.</summary>
-    OnSummary: TAtlasInlineValueSummary;
-  private class var
-    FInstance: TAtlasIdeDebugInlineValues;
   private
     FSession: TAtlasInlineValuesSessionFunc;
     FValues: IAtlasInlineValues;
@@ -102,7 +102,7 @@ type
     FLines: TArray<string>;
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Legt die Funktion mit der Sitzungsquelle ASession an.</summary>
-    constructor Create(const ASession: TAtlasInlineValuesSessionFunc);
+    constructor Create(AOwner: TAtlasIdeDebugInlineValues; const ASession: TAtlasInlineValuesSessionFunc);
     /// <summary>Werte und laufende Arbeit verwerfen; AForget auch die gemerkten Werte (Ende der Sitzung).</summary>
     procedure Drop(AForget: Boolean);
     /// <summary>Antwort ARequest mit den Bezeichnern ARefs: beginnt die Auswertung, wenn die Anfrage noch
@@ -123,8 +123,6 @@ type
     /// <summary>Zeichnet die Werte hinter das Ende der Zeile.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-    /// <summary>Lässt den obersten Editor neu zeichnen.</summary>
-    class procedure Invalidate; static;
   protected
     procedure SessionStarted; override;
     procedure SessionStopped; override;
@@ -137,19 +135,37 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugInlineValues = class
+  private
+    FDebug: TAtlasDebugContext;
+    FUnavailable: TAtlasIdeDebugUnavailable;
+    FOnMarked: TAtlasInlineValueMarker;
+    FOnSummary: TAtlasInlineValueSummary;
+    FInstance: TAtlasIdeDebugInlineValuesView;
+    /// <summary>Lässt den obersten Editor neu zeichnen.</summary>
+    class procedure Invalidate; static;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AUnavailable: TAtlasIdeDebugUnavailable);
     /// <summary>Legt die Instanz an und meldet sie an; steht schon ein Halt, beginnt sie gleich.</summary>
-    class procedure Start(const ASession: TAtlasInlineValuesSessionFunc); static;
+    procedure Start(const ASession: TAtlasInlineValuesSessionFunc);
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.inlineValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Setzt die Composition, solange markierte Objekte (#839) laufen; sonst nil.</summary>
+    property OnMarked: TAtlasInlineValueMarker read FOnMarked write FOnMarked;
+    /// <summary>Setzt die Composition (Visualisierer, #3110); nil = Text des Debuggers.</summary>
+    property OnSummary: TAtlasInlineValueSummary read FOnSummary write FOnSummary;
   end;
 
 /// <summary>Werte im Editor im selben Halt neu auswerten, etwa nach dem Ändern eines Werts (#868); geänderte Werte
 /// stehen dann in der Warnfarbe. Ohne laufenden Teil nichts.</summary>
-procedure ReevaluateInlineValues;
+procedure ReevaluateInlineValues(AOwner: TAtlasIdeDebugInlineValues);
 
 implementation
 
@@ -157,45 +173,42 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.EditorLines.Tail,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
-{ TAtlasIdeDebugInlineValues.TEvents }
+{ TAtlasIdeDebugInlineValuesView.TEvents }
 
-function TAtlasIdeDebugInlineValues.TEvents.AllowedEvents: TCodeEditorEvents;
+function TAtlasIdeDebugInlineValuesView.TEvents.AllowedEvents: TCodeEditorEvents;
 begin
   Result := [cevPaintLineEvents];
 end;
 
-function TAtlasIdeDebugInlineValues.TEvents.AllowedLineStages: TPaintLineStages;
+function TAtlasIdeDebugInlineValuesView.TEvents.AllowedLineStages: TPaintLineStages;
 begin
   Result := [plsEndPaint];
 end;
 
-{ TAtlasIdeDebugInlineValues }
+{ TAtlasIdeDebugInlineValuesView }
 
-constructor TAtlasIdeDebugInlineValues.Create(const ASession: TAtlasInlineValuesSessionFunc);
+constructor TAtlasIdeDebugInlineValuesView.Create(AOwner: TAtlasIdeDebugInlineValues;
+  const ASession: TAtlasInlineValuesSessionFunc);
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FSession := ASession;
   FIndex := -1;
-  FValues := TAtlasDebugInlineValuesSlot.Get.NewValues();
-  FEvaluator := TAtlasIdeDebugThreadValues.Create;
+  FValues := FOwner.FDebug.ValueLogic.InlineValues.NewValues();
+  FEvaluator := TAtlasIdeDebugThreadValues.Create(FOwner.FDebug.Session);
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FStyle := TAtlasInlineValuePainter.Create;
   CreateTimer(cTickMs);
@@ -208,7 +221,7 @@ begin
   end;
 end;
 
-destructor TAtlasIdeDebugInlineValues.Destroy;
+destructor TAtlasIdeDebugInlineValuesView.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
@@ -237,7 +250,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugInlineValues.Drop(AForget: Boolean);
+procedure TAtlasIdeDebugInlineValuesView.Drop(AForget: Boolean);
 var
   mHad: Boolean;
 begin
@@ -249,7 +262,7 @@ begin
   FEvaluator.Cancel;
   FDeferred.Name := '';
   // Antworten noch laufender Anfragen verwerfen.
-  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FOwner.FDebug.StopLogic.StopProgress.StopDiscard(FProgress);
   if AForget then
   begin
     FValues.Reset;
@@ -263,41 +276,41 @@ begin
   FWorkers.Prune;
   if mHad then
   begin
-    Invalidate;
+    TAtlasIdeDebugInlineValues.Invalidate;
   end;
 end;
 
-procedure TAtlasIdeDebugInlineValues.SessionStarted;
+procedure TAtlasIdeDebugInlineValuesView.SessionStarted;
 begin
   Drop(True);
 end;
 
-procedure TAtlasIdeDebugInlineValues.SessionStopped;
+procedure TAtlasIdeDebugInlineValuesView.SessionStopped;
 begin
   Drop(False);
-  if not Enabled then
+  if not TAtlasIdeDebugInlineValues.Enabled then
   begin
     Exit;
   end;
-  FValues.SetUnavailable(TAtlasIdeDebugUnavailable.InlineCaption, TAtlasIdeDebugUnavailable.Patterns);
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  FValues.SetUnavailable(FOwner.FUnavailable.InlineCaption, FOwner.FUnavailable.Patterns);
+  FOwner.FDebug.StopLogic.StopProgress.StopRestart(FProgress, FOwner.FDebug.Session.StopCount);
   if ReadLocation then
   begin
     Ask;
   end;
 end;
 
-procedure TAtlasIdeDebugInlineValues.SessionResumed;
+procedure TAtlasIdeDebugInlineValuesView.SessionResumed;
 begin
   Drop(False);
 end;
 
-procedure TAtlasIdeDebugInlineValues.SessionEnded;
+procedure TAtlasIdeDebugInlineValuesView.SessionEnded;
 begin
   Drop(True);
 end;
 
-function TAtlasIdeDebugInlineValues.ReadLocation: Boolean;
+function TAtlasIdeDebugInlineValuesView.ReadLocation: Boolean;
 
 var
   mFrames: TAtlasDebugFrames;
@@ -311,11 +324,11 @@ begin
   mWithoutSource := (mRead = TAtlasDebugStackRead.Ready) and ((Length(mFrames) = 0) or not mFrames[0].HasSource);
   if (mRead = TAtlasDebugStackRead.Ready) and not mWithoutSource then
   begin
-    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    FOwner.FDebug.Sources.MarkFrames(mFrames);
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
   // LLDB liefert den Stapel bzw. die IDE öffnet die Datei des Halts erst gleich danach.
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+  case FOwner.FDebug.StopLogic.StopProgress.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
     mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
@@ -327,16 +340,17 @@ begin
       Exit(False);
   end;
   FFileName := mBuffer.FileName;
-  FContext := TAtlasDebugInlineValuesSlot.Get.ContextOf(FFileName,
-    TAtlasDebugInlineValuesSlot.Get.RoutineOf(mFrames[0].Header));
+  FContext := FOwner.FDebug.ValueLogic.InlineValues.ContextOf(FFileName,
+    FOwner.FDebug.ValueLogic.InlineValues.RoutineOf(mFrames[0].Header));
   FLine := mFrames[0].Line - 1;
   FText := TAtlasEditorBuffer.Text(mBuffer);
   FLines := FText.Split([#13#10, #10]);
   Result := True;
 end;
 
-procedure TAtlasIdeDebugInlineValues.Ask;
+procedure TAtlasIdeDebugInlineValuesView.Ask;
 var
+  mOwner: TAtlasIdeDebugInlineValues;
   mSession: TLspSession;
   mFileName: string;
   mLine, mRequest: Integer;
@@ -358,7 +372,8 @@ begin
   mLine := FLine;
   mSession.Sync(mFileName, FText);
   FWorkers.Prune;
-  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
+  mRequest := FOwner.FDebug.StopLogic.StopProgress.StopNextRequest(FProgress);
+  mOwner := FOwner;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -375,34 +390,27 @@ begin
           Refs := nil;
         end;
       end;
-      // Atlas gehört der Eintrag: beim Entladen verworfen.
-      TAtlasMainThread.Queue(TAtlasFeature.Debugger,
+      // Beim Entladen verworfen; der Besitzer gilt bis dahin.
+      mOwner.FDebug.Queue(
         procedure
         begin
-          if FInstance <> nil then
+          if mOwner.FInstance <> nil then
           begin
-            TAtlasGuard.Run(TAtlasFeature.Debugger,
-              procedure
-              begin
-                if FInstance <> nil then
-                begin
-                  FInstance.Accept(mRequest, Refs);
-                end;
-              end);
+            mOwner.FInstance.Accept(mRequest, Refs);
           end;
         end);
     end);
   FWorkers.Start(mWorker);
 end;
 
-procedure TAtlasIdeDebugInlineValues.Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);
+procedure TAtlasIdeDebugInlineValuesView.Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if not TAtlasDebugStopProgressSlot.Get.StopAccepts(FProgress, ARequest) then
+  if not FOwner.FDebug.StopLogic.StopProgress.StopAccepts(FProgress, ARequest) then
   begin
     Exit;
   end;
-  if not StillAtStop or not Enabled or (Length(ARefs) = 0) then
+  if not StillAtStop or not TAtlasIdeDebugInlineValues.Enabled or (Length(ARefs) = 0) then
   begin
     FProgress.Phase := TAtlasStopPhase.Idle;
     Exit;
@@ -412,7 +420,7 @@ begin
   EvaluateSlice;
 end;
 
-procedure TAtlasIdeDebugInlineValues.EvaluateSlice;
+procedure TAtlasIdeDebugInlineValuesView.EvaluateSlice;
 var
   mStartedAt: UInt64;
   mName: string;
@@ -439,26 +447,28 @@ begin
   begin
     Exit;
   end;
-  if TAtlasDebugInlineValuesSlot.Get.SliceDone(FDeferred.Name, FValues.NextPending(mName)) then
+  if FOwner.FDebug.ValueLogic.InlineValues.SliceDone(FDeferred.Name, FValues.NextPending(mName)) then
   begin
     FTimer.Enabled := False;
     FProgress.Phase := TAtlasStopPhase.Idle;
   end;
   if mChanged then
   begin
-    Invalidate;
+    TAtlasIdeDebugInlineValues.Invalidate;
   end;
 end;
 
-procedure ReevaluateInlineValues;
+procedure ReevaluateInlineValues(AOwner: TAtlasIdeDebugInlineValues);
 begin
-  if (TAtlasIdeDebugInlineValues.FInstance <> nil) and (TAtlasIdeDebugSession.StoppedThread <> nil) then
+  if (AOwner.FInstance <> nil) and (TAtlasIdeDebugSession.StoppedThread <> nil) then
   begin
-    TAtlasIdeDebugInlineValues.FInstance.SessionStopped;
+    AOwner.FInstance.SessionStopped;
   end;
 end;
 
-function TAtlasIdeDebugInlineValues.DeferredPending: Boolean;
+{ TAtlasIdeDebugInlineValuesView }
+
+function TAtlasIdeDebugInlineValuesView.DeferredPending: Boolean;
 begin
   Result := False;
   // Verzögerter Wert (LLDB): höchstens DeferredTimeoutMs warten, dann ohne ihn weiter.
@@ -466,7 +476,8 @@ begin
   begin
     Exit;
   end;
-  Result := not TAtlasDebugInlineValuesSlot.Get.DeferredExpired(TAtlasTicks.Since(FDeferred.Since), cDeferredTimeoutMs);
+  Result := not FOwner.FDebug.ValueLogic.InlineValues.DeferredExpired(TAtlasTicks.Since(FDeferred.Since),
+    cDeferredTimeoutMs);
   if not Result then
   begin
     FEvaluator.Cancel;
@@ -476,40 +487,40 @@ begin
 end;
 
 /// <summary>AText mit dem Etikett eines markierten Objekts (#839), solange der Teil läuft.</summary>
-function TAtlasIdeDebugInlineValues.Marked(const AName, AText: string): string;
+function TAtlasIdeDebugInlineValuesView.Marked(const AName, AText: string): string;
 begin
   Result := AText;
-  if Assigned(OnMarked) then
+  if Assigned(FOwner.OnMarked) then
   begin
-    Result := OnMarked(AName, AText, FFileName, FLine + 1);
+    Result := FOwner.OnMarked(AName, AText, FFileName, FLine + 1);
   end;
 end;
 
-function TAtlasIdeDebugInlineValues.Summarized(const AName, AText: string): string;
+function TAtlasIdeDebugInlineValuesView.Summarized(const AName, AText: string): string;
 var
   mType, mSummary: string;
 begin
   Result := AText;
   mType := FValues.TypeNameOf(AName);
-  if (mType = '') or not Assigned(OnSummary) then
+  if (mType = '') or not Assigned(FOwner.OnSummary) then
   begin
     Exit;
   end;
-  mSummary := OnSummary(AName, mType, AText);
+  mSummary := FOwner.OnSummary(AName, mType, AText);
   if mSummary <> '' then
   begin
     Result := mSummary;
   end;
 end;
 
-function TAtlasIdeDebugInlineValues.EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
+function TAtlasIdeDebugInlineValuesView.EvaluateOne(const AName: string; var AChanged: Boolean): TAtlasInlineStep;
 var
   mValue: TAtlasDebugValue;
 begin
   // Eigene Auswertung ohne Nebenwirkungen: Zustandswechsel dabei sind kein Fortsetzen
   // (TAtlasIdeDebugThreadValues).
   mValue := FEvaluator.Evaluate(AName, FFileName, FLine + 1, False, DeferredDone);
-  Result := TAtlasDebugInlineValuesSlot.Get.StepOf(mValue.State);
+  Result := FOwner.FDebug.ValueLogic.InlineValues.StepOf(mValue.State);
   case Result of
     TAtlasInlineStep.Wait:
       begin
@@ -534,7 +545,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugInlineValues.DeferredDone(const AValue: TAtlasDebugValue);
+procedure TAtlasIdeDebugInlineValuesView.DeferredDone(const AValue: TAtlasDebugValue);
 begin
   if FDeferred.Name = '' then
   begin
@@ -549,7 +560,16 @@ begin
     FValues.Put(FDeferred.Name, Marked(FDeferred.Name, AValue.Text), False);
   end;
   FDeferred.Name := '';
-  Invalidate;
+  TAtlasIdeDebugInlineValues.Invalidate;
+end;
+
+{ TAtlasIdeDebugInlineValues }
+
+constructor TAtlasIdeDebugInlineValues.Create(ADebug: TAtlasDebugContext; AUnavailable: TAtlasIdeDebugUnavailable);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FUnavailable := AUnavailable;
 end;
 
 class procedure TAtlasIdeDebugInlineValues.Invalidate;
@@ -557,14 +577,14 @@ begin
   TAtlasIdeEditorRefresh.RepaintTop;
 end;
 
-class procedure TAtlasIdeDebugInlineValues.Start(const ASession: TAtlasInlineValuesSessionFunc);
+procedure TAtlasIdeDebugInlineValues.Start(const ASession: TAtlasInlineValuesSessionFunc);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugInlineValues.Create(ASession);
+    FInstance := TAtlasIdeDebugInlineValuesView.Create(Self, ASession);
     FInstance.Listen;
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
   // Eingeschaltet, während der Prozess steht: gleich für diesen Halt.
   if TAtlasIdeDebugSession.StoppedThread <> nil then
   begin
@@ -572,9 +592,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugInlineValues.Release;
+procedure TAtlasIdeDebugInlineValues.Release;
 var
-  mInstance: TAtlasIdeDebugInlineValues;
+  mInstance: TAtlasIdeDebugInlineValuesView;
 begin
   if FInstance = nil then
   begin
@@ -586,7 +606,7 @@ begin
   Invalidate;
 end;
 
-class function TAtlasIdeDebugInlineValues.Started: Boolean;
+function TAtlasIdeDebugInlineValues.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -600,7 +620,7 @@ begin
 end;
 
 /// <summary>Entspricht die Zeile im Editor der abgeglichenen AStored? ATabWidth: Tabweite des Puffers.</summary>
-function LineMatches(const AContext: INTACodeEditorPaintContext; const AStored: string;
+function LineMatches(ADebug: TAtlasDebugContext; const AContext: INTACodeEditorPaintContext; const AStored: string;
   out ATabWidth: Integer): Boolean;
 var
   mLineState: INTACodeEditorLineState;
@@ -611,11 +631,13 @@ begin
   if Result then
   begin
     ATabWidth := TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer);
-    Result := TAtlasDebugInlineValuesSlot.Get.SameLine(mLineState.Text, AStored, ATabWidth);
+    Result := ADebug.ValueLogic.InlineValues.SameLine(mLineState.Text, AStored, ATabWidth);
   end;
 end;
 
-procedure TAtlasIdeDebugInlineValues.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
+{ TAtlasIdeDebugInlineValuesView }
+
+procedure TAtlasIdeDebugInlineValuesView.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mItems: TAtlasInlineValueItems;
@@ -639,14 +661,14 @@ begin
     mItems := FValues.Line(Context.FileName, mLine);
     // Nur, wenn die Zeile im Editor der abgeglichenen entspricht.
     if (Length(mItems) = 0) or (mLine < 0) or (mLine > High(FLines)) or
-      not LineMatches(Context, FLines[mLine], mTabWidth) then
+      not LineMatches(FOwner.FDebug, Context, FLines[mLine], mTabWidth) then
     begin
       Exit;
     end;
     mStored := FLines[mLine];
     // Zwei Zeichen Abstand hinter dem letzten Zeichen der Zeile.
     mCell := Context.EditorState.GetCharacterPosPx(
-      TAtlasDebugInlineValuesSlot.Get.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2,
+      FOwner.FDebug.ValueLogic.InlineValues.ColumnOf(mStored, Length(TrimRight(mStored)), mTabWidth) + 2,
       Context.EditorLineNum);
     mTailKey := TAtlasLineTail.KeyOf(Context.FileName, Context.LogicalLineNum, Context.EditorLineNum, Rect.Top);
     mX := TAtlasLineTail.Start(Self, mTailKey, mCell.Left);

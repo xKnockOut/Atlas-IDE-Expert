@@ -8,7 +8,6 @@ unit Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Contract.Console,
   Atlas.IDE.Debugger.Debug.Contract.Launch,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
@@ -21,26 +20,29 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 type
-  /// <summary>Logik der Konsole im Fenster.</summary>
-  TAtlasDebugConsoleSlot = TAtlasDebugLogic<IAtlasDebugConsoleLogic>;
-  /// <summary>Logik der Startverbünde.</summary>
-  TAtlasDebugLaunchSlot = TAtlasDebugLogic<IAtlasDebugLaunchLogic>;
-  /// <summary>Logik von „Erneut anhängen“.</summary>
-  TAtlasDebugReattachSlot = TAtlasDebugLogic<IAtlasDebugReattachLogic>;
-  /// <summary>Logik des Speicherverlaufs.</summary>
-  TAtlasDebugMemorySlot = TAtlasDebugLogic<IAtlasDebugMemoryLogic>;
-  /// <summary>Logik des Neustarts.</summary>
-  TAtlasDebugRestartSlot = TAtlasDebugLogic<IAtlasDebugRestartLogic>;
-  /// <summary>Logik des Laufzeitberichts.</summary>
-  TAtlasDebugRuntimeReportSlot = TAtlasDebugLogic<IAtlasDebugRuntimeReportLogic>;
-  /// <summary>Logik von „Gezielt hineinspringen“.</summary>
-  TAtlasDebugStepIntoSlot = TAtlasDebugLogic<IAtlasDebugStepIntoLogic>;
-  /// <summary>Logik des Profilers.</summary>
-  TAtlasDebugProfilerSlot = TAtlasDebugLogic<IAtlasDebugProfilerLogic>;
-  /// <summary>Logik des Schrittfilters.</summary>
-  TAtlasDebugStepFilterSlot = TAtlasDebugLogic<IAtlasDebugStepFilterLogic>;
-  /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
-  TAtlasDebugLeaksSlot = TAtlasDebugLogic<IAtlasDebugLeaksLogic>;
+  /// <summary>Logik für Lauf, Prozesse und Speicher; die Composition füllt jedes Feld.</summary>
+  TAtlasDebugRunLogic = record
+    /// <summary>Logik der Konsole im Fenster.</summary>
+    Console: IAtlasDebugConsoleLogic;
+    /// <summary>Logik der Startverbünde.</summary>
+    Launch: IAtlasDebugLaunchLogic;
+    /// <summary>Logik von „Erneut anhängen“.</summary>
+    Reattach: IAtlasDebugReattachLogic;
+    /// <summary>Logik des Speicherverlaufs.</summary>
+    Memory: IAtlasDebugMemoryLogic;
+    /// <summary>Logik des Neustarts.</summary>
+    Restart: IAtlasDebugRestartLogic;
+    /// <summary>Logik des Laufzeitberichts.</summary>
+    RuntimeReport: IAtlasDebugRuntimeReportLogic;
+    /// <summary>Logik von „Gezielt hineinspringen“.</summary>
+    StepInto: IAtlasDebugStepIntoLogic;
+    /// <summary>Logik des Profilers.</summary>
+    Profiler: IAtlasDebugProfilerLogic;
+    /// <summary>Logik des Schrittfilters.</summary>
+    StepFilter: IAtlasDebugStepFilterLogic;
+    /// <summary>Logik des Fensters „Atlas-Lecks“.</summary>
+    Leaks: IAtlasDebugLeaksLogic;
+  end;
 
 implementation
 

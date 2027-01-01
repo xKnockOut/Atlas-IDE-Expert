@@ -18,12 +18,12 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.LineNote,
-  Atlas.IDE.Debugger.Debug.Contract.Elapsed;
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  TAtlasIdeDebugElapsed = class(TAtlasIdeDebugLineNote)
-  private class var
-    FInstance: TAtlasIdeDebugElapsed;
+  /// <summary>Laufender Teil zu TAtlasIdeDebugElapsed; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugElapsedView = class(TAtlasIdeDebugLineNote)
   private
     FModel: IAtlasElapsed;
     /// <summary>Laufzeit des jüngsten Halts, bis sein Ort gelesen ist.</summary>
@@ -32,7 +32,7 @@ type
     FLine: Integer;
     FLineText: string;
     /// <summary>Legt Modell und Zeitgeber an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Verwirft die laufende Messung und die Anzeige im Editor.</summary>
     procedure Drop;
   protected
@@ -47,12 +47,21 @@ type
     procedure HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>); override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugElapsed = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugElapsedView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Legt die Instanz an und meldet sie bei der Sitzung an.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.showElapsed an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
   end;
@@ -68,13 +77,11 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 const
   cTickMs = 10;
@@ -82,17 +89,17 @@ const
   /// <summary>Wartezeit zwischen zwei Versuchen, den Ausführungspunkt zu lesen: so viele Takte.</summary>
   cLocationTicks = 5;
 
-{ TAtlasIdeDebugElapsed }
+{ TAtlasIdeDebugElapsedView }
 
-constructor TAtlasIdeDebugElapsed.Create;
+constructor TAtlasIdeDebugElapsedView.Create(ADebug: TAtlasDebugContext);
 begin
-  inherited Create;
+  inherited Create(ADebug);
   FLine := -1;
-  FModel := TAtlasDebugElapsedSlot.Get.NewElapsed();
+  FModel := FDebug.StopLogic.Elapsed.NewElapsed();
   CreateTimer(cTickMs);
 end;
 
-destructor TAtlasIdeDebugElapsed.Destroy;
+destructor TAtlasIdeDebugElapsedView.Destroy;
 begin
   FModel := nil;
   FFileName := '';
@@ -100,7 +107,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugElapsed.Drop;
+procedure TAtlasIdeDebugElapsedView.Drop;
 var
   mHad: Boolean;
 begin
@@ -108,7 +115,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FDebug.StopLogic.StopProgress.StopDiscard(FProgress);
   ForgetHit;
   mHad := FModel.LineText(FFileName, FLine) <> '';
   FModel.Hide;
@@ -118,39 +125,39 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugElapsed.SessionStarted;
+procedure TAtlasIdeDebugElapsedView.SessionStarted;
 begin
   Drop;
   FModel.Clear;
 end;
 
-procedure TAtlasIdeDebugElapsed.SessionStopped;
+procedure TAtlasIdeDebugElapsedView.SessionStopped;
 begin
   Drop;
-  if not Enabled then
+  if not TAtlasIdeDebugElapsed.Enabled then
   begin
     Exit;
   end;
   // Gleich lesen: Die Sitzung zählt bis zum nächsten gemeldeten Halt weiter.
-  FMicros := TAtlasIdeDebugSession.RunTimeBeforeStop;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  FMicros := FDebug.Session.RunTimeBeforeStop;
+  FDebug.StopLogic.StopProgress.StopRestart(FProgress, FDebug.Session.StopCount);
   if ReadLocation then
   begin
     Ask;
   end;
 end;
 
-procedure TAtlasIdeDebugElapsed.SessionResumed;
+procedure TAtlasIdeDebugElapsedView.SessionResumed;
 begin
   Drop;
 end;
 
-procedure TAtlasIdeDebugElapsed.SessionEnded;
+procedure TAtlasIdeDebugElapsedView.SessionEnded;
 begin
   Drop;
 end;
 
-function TAtlasIdeDebugElapsed.ReadLocation: Boolean;
+function TAtlasIdeDebugElapsedView.ReadLocation: Boolean;
 var
   mFrames: TAtlasDebugFrames;
   mBuffer: IOTAEditBuffer;
@@ -163,10 +170,10 @@ begin
   mWithoutSource := (mRead = TAtlasDebugStackRead.Ready) and ((Length(mFrames) = 0) or not mFrames[0].HasSource);
   if (mRead = TAtlasDebugStackRead.Ready) and not mWithoutSource then
   begin
-    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    FDebug.Sources.MarkFrames(mFrames);
     mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
   end;
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+  case FDebug.StopLogic.StopProgress.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
     mBuffer <> nil, cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
@@ -192,7 +199,7 @@ begin
   Result := True;
 end;
 
-procedure TAtlasIdeDebugElapsed.Ask;
+procedure TAtlasIdeDebugElapsedView.Ask;
 begin
   FTimer.Enabled := False;
   FProgress.Phase := TAtlasStopPhase.Idle;
@@ -202,18 +209,18 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugElapsed.NoteText(const AFileName: string; ALine: Integer; out ALineText: string): string;
+function TAtlasIdeDebugElapsedView.NoteText(const AFileName: string; ALine: Integer; out ALineText: string): string;
 begin
   ALineText := FLineText;
   Result := FModel.LineText(AFileName, ALine);
 end;
 
-function TAtlasIdeDebugElapsed.NoteShown: Boolean;
+function TAtlasIdeDebugElapsedView.NoteShown: Boolean;
 begin
   Result := FModel.LineText(FFileName, FLine) <> '';
 end;
 
-procedure TAtlasIdeDebugElapsed.HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>);
+procedure TAtlasIdeDebugElapsedView.HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>);
 var
   mEntries: TArray<TAtlasElapsedEntry>;
   mIndex: Integer;
@@ -225,23 +232,31 @@ begin
   SetLength(ALines, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
-    ALines[mIndex] := TAtlasDebugElapsedSlot.Get.ElapsedHistoryLine(mEntries[mIndex]);
+    ALines[mIndex] := FDebug.StopLogic.Elapsed.ElapsedHistoryLine(mEntries[mIndex]);
   end;
 end;
 
-class procedure TAtlasIdeDebugElapsed.Start;
+{ TAtlasIdeDebugElapsed }
+
+constructor TAtlasIdeDebugElapsed.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugElapsed.Start;
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugElapsed.Create;
+    FInstance := TAtlasIdeDebugElapsedView.Create(FDebug);
     FInstance.Listen;
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugElapsed.Release;
+procedure TAtlasIdeDebugElapsed.Release;
 var
-  mInstance: TAtlasIdeDebugElapsed;
+  mInstance: TAtlasIdeDebugElapsedView;
 begin
   if FInstance = nil then
   begin
@@ -253,7 +268,7 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugElapsed.Started: Boolean;
+function TAtlasIdeDebugElapsed.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;

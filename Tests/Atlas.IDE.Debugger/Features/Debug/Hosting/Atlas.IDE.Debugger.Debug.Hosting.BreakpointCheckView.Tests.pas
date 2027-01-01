@@ -93,7 +93,7 @@ procedure TAtlasBreakpointCheckDialogTests.LaunchHasStartAndCancel;
 var
   mDialog: TAtlasBreakpointCheckDialog;
 begin
-  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(nil, Problems, TAtlasBreakpointCheckMode.Launch, nil);
+  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(TestDebugLogic, nil, Problems, TAtlasBreakpointCheckMode.Launch, nil);
   try
     Assert.AreEqual(Ord(TAtlasBreakpointCheckChoice.Cancel), Ord(mDialog.Choice), 'Schließen = Start abbrechen');
     Assert.AreEqual('Auf nächste Codezeile verschieben (1)', mDialog.MoveButton.Caption);
@@ -119,7 +119,7 @@ var
 begin
   mProblems := Problems;
   mProblems[0].NextLine := -1;
-  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(nil, mProblems, TAtlasBreakpointCheckMode.Command, nil);
+  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(TestDebugLogic, nil, mProblems, TAtlasBreakpointCheckMode.Command, nil);
   try
     Assert.AreEqual(Ord(TAtlasBreakpointCheckChoice.Start), Ord(mDialog.Choice), 'Schließen = nichts tun');
     Assert.IsFalse(mDialog.MoveButton.Enabled, 'nichts verschiebbar');
@@ -136,7 +136,7 @@ var
   mJumped: Integer;
 begin
   mJumped := -1;
-  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(nil, Problems, TAtlasBreakpointCheckMode.Launch,
+  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(TestDebugLogic, nil, Problems, TAtlasBreakpointCheckMode.Launch,
     procedure(const AProblem: TAtlasBreakpointProblem)
     begin
       mJumped := AProblem.Line;

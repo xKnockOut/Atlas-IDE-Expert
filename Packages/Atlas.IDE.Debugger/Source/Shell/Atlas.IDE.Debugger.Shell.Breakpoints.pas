@@ -13,52 +13,111 @@ unit Atlas.IDE.Debugger.Shell.Breakpoints;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>Teile für Haltepunkte in ihrer Startreihenfolge.</summary>
-function BreakpointParts: TArray<IAtlasFeaturePart>;
-/// <summary>Befehle für Haltepunkte, noch ohne Sicherung.</summary>
-function BreakpointCommands: TArray<TAtlasModuleCommand>;
+type
+  /// <summary>Teile, Befehle und Tasten für Haltepunkte.</summary>
+  TAtlasDebugBreakpointsShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+    /// <summary>Ist „Beim nächsten Ereignis anhalten“ (#856) an?</summary>
+    function BreakOnNextEventVisible: Boolean;
+    /// <summary>Ist „Anhalten bei Datenzugriff“ (#870) an?</summary>
+    function BreakOnDataAccessVisible: Boolean;
+    /// <summary>Laufen die Haltepunkt-Sätze (#586)?</summary>
+    function BreakpointSetsRunning: Boolean;
+    /// <summary>Start der Haltepunkt-Sätze (#586).</summary>
+    procedure StartBreakpointSets;
+    /// <summary>Ist „Bis hier ausführen“ (#851) an?</summary>
+    function RunToVisible: Boolean;
+    /// <summary>Start von „Bis hier ausführen“ (#851) mit der Spalte im Rand.</summary>
+    procedure StartRunTo;
+    /// <summary>Ende von „Bis hier ausführen“; die Spalte zuerst.</summary>
+    procedure ReleaseRunTo;
+    /// <summary>Ist „Nächste Anweisung hier“ (#871) an?</summary>
+    function NextStatementVisible: Boolean;
+    /// <summary>Start von „Nächste Anweisung hier“ (#871) mit dem ziehbaren Pfeil.</summary>
+    procedure StartNextStatement;
+    /// <summary>Ende von „Nächste Anweisung hier“; die Spalte zuerst.</summary>
+    procedure ReleaseNextStatement;
+    /// <summary>Wandern Haltepunkte mit dem Code (#841)?</summary>
+    function BreakpointAnchorsVisible: Boolean;
+    /// <summary>Start der mitwandernden Haltepunkte (#841).</summary>
+    procedure StartBreakpointAnchors;
+    /// <summary>Sind die Haltepunkt-Regeln (#864) an?</summary>
+    function BreakpointRulesVisible: Boolean;
+    /// <summary>Start der Haltepunkt-Regeln (#864).</summary>
+    procedure StartBreakpointRules;
+    /// <summary>Start von „Haltepunkte prüfen“ (#577).</summary>
+    procedure StartBreakpointCheck;
+    /// <summary>Haltepunkte, die nicht greifen werden (#577): Prüfung vor dem Start; aus = Start wie bisher.</summary>
+    function BreakpointCheckPart: IAtlasFeaturePart;
+    /// <summary>Start der Haltepunkte auf Methoden (#855).</summary>
+    procedure StartMethodBreakpoints;
+    /// <summary>Haltepunkte auf Methoden nach Muster (#855): Gruppen laden und beim Start mitwachsen; aus = keine
+    /// Befehle, kein Zuhörer.</summary>
+    function MethodBreakpointsPart: IAtlasFeaturePart;
+    /// <summary>Start von „Haltepunkt nur für ein Objekt“ (#857).</summary>
+    procedure StartInstanceBreakpoints;
+    /// <summary>Haltepunkt nur für ein Objekt (#857): Frage zu Adressbedingungen vor dem Start; aus = kein Zuhörer.
+    /// </summary>
+    function InstanceBreakpointPart: IAtlasFeaturePart;
+    /// <summary>Start von „Anhalten, wenn sich ein Feld ändert“ (#584).</summary>
+    procedure StartDataBreakpoints;
+    /// <summary>Anhalten, wenn sich ein Feld ändert (#584): Datenhaltepunkte beobachten und am Ende der Sitzung
+    /// entfernen; aus = kein Zuhörer.</summary>
+    function DataBreakpointPart: IAtlasFeaturePart;
+    /// <summary>Haltepunkt-Sätze (#586): Befehle und Beobachtung des Branchs.</summary>
+    function BreakpointSetsPart: IAtlasFeaturePart;
+    /// <summary>Bis hier ausführen (#851): Spalte im Rand, Befehle und Zurücksetzen nach dem Halt.</summary>
+    function RunToPart: IAtlasFeaturePart;
+    /// <summary>Ausführungspfeil ziehen (#871, experimentell): Spalte im Rand und Befehl; aus = nichts davon.</summary>
+    function NextStatementPart: IAtlasFeaturePart;
+    /// <summary>Haltepunktfenster (#863): Sitzung beobachten, Etiketten laden; aus = kein Fenster.</summary>
+    function BreakpointsWindowPart: IAtlasFeaturePart;
+    /// <summary>Haltepunkte wandern mit dem Code (#841): Anker und Nachziehen nach Änderungen von außen.</summary>
+    function BreakpointAnchorsPart: IAtlasFeaturePart;
+    /// <summary>Abhängige Haltepunkte und Trefferbedingungen (#864): Befehl und Zuhörer der Sitzung.</summary>
+    function BreakpointRulesPart: IAtlasFeaturePart;
+    /// <summary>„Bis hier, Haltepunkte überspringen“ unter der Sicherung des Debuggers: nur im angehaltenen Zustand;
+    /// sonst (und nach einem Fehler) geht die Taste an die IDE.</summary>
+    function TryRunHereSkip: Boolean;
+  public
+    /// <summary>Arbeitet mit AObjects; die Objekte müssen dieses überleben.</summary>
+    constructor Create(AObjects: TAtlasDebugObjects);
+    /// <summary>Teile für Haltepunkte in ihrer Startreihenfolge.</summary>
+    function BreakpointParts: TArray<IAtlasFeaturePart>;
+    /// <summary>Befehle für Haltepunkte, noch ohne Sicherung.</summary>
+    function BreakpointCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Tastenkürzel: „Bis hier, Haltepunkte überspringen“ (#851).</summary>
+    function BreakpointKeys: TArray<TAtlasModuleKey>;
+    /// <summary>Befehle mit eigenem Zustand anlegen bzw. abbauen (mit den übrigen Befehlen des Moduls).</summary>
+    procedure InstallBreakCommands;
+    /// <summary>Baut die Befehle mit eigenem Zustand wieder ab (Gegenstück zu InstallBreakCommands).</summary>
+    procedure UninstallBreakCommands;
+    /// <summary>Einstellungen übernehmen.</summary>
+    procedure ApplyBreakSettings;
+    /// <summary>IDE-Thema gewechselt: Fenster der Haltepunkte nachziehen.</summary>
+    procedure BreakpointsThemeChanged;
+    /// <summary>Schicht der Rinne: Haltepunkte mit Aufrufer (#2548).</summary>
+    procedure ProvideBreakpoints(const AScope: IAtlasModuleScope);
+  end;
+
 /// <summary>Einträge im Atlas-Menü und im Kontextmenü des Editors.</summary>
 function BreakpointMenuEntries: TArray<TAtlasMenuEntry>;
-/// <summary>Tastenkürzel: „Bis hier, Haltepunkte überspringen“ (#851).</summary>
-function BreakpointKeys: TArray<TAtlasModuleKey>;
-/// <summary>Befehle mit eigenem Zustand anlegen bzw. abbauen (mit den übrigen Befehlen des Moduls).</summary>
-procedure InstallBreakCommands;
-/// <summary>Baut die Befehle mit eigenem Zustand wieder ab (Gegenstück zu InstallBreakCommands).</summary>
-procedure UninstallBreakCommands;
-/// <summary>Einstellungen übernehmen.</summary>
-procedure ApplyBreakSettings;
-/// <summary>IDE-Thema gewechselt: Fenster der Haltepunkte nachziehen.</summary>
-procedure BreakpointsThemeChanged;
-/// <summary>Schicht der Rinne: Haltepunkte mit Aufrufer (#2548).</summary>
-procedure ProvideBreakpoints(const AScope: IAtlasModuleScope);
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.EventBreak,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreak,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.Hosting.RunTo,
-  Atlas.IDE.Debugger.Debug.Hosting.RunToColumn,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointList,
-  Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter,
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatement,
-  Atlas.IDE.Debugger.Debug.Hosting.NextStatementColumn,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts,
   Atlas.IDE.Debugger.Shell.Settings,
@@ -69,14 +128,22 @@ const
   /// <summary>Strg+F4: nur im angehaltenen Zustand, sonst schließt die IDE wie gewohnt die Datei.</summary>
   cRunToSkipKey = $4073;
 
-function BreakOnNextEventVisible: Boolean;
+{ TAtlasDebugBreakpointsShell }
+
+constructor TAtlasDebugBreakpointsShell.Create(AObjects: TAtlasDebugObjects);
 begin
-  Result := TAtlasIdeEventBreak.Enabled;
+  inherited Create;
+  FObjects := AObjects;
 end;
 
-function BreakOnDataAccessVisible: Boolean;
+function TAtlasDebugBreakpointsShell.BreakOnNextEventVisible: Boolean;
 begin
-  Result := TAtlasIdeDataBreak.Enabled;
+  Result := FObjects.Breakpoints.EventBreak.Enabled;
+end;
+
+function TAtlasDebugBreakpointsShell.BreakOnDataAccessVisible: Boolean;
+begin
+  Result := FObjects.Breakpoints.DataBreak.Enabled;
 end;
 
 function BreakpointCheckVisible: Boolean;
@@ -84,81 +151,82 @@ begin
   Result := TAtlasDebuggerShellSettings.Current.DebugCheckBreakpoints;
 end;
 
-function BreakpointSetsRunning: Boolean;
+{ TAtlasDebugBreakpointsShell }
+
+function TAtlasDebugBreakpointsShell.BreakpointSetsRunning: Boolean;
 begin
-  Result := TAtlasIdeBreakpointSets.Started;
+  Result := FObjects.Breakpoints.BreakpointSets.Started;
 end;
 
-procedure StartBreakpointSets;
+procedure TAtlasDebugBreakpointsShell.StartBreakpointSets;
 begin
-  TAtlasIdeBreakpointSets.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.BreakpointSets.Start(TAtlasIdeHost.Messages());
 end;
 
-function RunToVisible: Boolean;
+function TAtlasDebugBreakpointsShell.RunToVisible: Boolean;
 begin
-  Result := TAtlasIdeRunTo.Enabled;
+  Result := FObjects.Breakpoints.RunTo.Enabled;
 end;
 
-procedure StartRunTo;
+procedure TAtlasDebugBreakpointsShell.StartRunTo;
 begin
-  TAtlasIdeRunTo.Start(TAtlasIdeHost.Messages());
-  TAtlasIdeRunToColumn.Install;
+  FObjects.Breakpoints.RunTo.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.RunToColumn.Install;
 end;
 
-procedure ReleaseRunTo;
+procedure TAtlasDebugBreakpointsShell.ReleaseRunTo;
 begin
-  TAtlasIdeRunToColumn.Uninstall;
-  TAtlasIdeRunTo.Release;
+  FObjects.Breakpoints.RunToColumn.Uninstall;
+  FObjects.Breakpoints.RunTo.Release;
 end;
 
-function NextStatementVisible: Boolean;
+function TAtlasDebugBreakpointsShell.NextStatementVisible: Boolean;
 begin
-  Result := TAtlasIdeNextStatement.Enabled;
+  Result := FObjects.Breakpoints.NextStatement.Enabled;
 end;
 
-procedure StartNextStatement;
+procedure TAtlasDebugBreakpointsShell.StartNextStatement;
 begin
-  TAtlasIdeNextStatement.Start(TAtlasIdeHost.Messages());
-  TAtlasIdeNextStatementColumn.Install;
+  FObjects.Breakpoints.NextStatement.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.NextStatementColumn.Install;
 end;
 
-procedure ReleaseNextStatement;
+procedure TAtlasDebugBreakpointsShell.ReleaseNextStatement;
 begin
-  TAtlasIdeNextStatementColumn.Uninstall;
-  TAtlasIdeNextStatement.Release;
+  FObjects.Breakpoints.NextStatementColumn.Uninstall;
+  FObjects.Breakpoints.NextStatement.Release;
 end;
 
-function BreakpointAnchorsVisible: Boolean;
+function TAtlasDebugBreakpointsShell.BreakpointAnchorsVisible: Boolean;
 begin
-  Result := TAtlasIdeBreakpointAnchors.Enabled;
+  Result := FObjects.Breakpoints.BreakpointAnchors.Enabled;
 end;
 
-procedure StartBreakpointAnchors;
+procedure TAtlasDebugBreakpointsShell.StartBreakpointAnchors;
 begin
-  TAtlasIdeBreakpointAnchors.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.BreakpointAnchors.Start(TAtlasIdeHost.Messages());
 end;
 
-function BreakpointRulesVisible: Boolean;
+function TAtlasDebugBreakpointsShell.BreakpointRulesVisible: Boolean;
 begin
-  Result := TAtlasIdeBreakpointRules.Enabled;
+  Result := FObjects.Breakpoints.BreakpointRules.Enabled;
 end;
 
-procedure StartBreakpointRules;
+procedure TAtlasDebugBreakpointsShell.StartBreakpointRules;
 begin
-  TAtlasIdeBreakpointRules.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.BreakpointRules.Start(TAtlasIdeHost.Messages());
 end;
 
-procedure StartBreakpointCheck;
+procedure TAtlasDebugBreakpointsShell.StartBreakpointCheck;
 begin
-  TAtlasIdeBreakpointCheck.Start(
+  FObjects.Breakpoints.BreakpointCheck.Start(
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
 end;
 
-/// <summary>Haltepunkte, die nicht greifen werden (#577): Prüfung vor dem Start; aus = Start wie bisher.</summary>
-function BreakpointCheckPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.BreakpointCheckPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugBreakpointCheck',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -167,8 +235,8 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeBreakpointCheck.Started;
-    end, StartBreakpointCheck, TAtlasIdeBreakpointCheck.Release);
+      Result := FObjects.Breakpoints.BreakpointCheck.Started;
+    end, StartBreakpointCheck, FObjects.Breakpoints.BreakpointCheck.Release);
 end;
 
 function MethodBreakpointsVisible: Boolean;
@@ -176,18 +244,18 @@ begin
   Result := TAtlasDebuggerShellSettings.Current.DebugMethodBreakpoints;
 end;
 
-procedure StartMethodBreakpoints;
+{ TAtlasDebugBreakpointsShell }
+
+procedure TAtlasDebugBreakpointsShell.StartMethodBreakpoints;
 begin
-  TAtlasIdeMethodBreakpoints.Start(
+  FObjects.Breakpoints.MethodBreakpoints.Start(
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
 end;
 
-/// <summary>Haltepunkte auf Methoden nach Muster (#855): Gruppen laden und beim Start mitwachsen; aus = keine
-/// Befehle, kein Zuhörer.</summary>
-function MethodBreakpointsPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.MethodBreakpointsPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugMethodBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -196,8 +264,8 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeMethodBreakpoints.Started;
-    end, StartMethodBreakpoints, TAtlasIdeMethodBreakpoints.Release);
+      Result := FObjects.Breakpoints.MethodBreakpoints.Started;
+    end, StartMethodBreakpoints, FObjects.Breakpoints.MethodBreakpoints.Release);
 end;
 
 function InstanceBreakpointVisible: Boolean;
@@ -205,14 +273,14 @@ begin
   Result := TAtlasDebuggerShellSettings.Current.DebugInstanceBreakpoints;
 end;
 
-procedure StartInstanceBreakpoints;
+{ TAtlasDebugBreakpointsShell }
+
+procedure TAtlasDebugBreakpointsShell.StartInstanceBreakpoints;
 begin
-  TAtlasIdeInstanceBreakpoint.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.InstanceBreakpoint.Start(TAtlasIdeHost.Messages());
 end;
 
-/// <summary>Haltepunkt nur für ein Objekt (#857): Frage zu Adressbedingungen vor dem Start; aus = kein Zuhörer.
-/// </summary>
-function InstanceBreakpointPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.InstanceBreakpointPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugInstanceBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -221,8 +289,8 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeInstanceBreakpoint.Started;
-    end, StartInstanceBreakpoints, TAtlasIdeInstanceBreakpoint.Release);
+      Result := FObjects.Breakpoints.InstanceBreakpoint.Started;
+    end, StartInstanceBreakpoints, FObjects.Breakpoints.InstanceBreakpoint.Release);
 end;
 
 function DataBreakpointVisible: Boolean;
@@ -230,14 +298,14 @@ begin
   Result := TAtlasDebuggerShellSettings.Current.DebugDataBreakpoints;
 end;
 
-procedure StartDataBreakpoints;
+{ TAtlasDebugBreakpointsShell }
+
+procedure TAtlasDebugBreakpointsShell.StartDataBreakpoints;
 begin
-  TAtlasIdeDataBreakpoint.Start(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.DataBreakpoint.Start(TAtlasIdeHost.Messages());
 end;
 
-/// <summary>Anhalten, wenn sich ein Feld ändert (#584): Datenhaltepunkte beobachten und am Ende der Sitzung
-/// entfernen; aus = kein Zuhörer.</summary>
-function DataBreakpointPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.DataBreakpointPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugDataBreakpoints',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -246,12 +314,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeDataBreakpoint.Started;
-    end, StartDataBreakpoints, TAtlasIdeDataBreakpoint.Release);
+      Result := FObjects.Breakpoints.DataBreakpoint.Started;
+    end, StartDataBreakpoints, FObjects.Breakpoints.DataBreakpoint.Release);
 end;
 
-/// <summary>Haltepunkt-Sätze (#586): Befehle und Beobachtung des Branchs.</summary>
-function BreakpointSetsPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.BreakpointSetsPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugBreakpointSets',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -260,12 +327,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeBreakpointSets.Started;
-    end, StartBreakpointSets, TAtlasIdeBreakpointSets.Release);
+      Result := FObjects.Breakpoints.BreakpointSets.Started;
+    end, StartBreakpointSets, FObjects.Breakpoints.BreakpointSets.Release);
 end;
 
-/// <summary>Bis hier ausführen (#851): Spalte im Rand, Befehle und Zurücksetzen nach dem Halt.</summary>
-function RunToPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.RunToPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugRunTo',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -274,12 +340,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeRunTo.Started;
+      Result := FObjects.Breakpoints.RunTo.Started;
     end, StartRunTo, ReleaseRunTo);
 end;
 
-/// <summary>Ausführungspfeil ziehen (#871, experimentell): Spalte im Rand und Befehl; aus = nichts davon.</summary>
-function NextStatementPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.NextStatementPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugDragNextStatement',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -288,7 +353,7 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeNextStatement.Started;
+      Result := FObjects.Breakpoints.NextStatement.Started;
     end, StartNextStatement, ReleaseNextStatement);
 end;
 
@@ -297,8 +362,9 @@ begin
   Result := TAtlasDebuggerSettings.Current.DebugBreakpointsWindow;
 end;
 
-/// <summary>Haltepunktfenster (#863): Sitzung beobachten, Etiketten laden; aus = kein Fenster.</summary>
-function BreakpointsWindowPart: IAtlasFeaturePart;
+{ TAtlasDebugBreakpointsShell }
+
+function TAtlasDebugBreakpointsShell.BreakpointsWindowPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugBreakpointsWindow',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -307,12 +373,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeDebugBreakpointList.Started;
-    end, TAtlasIdeDebugBreakpointList.Start, TAtlasIdeDebugBreakpointList.Release);
+      Result := FObjects.Breakpoints.BreakpointList.Started;
+    end, FObjects.Breakpoints.BreakpointList.Start, FObjects.Breakpoints.BreakpointList.Release);
 end;
 
-/// <summary>Haltepunkte wandern mit dem Code (#841): Anker und Nachziehen nach Änderungen von außen.</summary>
-function BreakpointAnchorsPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.BreakpointAnchorsPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugBreakpointAnchors',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -321,12 +386,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeBreakpointAnchors.Started;
-    end, StartBreakpointAnchors, TAtlasIdeBreakpointAnchors.Release);
+      Result := FObjects.Breakpoints.BreakpointAnchors.Started;
+    end, StartBreakpointAnchors, FObjects.Breakpoints.BreakpointAnchors.Release);
 end;
 
-/// <summary>Abhängige Haltepunkte und Trefferbedingungen (#864): Befehl und Zuhörer der Sitzung.</summary>
-function BreakpointRulesPart: IAtlasFeaturePart;
+function TAtlasDebugBreakpointsShell.BreakpointRulesPart: IAtlasFeaturePart;
 begin
   Result := TAtlasFeaturePart.When('DebugBreakpointRules',
     function(ALevel: TAtlasSafeLevel): Boolean
@@ -335,11 +399,11 @@ begin
     end,
     function: Boolean
     begin
-      Result := TAtlasIdeBreakpointRules.Started;
-    end, StartBreakpointRules, TAtlasIdeBreakpointRules.Release);
+      Result := FObjects.Breakpoints.BreakpointRules.Started;
+    end, StartBreakpointRules, FObjects.Breakpoints.BreakpointRules.Release);
 end;
 
-function BreakpointParts: TArray<IAtlasFeaturePart>;
+function TAtlasDebugBreakpointsShell.BreakpointParts: TArray<IAtlasFeaturePart>;
 begin
   Result := [BreakpointCheckPart, MethodBreakpointsPart, BreakpointSetsPart, RunToPart, NextStatementPart,
     BreakpointsWindowPart,
@@ -353,72 +417,75 @@ begin
   Result := TAtlasModuleContributions.NewCommand(AId, ACaption, ARun, AVisible);
 end;
 
-function BreakpointCommands: TArray<TAtlasModuleCommand>;
+{ TAtlasDebugBreakpointsShell }
+
+function TAtlasDebugBreakpointsShell.BreakpointCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     // Beim nächsten Ereignis anhalten (#856); nur sichtbar, solange debug.breakOnNextEvent an ist.
     Command('Atlas.BreakOnNextEvent', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.EventBreakCommand),
-      TAtlasIdeEventBreak.Run, BreakOnNextEventVisible),
+      FObjects.Breakpoints.EventBreak.Run, BreakOnNextEventVisible),
     // Anhalten bei Datenzugriff (#870); nur sichtbar, solange debug.dataBreaks an ist.
     Command('Atlas.BreakOnDataAccess', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DataBreakCommand),
-      TAtlasIdeDataBreak.Run, BreakOnDataAccessVisible),
+      FObjects.Breakpoints.DataBreak.Run, BreakOnDataAccessVisible),
     // Haltepunkte prüfen (#577); nur sichtbar, solange debug.checkBreakpoints an ist.
     Command('Atlas.CheckBreakpoints', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointCheckCommand),
-      TAtlasIdeBreakpointCheck.Run, BreakpointCheckVisible),
+      FObjects.Breakpoints.BreakpointCheck.Run, BreakpointCheckVisible),
     // Haltepunkt auf Methoden (#855); nur sichtbar, solange debug.methodBreakpoints an ist.
     Command('Atlas.MethodBreakpoints',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.MethodBreakpointsCommand),
-      TAtlasIdeMethodBreakpoints.Run, MethodBreakpointsVisible),
+      FObjects.Breakpoints.MethodBreakpoints.Run, MethodBreakpointsVisible),
     Command('Atlas.MethodBreakpointGroups',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.MethodBreakpointsGroupsCommand),
-        TAtlasIdeMethodBreakpoints.RunGroups,
+        FObjects.Breakpoints.MethodBreakpoints.RunGroups,
       MethodBreakpointsVisible),
     // Haltepunkt-Sätze (#586).
     Command('Atlas.BreakpointSetSave',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointSetSaveCommand),
-      TAtlasIdeBreakpointSets.SaveSet, BreakpointSetsRunning),
+      FObjects.Breakpoints.BreakpointSets.SaveSet, BreakpointSetsRunning),
     Command('Atlas.BreakpointSetSwitch',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointSetSwitchCommand),
-      TAtlasIdeBreakpointSets.SwitchSet, BreakpointSetsRunning),
+      FObjects.Breakpoints.BreakpointSets.SwitchSet, BreakpointSetsRunning),
     Command('Atlas.BreakpointSetAdd',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointSetAddCommand),
-      TAtlasIdeBreakpointSets.AddSet, BreakpointSetsRunning),
+      FObjects.Breakpoints.BreakpointSets.AddSet, BreakpointSetsRunning),
     Command('Atlas.BreakpointSetDelete',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointSetDeleteCommand),
-      TAtlasIdeBreakpointSets.DeleteSet, BreakpointSetsRunning),
+      FObjects.Breakpoints.BreakpointSets.DeleteSet, BreakpointSetsRunning),
     // Bis hier ausführen (#851); nur sichtbar, solange debug.runToClick an ist.
     Command('Atlas.RunToHere', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RunToHereCommand),
-      TAtlasIdeRunTo.RunHere,
+      FObjects.Breakpoints.RunTo.RunHere,
       RunToVisible),
     Command('Atlas.RunToHereSkip', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RunToSkipCommand),
-      TAtlasIdeRunTo.RunHereSkip, RunToVisible),
+      FObjects.Breakpoints.RunTo.RunHereSkip, RunToVisible),
     Command('Atlas.OnceBreakpoint', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RunToOnceCommand),
-      TAtlasIdeRunTo.SetOnce, RunToVisible),
+      FObjects.Breakpoints.RunTo.SetOnce, RunToVisible),
     // Nächste Anweisung hier (#871); nur sichtbar, solange debug.dragNextStatement an ist.
     Command('Atlas.DebugSetNextStatement', TAtlasNextStatementStrings.Text(TAtlasNextStatementTextId.Command),
-      TAtlasIdeNextStatement.SetHere, NextStatementVisible),
+      FObjects.Breakpoints.NextStatement.SetHere, NextStatementVisible),
     // Haltepunktfenster (#863); nur sichtbar, solange debug.breakpointsWindow an ist.
     Command('Atlas.BreakpointsWindow',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointsWindowCommand),
-      TAtlasIdeDebugBreakpointList.ShowWindow, BreakpointsWindowVisible),
+      FObjects.Breakpoints.BreakpointList.ShowWindow, BreakpointsWindowVisible),
     // Haltepunkt nur für ein Objekt (#857); nur sichtbar, solange debug.instanceBreakpoints an ist.
     Command('Atlas.BreakpointOnlyForObject',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.InstanceObjectCommand),
-      TAtlasIdeInstanceBreakpoint.RestrictToObject, InstanceBreakpointVisible),
+      FObjects.Breakpoints.InstanceBreakpoint.RestrictToObject, InstanceBreakpointVisible),
     Command('Atlas.BreakpointOnlyIf', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.InstanceFieldCommand),
-      TAtlasIdeInstanceBreakpoint.RestrictToField, InstanceBreakpointVisible),
+      FObjects.Breakpoints.InstanceBreakpoint.RestrictToField, InstanceBreakpointVisible),
     // Haltepunkte wandern mit dem Code (#841); nur sichtbar, solange debug.breakpointAnchors an ist.
     Command('Atlas.BreakpointAnchorsUndo',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointAnchorsUndoCommand),
-      TAtlasIdeBreakpointAnchors.Undo, BreakpointAnchorsVisible),
+      FObjects.Breakpoints.BreakpointAnchors.Undo, BreakpointAnchorsVisible),
     Command('Atlas.BreakpointAnchorsOrphans',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointAnchorsOrphansCommand),
-      TAtlasIdeBreakpointAnchors.ShowOrphans, BreakpointAnchorsVisible),
+      FObjects.Breakpoints.BreakpointAnchors.ShowOrphans, BreakpointAnchorsVisible),
     // Haltepunkt-Regeln (#864); nur sichtbar, solange debug.breakpointRules an ist.
     Command('Atlas.BreakpointRules', TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.BreakpointRulesCommand),
-      TAtlasIdeBreakpointRules.Edit, BreakpointRulesVisible),
+      FObjects.Breakpoints.BreakpointRules.Edit, BreakpointRulesVisible),
     // Anhalten, wenn sich ein Feld ändert (#584); der Text nennt den Ausdruck unter der Schreibmarke.
-    Command('Atlas.BreakOnFieldChange', TAtlasIdeDataBreakpoint.CommandCaption, TAtlasIdeDataBreakpoint.WatchAtCursor,
+    Command('Atlas.BreakOnFieldChange', FObjects.Breakpoints.DataBreakpoint.CommandCaption,
+      FObjects.Breakpoints.DataBreakpoint.WatchAtCursor,
       DataBreakpointVisible)];
 end;
 
@@ -439,9 +506,9 @@ begin
     ContextEntry('Atlas.BreakOnFieldChange', WhileDebugging)];
 end;
 
-/// <summary>„Bis hier, Haltepunkte überspringen“ unter der Sicherung des Debuggers: nur im angehaltenen Zustand;
-/// sonst (und nach einem Fehler) geht die Taste an die IDE.</summary>
-function TryRunHereSkip: Boolean;
+{ TAtlasDebugBreakpointsShell }
+
+function TAtlasDebugBreakpointsShell.TryRunHereSkip: Boolean;
 var
   mDone: Boolean;
 begin
@@ -449,12 +516,12 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      mDone := TAtlasIdeRunTo.TryRunHereSkip;
+      mDone := FObjects.Breakpoints.RunTo.TryRunHereSkip;
     end);
   Result := mDone;
 end;
 
-function BreakpointKeys: TArray<TAtlasModuleKey>;
+function TAtlasDebugBreakpointsShell.BreakpointKeys: TArray<TAtlasModuleKey>;
 var
   mKey: TAtlasModuleKey;
 begin
@@ -475,43 +542,44 @@ begin
   Result := [mKey];
 end;
 
-procedure InstallBreakCommands;
+procedure TAtlasDebugBreakpointsShell.InstallBreakCommands;
 begin
-  TAtlasIdeEventBreak.Install(
+  FObjects.Breakpoints.EventBreak.Install(
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
-  TAtlasIdeDataBreak.Install(
+  FObjects.Breakpoints.DataBreak.Install(
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasIdeHost.Messages());
-  TAtlasIdeDebugBreakpointList.Install(TAtlasIdeHost.Messages());
+  FObjects.Breakpoints.BreakpointList.Install(TAtlasIdeHost.Messages());
 end;
 
-procedure UninstallBreakCommands;
+procedure TAtlasDebugBreakpointsShell.UninstallBreakCommands;
 begin
-  TAtlasIdeDebugBreakpointList.Uninstall;
-  TAtlasIdeDataBreak.Uninstall;
-  TAtlasIdeEventBreak.Uninstall;
+  FObjects.Breakpoints.BreakpointList.Uninstall;
+  FObjects.Breakpoints.DataBreak.Uninstall;
+  FObjects.Breakpoints.EventBreak.Uninstall;
 end;
 
-procedure ApplyBreakSettings;
+procedure TAtlasDebugBreakpointsShell.ApplyBreakSettings;
 begin
-  TAtlasIdeEventBreak.ApplySettings;
-  TAtlasIdeDataBreak.ApplySettings;
-  TAtlasIdeDebugBreakpointList.ApplySettings;
+  FObjects.Breakpoints.EventBreak.ApplySettings;
+  FObjects.Breakpoints.DataBreak.ApplySettings;
+  FObjects.Breakpoints.BreakpointList.ApplySettings;
 end;
 
-procedure BreakpointsThemeChanged;
+procedure TAtlasDebugBreakpointsShell.BreakpointsThemeChanged;
 begin
-  TAtlasIdeDebugBreakpointList.ThemeChanged;
+  FObjects.Breakpoints.BreakpointList.ThemeChanged;
 end;
 
-procedure ProvideBreakpoints(const AScope: IAtlasModuleScope);
+procedure TAtlasDebugBreakpointsShell.ProvideBreakpoints(const AScope: IAtlasModuleScope);
 begin
-  AScope.Provide(IAtlasGutterLayer, TAtlasIdeBreakpointRulesGutter.Create as IAtlasGutterLayer);
+  AScope.Provide(IAtlasGutterLayer,
+    TAtlasIdeBreakpointRulesGutter.Create(FObjects.Breakpoints.BreakpointRules) as IAtlasGutterLayer);
 end;
 
 end.

@@ -1,23 +1,22 @@
-﻿/// <summary>Füllt die Plätze der Logik aller Haltepunkt-Bereiche für das Hosting und nimmt sie in umgekehrter
-/// Reihenfolge zurück.</summary>
+﻿/// <summary>Erzeugt die Logik für alle Haltepunkt-Bereiche.</summary>
 /// <remarks>
-/// Füllt die Plätze für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
-/// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093,
-/// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic): erzeugt
-/// die Providers jedes Bereichs, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+/// Logik für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
+/// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093): erzeugt die Providers
+/// jedes Bereichs und gibt sie als TAtlasDebugBreakpointLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic)
+/// heraus.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.Breakpoints;
 
 interface
 
-/// <summary>Logik setzen.</summary>
-procedure UseBreakpointsLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseBreakpointsLogic;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+
+/// <summary>Neue Logik; jedes Feld ist besetzt.</summary>
+function NewBreakpointLogic: TAtlasDebugBreakpointLogic;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointTags,
@@ -32,38 +31,21 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointSets;
 
-procedure UseBreakpointsLogic;
+function NewBreakpointLogic: TAtlasDebugBreakpointLogic;
 begin
-  TAtlasDebugBreakpointCheckSlot.Use(TAtlasBreakpointCheckLogic.Create);
-  TAtlasDebugBreakpointRulesSlot.Use(TAtlasBreakpointRulesLogic.Create);
-  TAtlasDebugBreakpointTagsSlot.Use(TAtlasBreakpointTagsLogic.Create);
-  TAtlasDebugMethodBreakpointsSlot.Use(TAtlasMethodBreakpointsLogic.Create);
-  TAtlasDebugLogpointSlot.Use(TAtlasLogpointLogic.Create);
-  TAtlasDebugRunToSlot.Use(TAtlasRunToLogic.Create);
-  TAtlasDebugNextStatementSlot.Use(TAtlasNextStatementLogic.Create);
-  TAtlasDebugDataBreakSlot.Use(TAtlasDataBreakLogic.Create);
-  TAtlasDebugDataBreakpointSlot.Use(TAtlasDataBreakpointLogic.Create);
-  TAtlasDebugInstanceBreakpointSlot.Use(TAtlasInstanceBreakpointLogic.Create);
-  TAtlasDebugEventBreakSlot.Use(TAtlasEventBreakLogic.Create);
-  TAtlasDebugBreakpointAnchorsSlot.Use(TAtlasBreakpointAnchorsLogic.Create);
-  TAtlasDebugBreakpointSetsSlot.Use(TAtlasBreakpointSetsLogic.Create);
-end;
-
-procedure ReleaseBreakpointsLogic;
-begin
-  TAtlasDebugBreakpointSetsSlot.Release;
-  TAtlasDebugBreakpointAnchorsSlot.Release;
-  TAtlasDebugEventBreakSlot.Release;
-  TAtlasDebugInstanceBreakpointSlot.Release;
-  TAtlasDebugDataBreakpointSlot.Release;
-  TAtlasDebugDataBreakSlot.Release;
-  TAtlasDebugNextStatementSlot.Release;
-  TAtlasDebugRunToSlot.Release;
-  TAtlasDebugLogpointSlot.Release;
-  TAtlasDebugMethodBreakpointsSlot.Release;
-  TAtlasDebugBreakpointTagsSlot.Release;
-  TAtlasDebugBreakpointRulesSlot.Release;
-  TAtlasDebugBreakpointCheckSlot.Release;
+  Result.BreakpointCheck := TAtlasBreakpointCheckLogic.Create;
+  Result.BreakpointRules := TAtlasBreakpointRulesLogic.Create;
+  Result.BreakpointTags := TAtlasBreakpointTagsLogic.Create;
+  Result.MethodBreakpoints := TAtlasMethodBreakpointsLogic.Create;
+  Result.Logpoint := TAtlasLogpointLogic.Create;
+  Result.RunTo := TAtlasRunToLogic.Create;
+  Result.NextStatement := TAtlasNextStatementLogic.Create;
+  Result.DataBreak := TAtlasDataBreakLogic.Create;
+  Result.DataBreakpoint := TAtlasDataBreakpointLogic.Create;
+  Result.InstanceBreakpoint := TAtlasInstanceBreakpointLogic.Create;
+  Result.EventBreak := TAtlasEventBreakLogic.Create;
+  Result.BreakpointAnchors := TAtlasBreakpointAnchorsLogic.Create;
+  Result.BreakpointSets := TAtlasBreakpointSetsLogic.Create;
 end;
 
 end.

@@ -26,11 +26,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Pace,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.StepsBar;
+  Atlas.IDE.Debugger.Debug.Hosting.StepsBar,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugRestart = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cIntervalMs = 100;
     cStopMs = 10000;
@@ -38,11 +40,15 @@ type
     cDoneMs = 3000;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugRestart;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugRestart);
       procedure DebugStarted; override;
       procedure DebugEnded; override;
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FPace: TAtlasIdeDebugPace;
     FBar: TAtlasStepsBar;
@@ -58,50 +64,53 @@ type
     FEnabledAtStart: TArray<string>;
     FReenable: TArray<string>;
     /// <summary>Schreibt AText in die Meldungsansicht.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Takt: nächsten Schritt beginnen oder bei Zeitüberschreitung abbrechen; nach dem Ende die Leiste kurz
     /// stehen lassen.</summary>
-    class procedure Tick; static;
+    procedure Tick;
     /// <summary>Beginnt den nächsten Schritt; am Ende Abschluss.</summary>
-    class procedure Next; static;
+    procedure Next;
     /// <summary>Führt den Schritt AStep aus.</summary>
-    class procedure RunStep(AStep: TAtlasRestartStep); static;
+    procedure RunStep(AStep: TAtlasRestartStep);
     /// <summary>Bricht den Ablauf mit der Meldung AText ab.</summary>
-    class procedure Fail(const AText: string); static;
+    procedure Fail(const AText: string);
     /// <summary>Ablauf beendet: Leiste mit dem Ergebnis zeigen.</summary>
-    class procedure Finished; static;
+    procedure Finished;
     /// <summary>Zeigt die Leiste mit den Schritten und ihrem Stand.</summary>
-    class procedure ShowBar; static;
+    procedure ShowBar;
     /// <summary>Merkt Datei und Stelle der Schreibmarke im aktiven Editor.</summary>
-    class procedure RememberPlace; static;
+    procedure RememberPlace;
     /// <summary>Kehrt zur gemerkten Stelle zurück.</summary>
-    class procedure ReturnToPlace; static;
+    procedure ReturnToPlace;
     /// <summary>Beendet den laufenden Prozess; ohne Prozess ist der Schritt gleich erledigt.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Baut das aktive Projekt (Make); sonst Abbruch.</summary>
-    class procedure Build; static;
+    procedure Build;
     /// <summary>Schaltet gemerkte Haltepunkte wieder ein und startet das Programm.</summary>
-    class procedure StartProgram; static;
+    procedure StartProgram;
     /// <summary>Schlüssel der Haltepunkte im Quelltext, die ein- (AEnabled) bzw. ausgeschaltet sind.</summary>
-    class function BreakpointKeys(AEnabled: Boolean): TArray<string>; static;
+    function BreakpointKeys(AEnabled: Boolean): TArray<string>;
     /// <summary>Schaltet die gemerkten Haltepunkte wieder ein; Ergebnis: Anzahl.</summary>
-    class function ReenableBreakpoints: Integer; static;
+    function ReenableBreakpoints: Integer;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil: Beobachter abmelden, Takt und Leiste freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Übernimmt die Farben des IDE-Themas in die Leiste.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Befehl Atlas.DebugRestart.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.Classes,
   System.Types,
   ToolsAPI,
@@ -114,8 +123,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.ToolsApi.Debugger.Services;
 
 const
   /// <summary>Zeichen hinter fertigen bzw. gescheiterten Schritten.</summary>
@@ -124,32 +132,44 @@ const
 
 { TAtlasIdeDebugRestart.TListener }
 
+constructor TAtlasIdeDebugRestart.TListener.Create(AOwner: TAtlasIdeDebugRestart);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugRestart.TListener.DebugStarted;
 begin
   // Stand der Haltepunkte beim Start: für debug.restart.reenableBreakpoints.
-  FEnabledAtStart := TAtlasIdeDebugRestart.BreakpointKeys(True);
-  if (FRun <> nil) and FRun.Running and (FRun.Current = TAtlasRestartStep.Start) then
+  FOwner.FEnabledAtStart := FOwner.BreakpointKeys(True);
+  if (FOwner.FRun <> nil) and FOwner.FRun.Running and (FOwner.FRun.Current = TAtlasRestartStep.Start) then
   begin
-    FStepDone := True;
+    FOwner.FStepDone := True;
   end;
 end;
 
 procedure TAtlasIdeDebugRestart.TListener.DebugEnded;
 begin
-  if (FRun <> nil) and FRun.Running and (FRun.Current = TAtlasRestartStep.Stop) then
+  if (FOwner.FRun <> nil) and FOwner.FRun.Running and (FOwner.FRun.Current = TAtlasRestartStep.Stop) then
   begin
-    FStepDone := True;
+    FOwner.FStepDone := True;
   end;
 end;
 
 { TAtlasIdeDebugRestart }
 
-class procedure TAtlasIdeDebugRestart.Say(const AText: string);
+constructor TAtlasIdeDebugRestart.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugRestart.Say(const AText: string);
 begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-class procedure TAtlasIdeDebugRestart.Tick;
+procedure TAtlasIdeDebugRestart.Tick;
 begin
   if FRun = nil then
   begin
@@ -183,7 +203,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugRestart.Next;
+procedure TAtlasIdeDebugRestart.Next;
 var
   mStep: TAtlasRestartStep;
 begin
@@ -198,7 +218,7 @@ begin
   RunStep(mStep);
 end;
 
-class procedure TAtlasIdeDebugRestart.RunStep(AStep: TAtlasRestartStep);
+procedure TAtlasIdeDebugRestart.RunStep(AStep: TAtlasRestartStep);
 begin
   case AStep of
     TAtlasRestartStep.Stop:
@@ -216,20 +236,20 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugRestart.Fail(const AText: string);
+procedure TAtlasIdeDebugRestart.Fail(const AText: string);
 begin
   FRun.Finish(False, TThread.GetTickCount64);
   Say(AText);
   Finished;
 end;
 
-class procedure TAtlasIdeDebugRestart.Finished;
+procedure TAtlasIdeDebugRestart.Finished;
 begin
   FDoneAt := TThread.GetTickCount64;
   ShowBar;
 end;
 
-class procedure TAtlasIdeDebugRestart.ShowBar;
+procedure TAtlasIdeDebugRestart.ShowBar;
 var
   mCaptions: TAtlasRestartCaptions;
   mPoint: TPoint;
@@ -249,7 +269,7 @@ begin
     cFailedMark), mPoint);
 end;
 
-class procedure TAtlasIdeDebugRestart.RememberPlace;
+procedure TAtlasIdeDebugRestart.RememberPlace;
 var
   mView: IOTAEditView;
 begin
@@ -264,7 +284,7 @@ begin
   FColumn := mView.CursorPos.Col;
 end;
 
-class procedure TAtlasIdeDebugRestart.ReturnToPlace;
+procedure TAtlasIdeDebugRestart.ReturnToPlace;
 begin
   if FFileName <> '' then
   begin
@@ -272,7 +292,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugRestart.Stop;
+procedure TAtlasIdeDebugRestart.Stop;
 var
   mProcess: IOTAProcess;
 begin
@@ -293,7 +313,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugRestart.Build;
+procedure TAtlasIdeDebugRestart.Build;
 var
   mProject: IOTAProject;
   mOk: Boolean;
@@ -309,7 +329,7 @@ begin
   FStepDone := True;
 end;
 
-class procedure TAtlasIdeDebugRestart.StartProgram;
+procedure TAtlasIdeDebugRestart.StartProgram;
 var
   mCount: Integer;
 begin
@@ -321,7 +341,7 @@ begin
   TAtlasIdeDebugUnavailableFixes.Run(FMessage);
 end;
 
-class function TAtlasIdeDebugRestart.BreakpointKeys(AEnabled: Boolean): TArray<string>;
+function TAtlasIdeDebugRestart.BreakpointKeys(AEnabled: Boolean): TArray<string>;
 var
   mServices: IOTADebuggerServices;
   mIndex: Integer;
@@ -338,12 +358,12 @@ begin
     mBreakpoint := mServices.SourceBkpts[mIndex];
     if (mBreakpoint <> nil) and (mBreakpoint.Enabled = AEnabled) then
     begin
-      Result := Result + [TAtlasDebugRestartSlot.Get.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)];
+      Result := Result + [FDebug.RunLogic.Restart.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)];
     end;
   end;
 end;
 
-class function TAtlasIdeDebugRestart.ReenableBreakpoints: Integer;
+function TAtlasIdeDebugRestart.ReenableBreakpoints: Integer;
 var
   mServices: IOTADebuggerServices;
   mIndex: Integer;
@@ -365,7 +385,7 @@ begin
     end;
     for mKey in FReenable do
     begin
-      if SameText(mKey, TAtlasDebugRestartSlot.Get.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)) then
+      if SameText(mKey, FDebug.RunLogic.Restart.KeyOf(mBreakpoint.FileName, mBreakpoint.LineNumber)) then
       begin
         mBreakpoint.Enabled := True;
         Inc(Result);
@@ -375,7 +395,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugRestart.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugRestart.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FPace = nil then
@@ -384,17 +404,17 @@ begin
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugRestart.Release;
+procedure TAtlasIdeDebugRestart.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FreeAndNil(FPace);
@@ -405,17 +425,17 @@ begin
   FReenable := nil;
 end;
 
-class function TAtlasIdeDebugRestart.Started: Boolean;
+function TAtlasIdeDebugRestart.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugRestart.ThemeChanged;
+procedure TAtlasIdeDebugRestart.ThemeChanged;
 begin
   TAtlasStepsBar.Recolor(FBar, TAtlasIdeStyle.Colors);
 end;
 
-class procedure TAtlasIdeDebugRestart.Execute;
+procedure TAtlasIdeDebugRestart.Execute;
 var
   mProject: IOTAProject;
   mChanged: Boolean;
@@ -434,12 +454,12 @@ begin
   FReenable := nil;
   if TAtlasDebuggerSettings.Current.DebugRestartReenableBreakpoints then
   begin
-    FReenable := TAtlasDebugRestartSlot.Get.ToReenable(TAtlasIdeDebugSession.Active, FEnabledAtStart,
+    FReenable := FDebug.RunLogic.Restart.ToReenable(FDebug.Session.Active, FEnabledAtStart,
       BreakpointKeys(False));
   end;
   mChanged := (mProject.ProjectBuilder <> nil) and mProject.ProjectBuilder.ShouldBuild;
   FRun := nil;
-  FRun := TAtlasDebugRestartSlot.Get.NewRun(TAtlasIdeDebugSession.Active, mChanged);
+  FRun := FDebug.RunLogic.Restart.NewRun(FDebug.Session.Active, mChanged);
   FDoneAt := 0;
   FStepDone := True;
   FPace.Timer.Enabled := True;

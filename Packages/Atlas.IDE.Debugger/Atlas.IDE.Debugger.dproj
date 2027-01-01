@@ -121,6 +121,7 @@
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.DataSetTable.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.HoverTree.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Logic.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogicFrame.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Listener.pas"/>
         <DCCReference Include="Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.CallStack.pas"/>
         <DCCReference Include="Source\Features\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.AssistantControl.pas"/>
@@ -232,6 +233,12 @@
         <DCCReference Include="Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.ParallelWatch.pas"/>
         <DCCReference Include="Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.Unavailable.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Owner.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.ValuesObjects.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.BreakpointsObjects.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.StopsObjects.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.RunObjects.pas"/>
+        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Composition.Objects.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DialogInput.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.UserFile.pas"/>
@@ -672,8 +679,13 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopsLogic.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Host.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LifeMark.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Services.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Context.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Host.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Commands.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.ValueEditing.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Parts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

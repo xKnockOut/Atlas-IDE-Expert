@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Internals.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
+  Atlas.Tests.DebugLogic;
 
 function Worker(AThreadId: Cardinal; const AName: string): TAtlasDebugThreadStack;
 begin
@@ -72,8 +73,8 @@ end;
 procedure TAtlasThreadMarkTextsTests.LineShowsFlagWaitAndFrozen;
 begin
   Assert.AreEqual(#$2691' 12 „Worker“ · wartet in TEvent.WaitFor · eingefroren',
-    TAtlasThreadMarkTexts.ThreadLine(Worker(12, 'Worker'), True, True));
-  Assert.AreEqual('13', TAtlasThreadMarkTexts.ThreadLine(Busy(13), False, False));
+    TAtlasThreadMarkTexts.ThreadLine(TestDebugLogic, Worker(12, 'Worker'), True, True));
+  Assert.AreEqual('13', TAtlasThreadMarkTexts.ThreadLine(TestDebugLogic, Busy(13), False, False));
 end;
 
 procedure TAtlasThreadMarkTextsTests.TipListsFlaggedFirst;
@@ -88,7 +89,7 @@ begin
   mFlagged.Add(12);
   mMarks := TAtlasDebugThreadMarks.Build(mStacks, -1, mFlagged);
   Assert.AreEqual(#$2691' 12' + sLineBreak + '11',
-    TAtlasThreadMarkTexts.TipText(mStacks, mMarks.Marks[0], mFlagged, mFrozen));
+    TAtlasThreadMarkTexts.TipText(TestDebugLogic, mStacks, mMarks.Marks[0], mFlagged, mFrozen));
   mStacks := nil;
   mMarks := Default(TAtlasDebugThreadMarks);
   mFlagged.Clear;

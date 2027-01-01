@@ -22,10 +22,13 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasEditValueDialog = class(TAtlasDialog)
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     /// <summary>Mehr Werte einer Menge kommen als Text statt als Häkchen.</summary>
     cMaxSetBoxes = 24;
@@ -57,11 +60,13 @@ type
     procedure DoShow; override;
   public
     /// <summary>Legt den Dialog für AInfo mit dem bisherigen Wert AOldValue an.</summary>
-    constructor CreateFor(AOwner: TComponent; const AInfo: TAtlasEditInfo; const AOldValue: string);
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AInfo: TAtlasEditInfo;
+      const AOldValue: string);
     /// <summary>Text zum Problem in ACheck; '' ohne.</summary>
     class function ProblemText(const ACheck: TAtlasEditCheck): string; static;
     /// <summary>Modal zeigen; True mit dem geprüften Text für das Ändern in AValue.</summary>
-    class function Execute(const AInfo: TAtlasEditInfo; const AOldValue: string; out AValue: string): Boolean;
+    class function Execute(ADebug: TAtlasDebugLogic; const AInfo: TAtlasEditInfo; const AOldValue: string;
+      out AValue: string): Boolean;
       static;
   end;
 
@@ -70,8 +75,7 @@ implementation
 uses
   Vcl.Dialogs,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 const
   cWidth = 420;
@@ -84,13 +88,14 @@ const
 
 { TAtlasEditValueDialog }
 
-constructor TAtlasEditValueDialog.CreateFor(AOwner: TComponent; const AInfo: TAtlasEditInfo;
+constructor TAtlasEditValueDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AInfo: TAtlasEditInfo;
   const AOldValue: string);
 var
   mHead: TAtlasNoteLabel;
   mButtons: TAtlasButtonRow;
   mText: string;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasValuesStrings.Fmt(TAtlasValuesTextId.EditValueTitle, [AInfo.Expression]),
     cWidth);
   FInfo := AInfo;
@@ -144,7 +149,7 @@ procedure TAtlasEditValueDialog.InputChange(Sender: TObject);
 var
   mProblem: string;
 begin
-  FCheck := TAtlasDebugEditValueSlot.Get.Check(FInfo, Input);
+  FCheck := FDebug.ValueLogic.EditValue.Check(FInfo, Input);
   mProblem := ProblemText(FCheck);
   if mProblem <> '' then
   begin
@@ -180,13 +185,13 @@ var
 begin
   mDialog := TColorDialog.Create(Self);
   try
-    if TAtlasDebugEditValueSlot.Get.ColorOf(FEdit.Text, mColor) then
+    if FDebug.ValueLogic.EditValue.ColorOf(FEdit.Text, mColor) then
     begin
       mDialog.Color := mColor;
     end;
     if mDialog.Execute(Handle) then
     begin
-      FEdit.Text := TAtlasDebugEditValueSlot.Get.ColorText(mDialog.Color);
+      FEdit.Text := FDebug.ValueLogic.EditValue.ColorText(mDialog.Color);
     end;
   finally
     mDialog.Free;
@@ -227,7 +232,7 @@ begin
       mNames := mNames + [mBox.Caption];
     end;
   end;
-  Result := TAtlasDebugEditValueSlot.Get.SetText(FInfo, mNames);
+  Result := FDebug.ValueLogic.EditValue.SetText(FInfo, mNames);
 end;
 
 procedure TAtlasEditValueDialog.AddInput;
@@ -284,7 +289,7 @@ var
   mBox: TCheckBox;
   mOld: TArray<string>;
 begin
-  mOld := TAtlasDebugEditValueSlot.Get.SetItems(FOldValue);
+  mOld := FDebug.ValueLogic.EditValue.SetItems(FOldValue);
   for mValue in FInfo.Values do
   begin
     mBox := TCheckBox.Create(Self);
@@ -327,13 +332,14 @@ begin
   end;
 end;
 
-class function TAtlasEditValueDialog.Execute(const AInfo: TAtlasEditInfo; const AOldValue: string;
+class function TAtlasEditValueDialog.Execute(ADebug: TAtlasDebugLogic; const AInfo: TAtlasEditInfo;
+  const AOldValue: string;
   out AValue: string): Boolean;
 var
   mDialog: TAtlasEditValueDialog;
 begin
   AValue := '';
-  mDialog := TAtlasEditValueDialog.CreateFor(nil, AInfo, AOldValue);
+  mDialog := TAtlasEditValueDialog.CreateFor(ADebug, nil, AInfo, AOldValue);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then

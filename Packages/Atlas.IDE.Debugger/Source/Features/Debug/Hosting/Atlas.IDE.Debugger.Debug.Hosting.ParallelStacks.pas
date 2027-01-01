@@ -25,22 +25,37 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksFrame,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
 
 type
   TAtlasIdeDebugParallelStacks = class
+  private
+    FDebug: TAtlasDebugContext;
+    FParallelStacksWindow: TAtlasIdeDebugParallelStacksWindow;
+    FThreadsInSource: TAtlasIdeDebugThreadsInSource;
   public const
     cIntervalMs = 150;
     cRetries = 10;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugParallelStacks;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugParallelStacks);
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugParallelStacks;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugParallelStacks);
       /// <summary>Zeitgeber: liest den nächsten Abschnitt der Stapel.</summary>
       procedure Tick(Sender: TObject);
       /// <summary>Menüeintrag eines Threads gewählt: markieren oder dorthin springen.</summary>
@@ -50,7 +65,7 @@ type
       /// <summary>Blendet den Befehl zum Markieren nur ein, wenn die Thread-Marken laufen.</summary>
       procedure TreePopup(Sender: TObject);
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
@@ -63,84 +78,96 @@ type
     /// <summary>Die Auswahlliste markiert statt zu springen.</summary>
     FPickFlag: Boolean;
     /// <summary>Liest die Stapel neu, wenn das Fenster sichtbar ist.</summary>
-    class procedure Refresh; static;
+    procedure Refresh;
     /// <summary>Liest einen Abschnitt der Stapel (höchstens die eingestellte Zahl Threads) und zeigt den Zwischenstand;
     /// wiederholt, solange der Debugger noch nicht bereit ist.</summary>
-    class procedure ReadStep; static;
+    procedure ReadStep;
     /// <summary>Baut den Baum aus den gelesenen Stapeln und zeigt ihn mit der Statuszeile AStatus.</summary>
-    class procedure Rebuild(const AStatus: string); static;
+    procedure Rebuild(const AStatus: string);
     /// <summary>Programm läuft: Stapel verwerfen und den Hinweis im Fenster zeigen.</summary>
-    class procedure ShowRunning; static;
+    procedure ShowRunning;
     /// <summary>Öffnet den Knoten ANode: zum Thread springen.</summary>
-    class procedure Open(ANode: Integer); static;
+    procedure Open(ANode: Integer);
     /// <summary>Knoten ANode gewählt: mit einem Thread gleich springen bzw. markieren (AFlag), mit mehreren
     /// Auswahlliste an der Maus.</summary>
-    class procedure Pick(ANode: Integer; AFlag: Boolean); static;
+    procedure Pick(ANode: Integer; AFlag: Boolean);
     /// <summary>Hängt das Kontextmenü mit „Thread markieren“ an den Baum von AFrame.</summary>
-    class procedure AddFlagMenu(AFrame: TAtlasDebugParallelStacksFrame); static;
+    procedure AddFlagMenu(AFrame: TAtlasDebugParallelStacksFrame);
     /// <summary>Wählt den Thread AThread und zeigt die Zeile des Knotens ANode, wenn sie Quelltext hat.</summary>
-    class procedure Jump(AThread, ANode: Integer); static;
+    procedure Jump(AThread, ANode: Integer);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AParallelStacksWindow: TAtlasIdeDebugParallelStacksWindow;
+      AThreadsInSource: TAtlasIdeDebugThreadsInSource);
     /// <summary>Teil starten.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Beendet den Teil: Beobachter abmelden, Zeitgeber und Menü freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugParallelStacks: Fenster zeigen und füllen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
 
 /// <summary>Fenster, falls es sichtbar ist; sonst nil.</summary>
-function ShownFrame: TAtlasDebugParallelStacksFrame;
+function ShownFrame(AParallelStacksWindow: TAtlasIdeDebugParallelStacksWindow): TAtlasDebugParallelStacksFrame;
 begin
   Result := nil;
-  if TAtlasIdeDebugParallelStacksWindow.Visible then
+  if AParallelStacksWindow.Visible then
   begin
-    Result := TAtlasIdeDebugParallelStacksWindow.ExistingFrame;
+    Result := AParallelStacksWindow.ExistingFrame;
   end;
 end;
 
 { TAtlasIdeDebugParallelStacks.TListener }
 
+constructor TAtlasIdeDebugParallelStacks.TListener.Create(AOwner: TAtlasIdeDebugParallelStacks);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugParallelStacks.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugParallelStacks.Refresh);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Refresh);
 end;
 
 procedure TAtlasIdeDebugParallelStacks.TListener.DebugResumed;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugParallelStacks.ShowRunning);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ShowRunning);
 end;
 
 procedure TAtlasIdeDebugParallelStacks.TListener.DebugEnded;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugParallelStacks.ShowRunning);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ShowRunning);
 end;
 
 { TAtlasIdeDebugParallelStacks.TTicker }
 
+constructor TAtlasIdeDebugParallelStacks.TTicker.Create(AOwner: TAtlasIdeDebugParallelStacks);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugParallelStacks.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugParallelStacks.ReadStep);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ReadStep);
 end;
 
 procedure TAtlasIdeDebugParallelStacks.TTicker.PickThread(Sender: TObject);
@@ -151,13 +178,13 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if TAtlasIdeDebugParallelStacks.FPickFlag then
+      if FOwner.FPickFlag then
       begin
-        TAtlasIdeDebugThreadsInSource.ToggleFlag(TAtlasIdeDebugParallelStacks.FStacks[mThread]);
+        FOwner.FThreadsInSource.ToggleFlag(FOwner.FStacks[mThread]);
       end
       else
       begin
-        TAtlasIdeDebugParallelStacks.Jump(mThread, TAtlasIdeDebugParallelStacks.FPickNode);
+        FOwner.Jump(mThread, FOwner.FPickNode);
       end;
     end);
 end;
@@ -169,10 +196,10 @@ begin
     var
       mFrame: TAtlasDebugParallelStacksFrame;
     begin
-      mFrame := ShownFrame;
+      mFrame := ShownFrame(FOwner.FParallelStacksWindow);
       if mFrame <> nil then
       begin
-        TAtlasIdeDebugParallelStacks.Pick(mFrame.SelectedNode, True);
+        FOwner.Pick(mFrame.SelectedNode, True);
       end;
     end);
 end;
@@ -185,15 +212,24 @@ begin
   mMenu := Sender as TPopupMenu;
   if mMenu.Items.Count > 0 then
   begin
-    mMenu.Items[0].Visible := TAtlasIdeDebugThreadsInSource.Started;
+    mMenu.Items[0].Visible := FOwner.FThreadsInSource.Started;
   end;
 end;
 
 { TAtlasIdeDebugParallelStacks }
 
-class procedure TAtlasIdeDebugParallelStacks.Refresh;
+constructor TAtlasIdeDebugParallelStacks.Create(ADebug: TAtlasDebugContext;
+  AParallelStacksWindow: TAtlasIdeDebugParallelStacksWindow; AThreadsInSource: TAtlasIdeDebugThreadsInSource);
 begin
-  if (FTimer = nil) or (ShownFrame = nil) then
+  inherited Create;
+  FDebug := ADebug;
+  FParallelStacksWindow := AParallelStacksWindow;
+  FThreadsInSource := AThreadsInSource;
+end;
+
+procedure TAtlasIdeDebugParallelStacks.Refresh;
+begin
+  if (FTimer = nil) or (ShownFrame(FParallelStacksWindow) = nil) then
   begin
     Exit;
   end;
@@ -204,7 +240,7 @@ begin
   ReadStep;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.ReadStep;
+procedure TAtlasIdeDebugParallelStacks.ReadStep;
 var
   mProcess: IOTAProcess;
   mChunk: TAtlasDebugThreadStacks;
@@ -212,13 +248,13 @@ var
 begin
   FTimer.Enabled := False;
   mProcess := TAtlasIdeDebugSession.Process;
-  if (mProcess = nil) or (TAtlasIdeDebugSession.StoppedThread = nil) or (ShownFrame = nil) then
+  if (mProcess = nil) or (TAtlasIdeDebugSession.StoppedThread = nil) or (ShownFrame(FParallelStacksWindow) = nil) then
   begin
     Exit;
   end;
   mCount := TAtlasDebuggerSettings.Current.DebugParallelStacksMaxThreads;
   mChunk := nil;
-  if TAtlasIdeDebugThreads.ReadRange(mProcess, FNext, mCount, mChunk) and (FRetries < cRetries) then
+  if FDebug.Threads.ReadRange(mProcess, FNext, mCount, mChunk) and (FRetries < cRetries) then
   begin
     // Der Debugger liefert noch: denselben Abschnitt gleich noch einmal lesen.
     Inc(FRetries);
@@ -237,13 +273,13 @@ begin
   Rebuild('');
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Rebuild(const AStatus: string);
+procedure TAtlasIdeDebugParallelStacks.Rebuild(const AStatus: string);
 var
   mFrame: TAtlasDebugParallelStacksFrame;
   mProcess: IOTAProcess;
   mCurrent: Integer;
 begin
-  mFrame := ShownFrame;
+  mFrame := ShownFrame(FParallelStacksWindow);
   if mFrame = nil then
   begin
     Exit;
@@ -254,13 +290,13 @@ begin
   begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
-  FTree := TAtlasDebugThreadsSlot.Get.BuildStackTree(FStacks, mCurrent,
-    TAtlasDebugThreadsSlot.Get.ParseWaitRoutines(TAtlasDebuggerSettings.Current.DebugParallelStacksWaitRoutines),
+  FTree := FDebug.StopLogic.Threads.BuildStackTree(FStacks, mCurrent,
+    FDebug.StopLogic.Threads.ParseWaitRoutines(TAtlasDebuggerSettings.Current.DebugParallelStacksWaitRoutines),
       mFrame.Filter);
   mFrame.SetTree(FStacks, FTree, AStatus);
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.ShowRunning;
+procedure TAtlasIdeDebugParallelStacks.ShowRunning;
 var
   mFrame: TAtlasDebugParallelStacksFrame;
 begin
@@ -270,19 +306,19 @@ begin
   end;
   FStacks := nil;
   FTree := Default(TAtlasDebugStackTree);
-  mFrame := ShownFrame;
+  mFrame := ShownFrame(FParallelStacksWindow);
   if mFrame <> nil then
   begin
     mFrame.ShowStatus(TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ParallelStacksRunning));
   end;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Open(ANode: Integer);
+procedure TAtlasIdeDebugParallelStacks.Open(ANode: Integer);
 begin
   Pick(ANode, False);
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Pick(ANode: Integer; AFlag: Boolean);
+procedure TAtlasIdeDebugParallelStacks.Pick(ANode: Integer; AFlag: Boolean);
 var
   mThread: Integer;
   mThreads: TArray<Integer>;
@@ -294,13 +330,13 @@ begin
     Exit;
   end;
   // Markierte Threads (#852) oben und mit ⚑.
-  mFlagged := TAtlasIdeDebugThreadsInSource.Flagged;
-  mThreads := TAtlasDebugThreadsSlot.Get.OrderedThreads(FStacks, FTree.Nodes[ANode].Threads, mFlagged);
+  mFlagged := FThreadsInSource.Flagged;
+  mThreads := FDebug.StopLogic.Threads.OrderedThreads(FStacks, FTree.Nodes[ANode].Threads, mFlagged);
   if Length(mThreads) = 1 then
   begin
     if AFlag then
     begin
-      TAtlasIdeDebugThreadsInSource.ToggleFlag(FStacks[mThreads[0]]);
+      FThreadsInSource.ToggleFlag(FStacks[mThreads[0]]);
     end
     else
     begin
@@ -325,7 +361,7 @@ begin
   FMenu.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.AddFlagMenu(AFrame: TAtlasDebugParallelStacksFrame);
+procedure TAtlasIdeDebugParallelStacks.AddFlagMenu(AFrame: TAtlasDebugParallelStacksFrame);
 var
   mMenu: TPopupMenu;
   mItem: TMenuItem;
@@ -341,7 +377,7 @@ begin
   AFrame.Tree.PopupMenu := mMenu;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Jump(AThread, ANode: Integer);
+procedure TAtlasIdeDebugParallelStacks.Jump(AThread, ANode: Integer);
 begin
   if (AThread < 0) or (AThread > High(FStacks)) or (ANode < 0) or (ANode > High(FTree.Nodes)) then
   begin
@@ -354,11 +390,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Start;
+procedure TAtlasIdeDebugParallelStacks.Start;
 begin
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FTimer = nil then
   begin
@@ -367,8 +403,8 @@ begin
     FTimer.Interval := cIntervalMs;
     FTimer.OnTimer := FTicker.Tick;
   end;
-  TAtlasIdeDebugParallelStacksWindow.Prepare;
-  TAtlasIdeDebugParallelStacksWindow.OnFrame :=
+  FParallelStacksWindow.Prepare;
+  FParallelStacksWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugParallelStacksFrame)
     begin
       AFrame.OnOpen :=
@@ -389,39 +425,39 @@ begin
     end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.Release;
+procedure TAtlasIdeDebugParallelStacks.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FreeAndNil(FTimer);
   FreeAndNil(FMenu);
   FreeAndNil(FTicker);
-  TAtlasIdeDebugParallelStacksWindow.Release;
+  FParallelStacksWindow.Release;
   FStacks := nil;
   FTree := Default(TAtlasDebugStackTree);
 end;
 
-class function TAtlasIdeDebugParallelStacks.Started: Boolean;
+function TAtlasIdeDebugParallelStacks.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.ShowWindow;
+procedure TAtlasIdeDebugParallelStacks.ShowWindow;
 begin
   if not Started then
   begin
     Exit;
   end;
-  if TAtlasIdeDebugParallelStacksWindow.Show = nil then
+  if FParallelStacksWindow.Show = nil then
   begin
     Exit;
   end;
@@ -435,9 +471,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugParallelStacks.ThemeChanged;
+procedure TAtlasIdeDebugParallelStacks.ThemeChanged;
 begin
-  TAtlasIdeDebugParallelStacksWindow.ApplyTheme;
+  FParallelStacksWindow.ApplyTheme;
 end;
 
 end.

@@ -13,10 +13,15 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow;
 
 type
   TAtlasIdeDebugObjectCount = class
+  private
+    FDebug: TAtlasDebugContext;
+    FMemoryWindow: TAtlasIdeDebugMemoryWindow;
   private type
     TCounts = record
       Base: TAtlasObjectCount;
@@ -24,22 +29,24 @@ type
       HasBase: Boolean;
       HasCurrent: Boolean;
     end;
-  private class var
+  private
     FCounts: TCounts;
     /// <summary>Bereich „Objekte zählen“ des offenen Speicherfensters; nil, wenn keines offen ist.</summary>
-    class function Panel: TAtlasDebugObjectCountPanel; static;
+    function Panel: TAtlasDebugObjectCountPanel;
     /// <summary>Zählt die Objekte, wenn die Einstellung an und das Programm angehalten ist; sonst Hinweis im
     /// Bereich.</summary>
-    class procedure Count; static;
+    procedure Count;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AMemoryWindow: TAtlasIdeDebugMemoryWindow);
     /// <summary>Bereich im Frame verdrahten und nach der Einstellung zeigen oder verbergen.</summary>
-    class procedure Wire(APanel: TAtlasDebugObjectCountPanel); static;
+    procedure Wire(APanel: TAtlasDebugObjectCountPanel);
     /// <summary>Neue Debug-Sitzung: Zählungen verwerfen.</summary>
-    class procedure Reset; static;
+    procedure Reset;
     /// <summary>Knopf „Objekte zählen“.</summary>
-    class procedure CountNow; static;
+    procedure CountNow;
     /// <summary>Beim Abmelden: Ereignis lösen und Zählungen verwerfen.</summary>
-    class procedure Release(APanel: TAtlasDebugObjectCountPanel); static;
+    procedure Release(APanel: TAtlasDebugObjectCountPanel);
   end;
 
 implementation
@@ -47,31 +54,36 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.SysUtils,
   System.UITypes,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts;
 
 { TAtlasIdeDebugObjectCount }
 
-class function TAtlasIdeDebugObjectCount.Panel: TAtlasDebugObjectCountPanel;
+constructor TAtlasIdeDebugObjectCount.Create(ADebug: TAtlasDebugContext; AMemoryWindow: TAtlasIdeDebugMemoryWindow);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FMemoryWindow := AMemoryWindow;
+end;
+
+function TAtlasIdeDebugObjectCount.Panel: TAtlasDebugObjectCountPanel;
 var
   mFrame: TAtlasDebugMemoryFrame;
 begin
   Result := nil;
-  mFrame := TAtlasIdeDebugMemoryWindow.ExistingFrame;
+  mFrame := FMemoryWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     Result := mFrame.ObjectCount;
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectCount.Count;
+procedure TAtlasIdeDebugObjectCount.Count;
 var
   mPanel: TAtlasDebugObjectCountPanel;
   mMemory: IAtlasProcessMemory;
@@ -90,7 +102,7 @@ begin
     Exit;
   end;
   mPid := TAtlasIdeDebugSession.Process.ProcessId;
-  if not TAtlasDebugObjectCountSlot.Get.OpenMemory(mPid, mMemory, mError) then
+  if not FDebug.ValueLogic.ObjectCount.OpenMemory(mPid, mMemory, mError) then
   begin
     mPanel.ShowStatus(TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.ObjectCountNoAccess, [mPid, mError]));
     Exit;
@@ -103,7 +115,7 @@ begin
   mCursor := Screen.Cursor;
   Screen.Cursor := crHourGlass;
   try
-    FCounts.Current := TAtlasDebugObjectCountSlot.Get.Count(mMemory);
+    FCounts.Current := FDebug.ValueLogic.ObjectCount.Count(mMemory);
     FCounts.HasCurrent := True;
   finally
     Screen.Cursor := mCursor;
@@ -111,7 +123,7 @@ begin
   mPanel.SetCounts(FCounts.Base, FCounts.Current, FCounts.HasBase);
 end;
 
-class procedure TAtlasIdeDebugObjectCount.Wire(APanel: TAtlasDebugObjectCountPanel);
+procedure TAtlasIdeDebugObjectCount.Wire(APanel: TAtlasDebugObjectCountPanel);
 begin
   if APanel = nil then
   begin
@@ -124,7 +136,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectCount.Reset;
+procedure TAtlasIdeDebugObjectCount.Reset;
 var
   mPanel: TAtlasDebugObjectCountPanel;
 begin
@@ -136,12 +148,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugObjectCount.CountNow;
+procedure TAtlasIdeDebugObjectCount.CountNow;
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger, Count);
 end;
 
-class procedure TAtlasIdeDebugObjectCount.Release(APanel: TAtlasDebugObjectCountPanel);
+procedure TAtlasIdeDebugObjectCount.Release(APanel: TAtlasDebugObjectCountPanel);
 begin
   if APanel <> nil then
   begin

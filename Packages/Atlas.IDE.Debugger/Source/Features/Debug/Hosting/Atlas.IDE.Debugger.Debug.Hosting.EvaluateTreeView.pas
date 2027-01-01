@@ -17,7 +17,8 @@ uses
   Vcl.Graphics,
   Vcl.ComCtrls,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasEvalNodeProc = reference to procedure(ANode: IAtlasEvalNode);
@@ -27,6 +28,7 @@ type
 
   TAtlasEvalTreeView = class
   private
+    FDebug: TAtlasDebugLogic;
     FTree: TTreeView;
     // Schlüssel und Darstellung je Baumknoten: Knoten der Liste können zwischen zwei Abgleichen freigegeben sein.
     FSync: TAtlasEvalTreeSync;
@@ -40,6 +42,8 @@ type
     /// <summary>Zeichnet einen Eintrag nach seinem Aussehen.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Setzt die Dienste und zeigt, was ohne sie leer blieb.</summary>
+    procedure SetDebug(AValue: TAtlasDebugLogic);
   public
     /// <summary>Hängt sich an die Ereignisse Aufklappen, Zuklappen und Zeichnen von ATree; ATree gehört dem Frame.
     /// </summary>
@@ -67,6 +71,8 @@ type
     /// <summary>Erstes Aufklappen: Felder holen; Refresh erst später, nicht in der Benachrichtigung des Baums.
     /// </summary>
     property OnExpand: TAtlasEvalNodeProc read FOnExpand write FOnExpand;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write SetDebug;
   end;
 
 implementation
@@ -89,6 +95,12 @@ begin
   FTree.OnExpanding := TreeExpanding;
   FTree.OnCollapsing := TreeCollapsing;
   FTree.OnCustomDrawItem := TreeCustomDrawItem;
+end;
+
+procedure TAtlasEvalTreeView.SetDebug(AValue: TAtlasDebugLogic);
+begin
+  FDebug := AValue;
+  FSync.Debug := AValue;
 end;
 
 destructor TAtlasEvalTreeView.Destroy;

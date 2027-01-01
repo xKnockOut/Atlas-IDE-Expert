@@ -31,20 +31,35 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectCount;
 
 type
   TAtlasIdeDebugMemoryTimeline = class
+  private
+    FDebug: TAtlasDebugContext;
+    FMemoryWindow: TAtlasIdeDebugMemoryWindow;
+    FObjectCount: TAtlasIdeDebugObjectCount;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugMemoryTimeline;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugMemoryTimeline);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugEnded; override;
     end;
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugMemoryTimeline;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugMemoryTimeline);
       /// <summary>Zeitgeber: nimmt einen Messwert.</summary>
       procedure Tick(Sender: TObject);
     end;
@@ -56,7 +71,7 @@ type
       /// <summary>„nicht lesbar“ schon gemeldet (einmal je Sitzung).</summary>
       Reported: Boolean;
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FTimer: TTimer;
@@ -65,45 +80,48 @@ type
     FSession: TSessionState;
     FMessage: TProc<string>;
     /// <summary>Millisekunden seit Beginn der Sitzung.</summary>
-    class function NowMs: Int64; static;
+    function NowMs: Int64;
     /// <summary>Prozess der Sitzung öffnen, falls noch nicht offen; False, wenn es (noch) nicht geht.</summary>
-    class function EnsureOpen: Boolean; static;
+    function EnsureOpen: Boolean;
     /// <summary>Eine Messung aufnehmen und das Fenster auffrischen.</summary>
-    class procedure Sample; static;
+    procedure Sample;
     /// <summary>Setzt eine Marke der Art AKind mit Namen AName und misst sofort.</summary>
-    class procedure AddMark(AKind: TAtlasMemoryMarkKind; const AName: string); static;
+    procedure AddMark(AKind: TAtlasMemoryMarkKind; const AName: string);
     /// <summary>Füllt das Fenster neu.</summary>
-    class procedure RefreshWindow; static;
+    procedure RefreshWindow;
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
-    class procedure WireFrame(AFrame: TAtlasDebugMemoryFrame); static;
+    procedure WireFrame(AFrame: TAtlasDebugMemoryFrame);
     /// <summary>Kopiert den Verlauf als CSV und meldet das.</summary>
-    class procedure CopyCsv; static;
+    procedure CopyCsv;
     /// <summary>Leert den Verlauf.</summary>
-    class procedure ClearTimeline; static;
+    procedure ClearTimeline;
     /// <summary>Neue Sitzung: Verlauf leeren und neu beginnen.</summary>
-    class procedure SessionStarted; static;
+    procedure SessionStarted;
     /// <summary>Halt AStop: setzt eine Marke für Halt oder Exception.</summary>
-    class procedure SessionStopped(AStop: TAtlasDebugStop); static;
+    procedure SessionStopped(AStop: TAtlasDebugStop);
     /// <summary>Sitzung zu Ende: Messung anhalten und Prozess schließen.</summary>
-    class procedure SessionEnded; static;
+    procedure SessionEnded;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AMemoryWindow: TAtlasIdeDebugMemoryWindow;
+      AObjectCount: TAtlasIdeDebugObjectCount);
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Meldet ab und gibt Zeitgeber frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist der Speicherverlauf gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Wendet die Einstellungen an: Abstand der Messungen, Fenster bei abgeschalteter Funktion
     /// verborgen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Fenster „Atlas: Speicher“ zeigen; ohne debug.memoryTimeline nur ein Hinweis.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Eigene Marke „Marke n“ jetzt (Knopf und Befehl).</summary>
-    class procedure MarkNow; static;
+    procedure MarkNow;
     /// <summary>Verlauf der Sitzung (für Tests und das Fenster); nil vor Start.</summary>
-    class function Timeline: IAtlasMemoryTimeline; static;
+    function Timeline: IAtlasMemoryTimeline;
   end;
 
 implementation
@@ -113,44 +131,62 @@ uses
   Vcl.Clipbrd,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 { TAtlasIdeDebugMemoryTimeline.TListener }
 
+constructor TAtlasIdeDebugMemoryTimeline.TListener.Create(AOwner: TAtlasIdeDebugMemoryTimeline);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugMemoryTimeline.TListener.DebugStarted;
 begin
-  TAtlasIdeDebugMemoryTimeline.SessionStarted;
+  FOwner.SessionStarted;
 end;
 
 procedure TAtlasIdeDebugMemoryTimeline.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  TAtlasIdeDebugMemoryTimeline.SessionStopped(AStop);
+  FOwner.SessionStopped(AStop);
 end;
 
 procedure TAtlasIdeDebugMemoryTimeline.TListener.DebugEnded;
 begin
-  TAtlasIdeDebugMemoryTimeline.SessionEnded;
+  FOwner.SessionEnded;
 end;
 
 { TAtlasIdeDebugMemoryTimeline.TTicker }
 
+constructor TAtlasIdeDebugMemoryTimeline.TTicker.Create(AOwner: TAtlasIdeDebugMemoryTimeline);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugMemoryTimeline.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugMemoryTimeline.Sample);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Sample);
 end;
 
 { TAtlasIdeDebugMemoryTimeline }
 
-class function TAtlasIdeDebugMemoryTimeline.NowMs: Int64;
+constructor TAtlasIdeDebugMemoryTimeline.Create(ADebug: TAtlasDebugContext; AMemoryWindow: TAtlasIdeDebugMemoryWindow;
+  AObjectCount: TAtlasIdeDebugObjectCount);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FMemoryWindow := AMemoryWindow;
+  FObjectCount := AObjectCount;
+end;
+
+function TAtlasIdeDebugMemoryTimeline.NowMs: Int64;
 begin
   Result := Int64(GetTickCount64 - FSession.StartTicks);
 end;
 
-class function TAtlasIdeDebugMemoryTimeline.EnsureOpen: Boolean;
+function TAtlasIdeDebugMemoryTimeline.EnsureOpen: Boolean;
 var
   mProcess: IOTAProcess;
 begin
@@ -173,7 +209,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.Sample;
+procedure TAtlasIdeDebugMemoryTimeline.Sample;
 var
   mSample: TAtlasMemorySample;
 begin
@@ -191,7 +227,7 @@ begin
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.AddMark(AKind: TAtlasMemoryMarkKind; const AName: string);
+procedure TAtlasIdeDebugMemoryTimeline.AddMark(AKind: TAtlasMemoryMarkKind; const AName: string);
 begin
   if FTimeline = nil then
   begin
@@ -202,18 +238,18 @@ begin
   Sample;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.RefreshWindow;
+procedure TAtlasIdeDebugMemoryTimeline.RefreshWindow;
 var
   mFrame: TAtlasDebugMemoryFrame;
 begin
-  mFrame := TAtlasIdeDebugMemoryWindow.ExistingFrame;
+  mFrame := FMemoryWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.Refresh;
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.WireFrame(AFrame: TAtlasDebugMemoryFrame);
+procedure TAtlasIdeDebugMemoryTimeline.WireFrame(AFrame: TAtlasDebugMemoryFrame);
 begin
   if AFrame = nil then
   begin
@@ -223,11 +259,11 @@ begin
   AFrame.OnCopyCsv := CopyCsv;
   AFrame.OnClear := ClearTimeline;
   AFrame.SetTimeline(FTimeline);
-  TAtlasIdeDebugObjectCount.Wire(AFrame.ObjectCount);
+  FObjectCount.Wire(AFrame.ObjectCount);
   AFrame.ShowObjectCount(TAtlasDebuggerSettings.Current.DebugMemoryTimelineObjectCount);
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.CopyCsv;
+procedure TAtlasIdeDebugMemoryTimeline.CopyCsv;
 begin
   if (FTimeline = nil) or (FTimeline.Count = 0) then
   begin
@@ -240,7 +276,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.ClearTimeline;
+procedure TAtlasIdeDebugMemoryTimeline.ClearTimeline;
 begin
   if FTimeline = nil then
   begin
@@ -251,20 +287,20 @@ begin
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.SessionStarted;
+procedure TAtlasIdeDebugMemoryTimeline.SessionStarted;
 begin
   FCounters.Close;
   FTimeline.Clear;
   FSession := Default(TSessionState);
   FSession.StartTicks := GetTickCount64;
-  TAtlasIdeDebugObjectCount.Reset;
+  FObjectCount.Reset;
   FTimer.Interval := TAtlasDebuggerSettings.Current.DebugMemoryTimelineIntervalMs;
   FTimer.Enabled := True;
   Sample;
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.SessionStopped(AStop: TAtlasDebugStop);
+procedure TAtlasIdeDebugMemoryTimeline.SessionStopped(AStop: TAtlasDebugStop);
 begin
   if AStop = TAtlasDebugStop.Paused then
   begin
@@ -276,90 +312,90 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.SessionEnded;
+procedure TAtlasIdeDebugMemoryTimeline.SessionEnded;
 begin
   FTimer.Enabled := False;
   FCounters.Close;
   RefreshWindow;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugMemoryTimeline.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FTimeline = nil then
   begin
-    FTimeline := TAtlasDebugMemorySlot.Get.NewTimeline();
+    FTimeline := FDebug.RunLogic.Memory.NewTimeline();
   end;
   if FCounters = nil then
   begin
-    FCounters := TAtlasDebugMemorySlot.Get.NewCounters;
+    FCounters := FDebug.RunLogic.Memory.NewCounters;
   end;
   if FTimer = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
     FTimer := TTimer.Create(nil);
     FTimer.Enabled := False;
     FTimer.OnTimer := FTicker.Tick;
   end;
   FTimer.Interval := TAtlasDebuggerSettings.Current.DebugMemoryTimelineIntervalMs;
-  TAtlasIdeDebugMemoryWindow.OnFrame :=
+  FMemoryWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugMemoryFrame)
     begin
       WireFrame(AFrame);
     end;
-  TAtlasIdeDebugMemoryWindow.Prepare;
+  FMemoryWindow.Prepare;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
   // Eingeschaltet mitten in einer Sitzung: ab jetzt messen.
-  if TAtlasIdeDebugSession.Active then
+  if FDebug.Session.Active then
   begin
     SessionStarted;
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.Release;
+procedure TAtlasIdeDebugMemoryTimeline.Release;
 var
   mFrame: TAtlasDebugMemoryFrame;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   // Zuerst der Zeitgeber: Nach dem Abmelden darf keine Messung mehr kommen.
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
   // Der Frame kann das Abmelden überleben (angedocktes Fenster): Ereignisse und Messreihe lösen.
-  mFrame := TAtlasIdeDebugMemoryWindow.ExistingFrame;
+  mFrame := FMemoryWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.OnMark := nil;
     mFrame.OnCopyCsv := nil;
     mFrame.OnClear := nil;
     mFrame.SetTimeline(nil);
-    TAtlasIdeDebugObjectCount.Release(mFrame.ObjectCount);
+    FObjectCount.Release(mFrame.ObjectCount);
   end
   else
   begin
-    TAtlasIdeDebugObjectCount.Release(nil);
+    FObjectCount.Release(nil);
   end;
-  TAtlasIdeDebugMemoryWindow.OnFrame := nil;
-  TAtlasIdeDebugMemoryWindow.Release;
+  FMemoryWindow.OnFrame := nil;
+  FMemoryWindow.Release;
   FCounters := nil;
   FTimeline := nil;
   FSession := Default(TSessionState);
   FMessage := nil;
 end;
 
-class function TAtlasIdeDebugMemoryTimeline.Started: Boolean;
+function TAtlasIdeDebugMemoryTimeline.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.ApplySettings;
+procedure TAtlasIdeDebugMemoryTimeline.ApplySettings;
 begin
   if FTimer <> nil then
   begin
@@ -367,21 +403,21 @@ begin
   end;
   if not TAtlasDebuggerSettings.Current.DebugMemoryTimeline then
   begin
-    TAtlasIdeDebugMemoryWindow.Hide;
+    FMemoryWindow.Hide;
   end;
-  if TAtlasIdeDebugMemoryWindow.ExistingFrame <> nil then
+  if FMemoryWindow.ExistingFrame <> nil then
   begin
-    TAtlasIdeDebugMemoryWindow.ExistingFrame.ShowObjectCount(
+    FMemoryWindow.ExistingFrame.ShowObjectCount(
       TAtlasDebuggerSettings.Current.DebugMemoryTimelineObjectCount);
   end;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.ThemeChanged;
+procedure TAtlasIdeDebugMemoryTimeline.ThemeChanged;
 begin
-  TAtlasIdeDebugMemoryWindow.ApplyTheme;
+  FMemoryWindow.ApplyTheme;
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.ShowWindow;
+procedure TAtlasIdeDebugMemoryTimeline.ShowWindow;
 var
   mFrame: TAtlasDebugMemoryFrame;
 begin
@@ -393,11 +429,11 @@ begin
     end;
     Exit;
   end;
-  mFrame := TAtlasIdeDebugMemoryWindow.Show;
+  mFrame := FMemoryWindow.Show;
   WireFrame(mFrame);
 end;
 
-class procedure TAtlasIdeDebugMemoryTimeline.MarkNow;
+procedure TAtlasIdeDebugMemoryTimeline.MarkNow;
 begin
   if (FTimeline = nil) or (FTimeline.Count = 0) then
   begin
@@ -408,7 +444,7 @@ begin
     [FSession.NextMark]));
 end;
 
-class function TAtlasIdeDebugMemoryTimeline.Timeline: IAtlasMemoryTimeline;
+function TAtlasIdeDebugMemoryTimeline.Timeline: IAtlasMemoryTimeline;
 begin
   Result := FTimeline;
 end;

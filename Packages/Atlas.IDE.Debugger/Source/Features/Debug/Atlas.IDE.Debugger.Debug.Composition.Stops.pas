@@ -1,21 +1,20 @@
-﻿/// <summary>Füllt die Plätze der Logik für Sitzung, Halt, Exceptions und Threads und nimmt sie in umgekehrter
-/// Reihenfolge zurück.</summary>
+﻿/// <summary>Erzeugt die Logik für Sitzung, Halt, Exceptions und Threads.</summary>
 /// <remarks>
-/// Füllt die Plätze für Sitzung, Halt, Exceptions und Threads (#3093, Atlas.IDE.Debugger.Debug.Hosting.StopsLogic):
-/// erzeugt die Providers jedes Bereichs, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+/// Logik für Sitzung, Halt, Exceptions und Threads (#3093): erzeugt die Providers
+/// jedes Bereichs und gibt sie als TAtlasDebugStopLogic (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic) heraus.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.Stops;
 
 interface
 
-/// <summary>Logik setzen.</summary>
-procedure UseStopsLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseStopsLogic;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+
+/// <summary>Neue Logik; jedes Feld ist besetzt.</summary>
+function NewStopLogic: TAtlasDebugStopLogic;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Providers.Session,
   Atlas.IDE.Debugger.Debug.Providers.Threads,
   Atlas.IDE.Debugger.Debug.Providers.Exceptions,
@@ -34,50 +33,27 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.EventLog,
   Atlas.IDE.Debugger.Debug.Providers.AccessViolation;
 
-procedure UseStopsLogic;
+function NewStopLogic: TAtlasDebugStopLogic;
 begin
-  TAtlasDebugSessionSlot.Use(TAtlasDebugSessionLogic.Create);
-  TAtlasDebugThreadsSlot.Use(TAtlasDebugThreadsLogic.Create);
-  TAtlasDebugExceptionsSlot.Use(TAtlasDebugExceptionsLogic.Create);
-  TAtlasDebugExceptionRulesSlot.Use(TAtlasDebugExceptionRulesLogic.Create);
-  TAtlasDebugExceptionBarSlot.Use(TAtlasDebugExceptionBarLogic.Create);
-  TAtlasDebugModulesSlot.Use(TAtlasDebugModulesLogic.Create);
-  TAtlasDebugAsyncOriginSlot.Use(TAtlasDebugAsyncOriginLogic.Create);
-  TAtlasDebugNoSourceSlot.Use(TAtlasDebugNoSourceLogic.Create);
-  TAtlasDebugStopProgressSlot.Use(TAtlasDebugStopProgressLogic.Create);
-  TAtlasDebugElapsedSlot.Use(TAtlasDebugElapsedLogic.Create);
-  TAtlasDebugNoteSlot.Use(TAtlasDebugNoteLogic.Create);
-  TAtlasDebugWhyHereSlot.Use(TAtlasDebugWhyHereLogic.Create);
-  TAtlasDebugConditionSlot.Use(TAtlasDebugConditionLogic.Create);
-  TAtlasDebugAssistantControlSlot.Use(TAtlasDebugAssistantControlLogic.Create);
-  TAtlasDebugOpenedFilesSlot.Use(TAtlasDebugOpenedFilesLogic.Create);
-  TAtlasDebugEventLogSlot.Use(TAtlasDebugEventLogLogic.Create);
-  TAtlasDebugEventSitesSlot.Use(TAtlasDebugEventSitesLogic.Create);
-  TAtlasDebugLogTailSlot.Use(TAtlasDebugLogTailLogic.Create);
-  TAtlasDebugAccessViolationSlot.Use(TAtlasDebugAccessViolationLogic.Create);
-end;
-
-procedure ReleaseStopsLogic;
-begin
-  TAtlasDebugAccessViolationSlot.Release;
-  TAtlasDebugLogTailSlot.Release;
-  TAtlasDebugEventSitesSlot.Release;
-  TAtlasDebugEventLogSlot.Release;
-  TAtlasDebugOpenedFilesSlot.Release;
-  TAtlasDebugAssistantControlSlot.Release;
-  TAtlasDebugConditionSlot.Release;
-  TAtlasDebugWhyHereSlot.Release;
-  TAtlasDebugNoteSlot.Release;
-  TAtlasDebugElapsedSlot.Release;
-  TAtlasDebugStopProgressSlot.Release;
-  TAtlasDebugNoSourceSlot.Release;
-  TAtlasDebugAsyncOriginSlot.Release;
-  TAtlasDebugModulesSlot.Release;
-  TAtlasDebugExceptionBarSlot.Release;
-  TAtlasDebugExceptionRulesSlot.Release;
-  TAtlasDebugExceptionsSlot.Release;
-  TAtlasDebugThreadsSlot.Release;
-  TAtlasDebugSessionSlot.Release;
+  Result.Session := TAtlasDebugSessionLogic.Create;
+  Result.Threads := TAtlasDebugThreadsLogic.Create;
+  Result.Exceptions := TAtlasDebugExceptionsLogic.Create;
+  Result.ExceptionRules := TAtlasDebugExceptionRulesLogic.Create;
+  Result.ExceptionBar := TAtlasDebugExceptionBarLogic.Create;
+  Result.Modules := TAtlasDebugModulesLogic.Create;
+  Result.AsyncOrigin := TAtlasDebugAsyncOriginLogic.Create;
+  Result.NoSource := TAtlasDebugNoSourceLogic.Create;
+  Result.StopProgress := TAtlasDebugStopProgressLogic.Create;
+  Result.Elapsed := TAtlasDebugElapsedLogic.Create;
+  Result.Note := TAtlasDebugNoteLogic.Create;
+  Result.WhyHere := TAtlasDebugWhyHereLogic.Create;
+  Result.Condition := TAtlasDebugConditionLogic.Create;
+  Result.AssistantControl := TAtlasDebugAssistantControlLogic.Create;
+  Result.OpenedFiles := TAtlasDebugOpenedFilesLogic.Create;
+  Result.EventLog := TAtlasDebugEventLogLogic.Create;
+  Result.EventSites := TAtlasDebugEventSitesLogic.Create;
+  Result.LogTail := TAtlasDebugLogTailLogic.Create;
+  Result.AccessViolation := TAtlasDebugAccessViolationLogic.Create;
 end;
 
 end.

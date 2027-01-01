@@ -8,23 +8,48 @@ unit Atlas.IDE.Debugger.Shell.Launch;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>Teile für Neustart, erneutes Anhängen und Startverbünde in ihrer Startreihenfolge.</summary>
-function LaunchParts: TArray<IAtlasFeaturePart>;
-/// <summary>Befehle „Neu starten“, „Erneut anhängen“ und „Anhängen, sobald gestartet“.</summary>
-function RestartCommands: TArray<TAtlasModuleCommand>;
-/// <summary>Befehle der Startverbünde (#867): Fenster, starten, alle beenden.</summary>
-function LaunchGroupCommands: TArray<TAtlasModuleCommand>;
-/// <summary>Tastenkürzel für Neustart, erneutes Anhängen und Startverbünde.</summary>
-function LaunchKeys: TArray<TAtlasModuleKey>;
-/// <summary>Überträgt ein neues IDE-Thema auf die Fenster.</summary>
-procedure LaunchThemeChanged;
+type
+  /// <summary>Teile, Befehle und Tasten für Neustart, erneutes Anhängen und Startverbünde.</summary>
+  TAtlasDebugLaunchShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+    /// <summary>Start von „Neu starten“ (#872).</summary>
+    procedure StartRestart;
+    /// <summary>Start von „Erneut anhängen“ (#2171).</summary>
+    procedure StartReattach;
+    /// <summary>Start der Startverbünde (#867).</summary>
+    procedure StartLaunchGroups;
+    /// <summary>Strg+Umschalt+F2 startet neu, solange debug.restart an ist; sonst geht die Taste an die IDE.</summary>
+    function TryRestart: Boolean;
+    /// <summary>Taste von „Erneut anhängen“; ohne laufenden Teil geht sie an die IDE.</summary>
+    function TryReattach: Boolean;
+    /// <summary>F9 startet den aktiven Verbund, solange keine Sitzung läuft; sonst geht die Taste an die IDE.</summary>
+    function TryLaunchRun: Boolean;
+    /// <summary>Strg+F2 beendet alle Programme des Verbunds; ohne laufenden Verbund geht die Taste an die
+    /// IDE.</summary>
+    function TryLaunchStop: Boolean;
+  public
+    /// <summary>Arbeitet mit AObjects; die Objekte müssen dieses überleben.</summary>
+    constructor Create(AObjects: TAtlasDebugObjects);
+    /// <summary>Teile für Neustart, erneutes Anhängen und Startverbünde in ihrer Startreihenfolge.</summary>
+    function LaunchParts: TArray<IAtlasFeaturePart>;
+    /// <summary>Befehle „Neu starten“, „Erneut anhängen“ und „Anhängen, sobald gestartet“.</summary>
+    function RestartCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Befehle der Startverbünde (#867): Fenster, starten, alle beenden.</summary>
+    function LaunchGroupCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Tastenkürzel für Neustart, erneutes Anhängen und Startverbünde.</summary>
+    function LaunchKeys: TArray<TAtlasModuleKey>;
+    /// <summary>Überträgt ein neues IDE-Thema auf die Fenster.</summary>
+    procedure LaunchThemeChanged;
+  end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   Winapi.Windows,
   Vcl.Menus,
@@ -32,9 +57,6 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.Restart,
-  Atlas.IDE.Debugger.Debug.Hosting.Reattach,
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Shell.Entries,
@@ -52,9 +74,17 @@ begin
   Result := TAtlasDebuggerSettings.Current.DebugRestart;
 end;
 
-procedure StartRestart;
+{ TAtlasDebugLaunchShell }
+
+constructor TAtlasDebugLaunchShell.Create(AObjects: TAtlasDebugObjects);
 begin
-  TAtlasIdeDebugRestart.Start(
+  inherited Create;
+  FObjects := AObjects;
+end;
+
+procedure TAtlasDebugLaunchShell.StartRestart;
+begin
+  FObjects.Run.Restart.Start(
     procedure(AText: string)
     begin
       TAtlasIdeHost.Message(AText);
@@ -66,9 +96,11 @@ begin
   Result := TAtlasDebuggerSettings.Shared.DebugReattach;
 end;
 
-procedure StartReattach;
+{ TAtlasDebugLaunchShell }
+
+procedure TAtlasDebugLaunchShell.StartReattach;
 begin
-  TAtlasIdeDebugReattach.Start(
+  FObjects.Run.Reattach.Start(
     procedure(AText: string)
     begin
       TAtlasIdeHost.Message(AText);
@@ -80,16 +112,18 @@ begin
   Result := TAtlasDebuggerSettings.Current.DebugLaunchGroups;
 end;
 
-procedure StartLaunchGroups;
+{ TAtlasDebugLaunchShell }
+
+procedure TAtlasDebugLaunchShell.StartLaunchGroups;
 begin
-  TAtlasIdeLaunchGroups.Start(
+  FObjects.Run.LaunchGroups.Start(
     procedure(AText: string)
     begin
       TAtlasIdeHost.Message(AText);
     end, TAtlasStatusRegistry.Default);
 end;
 
-function LaunchParts: TArray<IAtlasFeaturePart>;
+function TAtlasDebugLaunchShell.LaunchParts: TArray<IAtlasFeaturePart>;
 begin
   Result := [
     // Neu starten (#872): Befehl und Taste; der Zuhörer merkt Haltepunkte und Ende der Sitzung.
@@ -100,8 +134,8 @@ begin
       end,
       function: Boolean
       begin
-        Result := TAtlasIdeDebugRestart.Started;
-      end, StartRestart, TAtlasIdeDebugRestart.Release),
+        Result := FObjects.Run.Restart.Started;
+      end, StartRestart, FObjects.Run.Restart.Release),
     // Erneut anhängen (#2171): Zuhörer merkt angehängte Programme, Einträge im Menü Start, Warten im Hintergrund.
     TAtlasFeaturePart.When('DebugReattach',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -110,8 +144,8 @@ begin
       end,
       function: Boolean
       begin
-        Result := TAtlasIdeDebugReattach.Started;
-      end, StartReattach, TAtlasIdeDebugReattach.Release),
+        Result := FObjects.Run.Reattach.Started;
+      end, StartReattach, FObjects.Run.Reattach.Release),
     // Startverbünde (#867): mehrere Projekte nacheinander starten, Statusfeld und Leiste des Laufs.
     TAtlasFeaturePart.When('DebugLaunchGroups',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -120,45 +154,44 @@ begin
       end,
       function: Boolean
       begin
-        Result := TAtlasIdeLaunchGroups.Started;
-      end, StartLaunchGroups, TAtlasIdeLaunchGroups.Release)];
+        Result := FObjects.Run.LaunchGroups.Started;
+      end, StartLaunchGroups, FObjects.Run.LaunchGroups.Release)];
 end;
 
-function RestartCommands: TArray<TAtlasModuleCommand>;
+function TAtlasDebugLaunchShell.RestartCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     TAtlasDebugModule.Command(cRestartCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
-      TAtlasIdeDebugRestart.Execute, RestartVisible),
+      FObjects.Run.Restart.Execute, RestartVisible),
     TAtlasDebugModule.Command(cReattachCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachCommandPlain),
-      TAtlasIdeDebugReattach.Execute, ReattachVisible),
+      FObjects.Run.Reattach.Execute, ReattachVisible),
     TAtlasDebugModule.Command('Atlas.ReattachWhenStarted',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachWaitCommand),
-      TAtlasIdeDebugReattach.WaitForStart, ReattachVisible)];
+      FObjects.Run.Reattach.WaitForStart, ReattachVisible)];
 end;
 
-function LaunchGroupCommands: TArray<TAtlasModuleCommand>;
+function TAtlasDebugLaunchShell.LaunchGroupCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     TAtlasDebugModule.Command(cLaunchGroupsCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandWindow),
-      TAtlasIdeLaunchGroups.ShowWindow, LaunchGroupsVisible),
+      FObjects.Run.LaunchGroups.ShowWindow, LaunchGroupsVisible),
     TAtlasDebugModule.Command(cLaunchRunCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandRun),
-      TAtlasIdeLaunchGroups.RunActive, LaunchGroupsVisible),
+      FObjects.Run.LaunchGroups.RunActive, LaunchGroupsVisible),
     TAtlasDebugModule.Command(cLaunchStopCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandStop),
-      TAtlasIdeLaunchGroups.StopAll, LaunchGroupsVisible)];
+      FObjects.Run.LaunchGroups.StopAll, LaunchGroupsVisible)];
 end;
 
-/// <summary>Strg+Umschalt+F2 startet neu, solange debug.restart an ist; sonst geht die Taste an die IDE.</summary>
-function TryRestart: Boolean;
+function TAtlasDebugLaunchShell.TryRestart: Boolean;
 begin
-  Result := RestartVisible and TAtlasIdeDebugRestart.Started;
+  Result := RestartVisible and FObjects.Run.Restart.Started;
   if Result then
   begin
-    TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugRestart.Execute);
+    TAtlasGuard.Run(TAtlasFeature.Debugger, FObjects.Run.Restart.Execute);
   end;
 end;
 
@@ -172,13 +205,14 @@ begin
   end;
 end;
 
-/// <summary>Taste von „Erneut anhängen“; ohne laufenden Teil geht sie an die IDE.</summary>
-function TryReattach: Boolean;
+{ TAtlasDebugLaunchShell }
+
+function TAtlasDebugLaunchShell.TryReattach: Boolean;
 begin
-  Result := ReattachVisible and TAtlasIdeDebugReattach.Started;
+  Result := ReattachVisible and FObjects.Run.Reattach.Started;
   if Result then
   begin
-    TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugReattach.Execute);
+    TAtlasGuard.Run(TAtlasFeature.Debugger, FObjects.Run.Reattach.Execute);
   end;
 end;
 
@@ -192,19 +226,19 @@ begin
   end;
 end;
 
-/// <summary>F9 startet den aktiven Verbund, solange keine Sitzung läuft; sonst geht die Taste an die IDE.</summary>
-function TryLaunchRun: Boolean;
+{ TAtlasDebugLaunchShell }
+
+function TAtlasDebugLaunchShell.TryLaunchRun: Boolean;
 begin
-  Result := TAtlasIdeLaunchGroups.TryRun;
+  Result := FObjects.Run.LaunchGroups.TryRun;
 end;
 
-/// <summary>Strg+F2 beendet alle Programme des Verbunds; ohne laufenden Verbund geht die Taste an die IDE.</summary>
-function TryLaunchStop: Boolean;
+function TAtlasDebugLaunchShell.TryLaunchStop: Boolean;
 begin
-  Result := TAtlasIdeLaunchGroups.TryStop;
+  Result := FObjects.Run.LaunchGroups.TryStop;
 end;
 
-function LaunchKeys: TArray<TAtlasModuleKey>;
+function TAtlasDebugLaunchShell.LaunchKeys: TArray<TAtlasModuleKey>;
 begin
   Result := [
     ModuleKey(cRestartCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
@@ -217,10 +251,10 @@ begin
       LaunchKey(VK_F2, [ssCtrl]), TryLaunchStop)];
 end;
 
-procedure LaunchThemeChanged;
+procedure TAtlasDebugLaunchShell.LaunchThemeChanged;
 begin
-  TAtlasIdeDebugRestart.ThemeChanged;
-  TAtlasIdeLaunchGroups.ThemeChanged;
+  FObjects.Run.Restart.ThemeChanged;
+  FObjects.Run.LaunchGroups.ThemeChanged;
 end;
 
 end.

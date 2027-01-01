@@ -20,7 +20,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   {$SCOPEDENUMS ON}
@@ -29,6 +30,7 @@ type
 
   TAtlasLogpointDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FText: TEdit;
     FCondition: TEdit;
     FHits: TEdit;
@@ -48,11 +50,12 @@ type
     procedure SetInput(const AValue: TAtlasLogpointInput);
   public
     /// <summary>ARecordable: „Zahl aufzeichnen“ anbieten (debug.logpoints.recordValues).</summary>
-    constructor CreateFor(AOwner: TComponent; const APlace: string; ACanRemove, ARecordable: Boolean);
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const APlace: string; ACanRemove,
+      ARecordable: Boolean);
     /// <summary>Text zum Fehler in ATemplate; '' ohne Fehler.</summary>
     class function ErrorText(const ATemplate: TAtlasLogpointTemplate): string; static;
     /// <summary>Modal zeigen; AInput vorbelegt und bei „Setzen“ mit der Eingabe.</summary>
-    class function Execute(const APlace: string; ACanRemove, ARecordable: Boolean;
+    class function Execute(ADebug: TAtlasDebugLogic; const APlace: string; ACanRemove, ARecordable: Boolean;
       var AInput: TAtlasLogpointInput): TAtlasLogpointChoice; static;
     /// <summary>Eingaben des Dialogs.</summary>
     property Input: TAtlasLogpointInput read GetInput write SetInput;
@@ -62,9 +65,7 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts;
 
 const
   cWidth = 460;
@@ -75,12 +76,14 @@ const
 
 { TAtlasLogpointDialog }
 
-constructor TAtlasLogpointDialog.CreateFor(AOwner: TComponent; const APlace: string; ACanRemove,
+constructor TAtlasLogpointDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const APlace: string;
+  ACanRemove,
   ARecordable: Boolean);
 var
   mButtons: TAtlasButtonRow;
   mRemove: TButton;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasLogpointsStrings.Fmt(TAtlasLogpointsTextId.LogpointDialogTitle, [APlace]),
     cWidth);
   FText := LabeledEdit(TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.LogpointText),
@@ -151,7 +154,7 @@ var
   mTemplate: TAtlasLogpointTemplate;
   mError: string;
 begin
-  mTemplate := TAtlasDebugLogpointSlot.Get.Parse(FText.Text);
+  mTemplate := FDebug.BreakpointLogic.Logpoint.Parse(FText.Text);
   mError := ErrorText(mTemplate);
   if mError <> '' then
   begin
@@ -164,7 +167,7 @@ begin
   FSet.Enabled := (Trim(FText.Text) <> '') and mTemplate.Valid;
   if FRecord <> nil then
   begin
-    FRecord.Enabled := TAtlasDebugValueSeriesSlot.Get.CanRecord(FText.Text);
+    FRecord.Enabled := FDebug.ValueLogic.ValueSeries.CanRecord(FText.Text);
     FSeriesName.Enabled := FRecord.Enabled and FRecord.Checked;
     if FRecord.Checked and not FRecord.Enabled and (mError = '') then
     begin
@@ -212,13 +215,14 @@ begin
   end;
 end;
 
-class function TAtlasLogpointDialog.Execute(const APlace: string; ACanRemove, ARecordable: Boolean;
+class function TAtlasLogpointDialog.Execute(ADebug: TAtlasDebugLogic; const APlace: string; ACanRemove,
+  ARecordable: Boolean;
   var AInput: TAtlasLogpointInput): TAtlasLogpointChoice;
 var
   mDialog: TAtlasLogpointDialog;
 begin
   Result := TAtlasLogpointChoice.Cancel;
-  mDialog := TAtlasLogpointDialog.CreateFor(nil, APlace, ACanRemove, ARecordable);
+  mDialog := TAtlasLogpointDialog.CreateFor(ADebug, nil, APlace, ACanRemove, ARecordable);
   try
     mDialog.Input := AInput;
     case mDialog.ShowModal of

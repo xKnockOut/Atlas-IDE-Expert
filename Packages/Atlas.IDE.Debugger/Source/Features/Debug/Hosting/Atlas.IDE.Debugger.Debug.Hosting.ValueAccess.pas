@@ -11,7 +11,13 @@ uses
   System.SysUtils,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.ValueAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
+  Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
+  Atlas.IDE.Debugger.Debug.Hosting.EditValue,
+  Atlas.IDE.Debugger.Debug.Hosting.HoverTree,
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Pins,
+  Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluate;
 
 type
   /// <summary>Auswertung im angehaltenen Programm.</summary>
@@ -35,10 +41,18 @@ type
 
   /// <summary>Erklärung, Zeilen des Baums und Erlaubnis für Aufrufe.</summary>
   TAtlasIdeDebugHoverAccess = class(TInterfacedObject, IAtlasDebugHoverAccess)
+  private
+    FHoverTree: TAtlasIdeDebugHoverTree;
+    FUnavailable: TAtlasIdeDebugUnavailable;
+    FEvaluateDecoration: TAtlasIdeEvaluateDecoration;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(AHoverTree: TAtlasIdeDebugHoverTree; AUnavailable: TAtlasIdeDebugUnavailable;
+      AEvaluateDecoration: TAtlasIdeEvaluateDecoration);
     /// <summary>Teile des Hovers in der Reihenfolge ihrer Aktionen: Kopieren und Überwachen, Anheften, Ändern; dazu
     /// die markierten Objekte.</summary>
-    class function Parts: TArray<IAtlasDebugHoverPart>; static;
+    class function Parts(AEditValue: TAtlasIdeDebugEditValue; AHoverTree: TAtlasIdeDebugHoverTree;
+      AObjectMarks: TAtlasIdeDebugObjectMarks; APins: TAtlasIdeDebugPins): TArray<IAtlasDebugHoverPart>; static;
     /// <inheritdoc/>
     function Explain(const AValue: TAtlasDebugValue; const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
     /// <inheritdoc/>
@@ -50,14 +64,6 @@ type
   end;
 
 implementation
-
-uses
-  Atlas.IDE.Debugger.Debug.Hosting.Unavailable,
-  Atlas.IDE.Debugger.Debug.Hosting.HoverTree,
-  Atlas.IDE.Debugger.Debug.Hosting.Pins,
-  Atlas.IDE.Debugger.Debug.Hosting.EditValue,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluate;
 
 type
   /// <summary>Teil ohne Aktionen und Ergänzungen; die Ableitungen überschreiben, was sie beitragen.</summary>
@@ -71,7 +77,11 @@ type
 
   /// <summary>Baum des Werts (#895).</summary>
   TTreePart = class(THoverPart)
+  private
+    FHoverTree: TAtlasIdeDebugHoverTree;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(AHoverTree: TAtlasIdeDebugHoverTree);
     function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; override;
     function Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean; override;
     function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
@@ -80,21 +90,33 @@ type
 
   /// <summary>Angeheftete Werte (#526).</summary>
   TPinPart = class(THoverPart)
+  private
+    FPins: TAtlasIdeDebugPins;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(APins: TAtlasIdeDebugPins);
     function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; override;
     function Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean; override;
   end;
 
   /// <summary>Wert ändern (#868).</summary>
   TEditPart = class(THoverPart)
+  private
+    FEditValue: TAtlasIdeDebugEditValue;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(AEditValue: TAtlasIdeDebugEditValue);
     function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; override;
     function Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean; override;
   end;
 
   /// <summary>Etiketten markierter Objekte (#839).</summary>
   TMarkPart = class(THoverPart)
+  private
+    FObjectMarks: TAtlasIdeDebugObjectMarks;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(AObjectMarks: TAtlasIdeDebugObjectMarks);
     function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
       const ARefresh: TProc): TAtlasDebugValue; override;
   end;
@@ -119,63 +141,87 @@ end;
 
 { TTreePart }
 
+constructor TTreePart.Create(AHoverTree: TAtlasIdeDebugHoverTree);
+begin
+  inherited Create;
+  FHoverTree := AHoverTree;
+end;
+
 function TTreePart.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
-  Result := TAtlasIdeDebugHoverTree.Actions(AValue);
+  Result := FHoverTree.Actions(AValue);
 end;
 
 function TTreePart.Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean;
 begin
-  Result := TAtlasIdeDebugHoverTree.Act(AValue, AAction);
+  Result := FHoverTree.Act(AValue, AAction);
 end;
 
 function TTreePart.Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
   const ARefresh: TProc): TAtlasDebugValue;
 begin
   Result := AValue;
-  if TAtlasIdeDebugHoverTree.Started then
+  if FHoverTree.Started then
   begin
-    Result := TAtlasIdeDebugHoverTree.Decorate(AValue, AFileName, ALine, ARefresh);
+    Result := FHoverTree.Decorate(AValue, AFileName, ALine, ARefresh);
   end;
 end;
 
 { TPinPart }
 
+constructor TPinPart.Create(APins: TAtlasIdeDebugPins);
+begin
+  inherited Create;
+  FPins := APins;
+end;
+
 function TPinPart.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
-  Result := TAtlasIdeDebugPins.Actions(AValue);
+  Result := FPins.Actions(AValue);
 end;
 
 function TPinPart.Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean;
 begin
-  Result := AAction = TAtlasIdeDebugPins.cPinAction;
+  Result := AAction = TAtlasIdeDebugPinsView.cPinAction;
   if Result then
   begin
-    TAtlasIdeDebugPins.Act(AValue, AFileName, ALine, AAction);
+    FPins.Act(AValue, AFileName, ALine, AAction);
   end;
 end;
 
 { TEditPart }
 
+constructor TEditPart.Create(AEditValue: TAtlasIdeDebugEditValue);
+begin
+  inherited Create;
+  FEditValue := AEditValue;
+end;
+
 function TEditPart.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
-  Result := TAtlasIdeDebugEditValue.Actions(AValue);
+  Result := FEditValue.Actions(AValue);
 end;
 
 function TEditPart.Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean;
 begin
-  Result := TAtlasIdeDebugEditValue.Act(AValue, AFileName, ALine, AAction);
+  Result := FEditValue.Act(AValue, AFileName, ALine, AAction);
 end;
 
 { TMarkPart }
+
+constructor TMarkPart.Create(AObjectMarks: TAtlasIdeDebugObjectMarks);
+begin
+  inherited Create;
+  FObjectMarks := AObjectMarks;
+end;
 
 function TMarkPart.Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
   const ARefresh: TProc): TAtlasDebugValue;
 begin
   Result := AValue;
-  if TAtlasIdeDebugObjectMarks.Started then
+  if FObjectMarks.Started then
   begin
-    Result := TAtlasIdeDebugObjectMarks.DecorateHover(AValue, AFileName, ALine);
+    Result := FObjectMarks.DecorateHover(AValue, AFileName, ALine);
   end;
 end;
 
@@ -218,31 +264,42 @@ end;
 
 { TAtlasIdeDebugHoverAccess }
 
-class function TAtlasIdeDebugHoverAccess.Parts: TArray<IAtlasDebugHoverPart>;
+constructor TAtlasIdeDebugHoverAccess.Create(AHoverTree: TAtlasIdeDebugHoverTree;
+  AUnavailable: TAtlasIdeDebugUnavailable; AEvaluateDecoration: TAtlasIdeEvaluateDecoration);
 begin
-  Result := TArray<IAtlasDebugHoverPart>.Create(TTreePart.Create, TPinPart.Create, TEditPart.Create,
-    TMarkPart.Create);
+  inherited Create;
+  FHoverTree := AHoverTree;
+  FUnavailable := AUnavailable;
+  FEvaluateDecoration := AEvaluateDecoration;
+end;
+
+class function TAtlasIdeDebugHoverAccess.Parts(AEditValue: TAtlasIdeDebugEditValue; AHoverTree: TAtlasIdeDebugHoverTree;
+  AObjectMarks: TAtlasIdeDebugObjectMarks; APins: TAtlasIdeDebugPins): TArray<IAtlasDebugHoverPart>;
+begin
+  Result := TArray<IAtlasDebugHoverPart>.Create(TTreePart.Create(AHoverTree), TPinPart.Create(APins),
+    TEditPart.Create(AEditValue),
+    TMarkPart.Create(AObjectMarks));
 end;
 
 function TAtlasIdeDebugHoverAccess.Explain(const AValue: TAtlasDebugValue;
   const ADone: TAtlasDebugValueEvent): TAtlasDebugValue;
 begin
-  Result := TAtlasIdeDebugUnavailable.Explain(AValue, ADone);
+  Result := FUnavailable.Explain(AValue, ADone);
 end;
 
 procedure TAtlasIdeDebugHoverAccess.Fix(const AValue: TAtlasDebugValue; AFix: Integer);
 begin
-  TAtlasIdeDebugUnavailable.Fix(AValue, AFix);
+  FUnavailable.Fix(AValue, AFix);
 end;
 
 procedure TAtlasIdeDebugHoverAccess.Row(ARow: Integer);
 begin
-  TAtlasIdeDebugHoverTree.Row(ARow);
+  FHoverTree.Row(ARow);
 end;
 
 function TAtlasIdeDebugHoverAccess.SideEffectsAllowed: Boolean;
 begin
-  Result := TAtlasIdeEvaluateDecoration.SideEffectsAllowed;
+  Result := FEvaluateDecoration.SideEffectsAllowed;
 end;
 
 end.

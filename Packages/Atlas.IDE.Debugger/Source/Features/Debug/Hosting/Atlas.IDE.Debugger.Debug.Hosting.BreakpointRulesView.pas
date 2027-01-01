@@ -25,7 +25,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Möglicher Auslöser: ein anderer Quelltext-Haltepunkt (Zeile ab 0).</summary>
@@ -40,6 +41,7 @@ type
 
   TAtlasBreakpointRuleDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FRule: TAtlasBreakpointRule;
     FTriggers: TAtlasRuleTriggers;
     FTrigger: TComboBox;
@@ -80,7 +82,7 @@ type
     procedure DoShow; override;
   public
     /// <summary>ACallers: Vorschläge für den Aufrufer (Routinen des aktuellen Stapels), auch leer.</summary>
-    constructor CreateDialog(AOwner: TComponent; const ARule: TAtlasBreakpointRule;
+    constructor CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent; const ARule: TAtlasBreakpointRule;
       const ATriggers: TAtlasRuleTriggers; const ACallers: TArray<string>);
     /// <summary>Auswahlfelder füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
     procedure Fill;
@@ -89,7 +91,8 @@ type
     /// <summary>Ort des Auslösers ATrigger als „Datei:Zeile“ mit 1-basierter Zeile.</summary>
     class function TriggerText(const ATrigger: TAtlasRuleTrigger): string; static;
     /// <summary>Zeigt den Dialog modal; False bei Abbrechen. „Regeln entfernen“ liefert eine leere Regel.</summary>
-    class function Execute(const ARule: TAtlasBreakpointRule; const ATriggers: TAtlasRuleTriggers;
+    class function Execute(ADebug: TAtlasDebugLogic; const ARule: TAtlasBreakpointRule;
+      const ATriggers: TAtlasRuleTriggers;
       const ACallers: TArray<string>; out AChosen: TAtlasBreakpointRule): Boolean; static;
     /// <summary>Auswahl des Auslösers.</summary>
     property TriggerBox: TComboBox read FTrigger;
@@ -113,7 +116,6 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
@@ -136,9 +138,11 @@ end;
 
 { TAtlasBreakpointRuleDialog }
 
-constructor TAtlasBreakpointRuleDialog.CreateDialog(AOwner: TComponent; const ARule: TAtlasBreakpointRule;
+constructor TAtlasBreakpointRuleDialog.CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const ARule: TAtlasBreakpointRule;
   const ATriggers: TAtlasRuleTriggers; const ACallers: TArray<string>);
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesTitle,
     [TriggerText(TAtlasRuleTrigger.Create(ARule.FileName, ARule.Line))]), cDialogWidth);
   FRule := ARule;
@@ -246,7 +250,8 @@ begin
     for mIndex := 0 to High(FTriggers) do
     begin
       FTrigger.Items.Add(TriggerText(FTriggers[mIndex]));
-      if TAtlasDebugBreakpointRulesSlot.Get.TriggeredBy(FRule, FTriggers[mIndex].FileName, FTriggers[mIndex].Line) then
+      if FDebug.BreakpointLogic.BreakpointRules.TriggeredBy(FRule, FTriggers[mIndex].FileName,
+        FTriggers[mIndex].Line) then
       begin
         FTrigger.ItemIndex := mIndex + 1;
       end;
@@ -272,6 +277,8 @@ begin
   end;
   ABox.ItemIndex := AIndex;
 end;
+
+{ TAtlasBreakpointRuleDialog }
 
 procedure TAtlasBreakpointRuleDialog.FillChoices;
 begin
@@ -394,14 +401,14 @@ begin
   Result := Format('%s:%d', [ExtractFileName(ATrigger.FileName.Replace('/', PathDelim)), ATrigger.Line + 1]);
 end;
 
-class function TAtlasBreakpointRuleDialog.Execute(const ARule: TAtlasBreakpointRule;
+class function TAtlasBreakpointRuleDialog.Execute(ADebug: TAtlasDebugLogic; const ARule: TAtlasBreakpointRule;
   const ATriggers: TAtlasRuleTriggers; const ACallers: TArray<string>; out AChosen: TAtlasBreakpointRule): Boolean;
 var
   mDialog: TAtlasBreakpointRuleDialog;
   mResult: Integer;
 begin
   AChosen := ARule;
-  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(nil, ARule, ATriggers, ACallers);
+  mDialog := TAtlasBreakpointRuleDialog.CreateDialog(ADebug, nil, ARule, ATriggers, ACallers);
   try
     mResult := mDialog.ShowModal;
     Result := mResult in [mrOk, cModeRetry];

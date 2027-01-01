@@ -27,7 +27,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   {$SCOPEDENUMS ON}
@@ -41,6 +42,7 @@ type
 
   TAtlasBreakpointCheckDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FProblems: TAtlasBreakpointProblems;
     FMode: TAtlasBreakpointCheckMode;
     FJump: TAtlasBreakpointJump;
@@ -70,7 +72,7 @@ type
     procedure DoShow; override;
   public
     /// <summary>Legt den Dialog für die Befunde AProblems an; AJump springt zu einem Eintrag.</summary>
-    constructor CreateDialog(AOwner: TComponent; const AProblems: TAtlasBreakpointProblems;
+    constructor CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AProblems: TAtlasBreakpointProblems;
       AMode: TAtlasBreakpointCheckMode; const AJump: TAtlasBreakpointJump);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
     procedure Fill;
@@ -81,7 +83,8 @@ type
     /// <summary>Grund allein, Zeilen ab 1.</summary>
     class function ReasonText(const AProblem: TAtlasBreakpointProblem): string; static;
     /// <summary>Zeigt den Dialog modal.</summary>
-    class function Execute(const AProblems: TAtlasBreakpointProblems; AMode: TAtlasBreakpointCheckMode;
+    class function Execute(ADebug: TAtlasDebugLogic; const AProblems: TAtlasBreakpointProblems;
+      AMode: TAtlasBreakpointCheckMode;
       const AJump: TAtlasBreakpointJump): TAtlasBreakpointCheckChoice; static;
     /// <summary>Gewählte Antwort.</summary>
     property Choice: TAtlasBreakpointCheckChoice read FChoice;
@@ -100,8 +103,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
   cDialogWidth = 620;
@@ -110,9 +112,11 @@ const
 
 { TAtlasBreakpointCheckDialog }
 
-constructor TAtlasBreakpointCheckDialog.CreateDialog(AOwner: TComponent; const AProblems: TAtlasBreakpointProblems;
+constructor TAtlasBreakpointCheckDialog.CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const AProblems: TAtlasBreakpointProblems;
   AMode: TAtlasBreakpointCheckMode; const AJump: TAtlasBreakpointJump);
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointCheckTitle),
     cDialogWidth);
   FProblems := AProblems;
@@ -163,7 +167,7 @@ var
   mMovable: Integer;
 begin
   mButtons := AddButtonRow;
-  mMovable := TAtlasDebugBreakpointCheckSlot.Get.Movable(FProblems);
+  mMovable := FDebug.BreakpointLogic.BreakpointCheck.Movable(FProblems);
   FMove := mButtons.AddButton(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointCheckMove, [mMovable]));
   FMove.Enabled := mMovable > 0;
   FMove.OnClick := MoveClick;
@@ -277,12 +281,13 @@ begin
   end;
 end;
 
-class function TAtlasBreakpointCheckDialog.Execute(const AProblems: TAtlasBreakpointProblems;
+class function TAtlasBreakpointCheckDialog.Execute(ADebug: TAtlasDebugLogic;
+  const AProblems: TAtlasBreakpointProblems;
   AMode: TAtlasBreakpointCheckMode; const AJump: TAtlasBreakpointJump): TAtlasBreakpointCheckChoice;
 var
   mDialog: TAtlasBreakpointCheckDialog;
 begin
-  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(nil, AProblems, AMode, AJump);
+  mDialog := TAtlasBreakpointCheckDialog.CreateDialog(ADebug, nil, AProblems, AMode, AJump);
   try
     mDialog.ShowModal;
     Result := mDialog.Choice;

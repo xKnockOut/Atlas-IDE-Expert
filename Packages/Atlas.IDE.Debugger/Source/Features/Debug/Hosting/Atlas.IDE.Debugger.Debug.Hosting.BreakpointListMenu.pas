@@ -21,11 +21,13 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
-  Vcl.Menus;
+  Vcl.Menus,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasIdeBreakpointListMenu = class(TComponent)
   private
+    FDebug: TAtlasDebugLogic;
     FMenu: TPopupMenu;
     FItems: TArray<TMenuItem>;
     FActions: TArray<TProc>;
@@ -41,7 +43,7 @@ type
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
     /// <summary>ACaptions und AActions gleich lang: ein Eintrag je Befehl, davor ein Trennstrich.</summary>
-    constructor CreateMenu(const ACaptions: TArray<string>; const AActions: TArray<TProc>);
+    constructor CreateMenu(ADebug: TAtlasDebugLogic; const ACaptions: TArray<string>; const AActions: TArray<TProc>);
     destructor Destroy; override;
     /// <summary>Einträge anhängen, wenn die Haltepunktliste ein Kontextmenü hat und sie noch nicht dran sind.
     /// </summary>
@@ -52,8 +54,7 @@ implementation
 
 uses
   Vcl.Forms,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   cFormDetail = ' form %s (%s)';
@@ -84,10 +85,12 @@ end;
 
 { TAtlasIdeBreakpointListMenu }
 
-constructor TAtlasIdeBreakpointListMenu.CreateMenu(const ACaptions: TArray<string>; const AActions: TArray<TProc>);
+constructor TAtlasIdeBreakpointListMenu.CreateMenu(ADebug: TAtlasDebugLogic; const ACaptions: TArray<string>;
+  const AActions: TArray<TProc>);
 var
   mIndex: Integer;
 begin
+  FDebug := ADebug;
   inherited Create(nil);
   FActions := AActions;
   SetLength(FItems, Length(ACaptions) + 1);
@@ -154,7 +157,7 @@ begin
     for mIndex := 0 to Screen.CustomFormCount - 1 do
     begin
       mForm := Screen.CustomForms[mIndex];
-      if not TAtlasDebugMethodBreakpointsSlot.Get.IsBreakpointList(mForm.Name, mForm.ClassName) then
+      if not FDebug.BreakpointLogic.MethodBreakpoints.IsBreakpointList(mForm.Name, mForm.ClassName) then
       begin
         Continue;
       end;

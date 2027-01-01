@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.ObjectCount,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel,
-  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame;
+  Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
+  Atlas.Tests.DebugLogic;
 
 function Counted(const AItems: array of string; const ACounts: array of Integer): TAtlasObjectCount;
 var
@@ -76,6 +77,7 @@ var
   mPanel: TAtlasDebugObjectCountPanel;
 begin
   mPanel := TAtlasDebugObjectCountPanel.Create(nil);
+  mPanel.Debug := TestDebugLogic;
   try
     mPanel.SetCounts(Counted(['TKeep', 'TLeak'], [1000, 5]), Counted(['TKeep', 'TLeak'], [1000, 15]), True);
     Assert.AreEqual(3, mPanel.Grid.RowCount);
@@ -97,6 +99,7 @@ var
   mPanel: TAtlasDebugObjectCountPanel;
 begin
   mPanel := TAtlasDebugObjectCountPanel.Create(nil);
+  mPanel.Debug := TestDebugLogic;
   try
     mPanel.SetCounts(Default(TAtlasObjectCount), Counted(['TA', 'TB'], [2, 9]), False);
     Assert.AreEqual('TB', mPanel.Grid.Cells[0, 1]);
@@ -113,6 +116,7 @@ var
   mRows: TArray<TAtlasObjectCountRow>;
 begin
   mPanel := TAtlasDebugObjectCountPanel.Create(nil);
+  mPanel.Debug := TestDebugLogic;
   try
     mPanel.SetCounts(Default(TAtlasObjectCount), Counted(['TKunde', 'TRechnung'], [2, 9]), False);
     mPanel.FilterEdit.Text := 'KUNDE';
@@ -129,6 +133,7 @@ var
   mPanel: TAtlasDebugObjectCountPanel;
 begin
   mPanel := TAtlasDebugObjectCountPanel.Create(nil);
+  mPanel.Debug := TestDebugLogic;
   try
     mPanel.SetCounts(Default(TAtlasObjectCount), Counted(['TA', 'TB', 'TC'], [1, 2, 3]), False);
     mPanel.ClearCounts;
@@ -149,6 +154,7 @@ var
 begin
   mCalls := 0;
   mPanel := TAtlasDebugObjectCountPanel.Create(nil);
+  mPanel.Debug := TestDebugLogic;
   try
     mPanel.CountButton.Click;
     Assert.AreEqual(0, mCalls);
@@ -171,6 +177,7 @@ var
   mFrame: TAtlasDebugMemoryFrame;
 begin
   mFrame := TAtlasDebugMemoryFrame.Create(nil);
+  mFrame.Debug := TestDebugLogic;
   try
     Assert.IsNotNull(mFrame.ObjectCount);
     Assert.IsFalse(mFrame.ObjectCount.Visible, 'experimentell, standardmäßig verborgen');

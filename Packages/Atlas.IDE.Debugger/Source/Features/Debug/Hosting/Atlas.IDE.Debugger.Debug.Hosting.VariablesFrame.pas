@@ -29,20 +29,26 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesParts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
-  TAtlasDebugVariablesFrame = class(TFrame)
+  TAtlasDebugVariablesFrame = class(TAtlasDebugLogicFrame)
   private
     FHooks: TAtlasVariablesFrameHooks;
     FTabButtons: array[TAtlasVariablesTab] of TSpeedButton;
     FSearchBar: TAtlasVariablesSearchBar;
     FWatchBar: TPanel;
     FWatchEdit: TEdit;
-    FHiddenCheck: TCheckBox;
-    FHiddenCount: Integer;
-    /// <summary>SetHidden stellt den Haken: Das ist keine Eingabe.</summary>
-    FSettingHidden: Boolean;
+    /// <summary>Schalter für ausgeblendete Variablen.</summary>
+    FHidden: record
+      /// <summary>Das Kästchen.</summary>
+      Check: TCheckBox;
+      /// <summary>Anzahl der ausgeblendeten.</summary>
+      Count: Integer;
+      /// <summary>Setzt der Frame das Kästchen gerade selbst?</summary>
+      Setting: Boolean;
+    end;
     FView: TAtlasEvalTreeView;
     FRows: TAtlasVariablesRowActions;
     FStatus: TAtlasWrapLabel;
@@ -67,6 +73,8 @@ type
     /// <summary>Baum der Werte.</summary>
     function GetTree: TTreeView;
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -100,7 +108,7 @@ type
     /// <summary>Eingabefeld für Überwachungen.</summary>
     property WatchEdit: TEdit read FWatchEdit;
     /// <summary>Schalter „Ausgeblendete zeigen“.</summary>
-    property HiddenCheck: TCheckBox read FHiddenCheck;
+    property HiddenCheck: TCheckBox read FHidden.Check;
     /// <summary>Zustandszeile.</summary>
     property Status: TAtlasWrapLabel read FStatus;
   end;
@@ -176,6 +184,11 @@ begin
   BuildTree;
 end;
 
+procedure TAtlasDebugVariablesFrame.DebugChanged;
+begin
+  FView.Debug := Debug;
+end;
+
 destructor TAtlasDebugVariablesFrame.Destroy;
 begin
   // Der Baum vergeht erst im inherited: Beim Löschen seiner Knoten darf er nicht mehr nach FView fragen.
@@ -218,13 +231,13 @@ procedure TAtlasDebugVariablesFrame.BuildWatch;
 begin
   FWatchBar := AddBar(Self, 2);
   FWatchBar.Visible := False;
-  FHiddenCheck := TCheckBox.Create(Self);
-  FHiddenCheck.Parent := FWatchBar;
-  FHiddenCheck.Align := alRight;
-  FHiddenCheck.AlignWithMargins := True;
-  FHiddenCheck.Width := Px(Self, cHiddenWidth);
-  FHiddenCheck.Visible := False;
-  FHiddenCheck.OnClick := HiddenClick;
+  FHidden.Check := TCheckBox.Create(Self);
+  FHidden.Check.Parent := FWatchBar;
+  FHidden.Check.Align := alRight;
+  FHidden.Check.AlignWithMargins := True;
+  FHidden.Check.Width := Px(Self, cHiddenWidth);
+  FHidden.Check.Visible := False;
+  FHidden.Check.OnClick := HiddenClick;
   FWatchEdit := TEdit.Create(Self);
   FWatchEdit.Parent := FWatchBar;
   FWatchEdit.Align := alClient;
@@ -322,23 +335,23 @@ end;
 
 procedure TAtlasDebugVariablesFrame.HiddenClick(Sender: TObject);
 begin
-  if not FSettingHidden and Assigned(FHooks.ShowHidden) then
+  if not FHidden.Setting and Assigned(FHooks.ShowHidden) then
   begin
-    FHooks.ShowHidden(FHiddenCheck.Checked);
+    FHooks.ShowHidden(FHidden.Check.Checked);
   end;
 end;
 
 procedure TAtlasDebugVariablesFrame.SetHidden(ACount: Integer; AShown: Boolean);
 begin
-  FHiddenCount := ACount;
-  FSettingHidden := True;
+  FHidden.Count := ACount;
+  FHidden.Setting := True;
   try
-    if FHiddenCheck.Checked <> AShown then
+    if FHidden.Check.Checked <> AShown then
     begin
-      FHiddenCheck.Checked := AShown;
+      FHidden.Check.Checked := AShown;
     end;
   finally
-    FSettingHidden := False;
+    FHidden.Setting := False;
   end;
   UpdateHidden;
 end;
@@ -347,12 +360,12 @@ procedure TAtlasDebugVariablesFrame.UpdateHidden;
 var
   mCaption: string;
 begin
-  mCaption := TAtlasVariablesStrings.Fmt(TAtlasVariablesTextId.VariablesScopeHidden, [FHiddenCount]);
-  if FHiddenCheck.Caption <> mCaption then
+  mCaption := TAtlasVariablesStrings.Fmt(TAtlasVariablesTextId.VariablesScopeHidden, [FHidden.Count]);
+  if FHidden.Check.Caption <> mCaption then
   begin
-    FHiddenCheck.Caption := mCaption;
+    FHidden.Check.Caption := mCaption;
   end;
-  FHiddenCheck.Visible := FHiddenCount > 0;
+  FHidden.Check.Visible := FHidden.Count > 0;
 end;
 
 procedure TAtlasDebugVariablesFrame.TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);

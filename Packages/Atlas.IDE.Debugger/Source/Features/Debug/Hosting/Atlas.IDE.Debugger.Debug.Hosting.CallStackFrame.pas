@@ -28,7 +28,8 @@ uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts,
   Atlas.Vcl.Forms.FillFrame,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Leiste über der Liste: Suche, „Mit letztem Halt vergleichen“, „Kopieren“ mit Menü und Statuszeile.
@@ -84,19 +85,28 @@ type
 
   TAtlasDebugCallStackFrame = class(TAtlasFillFrame)
   private
+    FDebug: TAtlasDebugLogic;
     FBar: TAtlasCallStackBar;
     FList: TListView;
     FSplitter: TSplitter;
-    FPrevious: TListView;
+    /// <summary>Stapel des letzten Halts.</summary>
+    FLast: record
+      /// <summary>Die Liste.</summary>
+      List: TListView;
+      /// <summary>Die Rahmen.</summary>
+      Stack: TAtlasDebugStackView;
+      /// <summary>Gibt es einen früheren Halt an dieser Stelle?</summary>
+      Known: Boolean;
+    end;
     FStack: TAtlasDebugStackView;
-    FPrev: TAtlasDebugStackView;
-    FHasPrevious: Boolean;
     FRows: TAtlasDebugStackRows;
     FExpanded: TArray<Integer>;
     FStatusText: string;
     FOnOpenFrame: TProc<Integer>;
     FOnExpand: TProc;
     FOnCopied: TProc<Integer>;
+    /// <summary>Merkt die Dienste und füllt, was ohne sie leer blieb.</summary>
+    procedure SetDebug(AValue: TAtlasDebugLogic);
     /// <summary>Legt die Listen, den Teiler und die Fußzeile an.</summary>
     procedure BuildLists;
     /// <summary>Zeigt oder verbirgt den Stapel des letzten Halts und füllt ihn.</summary>
@@ -144,7 +154,7 @@ type
     /// <summary>Liste der Rahmen.</summary>
     property List: TListView read FList;
     /// <summary>Liste des letzten Halts.</summary>
-    property PreviousList: TListView read FPrevious;
+    property PreviousList: TListView read FLast.List;
     /// <summary>Angezeigte Zeilen.</summary>
     property Rows: TAtlasDebugStackRows read FRows;
     /// <summary>Rahmen öffnen; Index des Eintrags.</summary>
@@ -153,6 +163,8 @@ type
     property OnExpand: TProc read FOnExpand write FOnExpand;
     /// <summary>Kopiert; Anzahl der Rahmen.</summary>
     property OnCopied: TProc<Integer> read FOnCopied write FOnCopied;
+    /// <summary>Dienste des Debuggers; das Fenster setzt sie, sobald die IDE den Frame angelegt hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write SetDebug;
   end;
 
   /// <summary>Texte der Zeilen, ohne Fenster prüfbar.</summary>
@@ -161,16 +173,20 @@ type
     cChangedMark = '≠ ';
   public
     /// <summary>Text des Rahmens AEntry, beim Vergleich (AComparing) geänderte markiert.</summary>
-    class function FrameText(const AEntry: TAtlasDebugStackEntry; AComparing: Boolean): string; static;
+    class function FrameText(ADebug: TAtlasDebugLogic; const AEntry: TAtlasDebugStackEntry;
+      AComparing: Boolean): string; static;
     /// <summary>Text einer zusammengefassten Gruppe ARow aus AStack, mit Bereich und Treffern der Suche.</summary>
-    class function GroupText(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
+    class function GroupText(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+      const ARow: TAtlasDebugStackRow;
       const AQuery: string): string; static;
     /// <summary>Statuszeile: Anzahl der Rahmen und der eigenen, bei einer Suche AQuery mit der Zahl der
     /// Treffer.</summary>
-    class function StatusText(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows;
+    class function StatusText(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+      const ARows: TAtlasDebugStackRows;
       const AQuery: string): string; static;
     /// <summary>Zellen einer Zeile: Rahmen bzw. Gruppe, dann Unit:Zeile bzw. erste und letzte Routine.</summary>
-    class function RowCells(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
+    class function RowCells(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+      const ARow: TAtlasDebugStackRow;
       const AQuery: string; AComparing: Boolean): TArray<string>; static;
   end;
 
@@ -182,8 +198,7 @@ uses
   System.Math,
   Winapi.Windows,
   Vcl.Clipbrd,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+  Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
 
@@ -207,22 +222,24 @@ const
 
 { TAtlasCallStackTexts }
 
-class function TAtlasCallStackTexts.FrameText(const AEntry: TAtlasDebugStackEntry; AComparing: Boolean): string;
+class function TAtlasCallStackTexts.FrameText(ADebug: TAtlasDebugLogic; const AEntry: TAtlasDebugStackEntry;
+  AComparing: Boolean): string;
 begin
-  Result := TAtlasDebugCallStackSlot.Get.EntryText(AEntry);
-  if AComparing and (AEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(AEntry)) then
+  Result := ADebug.CallStackLogic.EntryText(AEntry);
+  if AComparing and (AEntry.Changed or ADebug.CallStackLogic.EntryParamsChanged(AEntry)) then
   begin
     Result := cChangedMark + Result;
   end;
 end;
 
-class function TAtlasCallStackTexts.GroupText(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
+class function TAtlasCallStackTexts.GroupText(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+  const ARow: TAtlasDebugStackRow;
   const AQuery: string): string;
 var
   mArea: string;
   mHits: Integer;
 begin
-  mArea := TAtlasDebugCallStackSlot.Get.StackArea(AStack, ARow);
+  mArea := ADebug.CallStackLogic.StackArea(AStack, ARow);
   if mArea = '' then
   begin
     Result := TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroupMixed, [ARow.Count]);
@@ -231,14 +248,15 @@ begin
   begin
     Result := TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroup, [ARow.Count, mArea]);
   end;
-  mHits := TAtlasDebugCallStackSlot.Get.StackHits(AStack, ARow, AQuery);
+  mHits := ADebug.CallStackLogic.StackHits(AStack, ARow, AQuery);
   if mHits > 0 then
   begin
     Result := Result + TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackGroupHits, [mHits]);
   end;
 end;
 
-class function TAtlasCallStackTexts.StatusText(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows;
+class function TAtlasCallStackTexts.StatusText(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+  const ARows: TAtlasDebugStackRows;
   const AQuery: string): string;
 var
   mOwn, mHits, mIndex: Integer;
@@ -260,22 +278,23 @@ begin
   mHits := 0;
   for mRow in ARows do
   begin
-    Inc(mHits, TAtlasDebugCallStackSlot.Get.StackHits(AStack, mRow, AQuery));
+    Inc(mHits, ADebug.CallStackLogic.StackHits(AStack, mRow, AQuery));
   end;
   Result := Result + ' · ' + TAtlasCallStackStrings.Fmt(TAtlasCallStackTextId.CallStackHits, [mHits]);
 end;
 
-class function TAtlasCallStackTexts.RowCells(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
+class function TAtlasCallStackTexts.RowCells(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugStackView;
+  const ARow: TAtlasDebugStackRow;
   const AQuery: string; AComparing: Boolean): TArray<string>;
 begin
   if ARow.Kind = TAtlasDebugStackRowKind.LibraryGroup then
   begin
-    Result := [GroupText(AStack, ARow, AQuery), TAtlasDebugCallStackSlot.Get.StackHint(AStack, ARow)];
+    Result := [GroupText(ADebug, AStack, ARow, AQuery), ADebug.CallStackLogic.StackHint(AStack, ARow)];
   end
   else
   begin
-    Result := [FrameText(AStack.Entries[ARow.First], AComparing),
-    TAtlasDebugCallStackSlot.Get.EntryLocation(AStack.Entries[ARow.First])];
+    Result := [FrameText(ADebug, AStack.Entries[ARow.First], AComparing),
+    ADebug.CallStackLogic.EntryLocation(AStack.Entries[ARow.First])];
   end;
 end;
 
@@ -384,6 +403,8 @@ begin
   end;
 end;
 
+{ TAtlasCallStackBar }
+
 function TAtlasCallStackBar.HeightFor(AWidth: Integer): Integer;
 begin
   Result := FlowControls([FSearch, FCompare, FCopy], AWidth, MulDiv(cGap, CurrentPPI, cBasePpi),
@@ -481,6 +502,8 @@ begin
   Result.Parent := AParent;
 end;
 
+{ TAtlasDebugCallStackFrame }
+
 procedure TAtlasDebugCallStackFrame.BuildLists;
 var
   mFooter: TLabel;
@@ -495,12 +518,12 @@ begin
   mFooter.Height := MulDiv(cFooterHeight, CurrentPPI, cBasePpi);
   mFooter.Align := alBottom;
   mFooter.Parent := Self;
-  FPrevious := NewList(Self, Self);
-  FPrevious.Width := MulDiv(cPreviousWidth, CurrentPPI, cBasePpi);
-  FPrevious.Align := alRight;
-  FPrevious.Visible := False;
-  AddColumn(FPrevious, TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackPrevious), cPreviousColumn);
-  FPrevious.OnCustomDrawItem := PreviousCustomDrawItem;
+  FLast.List := NewList(Self, Self);
+  FLast.List.Width := MulDiv(cPreviousWidth, CurrentPPI, cBasePpi);
+  FLast.List.Align := alRight;
+  FLast.List.Visible := False;
+  AddColumn(FLast.List, TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackPrevious), cPreviousColumn);
+  FLast.List.OnCustomDrawItem := PreviousCustomDrawItem;
   FSplitter := TSplitter.Create(Self);
   FSplitter.Align := alRight;
   FSplitter.Visible := False;
@@ -529,20 +552,31 @@ begin
   FList.Columns[0].Width := Max(MulDiv(cMinFrameColumn, CurrentPPI, cBasePpi), mFree);
 end;
 
+procedure TAtlasDebugCallStackFrame.SetDebug(AValue: TAtlasDebugLogic);
+begin
+  FDebug := AValue;
+  Refill;
+end;
+
 procedure TAtlasDebugCallStackFrame.FillControls;
 var
   mRow: TAtlasDebugStackRow;
   mCells: TArray<string>;
   mItem: TListItem;
 begin
-  FRows := TAtlasDebugCallStackSlot.Get.StackRows(FStack, FExpanded);
+  // Ohne Dienste (noch nicht verbunden) füllt SetDebug.
+  if FDebug = nil then
+  begin
+    Exit;
+  end;
+  FRows := FDebug.CallStackLogic.StackRows(FStack, FExpanded);
   FList.HandleNeeded;
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
     for mRow in FRows do
     begin
-      mCells := TAtlasCallStackTexts.RowCells(FStack, mRow, FBar.Query, FBar.Comparing);
+      mCells := TAtlasCallStackTexts.RowCells(FDebug, FStack, mRow, FBar.Query, FBar.Comparing);
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
       mItem.SubItems.Add(mCells[1]);
@@ -552,7 +586,7 @@ begin
   end;
   if FStatusText = '' then
   begin
-    FBar.StatusLabel.Caption := TAtlasCallStackTexts.StatusText(FStack, FRows, FBar.Query);
+    FBar.StatusLabel.Caption := TAtlasCallStackTexts.StatusText(FDebug, FStack, FRows, FBar.Query);
   end;
   FillPrevious;
 end;
@@ -562,32 +596,32 @@ var
   mEntry: TAtlasDebugStackEntry;
   mItem: TListItem;
 begin
-  FPrevious.Visible := FBar.Comparing;
+  FLast.List.Visible := FBar.Comparing;
   FSplitter.Visible := FBar.Comparing;
   if FSplitter.Visible then
   begin
-    FSplitter.Left := FPrevious.Left - 1;
+    FSplitter.Left := FLast.List.Left - 1;
   end;
   if not FBar.Comparing then
   begin
     Exit;
   end;
-  FPrevious.HandleNeeded;
-  FPrevious.Items.BeginUpdate;
+  FLast.List.HandleNeeded;
+  FLast.List.Items.BeginUpdate;
   try
-    FPrevious.Items.Clear;
-    if not FHasPrevious then
+    FLast.List.Items.Clear;
+    if not FLast.Known then
     begin
-      FPrevious.Items.Add.Caption := TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackNoPrevious);
+      FLast.List.Items.Add.Caption := TAtlasCallStackStrings.Text(TAtlasCallStackTextId.CallStackNoPrevious);
       Exit;
     end;
-    for mEntry in FPrev.Entries do
+    for mEntry in FLast.Stack.Entries do
     begin
-      mItem := FPrevious.Items.Add;
-      mItem.Caption := TAtlasCallStackTexts.FrameText(mEntry, True);
+      mItem := FLast.List.Items.Add;
+      mItem.Caption := TAtlasCallStackTexts.FrameText(FDebug, mEntry, True);
     end;
   finally
-    FPrevious.Items.EndUpdate;
+    FLast.List.Items.EndUpdate;
   end;
 end;
 
@@ -655,9 +689,10 @@ var
   mChanged: Boolean;
 begin
   DefaultDraw := True;
-  mChanged := FHasPrevious and (Item.Index <= High(FPrev.Entries)) and
-    (FPrev.Entries[Item.Index].Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(FPrev.Entries[Item.Index]));
-  TAtlasUiTheme.RowColors(Sender.Canvas, FPrevious, Item.Selected, not FHasPrevious);
+  mChanged := FLast.Known and (Item.Index <= High(FLast.Stack.Entries)) and
+    (FLast.Stack.Entries[Item.Index].Changed or
+    FDebug.CallStackLogic.EntryParamsChanged(FLast.Stack.Entries[Item.Index]));
+  TAtlasUiTheme.RowColors(Sender.Canvas, FLast.List, Item.Selected, not FLast.Known);
   if mChanged and not Item.Selected then
   begin
     Sender.Canvas.Font.Color := cChangedColor;
@@ -677,7 +712,7 @@ begin
   end;
   mRow := FRows[mIndex];
   TAtlasUiTheme.RowColors(ACanvas, FList, AItem.Selected, mRow.Faded);
-  if TAtlasDebugCallStackSlot.Get.StackHits(FStack, mRow, FBar.Query) > 0 then
+  if FDebug.CallStackLogic.StackHits(FStack, mRow, FBar.Query) > 0 then
   begin
     ACanvas.Font.Style := [fsBold];
     if not AItem.Selected then
@@ -700,7 +735,7 @@ begin
   begin
     ACanvas.Font.Style := [fsItalic];
   end;
-  if FBar.Comparing and (mEntry.Changed or TAtlasDebugCallStackSlot.Get.EntryParamsChanged(mEntry))
+  if FBar.Comparing and (mEntry.Changed or FDebug.CallStackLogic.EntryParamsChanged(mEntry))
     and not AItem.Selected then
   begin
     ACanvas.Font.Color := cChangedColor;
@@ -710,8 +745,8 @@ end;
 procedure TAtlasDebugCallStackFrame.SetStack(const AStack, APrevious: TAtlasDebugStackView; AHasPrevious: Boolean);
 begin
   FStack := AStack;
-  FPrev := APrevious;
-  FHasPrevious := AHasPrevious;
+  FLast.Stack := APrevious;
+  FLast.Known := AHasPrevious;
   FExpanded := nil;
   FStatusText := '';
   Refill;
@@ -722,7 +757,7 @@ var
   mSelected: Integer;
 begin
   FStack := AStack;
-  FPrev := APrevious;
+  FLast.Stack := APrevious;
   if not HandleAllocated then
   begin
     FillLater;
@@ -775,7 +810,7 @@ end;
 
 function TAtlasDebugCallStackFrame.CopyText(AMarkdown: Boolean): string;
 begin
-  Result := TAtlasDebugCallStackSlot.Get.StackCopyText(FStack, AMarkdown, FBar.OwnOnlyItem.Checked);
+  Result := FDebug.CallStackLogic.StackCopyText(FStack, AMarkdown, FBar.OwnOnlyItem.Checked);
 end;
 
 procedure TAtlasDebugCallStackFrame.CopyToClipboard(AMarkdown: Boolean);

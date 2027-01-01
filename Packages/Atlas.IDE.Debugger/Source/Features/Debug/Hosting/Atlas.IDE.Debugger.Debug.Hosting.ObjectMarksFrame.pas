@@ -20,12 +20,15 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasObjectMarkEvent = reference to procedure(AAddress: UInt64);
 
   TAtlasDebugObjectMarksFrame = class(TFrame)
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     /// <summary>Farben der Etiketten in der Reihenfolge der Vergabe; gut lesbar auf hellem und dunklem Grund.
     /// </summary>
@@ -82,6 +85,8 @@ type
     property OnRename: TAtlasObjectMarkEvent read FOnRename write FOnRename;
     /// <summary>Wird beim Farbwechsel mit der Adresse gerufen.</summary>
     property OnColor: TAtlasObjectMarkEvent read FOnColor write FOnColor;
+    /// <summary>Dienste des Debuggers; das Fenster setzt sie, sobald die IDE den Frame angelegt hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
@@ -91,8 +96,7 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
 
@@ -192,6 +196,8 @@ begin
   end;
 end;
 
+{ TAtlasDebugObjectMarksFrame }
+
 procedure TAtlasDebugObjectMarksFrame.Fill;
 var
   mMark: TAtlasObjectMark;
@@ -208,7 +214,7 @@ begin
       mItem := FList.Items.Add;
       mItem.Caption := mMark.Caption;
       mItem.SubItems.Add(mMark.TypeName);
-      mItem.SubItems.Add(TAtlasDebugInstanceBreakpointSlot.Get.AddressText(mMark.Address));
+      mItem.SubItems.Add(FDebug.BreakpointLogic.InstanceBreakpoint.AddressText(mMark.Address));
       mItem.SubItems.Add(SeenText(mMark));
       mState := '';
       if mMark.Freed then

@@ -8,23 +8,36 @@ unit Atlas.IDE.Debugger.Shell.CallStack;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>Teil „DebugCallStackWindow“; Serverantworten über AScope.</summary>
-function CallStackParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
-/// <summary>Befehl Atlas.DebugCallStack: Fenster „Atlas-Aufrufstapel“, sichtbar mit debug.callStackWindow.</summary>
-function CallStackCommands: TArray<TAtlasModuleCommand>;
-/// <summary>Nach einem Wechsel des IDE-Themas.</summary>
-procedure CallStackThemeChanged;
+type
+  /// <summary>Teil und Befehl des Fensters „Atlas-Aufrufstapel“.</summary>
+  TAtlasDebugCallStackShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+    /// <summary>Start mit Serverbefehlen im Hintergrund über Base und den Scope AScope; die Antwort kommt nur, solange
+    /// das Modul angemeldet ist.</summary>
+    function CallStackStarter(const AScope: IAtlasModuleScope): TProc;
+  public
+    /// <summary>Arbeitet mit AObjects; die Objekte müssen dieses überleben.</summary>
+    constructor Create(AObjects: TAtlasDebugObjects);
+    /// <summary>Teil „DebugCallStackWindow“; Serverantworten über AScope.</summary>
+    function CallStackParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+    /// <summary>Befehl Atlas.DebugCallStack: Fenster „Atlas-Aufrufstapel“, sichtbar mit
+    /// debug.callStackWindow.</summary>
+    function CallStackCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Nach einem Wechsel des IDE-Themas.</summary>
+    procedure CallStackThemeChanged;
+  end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Shell.Settings,
   Atlas.IDE.Debugger.Shell.Entries,
@@ -35,26 +48,32 @@ begin
   Result := TAtlasDebuggerShellSettings.Current.DebugCallStackWindow;
 end;
 
-function CallStackCommands: TArray<TAtlasModuleCommand>;
+{ TAtlasDebugCallStackShell }
+
+constructor TAtlasDebugCallStackShell.Create(AObjects: TAtlasDebugObjects);
+begin
+  inherited Create;
+  FObjects := AObjects;
+end;
+
+function TAtlasDebugCallStackShell.CallStackCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [TAtlasDebugModule.Command('Atlas.DebugCallStack',
     TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.CallStackCommand),
-    TAtlasIdeDebugCallStack.ShowWindow, CallStackVisible)];
+    FObjects.Stops.CallStack.ShowWindow, CallStackVisible)];
 end;
 
-procedure CallStackThemeChanged;
+procedure TAtlasDebugCallStackShell.CallStackThemeChanged;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugCallStack.ThemeChanged);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FObjects.Stops.CallStack.ThemeChanged);
 end;
 
-/// <summary>Start mit Serverbefehlen im Hintergrund über Base und den Scope AScope; die Antwort kommt nur, solange
-/// das Modul angemeldet ist.</summary>
-function CallStackStarter(const AScope: IAtlasModuleScope): TProc;
+function TAtlasDebugCallStackShell.CallStackStarter(const AScope: IAtlasModuleScope): TProc;
 begin
   Result :=
     procedure
     begin
-      TAtlasIdeDebugCallStack.Start(
+      FObjects.Stops.CallStack.Start(
         function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
         begin
           Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger, ACommand, AArgumentsJson,
@@ -67,7 +86,7 @@ begin
     end;
 end;
 
-function CallStackParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+function TAtlasDebugCallStackShell.CallStackParts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 begin
   Result := [
     // Fenster „Atlas-Aufrufstapel“: Zuhörer der Debug-Sitzung, Zeitgeber und Fenster; aus = nichts, der
@@ -79,8 +98,8 @@ begin
       end,
       function: Boolean
       begin
-        Result := TAtlasIdeDebugCallStack.Started;
-      end, CallStackStarter(AScope), TAtlasIdeDebugCallStack.Release)];
+        Result := FObjects.Stops.CallStack.Started;
+      end, CallStackStarter(AScope), FObjects.Stops.CallStack.Release)];
 end;
 
 end.

@@ -17,7 +17,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   {$SCOPEDENUMS ON}
@@ -27,6 +28,8 @@ type
   {$SCOPEDENUMS OFF}
 
   TAtlasIdeVariablesLists = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cSliceMs = 30;
     cDeferredTimeoutMs = 2000;
@@ -39,7 +42,7 @@ type
     function GetList(ATab: TAtlasVariablesTab): IAtlasEvalList;
   public
     /// <summary>AOnArrived: ein verzögerter Wert ist angekommen (neu zeichnen).</summary>
-    constructor Create(const AOnArrived: TProc);
+    constructor Create(ADebug: TAtlasDebugContext; const AOnArrived: TProc);
     destructor Destroy; override;
     /// <summary>Neuer Halt: alle Listen offen, Werte dieses Halts werden die vorigen.</summary>
     procedure BeginStop;
@@ -64,9 +67,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 /// <summary>Reiter in der Reihenfolge der Auswertung: AFirst, dann die übrigen.</summary>
 function TabOrder(AFirst: TAtlasVariablesTab): TArray<TAtlasVariablesTab>;
@@ -90,18 +91,19 @@ end;
 
 { TAtlasIdeVariablesLists }
 
-constructor TAtlasIdeVariablesLists.Create(const AOnArrived: TProc);
+constructor TAtlasIdeVariablesLists.Create(ADebug: TAtlasDebugContext; const AOnArrived: TProc);
 var
   mTab: TAtlasVariablesTab;
 begin
+  FDebug := ADebug;
   inherited Create;
   FOnArrived := AOnArrived;
   for mTab := Low(TAtlasVariablesTab) to High(TAtlasVariablesTab) do
   begin
-    FLists[mTab] := TAtlasDebugEvaluateSlot.Get.NewList();
+    FLists[mTab] := FDebug.ValueLogic.Evaluate.NewList();
   end;
-  FSearch := TAtlasDebugVariablesSlot.Get.NewSearch();
-  FSlices := TAtlasDebugEvaluateSlot.Get.NewSlices(TAtlasIdeDebugSession.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
+  FSearch := FDebug.ValueLogic.Variables.NewSearch();
+  FSlices := FDebug.ValueLogic.Evaluate.NewSlices(FDebug.Session.NewEvaluator, cSliceMs, cDeferredTimeoutMs);
   FSlices.TimeoutText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateTimeout);
   FSlices.EmptyErrorText := FSlices.TimeoutText;
   FSlices.OnArrived := AOnArrived;

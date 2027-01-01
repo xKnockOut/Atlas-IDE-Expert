@@ -5,15 +5,20 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasConsoleRunTests = class
+  private
+    FDebug: TAtlasDebugContext;
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Vor dem Start läuft nichts; Takt, Eingabe und Beenden tun nichts.</summary>
     [Test]
     procedure IdleBeforeStart;
@@ -25,15 +30,22 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Composition,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ConsoleRun;
+  Atlas.IDE.Debugger.Debug.Hosting.ConsoleRun,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 { TAtlasConsoleRunTests }
 
 procedure TAtlasConsoleRunTests.Setup;
 begin
-  UseDebugLogic;
+  FDebug := TAtlasDebugContext.Create(Default(TAtlasDebugHost), NewDebugLogic);
+end;
+
+procedure TAtlasConsoleRunTests.TearDown;
+begin
+  FreeAndNil(FDebug);
 end;
 
 procedure TAtlasConsoleRunTests.IdleBeforeStart;
@@ -41,7 +53,7 @@ var
   mRun: TAtlasIdeConsoleRun;
   mRunning: Boolean;
 begin
-  mRun := TAtlasIdeConsoleRun.Create(nil, nil);
+  mRun := TAtlasIdeConsoleRun.Create(FDebug, nil, nil);
   try
     Assert.IsFalse(mRun.Running);
     Assert.IsFalse(mRun.Resumed);
@@ -61,7 +73,7 @@ end;
 procedure TAtlasConsoleRunTests.WithoutProjectNothingToStart;
 begin
   Assert.AreEqual('', TAtlasIdeConsoleRun.TargetOf(nil));
-  Assert.AreEqual('', TAtlasIdeConsoleRun.OptionsOf(nil).Parameters);
+  Assert.AreEqual('', TAtlasIdeConsoleRun.OptionsOf(FDebug, nil).Parameters);
 end;
 
 initialization

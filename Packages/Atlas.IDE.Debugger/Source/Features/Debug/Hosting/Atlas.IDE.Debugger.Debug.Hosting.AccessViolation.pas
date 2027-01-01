@@ -46,7 +46,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline,
   Atlas.IDE.Debugger.Debug.Hosting.Modules,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -56,7 +58,12 @@ type
     const AName: string);
   TAtlasAvEvaluateProc = reference to procedure(const AExpression: string);
 
-  TAtlasIdeDebugAccessViolation = class
+  TAtlasIdeDebugAccessViolation = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugAccessViolation; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugAccessViolationWorker = class
+  private
+    FOwner: TAtlasIdeDebugAccessViolation;
   public const
     cSliceMs = 30;
     cTickMs = 10;
@@ -68,7 +75,11 @@ type
     cRequestTimeoutMs = 5000;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugAccessViolation;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugAccessViolation);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
@@ -112,17 +123,15 @@ type
       /// <summary>Halt nicht in eigenem Code: nur das Modul nennen, nichts auswerten.</summary>
       ModuleOnly: Boolean;
       /// <summary>„Datei:Zeile“ (1-basiert).</summary>
-      function Place: string;
+      function Place(ADebug: TAtlasDebugContext): string;
       /// <summary>Klasse, Meldung und Ort für die Überschrift.</summary>
-      function Header: string;
+      function Header(ADebug: TAtlasDebugContext): string;
     end;
     TOutcome = record
       Explanation: TAtlasDebugBannerExplanation;
       Culprit: TAtlasAvLink;
       HasCulprit: Boolean;
     end;
-  private class var
-    FInstance: TAtlasIdeDebugAccessViolation;
   private
     FHooks: THooks;
     FListener: IAtlasDebugListener;
@@ -139,7 +148,8 @@ type
     FUnderline: TAtlasIdeAvUnderline;
     /// <summary>Legt den Ablauf mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an; Start ruft ihn
     /// auf.</summary>
-    constructor Create(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>);
+    constructor Create(AOwner: TAtlasIdeDebugAccessViolation; const ASession: TAtlasAvSessionFunc;
+      const AMessage: TProc<string>);
     /// <summary>Neuer Exception-Halt AStop: verwirft eine laufende Erklärung und beginnt eine neue, wenn sie
     /// passt.</summary>
     procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
@@ -180,19 +190,25 @@ type
     function StillStopped: Boolean;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugAccessViolation = class(TAtlasIdeDebugExceptionBarPart)
+  private
+    FInstance: TAtlasIdeDebugAccessViolationWorker;
+  public
     /// <summary>Legt die einzige Instanz an und meldet sie bei Sitzung und Exception-Verlauf an; ASession liefert die
     /// Server-Sitzung.</summary>
-    class procedure Start(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>); static;
+    procedure Start(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>);
     /// <summary>Meldet die Instanz ab und gibt sie frei; ohne Instanz nichts.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Instanz angelegt?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.explainAccessViolation an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Knopf „Wo wird X zugewiesen?“; nil = kein Knopf.</summary>
-    class procedure SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc); static;
+    procedure SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc);
     /// <summary>Knopf „Ausdruck auswerten“; nil = kein Knopf.</summary>
-    class procedure SetEvaluate(const AProc: TAtlasAvEvaluateProc); static;
+    procedure SetEvaluate(const AProc: TAtlasAvEvaluateProc);
   end;
 
 implementation
@@ -201,59 +217,64 @@ uses
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Text.LogMarks;
 
-{ TAtlasIdeDebugAccessViolation.TListener }
+{ TAtlasIdeDebugAccessViolationWorker.TListener }
 
-procedure TAtlasIdeDebugAccessViolation.TListener.DebugStarted;
+constructor TAtlasIdeDebugAccessViolationWorker.TListener.Create(AOwner: TAtlasIdeDebugAccessViolation);
 begin
-  if FInstance <> nil then
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TAtlasIdeDebugAccessViolationWorker.TListener.DebugStarted;
+begin
+  if FOwner.FInstance <> nil then
   begin
-    FInstance.Drop;
+    FOwner.FInstance.Drop;
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.TListener.DebugStopped(AStop: TAtlasDebugStop);
+procedure TAtlasIdeDebugAccessViolationWorker.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   // Neuer Halt: Das Ergebnis des alten gilt nicht mehr; ExceptionTaken kommt danach, wenn es eine Exception ist.
-  if (FInstance <> nil) and (TAtlasIdeDebugSession.StopCount <> FInstance.FProgress.Stop) then
+  if (FOwner.FInstance <> nil) and (FOwner.FDebug.Session.StopCount <> FOwner.FInstance.FProgress.Stop) then
   begin
-    FInstance.Drop;
+    FOwner.FInstance.Drop;
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.TListener.DebugResumed;
+procedure TAtlasIdeDebugAccessViolationWorker.TListener.DebugResumed;
 begin
-  if FInstance <> nil then
+  if FOwner.FInstance <> nil then
   begin
-    FInstance.Drop;
+    FOwner.FInstance.Drop;
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.TListener.DebugEnded;
+procedure TAtlasIdeDebugAccessViolationWorker.TListener.DebugEnded;
 begin
-  if FInstance <> nil then
+  if FOwner.FInstance <> nil then
   begin
-    FInstance.Drop;
+    FOwner.FInstance.Drop;
   end;
 end;
 
-{ TAtlasIdeDebugAccessViolation }
+{ TAtlasIdeDebugAccessViolationWorker }
 
-constructor TAtlasIdeDebugAccessViolation.Create(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>);
+constructor TAtlasIdeDebugAccessViolationWorker.Create(AOwner: TAtlasIdeDebugAccessViolation;
+  const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>);
 begin
+  FOwner := AOwner;
   inherited Create;
   FHooks.Session := ASession;
   FHooks.Message := AMessage;
-  FEvaluator := TAtlasIdeDebugThreadValues.Create;
+  FEvaluator := TAtlasIdeDebugThreadValues.Create(FOwner.FDebug.Session);
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -262,7 +283,7 @@ begin
   FUnderline := TAtlasIdeAvUnderline.Create;
 end;
 
-destructor TAtlasIdeDebugAccessViolation.Destroy;
+destructor TAtlasIdeDebugAccessViolationWorker.Destroy;
 begin
   FreeAndNil(FUnderline);
   FreeAndNil(FTimer);
@@ -283,7 +304,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Drop;
+procedure TAtlasIdeDebugAccessViolationWorker.Drop;
 begin
   // Antworten noch laufender Anfragen verwerfen.
   Inc(FProgress.Request);
@@ -311,7 +332,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Tick(Sender: TObject);
+procedure TAtlasIdeDebugAccessViolationWorker.Tick(Sender: TObject);
 begin
   if TAtlasGuard.Disabled(TAtlasFeature.Debugger) then
   begin
@@ -336,11 +357,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.CheckWait;
+procedure TAtlasIdeDebugAccessViolationWorker.CheckWait;
 begin
   // Weitergelaufen, neuer Halt, Sitzung zu oder zu lange gewartet: nichts. Erst wenn kein Dialog mehr offen ist
   // (zwei ruhige Takte); solange könnte der Benutzer noch fortsetzen.
-  case TAtlasDebugAccessViolationSlot.Get.StopWaitStep(StillStopped, TThread.GetTickCount64 - FProgress.Since,
+  case FOwner.FDebug.StopLogic.AccessViolation.StopWaitStep(StillStopped, TThread.GetTickCount64 - FProgress.Since,
     cShowWaitMs, Application.ModalLevel > 0, FProgress.Quiet) of
     TAtlasAvWaitStep.Drop:
       begin
@@ -354,13 +375,13 @@ begin
   FTimer.Enabled := False;
   if FFacts.ModuleOnly then
   begin
-    Publish(FFacts.Note.Explanation(FFacts.Header));
+    Publish(FFacts.Note.Explanation(FOwner.FDebug, FFacts.Header(FOwner.FDebug)));
     Exit;
   end;
   Ask;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Ask;
+procedure TAtlasIdeDebugAccessViolationWorker.Ask;
 var
   mSession: TLspSession;
   mBuffer: IOTAEditBuffer;
@@ -374,7 +395,7 @@ begin
   if mSession = nil then
   begin
     Publish(TAtlasAvTexts.Failed(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvNoServer),
-      FFacts.Header));
+      FFacts.Header(FOwner.FDebug)));
     Exit;
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
@@ -389,34 +410,34 @@ begin
   Fetch(mSession);
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Accept(ARequest: Integer; const AChains: TAtlasAvChains);
+procedure TAtlasIdeDebugAccessViolationWorker.Accept(ARequest: Integer; const AChains: TAtlasAvChains);
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
   if (ARequest <> FProgress.Request) or (FProgress.Phase <> TPhase.Request) then
   begin
     Exit;
   end;
-  if not StillStopped or not Enabled then
+  if not StillStopped or not TAtlasIdeDebugAccessViolation.Enabled then
   begin
     Drop;
     Exit;
   end;
-  case TAtlasDebugAccessViolationSlot.Get.StopFailure(AChains) of
+  case FOwner.FDebug.StopLogic.AccessViolation.StopFailure(AChains) of
     TAtlasAvFailure.NoServer:
       begin
         Publish(TAtlasAvTexts.Failed(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvNoServer),
-          FFacts.Header));
+          FFacts.Header(FOwner.FDebug)));
         Exit;
       end;
     TAtlasAvFailure.NoChains:
       begin
         Publish(TAtlasAvTexts.Failed(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvNoChains),
-          FFacts.Header));
+          FFacts.Header(FOwner.FDebug)));
         Exit;
       end;
     TAtlasAvFailure.None: ;
   end;
-  FAnalysis := TAtlasDebugAccessViolationSlot.Get.NewAnalysis(AChains, FFacts.Access, FFacts.PointerSize,
+  FAnalysis := FOwner.FDebug.StopLogic.AccessViolation.NewAnalysis(AChains, FFacts.Access, FFacts.PointerSize,
     TAtlasDebuggerSettings.Current.DebugExplainAccessViolationAllowCalls);
   FProgress.Phase := TPhase.Evaluate;
   FTimer.Interval := cTickMs;
@@ -424,7 +445,7 @@ begin
   EvaluateSlice;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.EvaluateSlice;
+procedure TAtlasIdeDebugAccessViolationWorker.EvaluateSlice;
 var
   mStartedAt: UInt64;
   mRequest: TAtlasAvRequest;
@@ -455,7 +476,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugAccessViolation.DeferredPending: Boolean;
+function TAtlasIdeDebugAccessViolationWorker.DeferredPending: Boolean;
 begin
   Result := False;
   // Verzögerter Wert (LLDB): höchstens DeferredTimeoutMs warten, dann als Fehler weiter.
@@ -472,7 +493,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugAccessViolation.EvaluateOne(const ARequest: TAtlasAvRequest): TSliceStep;
+function TAtlasIdeDebugAccessViolationWorker.EvaluateOne(const ARequest: TAtlasAvRequest): TSliceStep;
 var
   mValue: TAtlasDebugValue;
 begin
@@ -498,8 +519,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Fetch(ASession: TLspSession);
+procedure TAtlasIdeDebugAccessViolationWorker.Fetch(ASession: TLspSession);
 var
+  mOwner: TAtlasIdeDebugAccessViolation;
   mFileName: string;
   mLine, mPointerSize, mRequest: Integer;
   mWorker: TThread;
@@ -511,6 +533,7 @@ begin
   Inc(FProgress.Request);
   mRequest := FProgress.Request;
   FProgress.Phase := TPhase.Request;
+  mOwner := FOwner;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -526,20 +549,13 @@ begin
           mChains := Default(TAtlasAvChains);
         end;
       end;
-      // Atlas gehört der Eintrag: beim Entladen verworfen.
-      TAtlasMainThread.Queue(TAtlasFeature.Debugger,
+      // Beim Entladen verworfen; der Besitzer gilt bis dahin.
+      mOwner.FDebug.Queue(
         procedure
         begin
-          if FInstance <> nil then
+          if mOwner.FInstance <> nil then
           begin
-            TAtlasGuard.Run(TAtlasFeature.Debugger,
-              procedure
-              begin
-                if FInstance <> nil then
-                begin
-                  FInstance.Accept(mRequest, mChains);
-                end;
-              end);
+            mOwner.FInstance.Accept(mRequest, mChains);
           end;
         end);
     end);
@@ -552,15 +568,17 @@ begin
   Result := TAtlasIdeDebugAccessViolation.Enabled and TAtlasDebuggerSettings.Current.DebugModuleOfAddress;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
+{ TAtlasIdeDebugAccessViolationWorker }
+
+procedure TAtlasIdeDebugAccessViolationWorker.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
 begin
   Drop;
-  if AStop.Continued or not Enabled then
+  if AStop.Continued or not TAtlasIdeDebugAccessViolation.Enabled then
   begin
     Exit;
   end;
   FFacts.ExceptionStop := AStop;
-  FFacts.Access := TAtlasDebugAccessViolationSlot.Get.ParseMessage(AStop.Exception.ExceptionClass,
+  FFacts.Access := FOwner.FDebug.StopLogic.AccessViolation.ParseMessage(AStop.Exception.ExceptionClass,
     AStop.Exception.Message);
   if not FFacts.Access.IsAccessViolation then
   begin
@@ -568,11 +586,11 @@ begin
   end;
   if ModuleOfAddressEnabled then
   begin
-    FFacts.Note := TAtlasIdeDebugModules.Note(AStop.Exception.Message, AStop.Frames);
+    FFacts.Note := TAtlasIdeDebugModules.Note(FOwner.FDebug, AStop.Exception.Message, AStop.Frames);
   end;
   // Der Debugger wertet im obersten Rahmen aus: Nur wenn der eigener Code mit Quelltext ist, passt die Zeile.
   // Sonst nennt Atlas nur das Modul der Fehleradresse (#1820), falls bekannt.
-  FFacts.ModuleOnly := TAtlasDebugAccessViolationSlot.Get.StopModuleOnly(AStop.Frames);
+  FFacts.ModuleOnly := FOwner.FDebug.StopLogic.AccessViolation.StopModuleOnly(AStop.Frames);
   if FFacts.ModuleOnly and not FFacts.Note.Known then
   begin
     TAtlasGuard.Log('Zugriffsverletzung erklären: Halt nicht in eigenem Code mit Quelltext; nur die Meldung');
@@ -589,8 +607,8 @@ begin
   begin
     FFacts.FileName := AStop.Frames[0].FileName;
     FFacts.Line := AStop.Frames[0].Line - 1;
-    FFacts.PointerSize := TAtlasAvJson.PointerSize(TAtlasIdeDebugSession.LaunchPlatform);
-    TAtlasIdeDebugExceptionBar.Explain(FProgress.Stop, TAtlasAvTexts.Busy);
+    FFacts.PointerSize := TAtlasAvJson.PointerSize(FOwner.FDebug.Session.Launch.Target);
+    FOwner.FExceptionBar.Explain(FProgress.Stop, TAtlasAvTexts.Busy);
   end;
   FProgress.Since := TThread.GetTickCount64;
   FProgress.Quiet := 0;
@@ -599,7 +617,7 @@ begin
   FTimer.Enabled := True;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.DeferredDone(const AValue: TAtlasDebugValue);
+procedure TAtlasIdeDebugAccessViolationWorker.DeferredDone(const AValue: TAtlasDebugValue);
 begin
   if not FDeferred.Active or (FAnalysis = nil) then
   begin
@@ -609,7 +627,7 @@ begin
   FAnalysis.Answer(AValue.State = TAtlasDebugValueState.Value, AValue.Text);
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Finish;
+procedure TAtlasIdeDebugAccessViolationWorker.Finish;
 var
   mVerdict: TAtlasAvVerdict;
   mRange: TAtlasAvUnderlineRange;
@@ -620,17 +638,17 @@ begin
   FOutcome.Culprit := mVerdict.Culprit;
   FOutcome.HasCulprit := mVerdict.HasCulprit;
   // Unterstreichen: das schuldige Glied in seiner ersten Zeile.
-  if TAtlasDebugAccessViolationSlot.Get.StopUnderline(mVerdict, FFacts.Lines, mRange) then
+  if FOwner.FDebug.StopLogic.AccessViolation.StopUnderline(mVerdict, FFacts.Lines, mRange) then
   begin
     FUnderline.Show(FFacts.FileName, mRange.Line, mRange.StartCharacter, mRange.EndCharacter,
       FFacts.Lines[mRange.Line]);
   end;
-  Publish(TAtlasAvTexts.FromAnalysis(FAnalysis, Assigned(FHooks.WhereAssigned) and
+  Publish(TAtlasAvTexts.FromAnalysis(FOwner.FDebug, FAnalysis, Assigned(FHooks.WhereAssigned) and
     TAtlasDebuggerSettings.Shared.DataFlow, Assigned(FHooks.Evaluate) and
-    TAtlasDebuggerSettings.Current.DebugEvaluateWindow, FFacts.Header));
+    TAtlasDebuggerSettings.Current.DebugEvaluateWindow, FFacts.Header(FOwner.FDebug)));
 end;
 
-procedure TAtlasIdeDebugAccessViolation.Publish(const AExplanation: TAtlasDebugBannerExplanation);
+procedure TAtlasIdeDebugAccessViolationWorker.Publish(const AExplanation: TAtlasDebugBannerExplanation);
 var
   mLine: string;
 begin
@@ -649,20 +667,20 @@ begin
   TAtlasGuard.Log('Zugriffsverletzung erklären: ' + TLogMarks.Text(FOutcome.Explanation.Headline) + ' ' +
     TLogMarks.Text(FOutcome.Explanation.Detail));
   // Steht (oder kommt) die Leiste für diesen Halt, zeigt sie die Erklärung; sonst die Meldungen.
-  if TAtlasIdeDebugExceptionBar.Covers(FProgress.Stop) then
+  if FOwner.FExceptionBar.Covers(FProgress.Stop) then
   begin
-    TAtlasIdeDebugExceptionBar.Explain(FProgress.Stop, FOutcome.Explanation);
+    FOwner.FExceptionBar.Explain(FProgress.Stop, FOutcome.Explanation);
   end
   else if Assigned(FHooks.Message) then
   begin
-    for mLine in TAtlasAvTexts.MessageLines(FOutcome.Explanation, FFacts.Place) do
+    for mLine in TAtlasAvTexts.MessageLines(FOutcome.Explanation, FFacts.Place(FOwner.FDebug)) do
     begin
       FHooks.Message(mLine);
     end;
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolation.RunAction(AAction: TAtlasDebugBarAction);
+procedure TAtlasIdeDebugAccessViolationWorker.RunAction(AAction: TAtlasDebugBarAction);
 begin
   if not FOutcome.Explanation.Active or FOutcome.Explanation.Busy then
   begin
@@ -693,20 +711,22 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugAccessViolation.StillStopped: Boolean;
+function TAtlasIdeDebugAccessViolationWorker.StillStopped: Boolean;
 begin
-  Result := (TAtlasIdeDebugSession.StopCount = FProgress.Stop) and (TAtlasIdeDebugSession.StoppedThread <> nil);
+  Result := (FOwner.FDebug.Session.StopCount = FProgress.Stop) and (TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
-class procedure TAtlasIdeDebugAccessViolation.Start(const ASession: TAtlasAvSessionFunc;
+{ TAtlasIdeDebugAccessViolation }
+
+procedure TAtlasIdeDebugAccessViolation.Start(const ASession: TAtlasAvSessionFunc;
   const AMessage: TProc<string>);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugAccessViolation.Create(ASession, AMessage);
-    FInstance.FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FInstance.FListener);
-    FInstance.FHandler := TAtlasIdeDebugExceptions.AddExceptionHandler(
+    FInstance := TAtlasIdeDebugAccessViolationWorker.Create(Self, ASession, AMessage);
+    FInstance.FListener := TAtlasIdeDebugAccessViolationWorker.TListener.Create(Self);
+    FDebug.Session.AddListener(FInstance.FListener);
+    FInstance.FHandler := FExceptions.AddExceptionHandler(
       procedure(const AStop: TAtlasDebugExceptionStop)
       begin
         if FInstance <> nil then
@@ -714,7 +734,7 @@ begin
           FInstance.ExceptionTaken(AStop);
         end;
       end);
-    TAtlasIdeDebugExceptionBar.SetExplanationHandler(
+    FExceptionBar.SetExplanationHandler(
       procedure(AAction: TAtlasDebugBarAction)
       begin
         if FInstance <> nil then
@@ -723,12 +743,12 @@ begin
         end;
       end);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugAccessViolation.Release;
+procedure TAtlasIdeDebugAccessViolation.Release;
 var
-  mInstance: TAtlasIdeDebugAccessViolation;
+  mInstance: TAtlasIdeDebugAccessViolationWorker;
 begin
   if FInstance = nil then
   begin
@@ -738,36 +758,36 @@ begin
   mInstance.Drop;
   FInstance := nil;
   // Abgeschaltet: Die Leiste zeigt wieder nur die Meldung.
-  TAtlasIdeDebugExceptionBar.Explain(mInstance.FProgress.Stop, Default(TAtlasDebugBannerExplanation));
-  TAtlasIdeDebugExceptionBar.SetExplanationHandler(nil);
+  FExceptionBar.Explain(mInstance.FProgress.Stop, Default(TAtlasDebugBannerExplanation));
+  FExceptionBar.SetExplanationHandler(nil);
   if mInstance.FHandler <> 0 then
   begin
-    TAtlasIdeDebugExceptions.RemoveExceptionHandler(mInstance.FHandler);
+    FExceptions.RemoveExceptionHandler(mInstance.FHandler);
   end;
   if mInstance.FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(mInstance.FListener);
+    FDebug.Session.RemoveListener(mInstance.FListener);
   end;
   mInstance.FListener := nil;
   mInstance.Free;
   TAtlasIdeAvUnderline.Invalidate;
 end;
 
-{ TAtlasIdeDebugAccessViolation.TStopFacts }
+{ TAtlasIdeDebugAccessViolationWorker.TStopFacts }
 
-function TAtlasIdeDebugAccessViolation.TStopFacts.Place: string;
+function TAtlasIdeDebugAccessViolationWorker.TStopFacts.Place(ADebug: TAtlasDebugContext): string;
 begin
-  Result := TAtlasDebugAccessViolationSlot.Get.StopPlace(FileName, Line);
+  Result := ADebug.StopLogic.AccessViolation.StopPlace(FileName, Line);
 end;
 
-function TAtlasIdeDebugAccessViolation.TStopFacts.Header: string;
+function TAtlasIdeDebugAccessViolationWorker.TStopFacts.Header(ADebug: TAtlasDebugContext): string;
 begin
-  Result := TAtlasDebugAccessViolationSlot.Get.StopHeader(ExceptionStop.Exception, Place);
+  Result := ADebug.StopLogic.AccessViolation.StopHeader(ExceptionStop.Exception, Place(ADebug));
 end;
 
-class function
- TAtlasIdeDebugAccessViolation.Started: Boolean;
+{ TAtlasIdeDebugAccessViolation }
 
+function TAtlasIdeDebugAccessViolation.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -777,7 +797,7 @@ begin
   Result := TAtlasDebuggerSettings.Shared.Enabled and TAtlasDebuggerSettings.Current.DebugExplainAccessViolation;
 end;
 
-class procedure TAtlasIdeDebugAccessViolation.SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc);
+procedure TAtlasIdeDebugAccessViolation.SetWhereAssigned(const AProc: TAtlasAvWhereAssignedProc);
 begin
   if FInstance <> nil then
   begin
@@ -785,7 +805,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugAccessViolation.SetEvaluate(const AProc: TAtlasAvEvaluateProc);
+procedure TAtlasIdeDebugAccessViolation.SetEvaluate(const AProc: TAtlasAvEvaluateProc);
 begin
   if FInstance <> nil then
   begin
