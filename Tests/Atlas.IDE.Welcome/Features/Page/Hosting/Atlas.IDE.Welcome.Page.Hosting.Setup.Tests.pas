@@ -54,7 +54,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle des Bereichs „Projekt für Atlas einrichten“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -138,11 +139,13 @@ begin
     TAtlasStrings.Language := TAtlasLanguage.German;
     Assert.AreEqual('XmlInspector für Atlas einrichten', TAtlasSetupTexts.TitleText(mCard));
     Assert.AreEqual('Projekt gefunden, keine atlas.json',
-      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Found, mCard, 0));
-    Assert.AreEqual('atlas.json anlegen', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Config, mCard, 0));
-    Assert.AreEqual('Baseline erzeugen', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Baseline, mCard, 0));
+      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Found, mCard, 0, TAtlasWelcomeRuleProviders.All.Setup));
+    Assert.AreEqual('atlas.json anlegen', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Config, mCard, 0,
+      TAtlasWelcomeRuleProviders.All.Setup));
+    Assert.AreEqual('Baseline erzeugen', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Baseline, mCard, 0,
+      TAtlasWelcomeRuleProviders.All.Setup));
     Assert.AreEqual('Suchpfade und Defines prüfen',
-      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Paths, mCard, 0));
+      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Paths, mCard, 0, TAtlasWelcomeRuleProviders.All.Setup));
     Assert.AreEqual('Bestehendes Projekt', TAtlasSetupTexts.TemplateCaption(TAtlasSetupTemplate.Existing));
     Assert.AreEqual('Neues Projekt, streng', TAtlasSetupTexts.TemplateCaption(TAtlasSetupTemplate.NewStrict));
     Assert.AreEqual('Altprojekt mit Baseline', TAtlasSetupTexts.TemplateCaption(TAtlasSetupTemplate.Legacy));
@@ -153,8 +156,10 @@ begin
     Assert.AreEqual('Testklasse', TAtlasSetupTexts.ButtonCaption(TAtlasSetupButton.NewTest));
     mCard.Facts.ConfigExists := True;
     mCard.ConfigName := 'atlas.json';
-    Assert.AreEqual('Projekt gefunden', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Found, mCard, 0));
-    Assert.AreEqual('atlas.json vorhanden', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Config, mCard, 0));
+    Assert.AreEqual('Projekt gefunden', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Found, mCard, 0,
+      TAtlasWelcomeRuleProviders.All.Setup));
+    Assert.AreEqual('atlas.json vorhanden', TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Config, mCard, 0,
+      TAtlasWelcomeRuleProviders.All.Setup));
     mCard.ShowCard := False;
     Assert.AreEqual('Neu mit Atlas', TAtlasSetupTexts.TitleText(mCard));
     TAtlasStrings.Language := TAtlasLanguage.English;
@@ -202,7 +207,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeSetupFrame.Create(mHost);
+    mFrame := TAtlasWelcomeSetupFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Setup);
     mFrame.Parent := mHost;
     mFrame.SetBounds(0, 0, 640, 300);
     mFrame.Source := mSource;
@@ -298,7 +303,7 @@ begin
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     AssertSetupFindingCaptions;
-    mFrame := TAtlasWelcomeSetupFrame.Create(mHost);
+    mFrame := TAtlasWelcomeSetupFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Setup);
     mFrame.Parent := mHost;
     mFrame.SetBounds(0, 0, 640, 300);
     mFrame.Source := mSource;
@@ -367,13 +372,13 @@ begin
     Assert.AreEqual('1 von 3 Projekten der Gruppe geprüft' + sLineBreak +
       '2 Units nicht gefunden, 0 Defines ohne Quelle (5 Dateien geprüft)' + sLineBreak +
       'Davon unsicher: 1 (Suchpfad mit unbekanntem Makro $(MYLIB) übersprungen)',
-      TAtlasSetupTexts.PathsCaption(mCard));
+      TAtlasSetupTexts.PathsCaption(mCard, TAtlasWelcomeRuleProviders.All.Setup));
     // Fehler gehen vor.
     mCard.Paths := TAtlasSetupRun.Failed;
     mCard.PathsError := 'kaputt';
-    Assert.AreEqual('kaputt', TAtlasSetupTexts.PathsCaption(mCard));
+    Assert.AreEqual('kaputt', TAtlasSetupTexts.PathsCaption(mCard, TAtlasWelcomeRuleProviders.All.Setup));
     // Einzelprojekt ohne Prüfung: nichts.
-    Assert.AreEqual('', TAtlasSetupTexts.PathsCaption(SetupCard));
+    Assert.AreEqual('', TAtlasSetupTexts.PathsCaption(SetupCard, TAtlasWelcomeRuleProviders.All.Setup));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -392,7 +397,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeSetupFrame.Create(mHost);
+    mFrame := TAtlasWelcomeSetupFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Setup);
     mFrame.Parent := mHost;
     mFrame.SetBounds(0, 0, 640, 300);
     mFrame.Source := mSource;
@@ -445,7 +450,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeSetupFrame.Create(mHost);
+    mFrame := TAtlasWelcomeSetupFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Setup);
     mFrame.Parent := mHost;
     mFrame.SetBounds(0, 0, 640, 300);
     // Ohne Quelle geht nichts.
@@ -511,11 +516,11 @@ begin
     mCard.Baseline := TAtlasSetupRun.Running;
     mCard.BaselineStarted := 1000;
     Assert.AreEqual('Baseline wird erzeugt … 12 s',
-      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Baseline, mCard, 13500));
+      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Baseline, mCard, 13500, TAtlasWelcomeRuleProviders.All.Setup));
     mCard.Paths := TAtlasSetupRun.Running;
     mCard.PathsStarted := 1000;
     Assert.AreEqual('Suchpfade und Defines werden geprüft … 2 s',
-      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Paths, mCard, 3000));
+      TAtlasSetupTexts.StepCaption(TAtlasSetupStep.Paths, mCard, 3000, TAtlasWelcomeRuleProviders.All.Setup));
     mFake := TFakeSetup.Create;
     mFake.Card_ := mCard;
     mFake.Card_.BaselineStarted := TThread.GetTickCount64;
@@ -523,7 +528,7 @@ begin
     mSource := mFake;
     mHost := TForm.CreateNew(nil);
     try
-      mFrame := TAtlasWelcomeSetupFrame.Create(mHost);
+      mFrame := TAtlasWelcomeSetupFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Setup);
       mFrame.Parent := mHost;
       mFrame.SetBounds(0, 0, 640, 300);
       mFrame.Source := mSource;

@@ -25,6 +25,7 @@ uses
   Atlas.Plugin.Editor.Contract;
 
 type
+  /// <summary>Rahmen der Einfügemarken; gehört dem Editorteil (TAtlasIdeMultiCursor).</summary>
   TAtlasIdeCaretBox = class
   private const
     /// <summary>Takt, in dem der Editor beim Ziehen über den Rand mitläuft (ms).</summary>
@@ -35,9 +36,6 @@ type
     {$SCOPEDENUMS ON}
     TPhase = (Idle, Pending, Dragging);
     {$SCOPEDENUMS OFF}
-  private class var
-    /// <summary>Rahmen des laufenden Editorteils (für die Tasten); nil ohne.</summary>
-    FCurrent: TAtlasIdeCaretBox;
   private
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
@@ -79,6 +77,7 @@ type
     /// Platzhalter-Modus aktiv? ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     constructor Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
       const ABusy: TFunc<Boolean>; const ASurfaceOf: TAtlasEditSurfaceFactory);
+    /// <summary>Bricht ein laufendes Ziehen ab und gibt die Maus frei.</summary>
     destructor Destroy; override;
     /// <summary>editor.multiCursor und editor.multiCursor.box an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
@@ -92,8 +91,6 @@ type
     /// <summary>Taste keys.multiCursor.box*: Rahmen ab dem Cursor um AMove ändern und Marken setzen; False gibt die
     /// Taste an die IDE (abgeschaltet, gesperrt, kein Editor).</summary>
     function Step(AMove: TAtlasCaretMove): Boolean;
-    /// <summary>Step am Rahmen des laufenden Editorteils; False ohne.</summary>
-    class function TryStep(AMove: TAtlasCaretMove): Boolean; static;
   end;
 
 implementation
@@ -212,15 +209,10 @@ begin
   FScroll.Enabled := False;
   FScroll.Interval := cScrollMs;
   FScroll.OnTimer := ScrollTick;
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeCaretBox.Destroy;
 begin
-  if FCurrent = Self then
-  begin
-    FCurrent := nil;
-  end;
   if FPhase <> TPhase.Idle then
   begin
     ReleaseCapture;
@@ -481,11 +473,6 @@ begin
     FKeyCarets := FSession.Carets;
   end;
   FSurface := nil;
-end;
-
-class function TAtlasIdeCaretBox.TryStep(AMove: TAtlasCaretMove): Boolean;
-begin
-  Result := (FCurrent <> nil) and FCurrent.Step(AMove);
 end;
 
 end.

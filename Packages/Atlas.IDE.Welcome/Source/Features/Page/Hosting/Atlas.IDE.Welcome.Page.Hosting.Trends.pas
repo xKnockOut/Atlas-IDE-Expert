@@ -30,7 +30,8 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -54,6 +55,7 @@ type
     cDotRadius = 3;
     cEmptyHeight = 40;
   private
+    FRules: IAtlasWelcomeStatusRules;
     FSource: IAtlasTrendsSource;
     FBox: TAtlasWelcomeCanvas;
     FView: TAtlasTrendView;
@@ -85,7 +87,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Rechteck der Kachel AIndex bei der Breite AWidth.</summary>
     function TileRect(AIndex, AWidth: Integer): TRect;
@@ -109,18 +112,18 @@ type
     /// <summary>Bezeichnung der Reihe ASeries.</summary>
     class function SeriesTitle(ASeries: TAtlasTrendSeries): string; static;
     /// <summary>Wert mit Einheit, z. B. „3“, „12,4 s“ oder „18,5 Zeilen“.</summary>
-    class function ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string; static;
+    function ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string;
     /// <summary>Großer Wert der Kachel: letzter Wert mit Einheit bzw. „kein Wert“.</summary>
-    class function ValueLine(const ATile: TAtlasTrendTile): string; static;
+    function ValueLine(const ATile: TAtlasTrendTile): string;
     /// <summary>„vorher 3“ mit dem letzten bekannten Wert davor; '' ohne.</summary>
-    class function PreviousLine(const ATile: TAtlasTrendTile): string; static;
+    function PreviousLine(const ATile: TAtlasTrendTile): string;
     /// <summary>„Build 3 von 30 · Nr. 27 · 14.10.2026 17:45 · main · 1a2b3c4 · Offene TODOs: 17“: Position in den
     /// gezeigten Punkten, laufende Nummer des Builds (nur wenn sie abweicht), Zeitpunkt, Branch, Commit,
     /// Wert.</summary>
-    class function PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer): string; overload; static;
+    function PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer): string; overload;
     /// <summary>Wie oben; ANumber = False lässt die laufende Nummer weg (zu wenig Platz).</summary>
-    class function PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer; ANumber: Boolean): string;
-      overload; static;
+    function PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer; ANumber: Boolean): string;
+      overload;
     /// <summary>Dezimaltrennzeichen der Oberflächensprache.</summary>
     class function DecimalChar: Char; static;
     /// <summary>UTC-Zeit als lokale Kurzform; '' für 0.</summary>
@@ -141,8 +144,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 const
   /// <summary>Lage von Grün und Blau in TColor ($00BBGGRR) in Bit.</summary>
@@ -167,6 +169,7 @@ const
 type
   /// <summary>Zeichnet die Linie einer Kachel: Nulllinie, Stücke ohne Lücke, letzter und gewählter Punkt.</summary>
   TTrendSparkPainter = record
+    Rules: IAtlasWelcomeStatusRules;
     Canvas: TCanvas;
     Tile: TAtlasTrendTile;
     Area: TRect;
@@ -208,7 +211,7 @@ var
   mPoints: TArray<TPoint>;
 begin
   mCount := Length(Tile.Values);
-  ZeroY := TAtlasWelcomeRules.Status.PointY(0, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
+  ZeroY := Rules.PointY(0, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
   Canvas.Pen.Color := AZeroLineColor;
   Canvas.Pen.Style := psDot;
   Canvas.MoveTo(Area.Left, ZeroY);
@@ -271,8 +274,8 @@ begin
     Exit;
   end;
   mCount := Length(Tile.Values);
-  mX := TAtlasWelcomeRules.Status.PointX(mCount - 1, mCount, Area.Left, Area.Width);
-  mY := TAtlasWelcomeRules.Status.PointY(Tile.Last, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
+  mX := Rules.PointX(mCount - 1, mCount, Area.Left, Area.Width);
+  mY := Rules.PointY(Tile.Last, Tile.Bottom, Tile.Top, Area.Top, Area.Height);
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := LineColor;
   Canvas.Pen.Color := LineColor;
@@ -287,7 +290,7 @@ begin
   begin
     Exit;
   end;
-  mX := TAtlasWelcomeRules.Status.PointX(AChosen, Length(Tile.Values), Area.Left, Area.Width);
+  mX := Rules.PointX(AChosen, Length(Tile.Values), Area.Left, Area.Width);
   mY := ZeroY;
   if Tile.Has[AChosen] then
   begin
@@ -303,15 +306,16 @@ end;
 
 function TTrendSparkPainter.PointAt(AIndex: Integer): TPoint;
 begin
-  Result := Point(TAtlasWelcomeRules.Status.PointX(AIndex, Length(Tile.Values), Area.Left, Area.Width),
-    TAtlasWelcomeRules.Status.PointY(Tile.Values[AIndex], Tile.Bottom, Tile.Top, Area.Top, Area.Height));
+  Result := Point(Rules.PointX(AIndex, Length(Tile.Values), Area.Left, Area.Width),
+    Rules.PointY(Tile.Values[AIndex], Tile.Bottom, Tile.Top, Area.Top, Area.Height));
 end;
 
 { TAtlasWelcomeTrendsFrame }
 
-constructor TAtlasWelcomeTrendsFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeTrendsFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FHintTile := -1;
   FBox := TAtlasWelcomeCanvas.Create(Self);
   FBox.Parent := Body;
@@ -488,6 +492,7 @@ var
 begin
   mTile := FView.Tiles[AIndex];
   mMutedColor := StyleServices(Self).GetSystemColor(clGrayText);
+  mSpark.Rules := FRules;
   mSpark.Canvas := ACanvas;
   mSpark.Tile := mTile;
   mSpark.TextColor := StyleServices(Self).GetSystemColor(clWindowText);
@@ -579,7 +584,7 @@ begin
       // Ein paar Punkte Spielraum um die Linie: Sie ist dünn.
       if (AY >= mArea.Top - ScaleValue(cTilePadding)) and (AY <= mArea.Bottom + ScaleValue(cTilePadding)) then
       begin
-        Result.Point := TAtlasWelcomeRules.Status.NearestPoint(AX, Length(FView.Points), mArea.Left, mArea.Width);
+        Result.Point := FRules.NearestPoint(AX, Length(FView.Points), mArea.Left, mArea.Width);
       end;
       Exit;
     end;
@@ -685,9 +690,9 @@ begin
   end;
 end;
 
-class function TAtlasWelcomeTrendsFrame.ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string;
+function TAtlasWelcomeTrendsFrame.ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string;
 begin
-  Result := TAtlasWelcomeRules.Status.ValueText(ASeries, ATenths, DecimalChar);
+  Result := FRules.ValueText(ASeries, ATenths, DecimalChar);
   case ASeries of
     TAtlasTrendSeries.Duration:
       Result := Result + ' ' + TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeTrendsSeconds);
@@ -698,7 +703,7 @@ begin
   end;
 end;
 
-class function TAtlasWelcomeTrendsFrame.ValueLine(const ATile: TAtlasTrendTile): string;
+function TAtlasWelcomeTrendsFrame.ValueLine(const ATile: TAtlasTrendTile): string;
 begin
   if ATile.HasLast then
   begin
@@ -710,7 +715,7 @@ begin
   end;
 end;
 
-class function TAtlasWelcomeTrendsFrame.PreviousLine(const ATile: TAtlasTrendTile): string;
+function TAtlasWelcomeTrendsFrame.PreviousLine(const ATile: TAtlasTrendTile): string;
 var
   mValue: Integer;
 begin
@@ -722,12 +727,12 @@ begin
   end;
 end;
 
-class function TAtlasWelcomeTrendsFrame.PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer): string;
+function TAtlasWelcomeTrendsFrame.PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer): string;
 begin
   Result := PointInfo(AView, ATile, APoint, True);
 end;
 
-class function TAtlasWelcomeTrendsFrame.PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer;
+function TAtlasWelcomeTrendsFrame.PointInfo(const AView: TAtlasTrendView; ATile, APoint: Integer;
   ANumber: Boolean): string;
 var
   mPoint: TAtlasTrendPoint;
@@ -757,7 +762,7 @@ begin
   end;
   if mPoint.Commit <> '' then
   begin
-    Result := Result + ' · ' + TAtlasWelcomeRules.Status.ShortCommit(mPoint.Commit);
+    Result := Result + ' · ' + FRules.ShortCommit(mPoint.Commit);
   end;
   if mTile.Has[APoint] then
   begin

@@ -21,7 +21,8 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -32,6 +33,7 @@ type
     cButtonHeight = 24;
     cButtonPadding = 16;
   private
+    FRules: IAtlasWelcomeHeaderRules;
     FSource: IAtlasHelpSource;
     FButtons: array[TAtlasHelpButton] of TButton;
     FNote: TLabel;
@@ -48,7 +50,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeHeaderRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasHelpButton);
@@ -71,16 +74,16 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Vcl.Theme.Service;
 
 { TAtlasWelcomeHelpFrame }
 
-constructor TAtlasWelcomeHelpFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeHelpFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeHeaderRules);
 var
   mKind: TAtlasHelpButton;
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   for mKind := Low(TAtlasHelpButton) to High(TAtlasHelpButton) do
   begin
     FButtons[mKind] := TButton.Create(Self);
@@ -121,7 +124,7 @@ begin
   mKeys := (FSource <> nil) and FSource.KeysAvailable;
   for mKind := Low(TAtlasHelpButton) to High(TAtlasHelpButton) do
   begin
-    FButtons[mKind].Enabled := (FSource <> nil) and TAtlasWelcomeRules.Header.HelpEnabled(mKind, mKeys);
+    FButtons[mKind].Enabled := (FSource <> nil) and FRules.HelpEnabled(mKind, mKeys);
   end;
   Arrange;
   inherited;

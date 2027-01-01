@@ -14,10 +14,15 @@ uses
   Atlas.IDE.Editor.LinkedEditing.Hosting.Editor;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasLinkedEditingComposition = record
+  private class var
+    FEditing: TAtlasIdeLinkedEditing;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasLinkedEditingActions; static;
+    /// <summary>Werden gerade Bezeichner mitgezogen? Ohne Install False.</summary>
+    class function Active: Boolean; static;
     /// <summary>Bezeichner mitziehen (#658; ABusy: gesperrt, ASession: laufende Sitzung, AStatus: Statusfeld,
     /// ASurfaceOf: Puffer einer Ansicht) anmelden.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSessionFunc;
@@ -40,26 +45,40 @@ begin
   Result.Dismiss :=
     procedure
     begin
-      TAtlasIdeLinkedEditing.Dismiss;
+      if FEditing <> nil then
+      begin
+        FEditing.Dismiss;
+      end;
     end;
   Result.Modified :=
     procedure(AView: IInterface)
     begin
-      TAtlasIdeLinkedEditing.ViewModified(AView);
+      if FEditing <> nil then
+      begin
+        FEditing.ViewModified(AView);
+      end;
     end;
+end;
+
+class function TAtlasLinkedEditingComposition.Active: Boolean;
+begin
+  Result := (FEditing <> nil) and FEditing.Active;
 end;
 
 class procedure TAtlasLinkedEditingComposition.Install(const ABusy: TFunc<Boolean>;
   const ASession: TAtlasSessionFunc; const AStatus: TAtlasLinkedStatusProc;
   const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
-  TAtlasIdeLinkedEditing.Install(ABusy, AStatus, TAtlasLinkedEditingRules.New,
-    TAtlasLinkedEditingQuery.New(ASession), ASurfaceOf);
+  if FEditing = nil then
+  begin
+    FEditing := TAtlasIdeLinkedEditing.Create(ABusy, AStatus, TAtlasLinkedEditingRules.New,
+      TAtlasLinkedEditingQuery.New(ASession), ASurfaceOf);
+  end;
 end;
 
 class procedure TAtlasLinkedEditingComposition.Uninstall;
 begin
-  TAtlasIdeLinkedEditing.Uninstall;
+  FreeAndNil(FEditing);
 end;
 
 end.

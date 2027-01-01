@@ -45,6 +45,7 @@ uses
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Adapters.Commands,
+  Editing.Contract.CommandServices,
   Editing.Internals.ChangeSignature.Protocol,
   Editing.Internals.CommandParts,
   Editing.Internals.CommandParts.Conversions,

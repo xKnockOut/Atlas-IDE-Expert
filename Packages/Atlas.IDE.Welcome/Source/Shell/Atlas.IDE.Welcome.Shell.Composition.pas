@@ -42,8 +42,6 @@ uses
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Core.Texts,
-  Atlas.IDE.Welcome.Page.Providers.Rules,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Adapters.Module,
   Atlas.IDE.Welcome.Foundation.Settings,
   Atlas.IDE.Welcome.Shell.DiscoverUsage;
@@ -260,8 +258,6 @@ begin
   begin
     Exit;
   end;
-  // Die Ansichten entscheiden und formatieren nach den Regeln des Features; beim Abmelden zurück (ReleaseRules).
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   mModule := TAtlasWelcomeModule.Create(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.ModuleName),
     ModuleHooks);
   mRef := mModule as IAtlasModule;
@@ -281,14 +277,9 @@ begin
   Result := True;
 end;
 
-procedure ReleaseRules;
-begin
-  TAtlasWelcomeRules.Release;
-end;
-
 procedure UnregisterModule;
 begin
-  TAtlasModuleHost.Unregister(GScope, TAtlasWelcomeModule.cModuleId, HInstance, ReleaseRules);
+  TAtlasModuleHost.Unregister(GScope, TAtlasWelcomeModule.cModuleId, HInstance, nil);
 end;
 
 initialization

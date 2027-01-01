@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Welcome.Adapters.OwnTileChoices,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeOwnTileEditing }
 
@@ -90,7 +91,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      mDone := TAtlasOwnTileDialog.Execute(mTile, Choices);
+      mDone := TAtlasOwnTileDialog.Execute(mTile, Choices, TAtlasPageRules.Views.OwnTiles);
     end);
   if mDone then
   begin

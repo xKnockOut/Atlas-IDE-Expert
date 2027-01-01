@@ -841,7 +841,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Lsp.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Lsp.ExeSize.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.pas"/>
-        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.DocumentLinks.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MethodOrder.Arrangement.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MethodOrder.Types.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.MethodOrder.Blocks.pas"/>
@@ -967,7 +967,7 @@
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.TemplateContext.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.TemplateContext.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Adapters\Editing.Adapters.SlashMenu.pas"/>
-        <DCCReference Include="Source\Features\Editing\Adapters\Editing.Adapters.DocumentLinks.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.DocumentLinks.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.CodeActions.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.UsesCommand.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.pas"/>
@@ -1058,6 +1058,7 @@
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.PasteAsTypes.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Adapters\Editing.Adapters.RefactoringCommands.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.ChangeType.pas"/>
+        <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.CommandServices.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.CommandParts.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.CommandParts.Conversions.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.CommandParts.Fixes.pas"/>

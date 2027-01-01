@@ -318,11 +318,9 @@ Atlas.IDE.Editor.Completion.Hosting.PopupPainter
 Atlas.IDE.Editor.Completion.Hosting.PopupState
 Atlas.IDE.Editor.Completion.Hosting.PopupView
 Atlas.IDE.Editor.ExpressionType.Hosting.Command
-Atlas.IDE.Editor.Folds.Hosting.Regions
 Atlas.IDE.Editor.Gutter.Hosting.Column
 Atlas.IDE.Editor.Gutter.Hosting.ColumnState
 Atlas.IDE.Editor.Gutter.Hosting.Symbols
-Atlas.IDE.Editor.Hide.Hosting.Service
 Atlas.IDE.Editor.Hover.Hosting.Editor
 Atlas.IDE.Editor.Hover.Hosting.EditorContent
 Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight
@@ -333,9 +331,6 @@ Atlas.IDE.Editor.Hover.Hosting.Tip
 Atlas.IDE.Editor.Hover.Hosting.TipMeasure
 Atlas.IDE.Editor.InlayHints.Hosting.Editor
 Atlas.IDE.Editor.LineMove.Hosting.Editor
-Atlas.IDE.Editor.LinkedEditing.Hosting.Editor
-Atlas.IDE.Editor.MultiCursor.Hosting.Box
-Atlas.IDE.Editor.MultiCursor.Hosting.Editor
 Atlas.IDE.Editor.MultiCursor.Hosting.Sequence
 Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar
 Atlas.IDE.Editor.MultiCursor.Hosting.Wrap

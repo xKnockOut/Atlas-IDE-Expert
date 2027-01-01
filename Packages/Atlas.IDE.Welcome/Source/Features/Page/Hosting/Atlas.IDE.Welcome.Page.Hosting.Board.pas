@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Board.Scroller,
   Atlas.IDE.Welcome.Page.Hosting.Board.Menus,
   Atlas.IDE.Welcome.Page.Hosting.Board.Arranger,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
   /// <summary>Tafel: Kopf, Scrollbox und Bereichs-Frames; verteilt die Bereiche und gibt Aufrufe zwischen
@@ -73,6 +74,9 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Regeln für Tafel, Kopf und Suchfeld; einmal nach dem Anlegen, vor Rebuild. Die IDE legt die Tafel
+    /// des Dockfensters selbst an, deshalb nicht im Konstruktor.</summary>
+    procedure UseRules(const ARules: TAtlasWelcomeRuleSet);
     /// <summary>Bereiche neu verteilen: ASections (sichtbare, mit Titel) nach ALayout in AColumns Spalten
     /// (mit AutoFold höchstens so viele, wie nebeneinander passen).</summary>
     procedure Rebuild(const ASections: TArray<TAtlasWelcomeSection>; const ALayout: TAtlasWelcomeLayout;
@@ -106,7 +110,6 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Welcome.Page.Hosting.Flow,
   Atlas.IDE.Welcome.Page.Hosting.Header,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 procedure TAtlasWelcomeBoardFrame.ReadSource;
@@ -194,7 +197,6 @@ begin
   inherited Create(AOwner);
   FViews := TObjectDictionary<string, TAtlasWelcomeSectionFrame>.Create([doOwnsValues]);
   FPlacement.Wanted := 2;
-  FLayout := TAtlasWelcomeRules.Board.Atlas;
   FHeader := TAtlasWelcomeHeaderFrame.Create(Self);
   FHeader.Parent := Self;
   FHeader.Align := alTop;
@@ -209,6 +211,13 @@ begin
   FArranger := TAtlasWelcomeBoardArranger.Create(Self);
   FMenus := TAtlasWelcomeBoardMenus.Create(Self);
   FScroller := TAtlasWelcomeBoardScroller.Create(Self);
+end;
+
+procedure TAtlasWelcomeBoardFrame.UseRules(const ARules: TAtlasWelcomeRuleSet);
+begin
+  FRules := ARules;
+  FLayout := FRules.Board.Atlas;
+  FHeader.UseRules(FRules.Header, FRules.Search);
 end;
 
 destructor TAtlasWelcomeBoardFrame.Destroy;
@@ -256,7 +265,8 @@ var
   mItem: TAtlasWelcomePlaced;
   mFrame: TAtlasWelcomeSectionFrame;
 begin
-  if FPlacement.Placing or (FViews = nil) then
+  // Ohne Regeln gibt es noch nichts zu verteilen (Größenwechsel zwischen Anlegen und UseRules).
+  if FPlacement.Placing or (FViews = nil) or (FRules.Board = nil) then
   begin
     Exit;
   end;
@@ -268,7 +278,7 @@ begin
     begin
       mCount := TAtlasWelcomeFlow.FitColumns(FPlacement.Wanted, FScroll.ClientWidth, cGap, cFoldWidth);
     end;
-    FPlacement.Cells := TAtlasWelcomeRules.Board.Cells(FLayout, ViewSections, mCount);
+    FPlacement.Cells := FRules.Board.Cells(FLayout, ViewSections, mCount);
     FPlacement.Columns := ColumnIds(FPlacement.Cells);
     // Breite zuerst: Bereiche mit umbrechendem Text (#756) berechnen ihre Höhe danach.
     FPlacement.Placed := TAtlasWelcomeFlow.Place(FPlacement.Cells, FScroll.ClientWidth, cGap, cMinColumnWidth,
@@ -303,7 +313,7 @@ procedure TAtlasWelcomeBoardFrame.Rearranged(const ALayout: TAtlasWelcomeLayout)
 var
   mLayout: TAtlasWelcomeLayout;
 begin
-  if TAtlasWelcomeRules.Board.Same(ALayout, FLayout) then
+  if FRules.Board.Same(ALayout, FLayout) then
   begin
     Exit;
   end;

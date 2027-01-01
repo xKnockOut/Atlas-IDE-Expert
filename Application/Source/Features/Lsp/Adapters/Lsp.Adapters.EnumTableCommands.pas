@@ -8,6 +8,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.DocumentCommands,
   Lsp.Contract.Editor;
 

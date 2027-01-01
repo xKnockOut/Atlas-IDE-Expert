@@ -44,7 +44,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   System.DateUtils,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle des Bereichs „Projektverlauf“ für die Tests.</summary>
@@ -93,7 +94,7 @@ begin
 end;
 function TrendsFrame(AHost: TForm; const ASource: IAtlasTrendsSource): TAtlasWelcomeTrendsFrame;
 begin
-  Result := TAtlasWelcomeTrendsFrame.Create(AHost);
+  Result := TAtlasWelcomeTrendsFrame.Create(AHost, TAtlasWelcomeRuleProviders.All.Status);
   Result.Parent := AHost;
   Result.Width := 600;
   Result.Source := ASource;
@@ -105,31 +106,34 @@ var
   mSaved: TAtlasLanguage;
   mView: TAtlasTrendView;
   mTile: TAtlasTrendTile;
+  mFrame: TAtlasWelcomeTrendsFrame;
 begin
   mSaved := TAtlasStrings.Language;
+  mFrame := TAtlasWelcomeTrendsFrame.Create(nil, TAtlasWelcomeRuleProviders.All.Status);
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mView := TAtlasWelcomeTrends.View(TrendSummary('C:\P\Kasse.dproj', [12, 9, 6, 3, 0]),
       TAtlasWelcomeTrends.ParseSeries(TAtlasWelcomeTrends.cDefaultSeries), 30);
     Assert.AreEqual(5, Integer(Length(mView.Tiles)));
     mTile := mView.Tiles[0];
-    Assert.AreEqual('0', TAtlasWelcomeTrendsFrame.ValueLine(mTile));
-    Assert.AreEqual('vorher 3', TAtlasWelcomeTrendsFrame.PreviousLine(mTile));
+    Assert.AreEqual('0', mFrame.ValueLine(mTile));
+    Assert.AreEqual('vorher 3', mFrame.PreviousLine(mTile));
     // Regeltreffer ohne Baseline: kein Wert statt 0, kein Vorwert.
     mTile := mView.Tiles[1];
     Assert.AreEqual(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeTrendsNoValue),
-      TAtlasWelcomeTrendsFrame.ValueLine(mTile));
-    Assert.AreEqual('', TAtlasWelcomeTrendsFrame.PreviousLine(mTile));
-    Assert.AreEqual('7', TAtlasWelcomeTrendsFrame.ValueLine(mView.Tiles[2]));
-    Assert.AreEqual('12,5 s', TAtlasWelcomeTrendsFrame.ValueLine(mView.Tiles[3]));
-    Assert.AreEqual('vorher 12,5 s', TAtlasWelcomeTrendsFrame.PreviousLine(mView.Tiles[3]));
-    Assert.AreEqual('11,8 Zeilen', TAtlasWelcomeTrendsFrame.ValueWithUnit(TAtlasTrendSeries.MethodLength, 118));
+      mFrame.ValueLine(mTile));
+    Assert.AreEqual('', mFrame.PreviousLine(mTile));
+    Assert.AreEqual('7', mFrame.ValueLine(mView.Tiles[2]));
+    Assert.AreEqual('12,5 s', mFrame.ValueLine(mView.Tiles[3]));
+    Assert.AreEqual('vorher 12,5 s', mFrame.PreviousLine(mView.Tiles[3]));
+    Assert.AreEqual('11,8 Zeilen', mFrame.ValueWithUnit(TAtlasTrendSeries.MethodLength, 118));
     Assert.AreEqual('Projektverlauf', TAtlasWelcomeTrendsFrame.TitleText);
     Assert.AreEqual('Warnungen + Hinweise', TAtlasWelcomeTrendsFrame.SeriesTitle(TAtlasTrendSeries.Warnings));
     TAtlasStrings.Language := TAtlasLanguage.English;
-    Assert.AreEqual('11.8 lines', TAtlasWelcomeTrendsFrame.ValueWithUnit(TAtlasTrendSeries.MethodLength, 118));
-    Assert.AreEqual('before 3', TAtlasWelcomeTrendsFrame.PreviousLine(mView.Tiles[0]));
+    Assert.AreEqual('11.8 lines', mFrame.ValueWithUnit(TAtlasTrendSeries.MethodLength, 118));
+    Assert.AreEqual('before 3', mFrame.PreviousLine(mView.Tiles[0]));
   finally
+    mFrame.Free;
     TAtlasStrings.Language := mSaved;
   end;
 end;
@@ -189,7 +193,7 @@ begin
     mFrame.UpdateContent;
     ClickTrendPoint(mFrame, 0, 0);
     Assert.Contains(mFrame.InfoText, 'Build 1 von 3 · Nr. 3 · ');
-    mInfo := TAtlasWelcomeTrendsFrame.PointInfo(mFrame.View, 0, 0, False);
+    mInfo := mFrame.PointInfo(mFrame.View, 0, 0, False);
     Assert.Contains(mInfo, 'Build 1 von 3 · ');
     Assert.IsFalse(mInfo.Contains('Nr.'), 'ohne Platz ohne laufende Nummer');
     Assert.Contains(mInfo, 'Warnungen + Hinweise: 6');

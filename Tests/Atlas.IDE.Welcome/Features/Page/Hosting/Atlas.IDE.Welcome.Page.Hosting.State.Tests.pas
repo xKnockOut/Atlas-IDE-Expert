@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Welcome.Page.Internals.State,
   Atlas.IDE.Welcome.Page.Hosting.State,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle der Zustandskachel für die Tests; merkt sich die Aufrufe.</summary>
@@ -142,7 +143,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeStateFrame.Create(mHost);
+    mFrame := TAtlasWelcomeStateFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Status);
     mFrame.Parent := mHost;
     mFrame.Source := mSource;
     Assert.AreEqual(5, Integer(Length(mFrame.Rows)));
@@ -170,7 +171,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeStateFrame.Create(mHost);
+    mFrame := TAtlasWelcomeStateFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Status);
     mFrame.Parent := mHost;
     mFrame.Source := mSource;
     // Zeile ohne Aktion (Server) und ohne Zeile im Statusfeld (Diagnosemodus): nichts.
@@ -202,7 +203,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeStateFrame.Create(mHost);
+    mFrame := TAtlasWelcomeStateFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Status);
     mFrame.Parent := mHost;
     mFrame.Source := mSource;
     mRow := mFrame.ScaleValue(TAtlasWelcomeStateFrame.cRowHeight);

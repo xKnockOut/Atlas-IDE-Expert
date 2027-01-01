@@ -6,6 +6,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.DocumentCommands,
   Atlas.Tests.LspRequests;
 

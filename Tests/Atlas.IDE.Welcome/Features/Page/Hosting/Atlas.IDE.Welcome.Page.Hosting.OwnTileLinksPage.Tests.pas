@@ -44,7 +44,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Winapi.Windows,
   System.SysUtils,
@@ -66,7 +65,7 @@ begin
   mTile := Default(TAtlasOwnTile);
   mTile.Kind := TAtlasOwnTileKind.Links;
   mTile.Title := 'Team links';
-  FDialog := TAtlasOwnTileDialog.CreateFor(mTile, FChoices);
+  FDialog := TAtlasOwnTileDialog.CreateFor(mTile, FChoices, TAtlasWelcomeRuleProviders.All.OwnTiles);
   TAtlasDialogSmoke.Realize(FDialog);
   FPage := FDialog.Page(TAtlasOwnTileKind.Links) as TAtlasOwnTileLinksPage;
 end;
@@ -208,8 +207,6 @@ begin
 end;
 
 initialization
-  // Wie die Shell beim Anmelden des Moduls: Die Ansichten fragen ihre Regeln über TAtlasWelcomeRules.
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   TDUnitX.RegisterTestFixture(TAtlasOwnTileLinksPageTests);
 
 end.

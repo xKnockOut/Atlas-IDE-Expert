@@ -20,7 +20,8 @@ uses
   Atlas.Plugin.Status.Lines,
   Atlas.Vcl.Images.Symbol,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Hosting.SearchBox;
+  Atlas.IDE.Welcome.Page.Hosting.SearchBox,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
   /// <summary>Was der Kopf zeigt; die IDE-Schicht füllt es.</summary>
@@ -48,6 +49,8 @@ type
     cSearchMarginY = 19;
     cSearchMarginRight = 12;
   private
+    FRules: IAtlasWelcomeHeaderRules;
+    FSearchRules: IAtlasWelcomeSearchRules;
     FSymbol: TAtlasSymbolImage;
     FGreeting: TLabel;
     FInfo: TLabel;
@@ -63,6 +66,8 @@ type
     procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Regeln für Gruß und Suchfeld; einmal nach dem Anlegen, vor ShowInfo und ShowSearch.</summary>
+    procedure UseRules(const ARules: IAtlasWelcomeHeaderRules; const ASearch: IAtlasWelcomeSearchRules);
     /// <summary>Gruß und Kurzstatus zeigen; gleiche Angaben wie zuletzt lassen den Kopf unberührt (jede Änderung im
     /// Statusfeld fragt nach, meist ohne Folgen für den Kopf).</summary>
     procedure ShowInfo(const AInfo: TAtlasWelcomeHeaderInfo);
@@ -74,7 +79,7 @@ type
     /// <summary>Suchfeld zeigen (beim ersten Mal anlegen) bzw. ausblenden und leeren (#760).</summary>
     procedure ShowSearch(AVisible: Boolean);
     /// <summary>„Guten Abend, Marco“; ohne Namen nur der Gruß.</summary>
-    class function GreetingText(AHour: Integer; const AFirstName: string): string; static;
+    function GreetingText(AHour: Integer; const AFirstName: string): string;
     /// <summary>„Server läuft · 1.284 Units im Index“ in der Sprache der IDE.</summary>
     class function StatusText(APhase: TAtlasServerPhase; AUnits: Integer; AIndexing: Boolean;
       APercent: Integer): string; static;
@@ -102,8 +107,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Welcome.Page.Contract.Views,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 const
   // Maße in logischen Pixeln bei 96 dpi.
@@ -211,6 +215,13 @@ begin
   end;
 end;
 
+procedure TAtlasWelcomeHeaderFrame.UseRules(const ARules: IAtlasWelcomeHeaderRules;
+  const ASearch: IAtlasWelcomeSearchRules);
+begin
+  FRules := ARules;
+  FSearchRules := ASearch;
+end;
+
 procedure TAtlasWelcomeHeaderFrame.ShowInfo(const AInfo: TAtlasWelcomeHeaderInfo);
 begin
   if FFilled and SameInfo(FData, AInfo) then
@@ -257,7 +268,7 @@ begin
   end;
   if AVisible and (FSearch = nil) then
   begin
-    FSearch := TAtlasWelcomeSearchBox.Create(Self);
+    FSearch := TAtlasWelcomeSearchBox.Create(Self, FSearchRules);
     FSearch.Parent := FSearchHost;
     FSearch.Align := alClient;
   end;
@@ -280,9 +291,9 @@ begin
   Arrange;
 end;
 
-class function TAtlasWelcomeHeaderFrame.GreetingText(AHour: Integer; const AFirstName: string): string;
+function TAtlasWelcomeHeaderFrame.GreetingText(AHour: Integer; const AFirstName: string): string;
 begin
-  case TAtlasWelcomeRules.Header.DayTimeOf(AHour) of
+  case FRules.DayTimeOf(AHour) of
     TAtlasDayTime.Morning:
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeMorning);
     TAtlasDayTime.Day:

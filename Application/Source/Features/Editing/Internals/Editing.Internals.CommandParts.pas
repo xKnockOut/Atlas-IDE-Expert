@@ -1,12 +1,12 @@
-﻿/// <summary>Was die Refactoring-Befehle vom Host brauchen, und die gemeinsame Basis ihrer Teile.</summary>
-/// <remarks>Jeder Teil meldet seine Befehle selbst an und liefert seine Code-Aktionen; die Prüfung der Argumente, der
-/// Einstellung und des geöffneten Dokuments steht in TDocumentCommands einmal.</remarks>
+﻿/// <summary>Gemeinsame Basis der Teile, aus denen die Refactoring-Befehle bestehen.</summary>
+/// <remarks>Was sie vom Host brauchen, steht in Editing.Contract.CommandServices. Jeder Teil meldet seine Befehle selbst
+/// an und liefert seine Code-Aktionen; die Prüfung der Argumente, der Einstellung und des geöffneten Dokuments steht in
+/// TDocumentCommands einmal.</remarks>
 unit Editing.Internals.CommandParts;
 
 interface
 
 uses
-  System.SysUtils,
   System.JSON,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Configuration.Contract,
@@ -15,52 +15,10 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.DocumentCommands,
-  Atlas.Common.Semantics.NameResolver,
-  Editing.Contract.ChangeType,
+  Editing.Contract.CommandServices,
   Editing.Internals.Refactorings;
 
 type
-  /// <summary>Text zu einer Datei, z. B. Sprachstand oder Delphi-Version.</summary>
-  TEditingUriTextFunc = reference to function(const AUri: string): string;
-  /// <summary>Präfixe neuer Namen für die Datei AUri.</summary>
-  TEditingNamesFunc = reference to function(const AUri: string): TPascalNamePrefixes;
-  /// <summary>Code-Aktionen eines anderen Features für den Bereich ARange der Datei AUri.</summary>
-  TEditingActionsFunc = reference to function(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-  /// <summary>Datenfluss für „Typ ändern“ über die Dateien AFiles mit der Namensauflösung AResolver.</summary>
-  TEditingFlowFunc = reference to function(AResolver: TNameResolver; const AFiles: TArray<string>): TChangeTypeFlow;
-
-  /// <summary>Was die Refactoring-Befehle vom Host brauchen; seine Arbeitsbereiche kennt das Feature nicht.</summary>
-  TEditingCommandServices = record
-    /// <summary>Dokumente, Index und Projekt, die jeder Befehl am Dokument braucht.</summary>
-    Base: TDocumentCommandServices;
-    ProjectFiles: TDocumentNamesFunc;
-    /// <summary>Begleitdateien zu einer Datei für „Unit aufteilen“; nil = keine.</summary>
-    CompanionFilesFor: TFunc<string, TArray<string>>;
-    SettingsFor: TRefactoringSettingsFunc;
-    FormatStyleFor: TFormatStyleFunc;
-    LanguageLevelFor: TEditingUriTextFunc;
-    DelphiVersionFor: TEditingUriTextFunc;
-    /// <summary>uses-Umfeld einer Datei; False ohne Projekt.</summary>
-    UsesContextFor: TUsesContextProvider;
-    /// <summary>Meldungen des letzten Compilerlaufs zu einer Datei.</summary>
-    MessagesFor: TCompilerMessagesFunc;
-    NewNamesFor: TEditingNamesFunc;
-    /// <summary>Präfixe nach der Konfiguration der Namensregel, auch wenn sie nicht läuft (Code-Vorlagen, #2656);
-    /// nil = Vorgaben der Regel.</summary>
-    NamingFor: TEditingNamesFunc;
-    /// <summary>classCompletion.typeComment der Datei (#1838).</summary>
-    TypeCommentFor: TEditingUriTextFunc;
-    /// <summary>Code-Aktionen zu Namenstabellen von Aufzählungen, zwischen denen dieses Features; nil = keine.
-    /// </summary>
-    EnumTableActions: TEditingActionsFunc;
-    /// <summary>Code-Aktionen „Unit nicht gefunden“, zwischen denen dieses Features; nil = keine.</summary>
-    MissingUnitActions: TEditingActionsFunc;
-    /// <summary>Datenfluss für „Typ ändern“ (#2153).</summary>
-    ChangeTypeFlow: TEditingFlowFunc;
-    /// <summary>Prüfung nach „Typ ändern“; nil = keine.</summary>
-    ChangeTypeCheck: TChangeTypeCheck;
-  end;
-
   /// <summary>Basis der Teile: Zugriff auf die Dienste des Hosts.</summary>
   TEditingCommandPart = class(TDocumentCommands)
   private
@@ -111,6 +69,7 @@ function RefactoringContext(const AServices: TEditingCommandServices; const AUri
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.LanguageFeatures;
 

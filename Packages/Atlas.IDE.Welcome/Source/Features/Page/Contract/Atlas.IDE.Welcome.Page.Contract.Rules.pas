@@ -2,8 +2,8 @@
 /// <remarks>
 /// Regeln der Willkommensseite als Vertrag: Was die Ansichten (Atlas.IDE.Welcome.Page.Hosting.*) entscheiden oder
 /// formatieren lassen, ohne die Logik des Features selbst einzubinden. Umgesetzt in
-/// Atlas.IDE.Welcome.Page.Providers.Rules; die Shell reicht die Umsetzung beim Anmelden an
-/// Atlas.IDE.Welcome.Page.Hosting.Rules und nimmt sie beim Abmelden zurück.</remarks>
+/// Atlas.IDE.Welcome.Page.Providers.Rules. Wer eine Ansicht erzeugt, übergibt ihr die Regeln; sie hält sie, solange
+/// es sie gibt.</remarks>
 unit Atlas.IDE.Welcome.Page.Contract.Rules;
 
 interface

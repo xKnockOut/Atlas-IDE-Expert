@@ -103,7 +103,6 @@ uses
   Vcl.Themes,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Flow,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 const
@@ -169,7 +168,7 @@ begin
     TAtlasArrangePartKind.Edit:
       FBoard.SetEditingLater(not FBoard.State.Editing);
     TAtlasArrangePartKind.Column:
-      FBoard.Rearranged(TAtlasWelcomeRules.Board.WithColumns(FBoard.Layout, StrToIntDef(APart.Value,
+      FBoard.Rearranged(FBoard.Rules.Board.WithColumns(FBoard.Layout, StrToIntDef(APart.Value,
         FBoard.Layout.Columns)));
     TAtlasArrangePartKind.Reset:
       FBoard.Later(
@@ -249,7 +248,7 @@ begin
   Target(mColumn, mBefore);
   // Danach wieder die Vorgabe: Ende der Spalte mit dem meisten Platz.
   SetTarget(-1, '');
-  FBoard.Rearranged(TAtlasWelcomeRules.Board.MovedTo(FBoard.Layout, mId, mColumn, mBefore));
+  FBoard.Rearranged(FBoard.Rules.Board.MovedTo(FBoard.Layout, mId, mColumn, mBefore));
 end;
 
 function TAtlasWelcomeBoardArranger.GripMove(const AId: string; ADirection: TAtlasWelcomeMove): Boolean;
@@ -257,7 +256,7 @@ var
   mMoved: TAtlasWelcomeLayout;
   mGrip: TAtlasWelcomeGrip;
 begin
-  Result := FBoard.State.Editing and TAtlasWelcomeRules.Board.MovedBy(FBoard.Layout, AId, ADirection,
+  Result := FBoard.State.Editing and FBoard.Rules.Board.MovedBy(FBoard.Layout, AId, ADirection,
     FBoard.ViewSections,
       mMoved);
   if not Result then
@@ -279,9 +278,9 @@ var
 begin
   case ATool of
     TAtlasWelcomeTool.Width:
-      FBoard.Rearranged(TAtlasWelcomeRules.Board.WithWidth(FBoard.Layout, AId,
+      FBoard.Rearranged(FBoard.Rules.Board.WithWidth(FBoard.Layout, AId,
         TAtlasWelcomeLayout.cMinWidth + TAtlasWelcomeLayout.cMaxWidth -
-        TAtlasWelcomeRules.Board.WidthOf(FBoard.Layout, AId)));
+        FBoard.Rules.Board.WidthOf(FBoard.Layout, AId)));
     TAtlasWelcomeTool.Eye:
       begin
         mId := AId;
@@ -432,7 +431,7 @@ begin
     begin
       mGrip := EnsureGrip(mFrame);
       mTools := EnsureTools(mFrame);
-      mTools.Wide := TAtlasWelcomeRules.Board.WidthOf(FBoard.Layout, mFrame.SectionId) > 1;
+      mTools.Wide := FBoard.Rules.Board.WidthOf(FBoard.Layout, mFrame.SectionId) > 1;
       mTools.Invalidate;
       mFrame.TitleLabel.Left := mGrip.Width + WelcomeScaled(mFrame, cTitleGripGap);
     end

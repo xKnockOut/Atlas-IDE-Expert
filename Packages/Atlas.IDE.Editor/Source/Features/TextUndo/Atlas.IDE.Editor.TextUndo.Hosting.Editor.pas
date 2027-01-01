@@ -16,28 +16,26 @@ uses
   Atlas.IDE.Editor.TextUndo.Contract;
 
 type
+  /// <summary>Strg+Z und Umschalt+Strg+Z am Puffer der obersten Ansicht.</summary>
   TAtlasIdeTextUndo = class
   public const
     /// <summary>Höchstens so viele Schritte der IDE je Tastendruck.</summary>
     cMaxSteps = 200;
-  private class var
+  private
     FRules: IAtlasTextUndoRules;
     FBusy: TFunc<Boolean>;
-  private
     /// <summary>Zurücknehmen bzw. wiederherstellen (ARedo), bis sich der Text geändert hat; False gibt die Taste an die
     /// IDE.</summary>
-    class function Attempt(ARedo: Boolean): Boolean; static;
+    function Attempt(ARedo: Boolean): Boolean;
   public
-    /// <summary>Anmelden (ARules: Rechnung, ABusy: andere Bearbeitungshilfe läuft).</summary>
-    class procedure Install(const ARules: IAtlasTextUndoRules; const ABusy: TFunc<Boolean>); static;
-    /// <summary>Abmelden; danach bleibt jede Taste der IDE.</summary>
-    class procedure Uninstall; static;
+    /// <summary>ARules: Rechnung, ABusy: andere Bearbeitungshilfe läuft.</summary>
+    constructor Create(const ARules: IAtlasTextUndoRules; const ABusy: TFunc<Boolean>);
     /// <summary>editor.undoSingleStep an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Strg+Z: True, wenn Atlas zurückgenommen hat; False gibt die Taste an die IDE.</summary>
-    class function TryUndo: Boolean; static;
+    function TryUndo: Boolean;
     /// <summary>Umschalt+Strg+Z: wie TryUndo, wiederherstellen.</summary>
-    class function TryRedo: Boolean; static;
+    function TryRedo: Boolean;
   end;
 
 implementation
@@ -86,16 +84,11 @@ end;
 
 { TAtlasIdeTextUndo }
 
-class procedure TAtlasIdeTextUndo.Install(const ARules: IAtlasTextUndoRules; const ABusy: TFunc<Boolean>);
+constructor TAtlasIdeTextUndo.Create(const ARules: IAtlasTextUndoRules; const ABusy: TFunc<Boolean>);
 begin
+  inherited Create;
   FRules := ARules;
   FBusy := ABusy;
-end;
-
-class procedure TAtlasIdeTextUndo.Uninstall;
-begin
-  FBusy := nil;
-  FRules := nil;
 end;
 
 class function TAtlasIdeTextUndo.Enabled: Boolean;
@@ -103,17 +96,17 @@ begin
   Result := TAtlasSettings.Current.UndoSingleStep;
 end;
 
-class function TAtlasIdeTextUndo.TryUndo: Boolean;
+function TAtlasIdeTextUndo.TryUndo: Boolean;
 begin
   Result := Attempt(False);
 end;
 
-class function TAtlasIdeTextUndo.TryRedo: Boolean;
+function TAtlasIdeTextUndo.TryRedo: Boolean;
 begin
   Result := Attempt(True);
 end;
 
-class function TAtlasIdeTextUndo.Attempt(ARedo: Boolean): Boolean;
+function TAtlasIdeTextUndo.Attempt(ARedo: Boolean): Boolean;
 var
   mView: IOTAEditView;
   mSurface: IAtlasTextUndoSurface;
