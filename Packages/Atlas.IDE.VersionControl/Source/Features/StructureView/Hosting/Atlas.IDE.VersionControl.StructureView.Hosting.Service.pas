@@ -32,7 +32,9 @@ type
     FAlive: IAtlasRequestAlive;
     /// <summary>Nummer des letzten Vergleichs; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
+    /// <summary>Inhalt des Fensters; nil, solange es nicht offen ist.</summary>
     function Frame: TAtlasStructureFrame;
+    /// <summary>Verbindet die Ereignisse von AFrame mit dem Dienst.</summary>
     procedure Wire(AFrame: TAtlasStructureFrame);
     /// <summary>Grund AMessage und der Zeilenvergleich der ganzen Datei.</summary>
     procedure Fallback(AMessage: TAtlasStructureTextId);
@@ -41,8 +43,11 @@ type
     /// <summary>Lässt AVersions samt AUnits vom Server vergleichen.</summary>
     procedure Compare(ARequest: Integer; const AVersions: TAtlasStructureVersions;
       const AUnits: TArray<TAtlasStructureUnit>);
+    /// <summary>Antwort des Servers zum Vergleich ARequest: Änderungen zeigen oder auf Zeilen ausweichen.</summary>
     procedure AnswerArrived(ARequest: Integer; const AAnswer: string);
+    /// <summary>Knopf „Textvergleich“: dieselben Fassungen als Text vergleichen.</summary>
     procedure TextCompareClick(Sender: TObject);
+    /// <summary>Springt zur Stelle der Änderung AChange im Editor.</summary>
     procedure ShowPlace(Sender: TObject; const AChange: TAtlasStructureChange);
   public
     /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>

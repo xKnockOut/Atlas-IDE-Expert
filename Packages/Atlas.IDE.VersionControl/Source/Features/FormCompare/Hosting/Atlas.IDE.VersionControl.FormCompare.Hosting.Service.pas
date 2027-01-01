@@ -39,16 +39,23 @@ type
     FNew: TBytes;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
+    /// <summary>Inhalt des Fensters; nil, solange es nicht offen ist.</summary>
     function Frame: TAtlasFormCompareFrame;
+    /// <summary>Verbindet die Ereignisse von AFrame mit dem Dienst.</summary>
     procedure Wire(AFrame: TAtlasFormCompareFrame);
     /// <summary>Zustand AState mit dem Grund AMessage.</summary>
     procedure Say(AState: TAtlasFormCompareState; AMessage: TAtlasFormCompareTextId);
+    /// <summary>Die Basisfassung zur Anfrage ARequest ist da: mit dem Editorinhalt vergleichen lassen.</summary>
     procedure VersionArrived(ARequest: Integer; const AVersion: TAtlasFormVersion);
+    /// <summary>Antwort des Servers zur Anfrage ARequest: Änderungen zeigen.</summary>
     procedure AnswerArrived(ARequest: Integer; const AAnswer: string);
+    /// <summary>Knopf „Aktualisieren“ oder andere Basis: neu vergleichen.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Knopf „Textvergleich“: beide Fassungen als Text vergleichen.</summary>
     procedure TextCompareClick(Sender: TObject);
     /// <summary>Holt die Branches zum verglichenen Formular für die Auswahl.</summary>
     procedure LoadBranches;
+    /// <summary>Zeigt die Komponente der Änderung AChange im Formular.</summary>
     procedure ShowComponent(Sender: TObject; const AChange: TAtlasFormChange);
   public
     /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
