@@ -34,13 +34,13 @@ type
     procedure PassCatalog;
   protected
     { IAtlasRuleEditorHost }
-    /// <summary>Bearbeitete Einstellungsdatei.</summary>
+    /// <inheritdoc/>
     function ConfigFile: string;
-    /// <summary>Wert unter APath ("rules.&lt;id&gt;") auf AJson setzen; '' entfernt ihn.</summary>
+    /// <inheritdoc/>
     procedure WriteRule(const APath, AJson: string);
-    /// <summary>Der Benutzer hat Regeln geändert: Zustand des Felds nachführen.</summary>
+    /// <inheritdoc/>
     procedure RulesChanged;
-    /// <summary>Der Regel-Editor hat eine andere Höhe: Felder darunter verschieben (#1296).</summary>
+    /// <inheritdoc/>
     procedure EditorResized;
     function RuleGroups: TArray<string>; override;
     function RuleGroupCaption(const AGroup: string): string; override;
