@@ -7,42 +7,48 @@
 /// - CompareFinished nach jedem Abgleich: eine Zeile in der Meldungsansicht, wenn der Bau Lücken hat; ein offener
 ///   Dialog liest neu.
 /// - Der Minimalfall öffnet sich über dem Dialog, nicht im Rückruf des Servers, sondern danach im Hauptthread.
-/// Die Dienste reicht die Shell als TAtlasRuleGapServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im
+/// Die Dienste reicht die Shell als TAtlasRuleGapServices herein und gibt den Dienst beim Abmelden frei. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Build.RuleGaps.Hosting.Service;
 
 interface
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.RuleGaps.Contract,
   Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog,
   Atlas.IDE.Build.RuleGaps.Hosting.Dialog;
 
 type
-  TAtlasIdeRuleGaps = class
-  private class var
+  /// <summary>„Regellücken …“ als Befehl und nach dem Abgleich eines Baus.</summary>
+  IAtlasRuleGapService = interface(IAtlasDialogCommand)
+    ['{F16B40D9-7A2E-4D83-B5C4-09E8371A6CF2}']
+    /// <summary>Abgleich nach einem Bau beendet: Stand und Zahl der Lücken.</summary>
+    procedure CompareFinished(AState: TAtlasRuleGapState; AFound: Integer);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasRuleGapService = class(TAtlasDialogFlow, IAtlasRuleGapService)
+  private
     FServices: TAtlasRuleGapServices;
-    FInstalled: Boolean;
     /// <summary>Offener Dialog; nil ohne.</summary>
     FDialog: TAtlasRuleGapDialog;
     /// <summary>Offener Minimalfall über FDialog; nil ohne.</summary>
     FCaseDialog: TAtlasRuleGapCaseDialog;
-  private
     /// <summary>Zeigt den Fall nach dem Rückruf des Servers, wenn der Dialog dann noch offen ist.</summary>
-    class procedure QueueCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase); static;
+    procedure QueueCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
     /// <summary>Zeigt den Minimalfall modal über dem offenen Dialog.</summary>
-    class procedure ShowCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase); static;
+    procedure ShowCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasRuleGapServices); static;
-    /// <summary>Schließt offene Dialoge und vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Sind Dienste angemeldet?</summary>
-    class function Installed: Boolean; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasRuleGapServices);
     /// <summary>Dialog „Atlas-Regellücken“ zeigen.</summary>
-    class procedure Execute; static;
-    /// <summary>Abgleich nach einem Bau beendet: Stand und Zahl der Lücken.</summary>
-    class procedure CompareFinished(AState: TAtlasRuleGapState; AFound: Integer); static;
+    procedure Execute;
+    /// <inheritdoc/>
+    procedure CompareFinished(AState: TAtlasRuleGapState; AFound: Integer);
   end;
 
 implementation
@@ -54,17 +60,16 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Build.RuleGaps.Hosting.Texts;
 
-{ TAtlasIdeRuleGaps }
+{ TAtlasRuleGapService }
 
-class procedure TAtlasIdeRuleGaps.Install(const AServices: TAtlasRuleGapServices);
+constructor TAtlasRuleGapService.Create(const AServices: TAtlasRuleGapServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
 end;
 
-class procedure TAtlasIdeRuleGaps.Uninstall;
+procedure TAtlasRuleGapService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasRuleGapServices);
   // Von innen nach außen: Der Dialog darunter endet erst, wenn der Minimalfall zu ist.
   if FCaseDialog <> nil then
@@ -77,19 +82,17 @@ begin
   end;
 end;
 
-class function TAtlasIdeRuleGaps.Installed: Boolean;
-begin
-  Result := FInstalled;
-end;
-
-class procedure TAtlasIdeRuleGaps.Execute;
+procedure TAtlasRuleGapService.Execute;
 var
+  mKeep: IInterface;
   mDialog: TAtlasRuleGapDialog;
 begin
-  if not FInstalled or (FDialog <> nil) then
+  if Closed or (FDialog <> nil) then
   begin
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   mDialog := TAtlasRuleGapDialog.CreateDialog(nil, FServices);
   try
     FDialog := mDialog;
@@ -102,24 +105,26 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRuleGaps.QueueCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
+procedure TAtlasRuleGapService.QueueCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
 var
+  mSelf: IAtlasDialogFlow;
   mGroup: TAtlasRuleGapGroup;
   mCase: TAtlasRuleGapCase;
 begin
   mGroup := AGroup;
   mCase := ACase;
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (FDialog <> nil) then
+      if not mSelf.Closed and (FDialog <> nil) then
       begin
         ShowCase(mGroup, mCase);
       end;
     end);
 end;
 
-class procedure TAtlasIdeRuleGaps.ShowCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
+procedure TAtlasRuleGapService.ShowCase(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
 var
   mDialog: TAtlasRuleGapCaseDialog;
 begin
@@ -133,9 +138,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRuleGaps.CompareFinished(AState: TAtlasRuleGapState; AFound: Integer);
+procedure TAtlasRuleGapService.CompareFinished(AState: TAtlasRuleGapState; AFound: Integer);
 begin
-  if not FInstalled then
+  if Closed then
   begin
     Exit;
   end;

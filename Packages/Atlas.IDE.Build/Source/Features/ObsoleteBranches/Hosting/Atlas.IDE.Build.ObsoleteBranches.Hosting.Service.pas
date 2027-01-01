@@ -11,7 +11,7 @@
 /// - Ein zweiter Aufruf, solange einer läuft, tut nichts; eine Antwort nach dem Abmelden oder nach einer neueren
 ///   Anfrage fällt weg.
 /// - Dienste (Befehl im Hintergrund, Änderungen am Code, Meldungen) reicht die Shell als TAtlasObsoleteServices herein
-///   und nimmt sie beim Abmelden zurück (Regel 3).
+///   und gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.ObsoleteBranches.Hosting.Service;
 
@@ -19,31 +19,28 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ObsoleteBranches.Contract;
 
 type
-  TAtlasIdeObsoleteBranches = class
-  private class var
-    FServices: TAtlasObsoleteServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Lauf vom Holen bis zum Anwenden; ein zweiter Aufruf solange tut nichts.</summary>
-    FBusy: Boolean;
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasObsoleteBranchesService = class(TAtlasDialogFlow, IAtlasDialogCommand)
   private
+    FServices: TAtlasObsoleteServices;
     /// <summary>Gibt AText als Meldung aus.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Beendet den Lauf und meldet AText.</summary>
-    class procedure Fail(const AText: string); static;
-    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt, und bietet die Änderung an.</summary>
-    class procedure Arrived(ARequest: Integer; const AAnswer: string); static;
+    procedure Fail(const AText: string);
+    /// <summary>Übernimmt die Antwort zur noch gültigen Anfrage ARequest, und bietet die Änderung an.</summary>
+    procedure Arrived(ARequest: Integer; const AAnswer: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasObsoleteServices); static;
-    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasObsoleteServices);
     /// <summary>Die Zweige des aktiven Projekts holen, in der Vorschau zeigen und auf Wunsch auflösen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -64,39 +61,34 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 120000;
 
-{ TAtlasIdeObsoleteBranches }
+{ TAtlasObsoleteBranchesService }
 
-class procedure TAtlasIdeObsoleteBranches.Install(const AServices: TAtlasObsoleteServices);
+constructor TAtlasObsoleteBranchesService.Create(const AServices: TAtlasObsoleteServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeObsoleteBranches.Uninstall;
+procedure TAtlasObsoleteBranchesService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasObsoleteServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeObsoleteBranches.Say(const AText: string);
+procedure TAtlasObsoleteBranchesService.Say(const AText: string);
 var
   mMessage: TProc<string>;
 begin
   mMessage := FServices.Message;
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if Assigned(mMessage) then
   begin
     mMessage(AText);
   end;
 end;
 
-class procedure TAtlasIdeObsoleteBranches.Fail(const AText: string);
+procedure TAtlasObsoleteBranchesService.Fail(const AText: string);
 begin
-  FBusy := False;
+  Busy := False;
   Say(AText);
 end;
 
@@ -117,12 +109,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeObsoleteBranches.Execute;
+procedure TAtlasObsoleteBranchesService.Execute;
 var
+  mSelf: IAtlasDialogFlow;
   mProject: string;
   mRequest: Integer;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -143,13 +136,16 @@ begin
   end;
   // Der Server rechnet mit dem Stand im Editor, nicht mit dem auf der Platte.
   FServices.CodeEdits.SyncOpenBuffers;
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not (Assigned(FServices.Run) and FServices.Run(cAtlasObsoleteBranchesCommand, Arguments(mProject), cTimeoutMs,
     procedure(AAnswer: string)
     begin
-      Arrived(mRequest, AAnswer);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        Arrived(mRequest, AAnswer);
+      end;
     end)) then
   begin
     Fail(TAtlasObsoleteStrings.Text(TAtlasObsoleteTextId.NoServer));
@@ -161,16 +157,19 @@ end;
 function Present(const AServices: TAtlasObsoleteServices; const AEdit: TLspWorkspaceEdit; const AMinimum: string;
   ABranches, AFiles: Integer): string;
 var
+  mEdits: IAtlasCodeEdits;
   mOutcome: TAtlasWorkspaceEditResult;
 begin
   Result := '';
-  if not AServices.CodeEdits.Confirm(TAtlasObsoleteStrings.Fmt(TAtlasObsoleteTextId.Title, [AMinimum]),
+  // Während der Vorschau kann das Modul gehen und die Dienste leeren.
+  mEdits := AServices.CodeEdits;
+  if not mEdits.Confirm(TAtlasObsoleteStrings.Fmt(TAtlasObsoleteTextId.Title, [AMinimum]),
     TAtlasObsoleteStrings.Fmt(TAtlasObsoleteTextId.Hint, [ABranches, AFiles]),
     TAtlasObsoleteStrings.Text(TAtlasObsoleteTextId.Apply), AEdit) then
   begin
     Exit;
   end;
-  mOutcome := AServices.CodeEdits.Apply(AEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mOutcome := mEdits.Apply(AEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasObsoleteStrings.Text(TAtlasObsoleteTextId.Action));
   if mOutcome.Error <> '' then
   begin
@@ -182,17 +181,14 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeObsoleteBranches.Arrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasObsoleteBranchesService.Arrived(ARequest: Integer; const AAnswer: string);
 var
+  mSelf: IAtlasDialogFlow;
   mRoot: TJSONValue;
   mEdit: TLspWorkspaceEdit;
   mMinimum: string;
   mBranches, mFiles: Integer;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   mRoot := nil;
   if AAnswer <> '' then
   begin
@@ -217,17 +213,18 @@ begin
     Exit;
   end;
   // Die Vorschau ist modal: erst nach der Antwort, nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     var
       mMessage: string;
     begin
       mMessage := '';
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         mMessage := Present(FServices, mEdit, mMinimum, mBranches, mFiles);
       end;
-      FBusy := False;
+      Busy := False;
       if mMessage <> '' then
       begin
         Say(mMessage);

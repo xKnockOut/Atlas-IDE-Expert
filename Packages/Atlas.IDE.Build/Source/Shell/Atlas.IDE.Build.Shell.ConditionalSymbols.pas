@@ -28,6 +28,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   Atlas.IDE.Base.Core.Host,
@@ -39,7 +40,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -75,25 +77,30 @@ begin
       TAtlasIdeNavigation.GoToLocation(APlace.FileName, APlace.Line - 1, APlace.Column - 1);
     end;
   mServices.Message := HostMessage;
-  TAtlasIdeConditionalSymbols.Install(mServices);
-  GStarted := True;
+  GService := TAtlasConditionalSymbolsService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellConditionalSymbols.Stop;
 begin
-  TAtlasIdeConditionalSymbols.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellConditionalSymbols.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellConditionalSymbols.Show;
 begin
-  TAtlasIdeConditionalSymbols.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.

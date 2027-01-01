@@ -976,6 +976,7 @@
         <DCCReference Include="Source\Features\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.Bindings.pas"/>
         <DCCReference Include="Source\Features\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.Services.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.Text.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Dialogs\Atlas.Plugin.Dialogs.Flow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.Changes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.PropertyValues.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Forms\Atlas.ToolsApi.Forms.FormDesigner.pas"/>

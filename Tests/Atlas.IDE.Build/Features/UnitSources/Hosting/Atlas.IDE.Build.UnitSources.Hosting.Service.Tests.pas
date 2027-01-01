@@ -14,10 +14,8 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasUnitSourcesServiceTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
-    procedure AnswerAfterUninstallIsDropped;
+    procedure AnswerAfterCloseIsDropped;
     [Test]
     procedure UnreadableAnswerIsReported;
     [Test]
@@ -28,6 +26,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.UnitSources.Contract,
   Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Texts,
@@ -43,9 +42,11 @@ type
     Starts: Boolean;
     /// <summary>Letzte Meldung.</summary>
     Message: string;
+    /// <summary>Der Dienst; geht mit der Aufzeichnung.</summary>
+    Service: IAtlasDialogCommand;
   end;
 
-/// <summary>Meldet den Dienst mit den Diensten an, die in ACalls schreiben.</summary>
+/// <summary>Erzeugt in ACalls den Dienst mit Diensten, die in ACalls schreiben.</summary>
 procedure Install(ACalls: TCalls);
 var
   mServices: TAtlasUnitSourcesServices;
@@ -68,32 +69,27 @@ begin
     begin
       ACalls.Message := AText;
     end;
-  TAtlasIdeUnitSources.Install(mServices);
+  ACalls.Service := TAtlasUnitSourcesService.Create(mServices);
 end;
 
-/// <summary>Neue Aufzeichnung mit angemeldetem Dienst, dessen Anfrage schon läuft.</summary>
+/// <summary>Neue Aufzeichnung mit eigenem Dienst, dessen Anfrage schon läuft.</summary>
 function Asked(AStarts: Boolean): TCalls;
 begin
   Result := TCalls.Create;
   Result.Starts := AStarts;
   Install(Result);
-  TAtlasIdeUnitSources.Execute;
+  Result.Service.Execute;
 end;
 
 { TAtlasUnitSourcesServiceTests }
 
-procedure TAtlasUnitSourcesServiceTests.TearDown;
-begin
-  TAtlasIdeUnitSources.Uninstall;
-end;
-
-procedure TAtlasUnitSourcesServiceTests.AnswerAfterUninstallIsDropped;
+procedure TAtlasUnitSourcesServiceTests.AnswerAfterCloseIsDropped;
 var
   mCalls: TCalls;
 begin
   mCalls := Asked(True);
   try
-    TAtlasIdeUnitSources.Uninstall;
+    mCalls.Service.Close;
     mCalls.Done('{}');
     Assert.AreEqual('', mCalls.Message, 'keine Meldung nach dem Abmelden');
   finally

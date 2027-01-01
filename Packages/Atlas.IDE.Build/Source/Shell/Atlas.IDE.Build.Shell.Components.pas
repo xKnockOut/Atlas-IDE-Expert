@@ -52,7 +52,10 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasComponentsService;
+  /// <summary>Hat das Fenster in dieser Sitzung schon einmal neben der Projektverwaltung angedockt?</summary>
+  GPlaced: Boolean;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -125,30 +128,39 @@ begin
     end;
   mServices.OpenFolder := OpenFolder;
   mServices.Message := HostMessage;
-  TAtlasIdeComponents.Install(mServices);
-  GStarted := True;
+  GService := TAtlasComponentsService.Create(mServices, GPlaced);
 end;
 
 class procedure TAtlasBuildShellComponents.Stop;
 begin
-  TAtlasIdeComponents.Uninstall;
+  if GService <> nil then
+  begin
+    GPlaced := GService.Placed;
+    GService.Close;
+    GService := nil;
+  end;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellComponents.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellComponents.Show;
 begin
-  TAtlasIdeComponents.ShowWindow;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 class procedure TAtlasBuildShellComponents.ThemeChanged;
 begin
-  TAtlasIdeComponents.ThemeChanged;
+  if GService <> nil then
+  begin
+    GService.ThemeChanged;
+  end;
 end;
 
 end.

@@ -13,7 +13,7 @@
 ///     öffnet die Projektoptionen des aktiven Projekts; danach fragt Atlas
 ///     sofort neu.
 ///   - Statusfeld (build.showSwitchesInStatusBar): Kurzfassung der Abweichungen
-///     („R− Q− HINTS OFF“) über den Empfänger aus Start; ohne Abweichung,
+///     („R− Q− HINTS OFF“) über den Empfänger der Shell; ohne Abweichung,
 ///     ohne Pascal-Datei oder ausgeschaltet meldet Atlas '' (kein Feld).
 /// Ohne build.compilerSwitches ist nichts angemeldet. Nur im Hauptthread verwenden.
 /// Ohne Bedarf (Fenster zu, Statusfeld aus) räumt der Zeitgeber einmal ab und
@@ -28,7 +28,10 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Vcl.ExtCtrls,
+  Vcl.Forms,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Build.CompilerSwitches.Contract,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Frame;
 
@@ -42,14 +45,16 @@ type
   public const
     cTickMs = 50;
     cRequestTimeoutMs = 3000;
-  private class var
-    FInstance: TAtlasIdeCompilerSwitches;
   private
     FSession: TAtlasCompilerSwitchesSessionFunc;
     FStatus: TAtlasCompilerSwitchesStatusProc;
     FFollow: IAtlasSwitchFollow;
     FLogic: IAtlasCompilerSwitchesLogic;
     FTimer: TTimer;
+    /// <summary>Andockbares Fenster „Compiler-Schalter“.</summary>
+    FDock: TAtlasFrameDock;
+    /// <summary>Gilt bis zum Freigeben; Antworten aus dem Hintergrund fragen sie zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
     FHasView: Boolean;
@@ -60,9 +65,6 @@ type
     FMessage: string;
     /// <summary>Hat der letzte Takt verfolgt? Ohne Bedarf wird danach einmal abgeräumt.</summary>
     FFollowing: Boolean;
-    /// <summary>Merkt Logik, Sitzung und Ausgabe des Statusfelds und startet den Zeitgeber.</summary>
-    constructor Create(const ALogic: IAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
-      const AStatus: TAtlasCompilerSwitchesStatusProc);
     /// <summary>Zeitgeber: liest die Cursorposition des obersten Editors und fragt nach der Entprellung den Server,
     /// solange Fenster oder Statusfeld es brauchen.</summary>
     procedure Tick(Sender: TObject);
@@ -71,7 +73,7 @@ type
     /// <summary>Ohne Bedarf: Stand vergessen (beim Öffnen sofort fragen), Statusfeld leeren.</summary>
     procedure Rest;
     /// <summary>Fenster sichtbar oder Statusfeld an.</summary>
-    class function Wanted: Boolean; static;
+    function Wanted: Boolean;
     /// <summary>Gleicht den Editortext ab und fragt atlas/compilerSwitches für die aktuelle Position im
     /// Hintergrund.</summary>
     procedure Ask;
@@ -90,24 +92,25 @@ type
     class function Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
       ALine, ACharacter: Integer; out AView: TAtlasCompilerSwitchView): Boolean; static;
     /// <summary>Verdrahtet Sprung, Projektoptionen und Kopieren des Frames AFrame.</summary>
-    class procedure WireFrame(AFrame: TAtlasBuildSwitchesFrame); static;
+    procedure WireFrame(AFrame: TAtlasBuildSwitchesFrame);
     /// <summary>Öffnet die Projektoptionen des aktiven Projekts.</summary>
-    class procedure OpenOptions; static;
+    procedure OpenOptions;
+    /// <summary>Inhalt des Fensters; nil, solange es keinen gibt.</summary>
+    function Frame: TAtlasBuildSwitchesFrame;
+    /// <summary>Neuer Inhalt AFrame: verdrahten.</summary>
+    procedure FrameMade(AFrame: TCustomFrame);
   public
+    /// <summary>Merkt Logik, Sitzung und Ausgabe des Statusfelds und startet den Zeitgeber.</summary>
+    constructor Create(const ALogic: IAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
+      const AStatus: TAtlasCompilerSwitchesStatusProc);
+    /// <summary>Leert das Statusfeld, gibt das Fenster frei und wartet laufende Anfragen ab.</summary>
     destructor Destroy; override;
-    /// <summary>ALogic (Kern) setzt die Shell.</summary>
-    class procedure Start(const ALogic: IAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
-      const AStatus: TAtlasCompilerSwitchesStatusProc); static;
-    /// <summary>Gibt die Instanz frei und hält den Zeitgeber an.</summary>
-    class procedure Release; static;
-    /// <summary>Ist die Instanz angelegt?</summary>
-    class function Started: Boolean; static;
     /// <summary>Wendet geänderte Einstellungen an: anhalten, wenn ausgeschaltet, sonst Statusfeld neu setzen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Fenster „Compiler-Schalter“ zeigen und sofort fragen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Tooltip des Statusfelds: Kopf und je abweichender Zeile Name, Wert und Herkunft.</summary>
     class function StatusHint(const AView: TAtlasCompilerSwitchView): string; static;
   end;
@@ -128,8 +131,17 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
-  Atlas.IDE.Build.CompilerSwitches.Hosting.Window,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Texts;
+
+const
+  /// <summary>Kennung, unter der der Desktop die Lage des Fensters merkt.</summary>
+  cWindowId = 'AtlasCompilerSwitches';
+
+/// <summary>Titel des Fensters in der jetzigen Sprache.</summary>
+function WindowCaption: string;
+begin
+  Result := TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Caption);
+end;
 
 function Enabled: Boolean;
 var
@@ -145,6 +157,7 @@ constructor TAtlasIdeCompilerSwitches.Create(const ALogic: IAtlasCompilerSwitche
   const ASession: TAtlasCompilerSwitchesSessionFunc; const AStatus: TAtlasCompilerSwitchesStatusProc);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FSession := ASession;
   FStatus := AStatus;
   FFollow := ALogic.NewFollow;
@@ -156,11 +169,23 @@ begin
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
+  // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
+  FDock := TAtlasFrameDock.Create(cWindowId, WindowCaption, TAtlasBuildSwitchesFrame, FrameMade);
 end;
 
 destructor TAtlasIdeCompilerSwitches.Destroy;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   FreeAndNil(FTimer);
+  // Statusfeld entfernen, solange der Empfänger noch da ist.
+  if (FStatusText <> '') and Assigned(FStatus) then
+  begin
+    FStatus('', '');
+  end;
+  FreeAndNil(FDock);
   // Laufende Anfragen halten die Sitzung als rohen Zeiger: abwarten.
   if FWorkers <> nil then
   begin
@@ -245,9 +270,9 @@ begin
   UpdateStatus;
 end;
 
-class function TAtlasIdeCompilerSwitches.Wanted: Boolean;
+function TAtlasIdeCompilerSwitches.Wanted: Boolean;
 begin
-  Result := TAtlasIdeBuildSwitchesWindow.Visible or TAtlasCompilerSwitchesSettings.Current.BuildSwitchesInStatusBar;
+  Result := TAtlasFrameDock.IsShown(FDock) or TAtlasCompilerSwitchesSettings.Current.BuildSwitchesInStatusBar;
 end;
 
 procedure TAtlasIdeCompilerSwitches.Accept(ARequest: Integer; const AFileName: string; ALine: Integer;
@@ -271,7 +296,7 @@ begin
   FView := AView;
   FViewFile := AFileName;
   FViewLine := ALine;
-  mFrame := TAtlasIdeBuildSwitchesWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     Fill(mFrame);
@@ -284,7 +309,7 @@ var
   mFrame: TAtlasBuildSwitchesFrame;
 begin
   FMessage := AText;
-  mFrame := TAtlasIdeBuildSwitchesWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     Fill(mFrame);
@@ -354,7 +379,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.WireFrame(AFrame: TAtlasBuildSwitchesFrame);
+procedure TAtlasIdeCompilerSwitches.WireFrame(AFrame: TAtlasBuildSwitchesFrame);
 begin
   AFrame.OnJump :=
     procedure(ARow: TAtlasSwitchRow)
@@ -373,40 +398,50 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.OpenOptions;
+procedure TAtlasIdeCompilerSwitches.OpenOptions;
 var
   mProject: IOTAProject;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.ProjectOptions = nil) then
   begin
     Exit;
   end;
   mProject.ProjectOptions.EditOptions;
-  // Geänderte Optionen: gleich neu fragen.
-  if FInstance <> nil then
+  // Geänderte Optionen: gleich neu fragen, außer der Teil endete, solange der Dialog offen war.
+  if mAlive.Alive then
   begin
-    FInstance.FFollow.Invalidate;
+    FFollow.Invalidate;
   end;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.Start(const ALogic: IAtlasCompilerSwitchesLogic;
-  const ASession: TAtlasCompilerSwitchesSessionFunc; const AStatus: TAtlasCompilerSwitchesStatusProc);
+function TAtlasIdeCompilerSwitches.Frame: TAtlasBuildSwitchesFrame;
+var
+  mFrame: TCustomFrame;
 begin
-  if FInstance = nil then
+  Result := nil;
+  if FDock = nil then
   begin
-    FInstance := TAtlasIdeCompilerSwitches.Create(ALogic, ASession, AStatus);
+    Exit;
   end;
-  TAtlasIdeBuildSwitchesWindow.Prepare(
-    procedure(AFrame: TAtlasBuildSwitchesFrame)
-    begin
-      WireFrame(AFrame);
-    end);
+  mFrame := FDock.Frame;
+  if mFrame is TAtlasBuildSwitchesFrame then
+  begin
+    Result := TAtlasBuildSwitchesFrame(mFrame);
+  end;
 end;
 
-/// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an die Instanz gibt.
-/// </summary>
-function FetchThread(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
+procedure TAtlasIdeCompilerSwitches.FrameMade(AFrame: TCustomFrame);
+begin
+  WireFrame(AFrame as TAtlasBuildSwitchesFrame);
+end;
+
+/// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an AOwner gibt, solange
+/// AAlive gilt.</summary>
+function FetchThread(AOwner: TAtlasIdeCompilerSwitches; const AAlive: IAtlasRequestAlive;
+  const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
   ALine, ACharacter, ARequest: Integer): TThread;
 begin
   Result := TThread.CreateAnonymousThread(
@@ -420,15 +455,12 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
         begin
-          if TAtlasIdeCompilerSwitches.FInstance <> nil then
+          if AAlive.Alive then
           begin
             TAtlasGuard.Run(TAtlasFeature.Build,
               procedure
               begin
-                if TAtlasIdeCompilerSwitches.FInstance <> nil then
-                begin
-                  TAtlasIdeCompilerSwitches.FInstance.Accept(ARequest, AFileName, ALine, mAnswer, mKnown);
-                end;
+                AOwner.Accept(ARequest, AFileName, ALine, mAnswer, mKnown);
               end);
           end;
         end);
@@ -464,74 +496,44 @@ begin
     ShowMessageText(TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Waiting));
   end;
   Inc(FRequest);
-  mWorker := FetchThread(FLogic, mSession, FFollow.FileName, FFollow.Line, FFollow.Character, FRequest);
+  mWorker := FetchThread(Self, FAlive, FLogic, mSession, FFollow.FileName, FFollow.Line, FFollow.Character,
+    FRequest);
   FWorkers.Start(mWorker);
 end;
 
-class procedure TAtlasIdeCompilerSwitches.Release;
-var
-  mInstance: TAtlasIdeCompilerSwitches;
+procedure TAtlasIdeCompilerSwitches.ApplySettings;
 begin
-  if FInstance = nil then
-  begin
-    Exit;
-  end;
-  mInstance := FInstance;
-  FInstance := nil;
-  // Statusfeld entfernen, solange der Empfänger noch da ist.
-  if mInstance.FStatusText <> '' then
-  begin
-    mInstance.FStatusText := '';
-    if Assigned(mInstance.FStatus) then
-    begin
-      mInstance.FStatus('', '');
-    end;
-  end;
-  TAtlasIdeBuildSwitchesWindow.Release;
-  mInstance.Free;
-end;
-
-class function TAtlasIdeCompilerSwitches.Started: Boolean;
-begin
-  Result := FInstance <> nil;
-end;
-
-class procedure TAtlasIdeCompilerSwitches.ApplySettings;
-begin
-  if FInstance = nil then
-  begin
-    Exit;
-  end;
   if not Enabled then
   begin
-    TAtlasIdeBuildSwitchesWindow.Hide;
+    FDock.Hide;
     Exit;
   end;
   // build.showSwitchesInStatusBar geändert: Feld sofort richtig.
-  FInstance.UpdateStatus;
-  FInstance.FFollow.Invalidate;
+  UpdateStatus;
+  FFollow.Invalidate;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.ThemeChanged;
+procedure TAtlasIdeCompilerSwitches.ThemeChanged;
 begin
-  TAtlasIdeBuildSwitchesWindow.ApplyTheme;
+  FDock.ApplyTheme;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.ShowWindow;
+procedure TAtlasIdeCompilerSwitches.ShowWindow;
 var
   mFrame: TAtlasBuildSwitchesFrame;
 begin
-  if (FInstance = nil) or not Enabled then
+  if not Enabled then
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeBuildSwitchesWindow.Show;
+  FDock.Show;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     WireFrame(mFrame);
-    FInstance.Fill(mFrame);
+    Fill(mFrame);
   end;
-  FInstance.FFollow.Invalidate;
+  FFollow.Invalidate;
 end;
 
 class function TAtlasIdeCompilerSwitches.StatusHint(const AView: TAtlasCompilerSwitchView): string;

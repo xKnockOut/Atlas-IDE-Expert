@@ -63,6 +63,8 @@ const
 
 var
   GRegistration: IAtlasRegistration;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasErrorInsightService;
 
 procedure HostMessage(AText: string);
 begin
@@ -151,7 +153,10 @@ begin
   TAtlasIdeHost.SetStatusField(cStatusId, AText, AHint,
     procedure(APoint: TPoint)
     begin
-      TAtlasIdeErrorInsight.Execute;
+      if GService <> nil then
+      begin
+        GService.Execute;
+      end;
     end);
 end;
 
@@ -163,6 +168,16 @@ begin
   mSettings := TAtlasBuildShellSettings.Stored;
   mSettings.BuildErrorInsightOffered := True;
   TAtlasBuildShellSettings.Update(mSettings);
+end;
+
+/// <summary>Reicht das Ende eines Compilerlaufs an den Dienst; nach dem Abmelden ohne Wirkung.</summary>
+procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  ASucceeded: Boolean);
+begin
+  if GService <> nil then
+  begin
+    GService.Evaluate(AMessages, AProject, ASucceeded);
+  end;
 end;
 
 { TAtlasBuildShellErrorInsight }
@@ -205,9 +220,9 @@ begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
   mServices.Message := HostMessage;
-  TAtlasIdeErrorInsight.Install(mServices);
+  GService := TAtlasErrorInsightService.Create(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
-  mTarget := TAtlasIdeErrorInsight.Evaluate;
+  mTarget := Evaluate;
   mSink := TAtlasCompileFinishedDeferral.Wrap(TAtlasFeature.Build, mTarget);
   mListener := TAtlasCompileFinishedForwarder.Create(mSink);
   GRegistration := AScope.Provide(IAtlasCompileFinishedListener, mListener);
@@ -220,22 +235,32 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  TAtlasIdeErrorInsight.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
 end;
 
 class function TAtlasBuildShellErrorInsight.Started: Boolean;
 begin
-  Result := TAtlasIdeErrorInsight.Installed;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellErrorInsight.Show;
 begin
-  TAtlasIdeErrorInsight.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 class procedure TAtlasBuildShellErrorInsight.ApplySettings;
 begin
-  TAtlasIdeErrorInsight.SettingsChanged;
+  if GService <> nil then
+  begin
+    GService.SettingsChanged;
+  end;
 end;
 
 end.

@@ -10,6 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.SysUtils,
+  Atlas.IDE.Build.ErrorInsight.Hosting.Service,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.ErrorInsight.Contract.Verdict;
 
@@ -18,6 +19,9 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasErrorInsightServiceTests = class
   private
+    FService: TAtlasErrorInsightService;
+    /// <summary>Hält FService am Leben.</summary>
+    FKeep: IAtlasErrorInsightService;
     FEnabled: Boolean;
     FReadable: Boolean;
     FErrors: TArray<TAtlasInsightError>;
@@ -46,16 +50,15 @@ type
     [Test]
     procedure ChangedSettingRemovesTheField;
     [Test]
-    procedure UninstallRemovesTheField;
+    procedure CloseRemovesTheField;
     [Test]
-    procedure RunsAfterUninstallAreIgnored;
+    procedure RunsAfterCloseAreIgnored;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Build.ErrorInsight.Contract,
-  Atlas.IDE.Build.ErrorInsight.Hosting.Service,
   Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
 
 { TAtlasErrorInsightServiceTests }
@@ -74,7 +77,9 @@ end;
 
 procedure TAtlasErrorInsightServiceTests.TearDown;
 begin
-  TAtlasIdeErrorInsight.Uninstall;
+  FKeep.Close;
+  FService := nil;
+  FKeep := nil;
   FErrors := nil;
   FReadProject := '';
   FStatusText := '';
@@ -126,15 +131,16 @@ begin
     begin
       Result := True;
     end;
-  TAtlasIdeErrorInsight.Install(mServices);
+  FService := TAtlasErrorInsightService.Create(mServices);
+  FKeep := FService;
 end;
 
 procedure TAtlasErrorInsightServiceTests.SuccessfulRunCountsTheUnconfirmedErrors;
 begin
   FErrors := [Insight('C:\P\A.pas', 12), Insight('C:\P\B.pas', 40)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreEqual('C:\P\App.dproj', FReadProject, 'gelesen wird für das gebaute Projekt');
-  Assert.AreEqual(2, TAtlasIdeErrorInsight.UnconfirmedCount);
+  Assert.AreEqual(2, FService.UnconfirmedCount);
   Assert.AreEqual(TAtlasInsightStrings.Fmt(TAtlasInsightTextId.StatusText, [2]), FStatusText);
   Assert.AreEqual(TAtlasInsightStrings.Fmt(TAtlasInsightTextId.StatusHint, [2]), FStatusHint);
 end;
@@ -142,20 +148,20 @@ end;
 procedure TAtlasErrorInsightServiceTests.RunWithoutErrorsOfInsightShowsNothing;
 begin
   FErrors := nil;
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreEqual(1, FReadCalls);
-  Assert.AreEqual(0, TAtlasIdeErrorInsight.UnconfirmedCount);
+  Assert.AreEqual(0, FService.UnconfirmedCount);
   Assert.AreEqual('', FStatusText);
 end;
 
 procedure TAtlasErrorInsightServiceTests.FailedRunIsNotJudgedAndClearsTheField;
 begin
   FErrors := [Insight('C:\P\A.pas', 12)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
-  Assert.AreEqual(1, TAtlasIdeErrorInsight.UnconfirmedCount);
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, False);
+  FService.Evaluate(nil, Project, True);
+  Assert.AreEqual(1, FService.UnconfirmedCount);
+  FService.Evaluate(nil, Project, False);
   Assert.AreEqual(1, FReadCalls, 'ein fehlgeschlagener Lauf liest die Error Insight nicht');
-  Assert.AreEqual(0, TAtlasIdeErrorInsight.UnconfirmedCount);
+  Assert.AreEqual(0, FService.UnconfirmedCount);
   Assert.AreEqual('', FStatusText);
 end;
 
@@ -163,9 +169,9 @@ procedure TAtlasErrorInsightServiceTests.UnreadableInsightShowsNothing;
 begin
   FErrors := [Insight('C:\P\A.pas', 12)];
   FReadable := False;
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreEqual(1, FReadCalls);
-  Assert.AreEqual(0, TAtlasIdeErrorInsight.UnconfirmedCount);
+  Assert.AreEqual(0, FService.UnconfirmedCount);
   Assert.AreEqual('', FStatusText);
 end;
 
@@ -173,38 +179,37 @@ procedure TAtlasErrorInsightServiceTests.DisabledSettingSkipsTheCheck;
 begin
   FEnabled := False;
   FErrors := [Insight('C:\P\A.pas', 12)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreEqual(0, FReadCalls, 'ohne die Einstellung liest Atlas die Error Insight nicht');
-  Assert.AreEqual(0, TAtlasIdeErrorInsight.UnconfirmedCount);
+  Assert.AreEqual(0, FService.UnconfirmedCount);
   Assert.AreEqual('', FStatusText);
 end;
 
 procedure TAtlasErrorInsightServiceTests.ChangedSettingRemovesTheField;
 begin
   FErrors := [Insight('C:\P\A.pas', 12)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreNotEqual('', FStatusText);
   FEnabled := False;
-  TAtlasIdeErrorInsight.SettingsChanged;
-  Assert.AreEqual(0, TAtlasIdeErrorInsight.UnconfirmedCount);
+  FService.SettingsChanged;
+  Assert.AreEqual(0, FService.UnconfirmedCount);
   Assert.AreEqual('', FStatusText);
 end;
 
-procedure TAtlasErrorInsightServiceTests.UninstallRemovesTheField;
+procedure TAtlasErrorInsightServiceTests.CloseRemovesTheField;
 begin
   FErrors := [Insight('C:\P\A.pas', 12)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreNotEqual('', FStatusText);
-  TAtlasIdeErrorInsight.Uninstall;
+  FKeep.Close;
   Assert.AreEqual('', FStatusText, 'mit dem Abmelden ist das Feld weg');
-  Assert.IsFalse(TAtlasIdeErrorInsight.Installed);
 end;
 
-procedure TAtlasErrorInsightServiceTests.RunsAfterUninstallAreIgnored;
+procedure TAtlasErrorInsightServiceTests.RunsAfterCloseAreIgnored;
 begin
-  TAtlasIdeErrorInsight.Uninstall;
+  FKeep.Close;
   FErrors := [Insight('C:\P\A.pas', 12)];
-  TAtlasIdeErrorInsight.Evaluate(nil, Project, True);
+  FService.Evaluate(nil, Project, True);
   Assert.AreEqual(0, FReadCalls, 'nach dem Abmelden erreicht nichts mehr das Modul');
   Assert.AreEqual('', FStatusText);
 end;

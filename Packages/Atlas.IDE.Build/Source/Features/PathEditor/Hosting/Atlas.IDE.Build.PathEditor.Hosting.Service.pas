@@ -13,36 +13,40 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
 type
-  TAtlasIdePathEditor = class
-  private class var
-    FServices: TAtlasPathEditorServices;
-    FInstalled: Boolean;
-    /// <summary>Meldungsansicht; nil nach Uninstall.</summary>
-    FSay: TProc<string>;
-    /// <summary>Ein Aufruf vom Öffnen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
+  /// <summary>Pfad-Editor als Befehl je Pfadliste.</summary>
+  IAtlasPathEditorService = interface(IAtlasDialogFlow)
+    ['{2A71D5B8-E093-4C4E-A6F2-C58B1704E9D6}']
+    /// <summary>Dialog für die Pfadliste AKind zeigen und das Übernommene schreiben.</summary>
+    procedure Execute(AKind: TAtlasPathKind);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasPathEditorService = class(TAtlasDialogFlow, IAtlasPathEditorService)
   private
+    FServices: TAtlasPathEditorServices;
     /// <summary>Gibt AText als Meldung aus.</summary>
-    class procedure Message(const AText: string); static;
+    procedure Message(const AText: string);
     /// <summary>Liest die Liste der Art AKind in ASource; False mit Meldung, wenn es keine gibt.</summary>
-    class function Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean; static;
+    function Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean;
     /// <summary>Zeigt den Dialog für ASource und schreibt nach Übernehmen.</summary>
-    class procedure ShowEditor(const ASource: TAtlasPathSource); static;
+    procedure ShowEditor(const ASource: TAtlasPathSource);
     /// <summary>Schreibt die geänderten Ebenen AChanged und meldet, was sich geändert hat; ohne Änderungen nur die
     /// Meldung.</summary>
-    class procedure Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
-      const ASummary: TAtlasPathSummary); static;
+    procedure Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
+      const ASummary: TAtlasPathSummary);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices und ergänzt Ordnerauswahl und Zwischenablage.</summary>
-    class procedure Install(const AServices: TAtlasPathEditorServices); static;
-    /// <summary>Vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Dialog für die Pfadliste AKind zeigen und das Übernommene schreiben.</summary>
-    class procedure Execute(AKind: TAtlasPathKind); static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasPathEditorServices);
+    /// <inheritdoc/>
+    procedure Execute(AKind: TAtlasPathKind);
   end;
 
 implementation
@@ -121,37 +125,32 @@ begin
   Result := TAtlasPathEditor.Create(ASource, mExpand, mProbe);
 end;
 
-{ TAtlasIdePathEditor }
+{ TAtlasPathEditorService }
 
-class procedure TAtlasIdePathEditor.Install(const AServices: TAtlasPathEditorServices);
+constructor TAtlasPathEditorService.Create(const AServices: TAtlasPathEditorServices);
 begin
+  inherited Create;
   FServices := AServices;
   FServices.Pick := PickFolder;
   FServices.ClipboardText := ReadClipboard;
   FServices.Copy := WriteClipboard;
-  FSay := AServices.Message;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdePathEditor.Uninstall;
+procedure TAtlasPathEditorService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasPathEditorServices);
-  FSay := nil;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdePathEditor.Message(const AText: string);
+procedure TAtlasPathEditorService.Message(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
-  if Assigned(FSay) then
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
+  if Assigned(FServices.Message) then
   begin
-    FSay(AText);
+    FServices.Message(AText);
   end;
 end;
 
-class function TAtlasIdePathEditor.Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean;
+function TAtlasPathEditorService.Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean;
 begin
   ASource := Default(TAtlasPathSource);
   Result := (FServices.Lists <> nil) and FServices.Lists.Load(AKind, ASource) and (Length(ASource.Levels) > 0);
@@ -168,26 +167,29 @@ begin
   end;
 end;
 
-class procedure TAtlasIdePathEditor.Execute(AKind: TAtlasPathKind);
+procedure TAtlasPathEditorService.Execute(AKind: TAtlasPathKind);
 var
+  mKeep: IInterface;
   mSource: TAtlasPathSource;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
-  FBusy := True;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
+  Busy := True;
   try
     if Load(AKind, mSource) then
     begin
       ShowEditor(mSource);
     end;
   finally
-    FBusy := False;
+    Busy := False;
   end;
 end;
 
-class procedure TAtlasIdePathEditor.ShowEditor(const ASource: TAtlasPathSource);
+procedure TAtlasPathEditorService.ShowEditor(const ASource: TAtlasPathSource);
 var
   mEditor: TAtlasPathEditor;
   mDialog: TAtlasPathEditorDialog;
@@ -222,7 +224,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdePathEditor.Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
+procedure TAtlasPathEditorService.Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
   const ASummary: TAtlasPathSummary);
 begin
   if Length(AChanged) = 0 then

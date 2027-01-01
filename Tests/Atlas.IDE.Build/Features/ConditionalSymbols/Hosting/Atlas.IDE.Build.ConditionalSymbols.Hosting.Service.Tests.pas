@@ -14,10 +14,8 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasConditionalSymbolsServiceTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
-    procedure AnswerAfterUninstallIsDropped;
+    procedure AnswerAfterCloseIsDropped;
     [Test]
     procedure UnreadableAnswerIsReported;
     [Test]
@@ -28,6 +26,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts,
@@ -43,9 +42,11 @@ type
     Starts: Boolean;
     /// <summary>Letzte Meldung.</summary>
     Message: string;
+    /// <summary>Der Dienst; geht mit der Aufzeichnung.</summary>
+    Service: IAtlasDialogCommand;
   end;
 
-/// <summary>Meldet den Dienst mit den Diensten an, die in ACalls schreiben.</summary>
+/// <summary>Erzeugt in ACalls den Dienst mit Diensten, die in ACalls schreiben.</summary>
 procedure Install(ACalls: TCalls);
 var
   mServices: TAtlasConditionalServices;
@@ -68,32 +69,27 @@ begin
     begin
       ACalls.Message := AText;
     end;
-  TAtlasIdeConditionalSymbols.Install(mServices);
+  ACalls.Service := TAtlasConditionalSymbolsService.Create(mServices);
 end;
 
-/// <summary>Neue Aufzeichnung mit angemeldetem Dienst, dessen Anfrage schon läuft.</summary>
+/// <summary>Neue Aufzeichnung mit eigenem Dienst, dessen Anfrage schon läuft.</summary>
 function Asked(AStarts: Boolean): TCalls;
 begin
   Result := TCalls.Create;
   Result.Starts := AStarts;
   Install(Result);
-  TAtlasIdeConditionalSymbols.Execute;
+  Result.Service.Execute;
 end;
 
 { TAtlasConditionalSymbolsServiceTests }
 
-procedure TAtlasConditionalSymbolsServiceTests.TearDown;
-begin
-  TAtlasIdeConditionalSymbols.Uninstall;
-end;
-
-procedure TAtlasConditionalSymbolsServiceTests.AnswerAfterUninstallIsDropped;
+procedure TAtlasConditionalSymbolsServiceTests.AnswerAfterCloseIsDropped;
 var
   mCalls: TCalls;
 begin
   mCalls := Asked(True);
   try
-    TAtlasIdeConditionalSymbols.Uninstall;
+    mCalls.Service.Close;
     mCalls.Done('{}');
     Assert.AreEqual('', mCalls.Message, 'keine Meldung nach dem Abmelden');
   finally

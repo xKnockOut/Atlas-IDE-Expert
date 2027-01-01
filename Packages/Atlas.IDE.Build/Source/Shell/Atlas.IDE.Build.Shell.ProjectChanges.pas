@@ -33,6 +33,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.VersionControl,
@@ -48,7 +49,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
   /// <summary>Stand der Projektdateien beim Öffnen und im letzten Commit; nil, solange der Teil steht.</summary>
   GBaselines: IAtlasProjectBaselines;
   GWatch: Integer;
@@ -155,13 +157,16 @@ begin
   mServices.Modified := ProjectModified;
   mServices.Undo := TAtlasProjectUndo.Create(mLogic, OwnValue, SetOwnValue);
   mServices.Message := HostMessage;
-  TAtlasIdeProjectChanges.Install(mServices);
-  GStarted := True;
+  GService := TAtlasProjectChangesService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellProjectChanges.Stop;
 begin
-  TAtlasIdeProjectChanges.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   if GWatching then
   begin
     TAtlasIdeOpenWatch.Unregister(GWatch);
@@ -169,17 +174,19 @@ begin
   end;
   GBaselines := nil;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellProjectChanges.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellProjectChanges.Show;
 begin
-  TAtlasIdeProjectChanges.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.

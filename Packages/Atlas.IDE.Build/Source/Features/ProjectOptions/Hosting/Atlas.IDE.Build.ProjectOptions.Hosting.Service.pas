@@ -8,8 +8,8 @@
 /// - Wechselt der Benutzer Projekt oder Basisspalte, holt der Dialog die Tabelle neu; eine ältere Antwort nach einer
 ///   neueren Anfrage fällt weg, ebenso jede Antwort nach dem Schließen.
 /// - Dienste (Befehl im Hintergrund, Projekte der Gruppe, Meldungen) reicht die Shell als
-///   TAtlasProjectOptionsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-/// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Uninstall
+///   TAtlasProjectOptionsServices herein und gibt den Dienst beim Abmelden frei (Regel 3).
+/// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Close
 ///   nimmt sie dem offenen Dialog weg und gibt sie frei; danach erreicht nichts mehr die Projekte der IDE.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Hosting.Service;
@@ -18,51 +18,45 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ProjectOptions.Contract;
 
 type
-  TAtlasIdeProjectOptions = class
-  private class var
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasProjectOptionsService = class(TAtlasDialogFlow, IAtlasDialogCommand)
+  private
     FServices: TAtlasProjectOptionsServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
     /// <summary>Der offene Dialog oder nil.</summary>
     FDialog: TObject;
     /// <summary>Bearbeitungssitzung des offenen Dialogs oder nil (ohne Schreibvertrag).</summary>
     FSession: IAtlasProjectOptionsSession;
-  private
     /// <summary>Gibt AText als Meldung aus.</summary>
-    class procedure Message(const AText: string); static;
+    procedure Message(const AText: string);
     /// <summary>Schickt atlas.server.projectOptions für AProjects (mit AWithBase auch die Spalte „Basis“); False, wenn
     /// ein Dienst fehlt.</summary>
-    class function Run(const AProjects: TArray<string>; AWithBase: Boolean; const ADone: TProc<string>): Boolean;
-      static;
-    /// <summary>Übernimmt die erste Antwort zur Anfrage ARequest, wenn sie noch gilt, und zeigt den Dialog danach im
+    function Run(const AProjects: TArray<string>; AWithBase: Boolean; const ADone: TProc<string>): Boolean;
+    /// <summary>Übernimmt die erste Antwort zur noch gültigen Anfrage ARequest, und zeigt den Dialog danach im
     /// Hauptthread.</summary>
-    class procedure FirstArrived(ARequest: Integer; const AProjects: TArray<string>; const AAnswer: string); static;
+    procedure FirstArrived(ARequest: Integer; const AProjects: TArray<string>; const AAnswer: string);
     /// <summary>Zeigt den modalen Dialog für AProjects mit der Tabelle AView.</summary>
-    class procedure ShowDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView); static;
+    procedure ShowDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView);
     /// <summary>Lädt die Tabelle für AProjects im offenen Dialog neu.</summary>
-    class procedure Load(const AProjects: TArray<string>; AWithBase: Boolean); static;
-    /// <summary>Zeigt die Antwort zur Anfrage ARequest im Dialog, wenn sie noch gilt; sonst den Fehler.</summary>
-    class procedure LoadArrived(ARequest: Integer; const AAnswer: string); static;
+    procedure Load(const AProjects: TArray<string>; AWithBase: Boolean);
+    /// <summary>Zeigt die Antwort im offenen Dialog, eine unlesbare als Fehler.</summary>
+    procedure LoadArrived(const AAnswer: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasProjectOptionsServices); static;
-    /// <summary>Vergisst die Dienste, löst die Sitzung vom Dialog und gibt sie frei; offene Antworten bleiben
-    /// wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasProjectOptionsServices);
     /// <summary>Sitzung (mit Schreibvertrag) und Dialog anlegen und als offenen Dialog merken; ShowDialog zeigt ihn
-    /// danach modal. Öffentlich für Tests von Uninstall bei offenem Dialog.</summary>
-    class function OpenDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView): TObject;
-      static;
+    /// danach modal. Öffentlich für Tests von Close bei offenem Dialog.</summary>
+    function OpenDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView): TObject;
     /// <summary>Gegenstück zu OpenDialog: Dialog und Sitzung freigeben, spätere Antworten verwerfen.</summary>
-    class procedure CloseDialog(ADialog: TObject); static;
+    procedure CloseDialog(ADialog: TObject);
     /// <summary>Tabelle des aktiven Projekts holen und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -80,21 +74,17 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 30000;
 
-{ TAtlasIdeProjectOptions }
+{ TAtlasProjectOptionsService }
 
-class procedure TAtlasIdeProjectOptions.Install(const AServices: TAtlasProjectOptionsServices);
+constructor TAtlasProjectOptionsService.Create(const AServices: TAtlasProjectOptionsServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeProjectOptions.Uninstall;
+procedure TAtlasProjectOptionsService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasProjectOptionsServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
   // Der offene Dialog bleibt bis zum Schließen stehen, schreibt aber nicht mehr (Regel 3).
   if FDialog <> nil then
   begin
@@ -102,14 +92,13 @@ begin
   end;
   FSession := nil;
   FDialog := nil;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeProjectOptions.Message(const AText: string);
+procedure TAtlasProjectOptionsService.Message(const AText: string);
 var
   mSink: TProc<string>;
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   mSink := FServices.Message;
   if Assigned(mSink) then
   begin
@@ -117,19 +106,20 @@ begin
   end;
 end;
 
-class function TAtlasIdeProjectOptions.Run(const AProjects: TArray<string>; AWithBase: Boolean;
+function TAtlasProjectOptionsService.Run(const AProjects: TArray<string>; AWithBase: Boolean;
   const ADone: TProc<string>): Boolean;
 begin
-  Result := FInstalled and Assigned(FServices.Run) and (FServices.Logic <> nil) and
+  Result := Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProjects, AWithBase), cTimeoutMs, ADone);
 end;
 
-class procedure TAtlasIdeProjectOptions.Execute;
+procedure TAtlasProjectOptionsService.Execute;
 var
+  mSelf: IAtlasDialogFlow;
   mProjects: TArray<string>;
   mRequest: Integer;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -143,51 +133,48 @@ begin
     Message(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.NoProject));
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not Run([mProjects[0]], False,
     procedure(AAnswer: string)
     begin
-      FirstArrived(mRequest, mProjects, AAnswer);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        FirstArrived(mRequest, mProjects, AAnswer);
+      end;
     end) then
   begin
-    FBusy := False;
+    Busy := False;
     Message(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeProjectOptions.FirstArrived(ARequest: Integer; const AProjects: TArray<string>;
+procedure TAtlasProjectOptionsService.FirstArrived(ARequest: Integer; const AProjects: TArray<string>;
   const AAnswer: string);
 var
+  mSelf: IAtlasDialogFlow;
   mView: TAtlasProjectOptionsView;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if not FServices.Logic.Read(AAnswer, mView) then
   begin
-    FBusy := False;
+    Busy := False;
     Message(TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.NoAnswer));
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(AProjects, mView);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class function TAtlasIdeProjectOptions.OpenDialog(const AProjects: TArray<string>;
+function TAtlasProjectOptionsService.OpenDialog(const AProjects: TArray<string>;
   const AView: TAtlasProjectOptionsView): TObject;
 var
   mDialog: TAtlasProjectOptionsDialog;
@@ -212,17 +199,17 @@ begin
   Result := mDialog;
 end;
 
-class procedure TAtlasIdeProjectOptions.CloseDialog(ADialog: TObject);
+procedure TAtlasProjectOptionsService.CloseDialog(ADialog: TObject);
 begin
   // Antworten, die später kommen, finden keinen Dialog mehr.
   FDialog := nil;
-  Inc(FRequest);
+  DropRequests;
   ADialog.Free;
   // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
   FSession := nil;
 end;
 
-class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;
+procedure TAtlasProjectOptionsService.ShowDialog(const AProjects: TArray<string>;
   const AView: TAtlasProjectOptionsView);
 var
   mDialog: TObject;
@@ -235,24 +222,28 @@ begin
       CloseDialog(mDialog);
     end;
   finally
-    FBusy := False;
+    Busy := False;
   end;
 end;
 
-class procedure TAtlasIdeProjectOptions.Load(const AProjects: TArray<string>; AWithBase: Boolean);
+procedure TAtlasProjectOptionsService.Load(const AProjects: TArray<string>; AWithBase: Boolean);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  if not FInstalled or (FDialog = nil) then
+  if FDialog = nil then
   begin
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
+  mRequest := NewRequest;
+  mSelf := Self;
   if not Run(AProjects, AWithBase,
     procedure(AAnswer: string)
     begin
-      LoadArrived(mRequest, AAnswer);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        LoadArrived(AAnswer);
+      end;
     end) then
   begin
     TAtlasProjectOptionsDialog(FDialog).ShowError(
@@ -260,11 +251,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeProjectOptions.LoadArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasProjectOptionsService.LoadArrived(const AAnswer: string);
 var
   mView: TAtlasProjectOptionsView;
 begin
-  if not FInstalled or (FDialog = nil) or (ARequest <> FRequest) then
+  if FDialog = nil then
   begin
     Exit;
   end;

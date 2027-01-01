@@ -11,7 +11,7 @@
 /// - Schritte: DCUs der Unit und ihrer abhängigen Units löschen (genau diese) und neu bauen; Projekt bereinigen und
 ///   vollständig neu bauen; IDE neu starten (das Projekt bleibt offen, Ungespeichertes wird vorher gespeichert).
 /// - Execute (Befehl der Palette): der Dialog zum letzten internen Fehler dieser Sitzung.
-/// - Die Dienste reicht die Shell als TAtlasInternalErrorServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// - Die Dienste reicht die Shell als TAtlasInternalErrorServices herein und gibt den Dienst beim Abmelden frei.
 ///   Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.InternalErrors.Hosting.Service;
 
@@ -19,66 +19,76 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.InternalError,
   Atlas.IDE.Build.InternalErrors.Hosting.FixMemory,
   Atlas.IDE.Build.InternalErrors.Contract;
 
 type
-  TAtlasIdeInternalErrors = class
-  private class var
+  /// <summary>Hilfe bei internen Compilerfehlern: Befehl und Ende eines Compilerlaufs.</summary>
+  IAtlasInternalErrorService = interface(IAtlasDialogCommand)
+    ['{67E2B0F4-15CD-4A98-8B3E-2F9C46D7A013}']
+    /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
+    procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
+    /// <summary>Gibt es in dieser Sitzung einen internen Compilerfehler, zu dem der Dialog etwas zeigt?</summary>
+    function HasError: Boolean;
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasInternalErrorService = class(TAtlasDialogFlow, IAtlasInternalErrorService)
+  private
     FServices: TAtlasInternalErrorServices;
-    FInstalled: Boolean;
-    FBusy: Boolean;
     FMemory: TAtlasInternalFixMemory;
     FHasError: Boolean;
     FError: TAtlasInternalError;
     FProject: TAtlasCompileProject;
     /// <summary>Gedächtnis der Schritte je Projekt, beim ersten Zugriff geladen.</summary>
-    class function Memory: TAtlasInternalFixMemory; static;
+    function Memory: TAtlasInternalFixMemory;
     /// <summary>Speichert das Gedächtnis über den Dienst.</summary>
-    class procedure SaveMemory; static;
+    procedure SaveMemory;
     /// <summary>Gibt AText als Meldung aus, wenn er nicht leer ist.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Name des Schritts AStep für die Meldungen.</summary>
-    class function StepName(AStep: TAtlasFixStep): string; static;
+    function StepName(AStep: TAtlasFixStep): string;
     /// <summary>Merkt AStep als gewählten Schritt des Projekts und speichert.</summary>
-    class procedure Choose(AStep: TAtlasFixStep); static;
+    procedure Choose(AStep: TAtlasFixStep);
     /// <summary>Merkt den Schritt des Projekts als gescheitert, speichert und meldet AReason.</summary>
-    class procedure Fail(const AReason: string); static;
+    procedure Fail(const AReason: string);
     /// <summary>Zeigt den Dialog mit den Schritten und führt den gewählten aus oder bereitet den Bericht vor.</summary>
-    class procedure OpenDialog; static;
-    class function Choice(const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean; ALast: TAtlasFixStep):
-      TAtlasInternalChoice; static;
+    procedure OpenDialog;
+    function Choice(const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean; ALast: TAtlasFixStep):
+      TAtlasInternalChoice;
     /// <summary>Führt den Schritt AStep aus.</summary>
-    class procedure Run(AStep: TAtlasFixStep); static;
+    procedure Run(AStep: TAtlasFixStep);
     /// <summary>Bestimmt die abhängigen Units über den Server und löscht danach die .dcu-Dateien.</summary>
-    class procedure RunDelete; static;
+    procedure RunDelete;
     /// <summary>Löscht die .dcu-Dateien der Unit und ihrer Abhängigen ADependents und baut neu; ohne Server (AKnown
     /// False) nur die der Unit.</summary>
-    class procedure DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean); static;
+    procedure DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean);
     /// <summary>Merkt AStep und baut das Projekt neu, mit AClean vorher bereinigt; meldet, wenn der Build nicht
     /// startet.</summary>
-    class procedure Rebuild(AClean: Boolean; AStep: TAtlasFixStep); static;
+    procedure Rebuild(AClean: Boolean; AStep: TAtlasFixStep);
     /// <summary>Merkt den Neustart als Schritt und startet die IDE neu; abgebrochen gilt er als gescheitert.</summary>
-    class procedure RunRestart; static;
+    procedure RunRestart;
     /// <summary>Legt den Fehlerbericht in einem Ordner an und meldet ihn.</summary>
-    class procedure MakeReport; static;
-    class function Counts(const AProject: TAtlasCompileProject): Boolean; static;
+    procedure MakeReport;
+    function Counts(const AProject: TAtlasCompileProject): Boolean;
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasInternalErrorServices); static;
-    /// <summary>Vergisst Dienste, Fehler und Gedächtnis.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Sind die Dienste übernommen?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
-    class procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      ASucceeded: Boolean); static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasInternalErrorServices);
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
     /// <summary>Dialog zum letzten internen Fehler zeigen (Befehl); ohne Fehler eine Meldung.</summary>
-    class procedure Execute; static;
-    /// <summary>Gibt es in dieser Sitzung einen internen Compilerfehler, zu dem der Dialog etwas zeigt?</summary>
-    class function HasError: Boolean; static;
+    procedure Execute;
+    /// <inheritdoc/>
+    function HasError: Boolean;
   end;
 
 implementation
@@ -89,38 +99,35 @@ uses
   Atlas.IDE.Build.InternalErrors.Hosting.Dialog,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts;
 
-{ TAtlasIdeInternalErrors }
+{ TAtlasInternalErrorService }
 
-class procedure TAtlasIdeInternalErrors.Install(const AServices: TAtlasInternalErrorServices);
+constructor TAtlasInternalErrorService.Create(const AServices: TAtlasInternalErrorServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FHasError := False;
-  FreeAndNil(FMemory);
 end;
 
-class procedure TAtlasIdeInternalErrors.Uninstall;
+procedure TAtlasInternalErrorService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasInternalErrorServices);
   FHasError := False;
   // Der zuletzt gemerkte Fehler und sein Projekt halten Zeichenketten fest.
   FError := Default(TAtlasInternalError);
   FProject := Default(TAtlasCompileProject);
-  FreeAndNil(FMemory);
 end;
 
-class function TAtlasIdeInternalErrors.Installed: Boolean;
+destructor TAtlasInternalErrorService.Destroy;
 begin
-  Result := FInstalled;
+  FMemory.Free;
+  inherited;
 end;
 
-class function TAtlasIdeInternalErrors.HasError: Boolean;
+function TAtlasInternalErrorService.HasError: Boolean;
 begin
-  Result := FInstalled and FHasError;
+  Result := FHasError;
 end;
 
-class function TAtlasIdeInternalErrors.Memory: TAtlasInternalFixMemory;
+function TAtlasInternalErrorService.Memory: TAtlasInternalFixMemory;
 begin
   if FMemory = nil then
   begin
@@ -133,7 +140,7 @@ begin
   Result := FMemory;
 end;
 
-class procedure TAtlasIdeInternalErrors.SaveMemory;
+procedure TAtlasInternalErrorService.SaveMemory;
 begin
   if FServices.Files <> nil then
   begin
@@ -141,7 +148,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.Say(const AText: string);
+procedure TAtlasInternalErrorService.Say(const AText: string);
 begin
   if Assigned(FServices.Message) and (AText <> '') then
   begin
@@ -149,7 +156,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeInternalErrors.StepName(AStep: TAtlasFixStep): string;
+function TAtlasInternalErrorService.StepName(AStep: TAtlasFixStep): string;
 begin
   Result := '';
   case AStep of
@@ -164,21 +171,21 @@ end;
 
 /// <summary>Zählt der Lauf: ein Build, Make oder eine Prüfung des Benutzers oder ein Neubau von Atlas selbst; nicht
 /// die Hintergrundprüfung, nicht Bereinigen oder Binden, nicht Builds von Assistenten.</summary>
-class function TAtlasIdeInternalErrors.Counts(const AProject: TAtlasCompileProject): Boolean;
+function TAtlasInternalErrorService.Counts(const AProject: TAtlasCompileProject): Boolean;
 begin
   Result := not AProject.Background and (AProject.Kind <> TAtlasCompileKind.Clean) and
     (AProject.Kind <> TAtlasCompileKind.Link) and
     ((AProject.RequestedBy = '') or (AProject.RequestedBy = cAtlasInternalFixRequestedBy));
 end;
 
-class procedure TAtlasIdeInternalErrors.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
+procedure TAtlasInternalErrorService.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; ASucceeded: Boolean);
 var
   mError: TAtlasInternalError;
   mStep: TAtlasFixStep;
   mOwn: Boolean;
 begin
-  if not FInstalled or FBusy or not Assigned(FServices.Enabled) or not FServices.Enabled() or
+  if not Ready or not Assigned(FServices.Enabled) or not FServices.Enabled() or
     not Counts(AProject) then
   begin
     Exit;
@@ -220,27 +227,30 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.OpenDialog;
+procedure TAtlasInternalErrorService.OpenDialog;
 var
+  mKeep: IInterface;
   mSteps: TArray<TAtlasFixStep>;
   mLast: TAtlasFixStep;
   mHasLast: Boolean;
   mChoice: TAtlasInternalChoice;
 begin
-  if not FInstalled or FBusy or not FHasError then
+  if not Ready or not FHasError then
   begin
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   mHasLast := Memory.Last(FProject.FileName, mLast);
   mSteps := TAtlasInternalErrors.Steps(mHasLast, mLast);
-  FBusy := True;
+  Busy := True;
   try
     mChoice := Choice(mSteps, mHasLast, mLast);
   finally
-    FBusy := False;
+    Busy := False;
   end;
   // Erst nach dem Schließen: Der Dialog soll weg sein, wenn ein Build startet oder die IDE sich schließt.
-  if not FInstalled then
+  if Closed then
   begin
     Exit;
   end;
@@ -255,7 +265,7 @@ begin
 end;
 
 /// <summary>Die Wahl des Benutzers: im eingebauten modalen Dialog oder über den Ersatz der Dienste.</summary>
-class function TAtlasIdeInternalErrors.Choice(const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean;
+function TAtlasInternalErrorService.Choice(const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean;
   ALast: TAtlasFixStep): TAtlasInternalChoice;
 var
   mDialog: TAtlasInternalDialog;
@@ -280,9 +290,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.Execute;
+procedure TAtlasInternalErrorService.Execute;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -294,13 +304,13 @@ begin
   OpenDialog;
 end;
 
-class procedure TAtlasIdeInternalErrors.Choose(AStep: TAtlasFixStep);
+procedure TAtlasInternalErrorService.Choose(AStep: TAtlasFixStep);
 begin
   Memory.Choose(FProject.FileName, AStep);
   SaveMemory;
 end;
 
-class procedure TAtlasIdeInternalErrors.Fail(const AReason: string);
+procedure TAtlasInternalErrorService.Fail(const AReason: string);
 begin
   Memory.Failed(FProject.FileName);
   SaveMemory;
@@ -310,7 +320,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.Run(AStep: TAtlasFixStep);
+procedure TAtlasInternalErrorService.Run(AStep: TAtlasFixStep);
 begin
   case AStep of
     TAtlasFixStep.DeleteDcus:
@@ -322,7 +332,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.RunDelete;
+procedure TAtlasInternalErrorService.RunDelete;
+var
+  mSelf: IAtlasDialogFlow;
 begin
   if (FError.FileName = '') or not Assigned(FServices.Dependents) then
   begin
@@ -330,24 +342,28 @@ begin
     Exit;
   end;
   // Die abhängigen Units kennt der Server; ohne ihn bleibt nur die Unit selbst.
+  mSelf := Self;
   if not FServices.Dependents(FError.FileName,
     procedure(AKnown: Boolean; const ANames: TArray<string>)
     begin
-      DeleteDcus(ANames, AKnown);
+      if not mSelf.Closed then
+      begin
+        DeleteDcus(ANames, AKnown);
+      end;
     end) then
   begin
     DeleteDcus(nil, False);
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean);
+procedure TAtlasInternalErrorService.DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean);
 var
   mUnits, mFiles: TArray<string>;
   mFile: string;
   mNames: TArray<string>;
   mDeleted: Integer;
 begin
-  if not FInstalled or not Assigned(FServices.ListDcus) or not Assigned(FServices.DeleteFile) then
+  if not Assigned(FServices.ListDcus) or not Assigned(FServices.DeleteFile) then
   begin
     Exit;
   end;
@@ -376,11 +392,11 @@ begin
   Rebuild(False, TAtlasFixStep.DeleteDcus);
 end;
 
-class procedure TAtlasIdeInternalErrors.Rebuild(AClean: Boolean; AStep: TAtlasFixStep);
+procedure TAtlasInternalErrorService.Rebuild(AClean: Boolean; AStep: TAtlasFixStep);
 var
   mReason: string;
 begin
-  if not FInstalled or not Assigned(FServices.Rebuild) then
+  if not Assigned(FServices.Rebuild) then
   begin
     Exit;
   end;
@@ -393,7 +409,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.RunRestart;
+procedure TAtlasInternalErrorService.RunRestart;
 begin
   if not Assigned(FServices.Restart) then
   begin
@@ -407,7 +423,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeInternalErrors.MakeReport;
+procedure TAtlasInternalErrorService.MakeReport;
 var
   mCompiler, mFolder: string;
 begin

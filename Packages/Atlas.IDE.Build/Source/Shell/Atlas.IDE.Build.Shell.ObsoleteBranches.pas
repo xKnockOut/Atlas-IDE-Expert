@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   Atlas.IDE.Base.Core.Host,
@@ -41,7 +42,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -74,25 +76,30 @@ begin
     begin
       TAtlasIdeHost.Message(AText);
     end;
-  TAtlasIdeObsoleteBranches.Install(mServices);
-  GStarted := True;
+  GService := TAtlasObsoleteBranchesService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellObsoleteBranches.Stop;
 begin
-  TAtlasIdeObsoleteBranches.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellObsoleteBranches.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellObsoleteBranches.Show;
 begin
-  TAtlasIdeObsoleteBranches.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.

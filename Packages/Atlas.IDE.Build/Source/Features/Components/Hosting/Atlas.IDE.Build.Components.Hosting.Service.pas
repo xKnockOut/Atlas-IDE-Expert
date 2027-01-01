@@ -2,7 +2,7 @@
 /// Server.</summary>
 /// <remarks>
 /// Fenster „Atlas Components“ (#3618) in der IDE:
-/// - ShowWindow zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
+/// - Execute zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
 ///   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData). Ermittelt
 ///   der Server noch ("pending"), zeigt das Fenster „wird ermittelt …“ und fragt nach cPollMs wieder; bleibt die
 ///   Antwort aus, nennt es die Zeitüberschreitung statt eines Lesefehlers.
@@ -19,7 +19,7 @@
 ///   in dieselbe Datei (Projekt oder globale Datei); danach liest das Fenster neu. Lässt sich die Datei nicht lesen,
 ///   bricht das Speichern mit einem Hinweis ab, statt sie mit nur der neuen Angabe zu ersetzen.
 /// - Dienste (Antworten und Filter, Befehl im Hintergrund, Projekt, Dateien, Ordner öffnen, Meldungen) reicht die
-///   Shell als TAtlasComponentsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+///   Shell als TAtlasComponentsServices herein und gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Components.Hosting.Service;
 
@@ -27,26 +27,87 @@ interface
 
 uses
   System.SysUtils,
+  Vcl.ExtCtrls,
+  Vcl.Forms,
+  Atlas.Plugin.Dialogs.Flow,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.Build.Components.Hosting.Frame,
   Atlas.IDE.Build.Components.Contract;
 
 type
-  TAtlasIdeComponents = class
-  private class var
-    FState: TObject;
-  public
-    /// <summary>Legt den Zustand mit den Diensten AServices an.</summary>
-    class procedure Install(const AServices: TAtlasComponentsServices); static;
-    /// <summary>Gibt den Zustand und das Fenster frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Fenster zeigen und die Stückliste lesen.</summary>
-    class procedure ShowWindow; static;
-    /// <summary>Liste neu lesen, wenn das Fenster offen ist (nach einem Wechsel von Projekt oder Konfiguration).
-    /// </summary>
-    class procedure RefreshIfVisible; static;
+  /// <summary>Fenster „Atlas Components“: Execute zeigt es und liest die Stückliste.</summary>
+  IAtlasComponentsService = interface(IAtlasDialogCommand)
+    ['{4D9C12F7-A35B-4E60-8C71-E20B6F58D94A}']
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>Fenster schließen, wenn es offen ist (Funktion abgeschaltet).</summary>
-    class procedure HideWindow; static;
+    procedure ThemeChanged;
+    /// <summary>Hat das Fenster in dieser Sitzung schon einmal neben der Projektverwaltung angedockt?</summary>
+    function Placed: Boolean;
+  end;
+
+  /// <summary>Umsetzung; besitzt das andockbare Fenster.</summary>
+  TAtlasComponentsService = class(TAtlasDialogFlow, IAtlasComponentsService)
+  private
+    FServices: TAtlasComponentsServices;
+    /// <summary>Andockbares Fenster; nil nach dem Abmelden.</summary>
+    FDock: TAtlasFrameDock;
+    /// <summary>Hat das Fenster in dieser Sitzung schon einmal neben der Projektverwaltung angedockt?</summary>
+    FPlaced: Boolean;
+    /// <summary>Nachfrage, solange der Server ermittelt.</summary>
+    FPoll: TTimer;
+    /// <summary>Start der laufenden Anfrage (TThread.GetTickCount64).</summary>
+    FStarted: UInt64;
+    /// <summary>Nachfrage, solange der Server die Stückliste zum Speichern bildet.</summary>
+    FSavePoll: TTimer;
+    /// <summary>Fragt die Stückliste noch einmal ab.</summary>
+    procedure PollTimer(Sender: TObject);
+    /// <summary>Fragt die gespeicherte Stückliste noch einmal ab.</summary>
+    procedure SavePollTimer(Sender: TObject);
+    /// <summary>Inhalt des Fensters; nil, solange es keinen gibt.</summary>
+    function Frame: TAtlasComponentsFrame;
+    /// <summary>Neuer Inhalt AFrame: verdrahten und füllen.</summary>
+    procedure FrameMade(AFrame: TCustomFrame);
+    /// <summary>Datei des aktiven Projekts; '' ohne.</summary>
+    function ProjectFile: string;
+    /// <summary>Verbindet den Inhalt AFrame mit den Befehlen.</summary>
+    procedure Wire(AFrame: TAtlasComponentsFrame);
+    /// <summary>Liest die Stückliste des aktiven Projekts neu, wenn das Fenster Inhalt hat.</summary>
+    procedure Refresh;
+    /// <summary>Zeigt die Antwort auf die jüngste Anfrage oder fragt später nach.</summary>
+    procedure ComponentsArrived(const AAnswer: string);
+    /// <summary>Meldet die gespeicherte Stückliste oder fragt später nach.</summary>
+    procedure SbomArrived(const AAnswer: string);
+    /// <summary>„Aktualisieren“.</summary>
+    procedure RefreshClick(Sender: TObject);
+    /// <summary>„Stückliste speichern …“.</summary>
+    procedure SaveClick(Sender: TObject);
+    /// <summary>„CSV exportieren …“.</summary>
+    procedure ExportCsvClick(Sender: TObject);
+    /// <summary>Schreibt die Zeilen ARows in die CSV-Datei AFileName und meldet das Ergebnis.</summary>
+    procedure WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
+    /// <summary>„Angaben ergänzen …“ zur gewählten Zeile.</summary>
+    procedure CompleteClick(Sender: TObject);
+    /// <summary>Öffnet den Ordner der gewählten Zeile.</summary>
+    procedure OpenFolderClick(Sender: TObject);
+    /// <summary>Lässt den Server die Angaben ADetails prüfen und schreibt sie; ADone bekommt das Ergebnis.</summary>
+    procedure SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
+    /// <summary>Schreibt den neuen Text aus AAnswer in AFileName, die Datei, deren Text der Server bekommen
+    /// hat.</summary>
+    procedure DetailsArrived(const AFileName, AAnswer: string; const ADone: TAtlasComponentsSaveDone);
+    /// <summary>Zeigt den modalen Dialog „Angaben ergänzen“ zur Zeile ARow.</summary>
+    procedure ShowDetailsDialog(const ARow: TAtlasComponentRow);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
+  public
+    /// <summary>Dienst mit den Diensten AServices der Shell; APlaced: Das Fenster hat in dieser Sitzung schon einmal
+    /// neben der Projektverwaltung angedockt.</summary>
+    constructor Create(const AServices: TAtlasComponentsServices; APlaced: Boolean);
+    /// <inheritdoc/>
+    procedure Execute;
+    /// <inheritdoc/>
+    procedure ThemeChanged;
+    /// <inheritdoc/>
+    function Placed: Boolean;
   end;
 
 implementation
@@ -54,59 +115,20 @@ implementation
 uses
   System.Classes,
   Vcl.Controls,
-  Vcl.ExtCtrls,
   Vcl.Dialogs,
   Atlas.IDE.Build.Components.Hosting.View,
   Atlas.IDE.Build.Components.Hosting.Csv,
   Atlas.IDE.Build.Components.Hosting.Dialog,
-  Atlas.IDE.Build.Components.Hosting.Frame,
-  Atlas.IDE.Build.Components.Hosting.Texts,
-  Atlas.IDE.Build.Components.Hosting.Window;
+  Atlas.IDE.Build.Components.Hosting.Texts;
 
 const
+  /// <summary>Kennung, unter der der Desktop die Lage des Fensters merkt.</summary>
+  cWindowId = 'AtlasComponents';
   /// <summary>Lesen der Stückliste braucht den Index des Projekts; die Grenze gilt nur einer hängenden Verbindung.
   /// </summary>
   cComponentsTimeoutMs = 120000;
   cDetailsTimeoutMs = 30000;
   cSbomTimeoutMs = 120000;
-
-type
-  TComponentsState = class
-  private
-    FServices: TAtlasComponentsServices;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    FActive: Boolean;
-    FDialogOpen: Boolean;
-    /// <summary>Nachfrage, solange der Server ermittelt.</summary>
-    FPoll: TTimer;
-    /// <summary>Start der laufenden Anfrage (TThread.GetTickCount64).</summary>
-    FStarted: UInt64;
-    /// <summary>Nachfrage, solange der Server die Stückliste zum Speichern bildet.</summary>
-    FSavePoll: TTimer;
-    procedure PollTimer(Sender: TObject);
-    procedure SavePollTimer(Sender: TObject);
-    function ProjectFile: string;
-    procedure Wire(AFrame: TAtlasComponentsFrame);
-    procedure ComponentsArrived(ARequest: Integer; const AAnswer: string);
-    procedure SbomArrived(const AAnswer: string);
-    procedure RefreshClick(Sender: TObject);
-    procedure SaveClick(Sender: TObject);
-    procedure ExportCsvClick(Sender: TObject);
-    procedure WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
-    procedure CompleteClick(Sender: TObject);
-    procedure OpenFolderClick(Sender: TObject);
-    procedure SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
-    /// <summary>Schreibt den neuen Text aus AAnswer in AFileName, die Datei, deren Text der Server bekommen
-    /// hat.</summary>
-    procedure DetailsArrived(const AFileName, AAnswer: string; const ADone: TAtlasComponentsSaveDone);
-    procedure ShowDetailsDialog(const ARow: TAtlasComponentRow);
-  public
-    constructor Create(const AServices: TAtlasComponentsServices);
-    destructor Destroy; override;
-    procedure Refresh;
-    procedure Show;
-  end;
 
 /// <summary>Fehlschlag ohne Feld und ohne Vorschlag.</summary>
 function Fail(const AMessage: string): TAtlasComponentsSaveOutcome;
@@ -114,9 +136,15 @@ begin
   Result := TAtlasComponentsSaveOutcome.Failure('', AMessage, '');
 end;
 
-{ TComponentsState }
+/// <summary>Titel des Fensters in der jetzigen Sprache.</summary>
+function WindowCaption: string;
+begin
+  Result := TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Caption);
+end;
 
-constructor TComponentsState.Create(const AServices: TAtlasComponentsServices);
+{ TAtlasComponentsService }
+
+constructor TAtlasComponentsService.Create(const AServices: TAtlasComponentsServices; APlaced: Boolean);
 begin
   inherited Create;
   FServices := AServices;
@@ -128,7 +156,7 @@ begin
       begin
       end;
   end;
-  FActive := True;
+  FPlaced := APlaced;
   FPoll := TTimer.Create(nil);
   FPoll.Enabled := False;
   FPoll.Interval := TAtlasComponentsView.cPollMs;
@@ -137,24 +165,17 @@ begin
   FSavePoll.Enabled := False;
   FSavePoll.Interval := TAtlasComponentsView.cPollMs;
   FSavePoll.OnTimer := SavePollTimer;
-  TAtlasIdeComponentsWindow.Prepare(
-    procedure(AFrame: TAtlasComponentsFrame)
-    begin
-      Wire(AFrame);
-      Refresh;
-    end);
+  // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
+  FDock := TAtlasFrameDock.Create(cWindowId, WindowCaption, TAtlasComponentsFrame, FrameMade);
 end;
 
-destructor TComponentsState.Destroy;
+procedure TAtlasComponentsService.Forget;
 var
   mFrame: TAtlasComponentsFrame;
 begin
-  FActive := False;
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FPoll.Free;
-  FSavePoll.Free;
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  FreeAndNil(FPoll);
+  FreeAndNil(FSavePoll);
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     mFrame.OnRefresh := nil;
@@ -163,10 +184,43 @@ begin
     mFrame.OnOpenFolder := nil;
     mFrame.OnExportCsv := nil;
   end;
-  inherited;
+  FreeAndNil(FDock);
+  FServices := Default(TAtlasComponentsServices);
 end;
 
-function TComponentsState.ProjectFile: string;
+function TAtlasComponentsService.Placed: Boolean;
+begin
+  Result := FPlaced;
+end;
+
+procedure TAtlasComponentsService.ThemeChanged;
+begin
+  TAtlasFrameDock.ThemeIfAny(FDock);
+end;
+
+function TAtlasComponentsService.Frame: TAtlasComponentsFrame;
+var
+  mFrame: TCustomFrame;
+begin
+  Result := nil;
+  if FDock = nil then
+  begin
+    Exit;
+  end;
+  mFrame := FDock.Frame;
+  if mFrame is TAtlasComponentsFrame then
+  begin
+    Result := TAtlasComponentsFrame(mFrame);
+  end;
+end;
+
+procedure TAtlasComponentsService.FrameMade(AFrame: TCustomFrame);
+begin
+  Wire(AFrame as TAtlasComponentsFrame);
+  Refresh;
+end;
+
+function TAtlasComponentsService.ProjectFile: string;
 begin
   Result := '';
   if Assigned(FServices.Project) then
@@ -175,7 +229,7 @@ begin
   end;
 end;
 
-procedure TComponentsState.Wire(AFrame: TAtlasComponentsFrame);
+procedure TAtlasComponentsService.Wire(AFrame: TAtlasComponentsFrame);
 begin
   AFrame.Logic := FServices.Logic;
   AFrame.OnRefresh := RefreshClick;
@@ -185,11 +239,20 @@ begin
   AFrame.OnExportCsv := ExportCsvClick;
 end;
 
-procedure TComponentsState.Show;
+procedure TAtlasComponentsService.Execute;
 var
   mFrame: TAtlasComponentsFrame;
 begin
-  mFrame := TAtlasIdeComponentsWindow.Show;
+  if Closed then
+  begin
+    Exit;
+  end;
+  // Vorgabeplatz ist rechts: einmal je Sitzung als Reiter neben der Projektverwaltung, danach gilt der Desktop.
+  if FDock.PresentBesideProjectManager(FPlaced) then
+  begin
+    FPlaced := True;
+  end;
+  mFrame := Frame;
   if mFrame = nil then
   begin
     Exit;
@@ -198,39 +261,34 @@ begin
   Refresh;
 end;
 
-procedure TComponentsState.PollTimer(Sender: TObject);
+procedure TAtlasComponentsService.PollTimer(Sender: TObject);
 begin
   FPoll.Enabled := False;
-  if FActive then
-  begin
-    Refresh;
-  end;
+  Refresh;
 end;
 
-procedure TComponentsState.SavePollTimer(Sender: TObject);
+procedure TAtlasComponentsService.SavePollTimer(Sender: TObject);
 begin
   FSavePoll.Enabled := False;
-  if FActive then
-  begin
-    SaveClick(nil);
-  end;
+  SaveClick(nil);
 end;
 
-procedure TComponentsState.Refresh;
+procedure TAtlasComponentsService.Refresh;
 var
+  mSelf: IAtlasDialogFlow;
   mFrame: TAtlasComponentsFrame;
   mProject: string;
   mRequest: Integer;
   mStarted: Boolean;
 begin
   FPoll.Enabled := False;
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame = nil then
   begin
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
+  mRequest := NewRequest;
+  mSelf := Self;
   FStarted := TThread.GetTickCount64;
   mProject := ProjectFile;
   if mProject = '' then
@@ -244,7 +302,10 @@ begin
     cComponentsTimeoutMs,
     procedure(AAnswer: string)
     begin
-      ComponentsArrived(mRequest, AAnswer);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        ComponentsArrived(AAnswer);
+      end;
     end);
   if not mStarted then
   begin
@@ -252,13 +313,13 @@ begin
   end;
 end;
 
-procedure TComponentsState.ComponentsArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasComponentsService.ComponentsArrived(const AAnswer: string);
 var
   mFrame: TAtlasComponentsFrame;
   mSet: TAtlasComponentsSet;
 begin
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
-  if not FActive or (ARequest <> FRequest) or (mFrame = nil) then
+  mFrame := Frame;
+  if mFrame = nil then
   begin
     Exit;
   end;
@@ -279,25 +340,30 @@ begin
   end;
 end;
 
-procedure TComponentsState.RefreshClick(Sender: TObject);
+procedure TAtlasComponentsService.RefreshClick(Sender: TObject);
 begin
   Refresh;
 end;
 
-procedure TComponentsState.SaveClick(Sender: TObject);
+procedure TAtlasComponentsService.SaveClick(Sender: TObject);
 var
+  mSelf: IAtlasDialogFlow;
   mProject: string;
   mStarted: Boolean;
 begin
   FSavePoll.Enabled := False;
   mProject := ProjectFile;
+  mSelf := Self;
   mStarted := (mProject <> '') and Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cSbomCommand,
     FServices.Logic.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
       FServices.Format()),
     cSbomTimeoutMs,
     procedure(AAnswer: string)
     begin
-      SbomArrived(AAnswer);
+      if not mSelf.Closed then
+      begin
+        SbomArrived(AAnswer);
+      end;
     end);
   if not mStarted then
   begin
@@ -305,15 +371,11 @@ begin
   end;
 end;
 
-procedure TComponentsState.SbomArrived(const AAnswer: string);
+procedure TAtlasComponentsService.SbomArrived(const AAnswer: string);
 var
   mFile: string;
   mCount: Integer;
 begin
-  if not FActive then
-  begin
-    Exit;
-  end;
   if FServices.Logic.IsPending(AAnswer) then
   begin
     // Der Server bildet die Stückliste noch im Hintergrund: später nachfragen.
@@ -353,26 +415,29 @@ begin
   end;
 end;
 
-procedure TComponentsState.ExportCsvClick(Sender: TObject);
+procedure TAtlasComponentsService.ExportCsvClick(Sender: TObject);
 var
+  mKeep: IInterface;
   mFrame: TAtlasComponentsFrame;
   mRows: TAtlasComponentRows;
   mFile: string;
 begin
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  mFrame := Frame;
   if (mFrame = nil) or (FServices.Files = nil) then
   begin
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   // Die gezeigten Zeilen vor dem Dialog: Filter und Reihenfolge, wie der Benutzer sie gerade sieht.
   mRows := mFrame.ShownRows;
-  if (Length(mRows) > 0) and AskCsvFile(ProjectFile, mFile) and FActive then
+  if (Length(mRows) > 0) and AskCsvFile(ProjectFile, mFile) and not Closed then
   begin
     WriteCsv(mRows, mFile);
   end;
 end;
 
-procedure TComponentsState.WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
+procedure TAtlasComponentsService.WriteCsv(const ARows: TAtlasComponentRows; const AFileName: string);
 var
   mFrame: TAtlasComponentsFrame;
   mSetting, mError, mNotice: string;
@@ -393,20 +458,20 @@ begin
     FServices.Message(mNotice);
   end;
   // Das Fenster kann während des Dialogs geschlossen worden sein.
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  mFrame := Frame;
   if mFrame <> nil then
   begin
     mFrame.ShowNotice(mNotice);
   end;
 end;
 
-procedure TComponentsState.OpenFolderClick(Sender: TObject);
+procedure TAtlasComponentsService.OpenFolderClick(Sender: TObject);
 var
   mFrame: TAtlasComponentsFrame;
   mRow: TAtlasComponentRow;
   mFolder: string;
 begin
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  mFrame := Frame;
   if (mFrame = nil) or not mFrame.SelectedRow(mRow) or not Assigned(FServices.OpenFolder) then
   begin
     Exit;
@@ -422,28 +487,31 @@ begin
   end;
 end;
 
-procedure TComponentsState.CompleteClick(Sender: TObject);
+procedure TAtlasComponentsService.CompleteClick(Sender: TObject);
 var
   mFrame: TAtlasComponentsFrame;
   mRow: TAtlasComponentRow;
 begin
-  mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
+  mFrame := Frame;
   if (mFrame <> nil) and mFrame.SelectedRow(mRow) and mRow.CanComplete then
   begin
     ShowDetailsDialog(mRow);
   end;
 end;
 
-procedure TComponentsState.ShowDetailsDialog(const ARow: TAtlasComponentRow);
+procedure TAtlasComponentsService.ShowDetailsDialog(const ARow: TAtlasComponentRow);
 var
+  mKeep: IInterface;
   mDetails: TAtlasComponentDetails;
   mDialog: TAtlasComponentDetailsDialog;
   mSaved: Boolean;
 begin
-  if FDialogOpen then
+  if Busy then
   begin
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   mDetails := Default(TAtlasComponentDetails);
   mDetails.Folder := ARow.Folder;
   mDetails.Name := ARow.Name;
@@ -452,28 +520,31 @@ begin
   mDetails.Supplier := ARow.Supplier;
   mDetails.Purl := ARow.Purl;
   mDetails.InProject := True;
-  FDialogOpen := True;
+  Busy := True;
   mDialog := TAtlasComponentDetailsDialog.CreateDialog(nil, mDetails, ProjectFile <> '');
   try
     mDialog.OnSave := SaveDetails;
     mSaved := mDialog.ShowModal = mrOk;
   finally
     mDialog.Free;
-    FDialogOpen := False;
+    Busy := False;
   end;
-  if mSaved and FActive then
+  if mSaved and not Closed then
   begin
     FServices.Message(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.Reloaded, [ARow.Name]));
     Refresh;
   end;
 end;
 
-procedure TComponentsState.SaveDetails(const ADetails: TAtlasComponentDetails; const ADone: TAtlasComponentsSaveDone);
+procedure TAtlasComponentsService.SaveDetails(const ADetails: TAtlasComponentDetails;
+  const ADone: TAtlasComponentsSaveDone);
 var
+  mSelf: IAtlasDialogFlow;
   mFile, mText: string;
   mStarted: Boolean;
 begin
   mFile := '';
+  mSelf := Self;
   if FServices.Files <> nil then
   begin
     mFile := FServices.Files.SettingsFile(ProjectFile, not ADetails.InProject);
@@ -492,7 +563,10 @@ begin
     FServices.Logic.DetailsArguments(ADetails, mText), cDetailsTimeoutMs,
     procedure(AAnswer: string)
     begin
-      DetailsArrived(mFile, AAnswer, ADone);
+      if not mSelf.Closed then
+      begin
+        DetailsArrived(mFile, AAnswer, ADone);
+      end;
     end);
   if not mStarted then
   begin
@@ -500,15 +574,12 @@ begin
   end;
 end;
 
-procedure TComponentsState.DetailsArrived(const AFileName, AAnswer: string; const ADone: TAtlasComponentsSaveDone);
+procedure TAtlasComponentsService.DetailsArrived(const AFileName, AAnswer: string;
+  const ADone: TAtlasComponentsSaveDone);
 var
   mAnswer: TAtlasDetailsAnswer;
   mOutcome: TAtlasComponentsSaveOutcome;
 begin
-  if not FActive then
-  begin
-    Exit;
-  end;
   if not FServices.Logic.ParseDetails(AAnswer, mAnswer) then
   begin
     ADone(Fail(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoAnswer)));
@@ -527,46 +598,6 @@ begin
   mOutcome := Default(TAtlasComponentsSaveOutcome);
   mOutcome.Ok := True;
   ADone(mOutcome);
-end;
-
-{ TAtlasIdeComponents }
-
-class procedure TAtlasIdeComponents.Install(const AServices: TAtlasComponentsServices);
-begin
-  FreeAndNil(FState);
-  FState := TComponentsState.Create(AServices);
-end;
-
-class procedure TAtlasIdeComponents.Uninstall;
-begin
-  FreeAndNil(FState);
-  TAtlasIdeComponentsWindow.Release;
-end;
-
-class procedure TAtlasIdeComponents.ShowWindow;
-begin
-  if FState <> nil then
-  begin
-    TComponentsState(FState).Show;
-  end;
-end;
-
-class procedure TAtlasIdeComponents.RefreshIfVisible;
-begin
-  if (FState <> nil) and TAtlasIdeComponentsWindow.Visible then
-  begin
-    TComponentsState(FState).Refresh;
-  end;
-end;
-
-class procedure TAtlasIdeComponents.ThemeChanged;
-begin
-  TAtlasIdeComponentsWindow.ApplyTheme;
-end;
-
-class procedure TAtlasIdeComponents.HideWindow;
-begin
-  TAtlasIdeComponentsWindow.Hide;
 end;
 
 end.

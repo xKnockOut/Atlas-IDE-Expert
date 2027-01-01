@@ -33,6 +33,7 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   ToolsAPI,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
@@ -51,7 +52,8 @@ const
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -183,25 +185,30 @@ begin
   mServices.ChangePath := ChangeSearchPath;
   mServices.DeleteFile := DeleteCompiled;
   mServices.Message := HostMessage;
-  TAtlasIdeUnitSources.Install(mServices);
-  GStarted := True;
+  GService := TAtlasUnitSourcesService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellUnitSources.Stop;
 begin
-  TAtlasIdeUnitSources.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellUnitSources.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellUnitSources.Show;
 begin
-  TAtlasIdeUnitSources.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.

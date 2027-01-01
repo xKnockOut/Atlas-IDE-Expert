@@ -44,7 +44,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasExeSizeService;
   GParticipant: IAtlasCompileParticipant;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
@@ -65,6 +66,15 @@ begin
   Result := TAtlasBuildShellSettings.Current.BuildAnalyzeExeSize;
 end;
 
+/// <summary>Reicht das Ende eines Builds an den Dienst; nach dem Abmelden ohne Wirkung.</summary>
+procedure AfterBuild(const AProject, AConfig, APlatform: string);
+begin
+  if GService <> nil then
+  begin
+    GService.AfterBuild(AProject, AConfig, APlatform);
+  end;
+end;
+
 { TAtlasBuildShellExeSize }
 
 class procedure TAtlasBuildShellExeSize.Start(const AScope: IAtlasModuleScope);
@@ -78,14 +88,13 @@ begin
   mServices.Run := RunCommand;
   mServices.Target := TAtlasBuildShellProjectTarget.Active;
   mServices.Message := HostMessage;
-  TAtlasIdeExeSize.Install(mServices);
+  GService := TAtlasExeSizeService.Create(mServices);
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TAtlasExeSizeParticipant.Create(AnalyzeWanted, TAtlasIdeExeSize.AfterBuild);
+    GParticipant := TAtlasExeSizeParticipant.Create(AnalyzeWanted, AfterBuild);
     mEvents.Add(GParticipant);
   end;
-  GStarted := True;
 end;
 
 class procedure TAtlasBuildShellExeSize.Stop;
@@ -98,19 +107,25 @@ begin
     mEvents.Remove(GParticipant);
   end;
   GParticipant := nil;
-  TAtlasIdeExeSize.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellExeSize.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellExeSize.Show;
 begin
-  TAtlasIdeExeSize.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.

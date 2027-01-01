@@ -18,10 +18,19 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ExeSize.Contract;
 
 type
-  TAtlasIdeExeSize = class
+  /// <summary>„Größe der exe nach Units“ als Befehl und nach dem Build.</summary>
+  IAtlasExeSizeService = interface(IAtlasDialogCommand)
+    ['{D82F41B9-3C6E-4A05-B917-5E0C7A64F23D}']
+    /// <summary>Nach einem erfolgreichen Build von AProject: auswerten und eine Zeile melden.</summary>
+    procedure AfterBuild(const AProject, AConfig, APlatform: string);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasExeSizeService = class(TAtlasDialogFlow, IAtlasExeSizeService)
   private type
     /// <summary>Stand des letzten Builds und der davor; verglichen wird mit dem davor, sobald sich die Größen
     /// geändert haben.</summary>
@@ -31,46 +40,42 @@ type
       HasLatest: Boolean;
       HasPrevious: Boolean;
     end;
-  private class var
+  private
     FServices: TAtlasExeSizeServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
     FSnapshots: TDictionary<string, TSnapshot>;
     /// <summary>Projekte, für die der Hinweis zur Map-Datei schon kam.</summary>
     FHinted: TDictionary<string, Boolean>;
-  private
     /// <summary>Schlüssel des Berichts aus Projekt, Konfiguration und Plattform.</summary>
-    class function KeyOf(const AReport: TAtlasExeSizeReport): string; static;
+    function KeyOf(const AReport: TAtlasExeSizeReport): string;
     /// <summary>Fragt den Server nach den Größen für Projekt, Konfiguration und Plattform; mit AShowDialog zeigt die
     /// Antwort den Dialog.</summary>
-    class procedure Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean); static;
-    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt: merkt sie und zeigt den Dialog oder
+    procedure Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
+    /// <summary>Übernimmt die Antwort zur noch gültigen Anfrage ARequest: merkt sie und zeigt den Dialog oder
     /// meldet die größte Zunahme.</summary>
-    class procedure AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string); static;
-    class function Remember(const AReport: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>; static;
+    procedure AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
+    function Remember(const AReport: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>;
     /// <summary>Zeigt den modalen Dialog mit Bericht und Änderungen.</summary>
-    class procedure ShowDialog(const AReport: TAtlasExeSizeReport;
-      const AChanges: TArray<TAtlasExeSizeChange>); static;
+    procedure ShowDialog(const AReport: TAtlasExeSizeReport;
+      const AChanges: TArray<TAtlasExeSizeChange>);
     /// <summary>Meldet nach dem Build die größte Zunahme; ohne detaillierte Map-Datei einmal je Ziel den
     /// Hinweis.</summary>
-    class procedure Announce(const AReport: TAtlasExeSizeReport;
-      const AChanges: TArray<TAtlasExeSizeChange>); static;
+    procedure Announce(const AReport: TAtlasExeSizeReport;
+      const AChanges: TArray<TAtlasExeSizeChange>);
     /// <summary>Gibt AText als Meldung aus, wenn er nicht leer ist.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Beendet den Lauf und meldet AText.</summary>
-    class procedure Finish(const AText: string); static;
+    procedure Finish(const AText: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices und legt die Merklisten an.</summary>
-    class procedure Install(const AServices: TAtlasExeSizeServices); static;
-    /// <summary>Vergisst die Dienste und gibt die Merklisten frei; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasExeSizeServices);
+    destructor Destroy; override;
     /// <summary>Größe der exe des aktiven Projekts auswerten und den Dialog zeigen.</summary>
-    class procedure Execute; static;
-    /// <summary>Nach einem erfolgreichen Build von AProject: auswerten und eine Zeile melden.</summary>
-    class procedure AfterBuild(const AProject, AConfig, APlatform: string); static;
+    procedure Execute;
+    /// <inheritdoc/>
+    procedure AfterBuild(const AProject, AConfig, APlatform: string);
   end;
 
 implementation
@@ -87,53 +92,53 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 60000;
 
-{ TAtlasIdeExeSize }
+{ TAtlasExeSizeService }
 
-class procedure TAtlasIdeExeSize.Install(const AServices: TAtlasExeSizeServices);
+constructor TAtlasExeSizeService.Create(const AServices: TAtlasExeSizeServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
   FSnapshots := TDictionary<string, TSnapshot>.Create;
   FHinted := TDictionary<string, Boolean>.Create;
 end;
 
-class procedure TAtlasIdeExeSize.Uninstall;
+procedure TAtlasExeSizeService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasExeSizeServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
-  FreeAndNil(FSnapshots);
-  FreeAndNil(FHinted);
 end;
 
-class procedure TAtlasIdeExeSize.Say(const AText: string);
+destructor TAtlasExeSizeService.Destroy;
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  FSnapshots.Free;
+  FHinted.Free;
+  inherited;
+end;
+
+procedure TAtlasExeSizeService.Say(const AText: string);
+begin
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if (AText <> '') and Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;
 end;
 
-class procedure TAtlasIdeExeSize.Finish(const AText: string);
+procedure TAtlasExeSizeService.Finish(const AText: string);
 begin
-  FBusy := False;
+  Busy := False;
   Say(AText);
 end;
 
-class function TAtlasIdeExeSize.KeyOf(const AReport: TAtlasExeSizeReport): string;
+function TAtlasExeSizeService.KeyOf(const AReport: TAtlasExeSizeReport): string;
 begin
   Result := LowerCase(AReport.Project + '|' + AReport.Config + '|' + AReport.Platform);
 end;
 
-class procedure TAtlasIdeExeSize.Execute;
+procedure TAtlasExeSizeService.Execute;
 var
   mProject, mConfig, mPlatform: string;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -150,27 +155,31 @@ begin
   Ask(mProject, mConfig, mPlatform, True);
 end;
 
-class procedure TAtlasIdeExeSize.AfterBuild(const AProject, AConfig, APlatform: string);
+procedure TAtlasExeSizeService.AfterBuild(const AProject, AConfig, APlatform: string);
 begin
-  if not FInstalled or FBusy or (AProject = '') then
+  if not Ready or (AProject = '') then
   begin
     Exit;
   end;
   Ask(AProject, AConfig, APlatform, False);
 end;
 
-class procedure TAtlasIdeExeSize.Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
+procedure TAtlasExeSizeService.Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AConfig, APlatform), cTimeoutMs,
       procedure(AAnswer: string)
       begin
-        AnswerArrived(mRequest, AShowDialog, AAnswer);
+        if mSelf.IsCurrent(mRequest) then
+        begin
+          AnswerArrived(mRequest, AShowDialog, AAnswer);
+        end;
       end)) then
   begin
     Finish(TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.NoServer));
@@ -179,13 +188,13 @@ end;
 
 /// <summary>Merkt sich den Stand; liefert die Änderungen gegenüber dem Build davor. Derselbe Build (gleiche Größen)
 /// schiebt den Stand nicht weiter, sonst verglichen ein zweiter Aufruf mit sich selbst.</summary>
-class function TAtlasIdeExeSize.Remember(const AReport: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>;
+function TAtlasExeSizeService.Remember(const AReport: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>;
 var
   mSnapshot: TSnapshot;
   mKey: string;
 begin
   Result := nil;
-  if (AReport.State <> 'ok') or (FSnapshots = nil) or (FServices.Logic = nil) then
+  if (AReport.State <> 'ok') or (FServices.Logic = nil) then
   begin
     Exit;
   end;
@@ -208,7 +217,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeExeSize.Announce(const AReport: TAtlasExeSizeReport;
+procedure TAtlasExeSizeService.Announce(const AReport: TAtlasExeSizeReport;
   const AChanges: TArray<TAtlasExeSizeChange>);
 var
   mKey: string;
@@ -217,7 +226,7 @@ begin
   begin
     // Einmal je Projekt und Sitzung; wer die Map-Datei nicht will, wird nicht bei jedem Build erinnert.
     mKey := KeyOf(AReport);
-    if (FHinted <> nil) and not FHinted.ContainsKey(mKey) then
+    if not FHinted.ContainsKey(mKey) then
     begin
       FHinted.Add(mKey, True);
       Finish(TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.AfterBuildNoMap));
@@ -248,15 +257,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeExeSize.AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
+procedure TAtlasExeSizeService.AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
 var
+  mSelf: IAtlasDialogFlow;
   mReport: TAtlasExeSizeReport;
   mChanges: TArray<TAtlasExeSizeChange>;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if not FServices.Logic.Read(AAnswer, mReport) then
   begin
     Finish(TAtlasExeSizeStrings.Text(TAtlasExeSizeTextId.NoAnswer));
@@ -269,21 +275,18 @@ begin
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(mReport, mChanges);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class procedure TAtlasIdeExeSize.ShowDialog(const AReport: TAtlasExeSizeReport;
+procedure TAtlasExeSizeService.ShowDialog(const AReport: TAtlasExeSizeReport;
   const AChanges: TArray<TAtlasExeSizeChange>);
 var
   mDialog: TAtlasExeSizeDialog;
@@ -294,7 +297,7 @@ begin
     mDialog.ShowModal;
   finally
     mDialog.Free;
-    FBusy := False;
+    Busy := False;
   end;
 end;
 

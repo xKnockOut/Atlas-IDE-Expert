@@ -81,8 +81,6 @@ type
         override;
       procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     end;
-  private class var
-    FStartedOnce: Boolean;
   private
     FCore: IAtlasOpenBuild;
     FHost: TAtlasOpenBuildHost;
@@ -132,9 +130,10 @@ type
     class function NowMs: Int64; static;
   public
     /// <summary>AEvents gehört dem Aufrufer und muss länger leben; der Wächter wird dort angemeldet. ACore
-    /// entscheidet, AHost reicht die Compilerprüfung von Base herein.</summary>
+    /// entscheidet, AHost reicht die Compilerprüfung von Base herein. AFirstStart: erster Start in dieser
+    /// IDE-Sitzung, eine schon geladene Gruppe gilt dann als eben geöffnet.</summary>
     constructor Create(const ACore: IAtlasOpenBuild; AEvents: TAtlasCompileEvents; const AReport: TProc<string>;
-      const AHost: TAtlasOpenBuildHost);
+      const AHost: TAtlasOpenBuildHost; AFirstStart: Boolean);
     destructor Destroy; override;
   end;
 
@@ -270,7 +269,7 @@ end;
 { TAtlasIdeOpenBuild }
 
 constructor TAtlasIdeOpenBuild.Create(const ACore: IAtlasOpenBuild; AEvents: TAtlasCompileEvents;
-  const AReport: TProc<string>; const AHost: TAtlasOpenBuildHost);
+  const AReport: TProc<string>; const AHost: TAtlasOpenBuildHost; AFirstStart: Boolean);
 var
   mServices: IOTAServices;
   mModules: IOTAModuleServices;
@@ -296,16 +295,12 @@ begin
     FNotifierIndex := mServices.AddNotifier(FNotifierRef);
   end;
   // Erster Start in dieser IDE-Sitzung: Eine schon geladene Gruppe gilt als eben geöffnet.
-  if not FStartedOnce then
+  if AFirstStart and Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
   begin
-    FStartedOnce := True;
-    if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+    mGroup := mModules.MainProjectGroup;
+    if (mGroup <> nil) and (mGroup.ProjectCount > 0) then
     begin
-      mGroup := mModules.MainProjectGroup;
-      if (mGroup <> nil) and (mGroup.ProjectCount > 0) then
-      begin
-        FCore.Opened(mGroup.FileName, NowMs);
-      end;
+      FCore.Opened(mGroup.FileName, NowMs);
     end;
   end;
   FTimer := TTimer.Create(nil);

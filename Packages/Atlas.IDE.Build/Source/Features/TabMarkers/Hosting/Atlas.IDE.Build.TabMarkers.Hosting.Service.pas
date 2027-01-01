@@ -6,9 +6,9 @@
 /// Haken (TAtlasTabMarkerHook) ein; erkennt er die Bauart nicht, schreibt er das einmal ins Protokoll und lässt die
 /// Reiter in Ruhe. Je Takt meldet er den Haken den Stand der Befunde und die Einstellung; die Haken zählen und zeichnen
 /// nur bei Änderung neu. Haken, deren Steuerelement die IDE freigegeben hat, räumt er ab.
-/// Aus (build.tabMarkers = off) oder nach Release hängt der Dienst alle Haken aus und die IDE zeichnet ihre Reiter
+/// Aus (build.tabMarkers = off) oder beim Freigeben hängt der Dienst alle Haken aus und die IDE zeichnet ihre Reiter
 /// wieder wie vorher. Die Dienste (Steuerelement, Zahlen, Stand, Einstellung, Protokoll) reicht die Shell als
-/// TAtlasTabMarkerServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+/// TAtlasTabMarkerServices herein und gibt den Dienst beim Abmelden frei (Regel 3). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.TabMarkers.Hosting.Service;
 
 interface
@@ -24,16 +24,12 @@ type
   TAtlasIdeTabMarkers = class
   public const
     cTickMs = 400;
-  private class var
-    FInstance: TAtlasIdeTabMarkers;
   private
     FServices: TAtlasTabMarkerServices;
     FTimer: TTimer;
     FHooks: TObjectList<TAtlasTabMarkerHook>;
     /// <summary>Hat Probe die Bauart des Steuerelements abgelehnt (und ins Protokoll geschrieben)?</summary>
     FUnsupported: Boolean;
-    /// <summary>Merkt die Dienste und startet den Zeitgeber.</summary>
-    constructor Create(const AServices: TAtlasTabMarkerServices);
     /// <summary>Takt: folgt dem obersten Editorfenster geschützt, solange das Feature nicht abgeschaltet ist.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Ein Takt: abräumen, Haken anlegen, Stand melden (im Hauptthread).</summary>
@@ -47,19 +43,16 @@ type
     /// <summary>Hängt alle Haken aus.</summary>
     procedure DetachAll;
   public
+    /// <summary>Merkt die Dienste AServices und startet den Zeitgeber.</summary>
+    constructor Create(const AServices: TAtlasTabMarkerServices);
+    /// <summary>Hält den Zeitgeber an und hängt alle Haken aus.</summary>
     destructor Destroy; override;
-    /// <summary>Legt die Instanz mit den Diensten AServices an, wenn es keine gibt.</summary>
-    class procedure Start(const AServices: TAtlasTabMarkerServices); static;
-    /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
-    /// <summary>Ist die Instanz angelegt?</summary>
-    class function Started: Boolean; static;
     /// <summary>Ein Takt, ohne auf den Zeitgeber zu warten (Tests, Einstellung).</summary>
-    class procedure Poll; static;
+    procedure Poll;
     /// <summary>Einstellung geändert: einer abgelehnten Bauart eine neue Chance geben und sofort nachsehen.</summary>
-    class procedure SettingsChanged; static;
+    procedure SettingsChanged;
     /// <summary>Zahl der Haken (Tests, Diagnose).</summary>
-    class function HookCount: Integer; static;
+    function HookCount: Integer;
   end;
 
 implementation
@@ -93,48 +86,20 @@ begin
   inherited Destroy;
 end;
 
-class procedure TAtlasIdeTabMarkers.Start(const AServices: TAtlasTabMarkerServices);
+procedure TAtlasIdeTabMarkers.Poll;
 begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeTabMarkers.Create(AServices);
-  end;
+  Tick(nil);
 end;
 
-class procedure TAtlasIdeTabMarkers.Release;
+procedure TAtlasIdeTabMarkers.SettingsChanged;
 begin
-  FreeAndNil(FInstance);
+  FUnsupported := False;
+  Tick(nil);
 end;
 
-class function TAtlasIdeTabMarkers.Started: Boolean;
+function TAtlasIdeTabMarkers.HookCount: Integer;
 begin
-  Result := FInstance <> nil;
-end;
-
-class procedure TAtlasIdeTabMarkers.Poll;
-begin
-  if FInstance <> nil then
-  begin
-    FInstance.Tick(nil);
-  end;
-end;
-
-class procedure TAtlasIdeTabMarkers.SettingsChanged;
-begin
-  if FInstance <> nil then
-  begin
-    FInstance.FUnsupported := False;
-    FInstance.Tick(nil);
-  end;
-end;
-
-class function TAtlasIdeTabMarkers.HookCount: Integer;
-begin
-  Result := 0;
-  if FInstance <> nil then
-  begin
-    Result := FInstance.FHooks.Count;
-  end;
+  Result := FHooks.Count;
 end;
 
 function TAtlasIdeTabMarkers.HookOf(AControl: TComponent): TAtlasTabMarkerHook;

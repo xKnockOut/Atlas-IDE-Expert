@@ -30,6 +30,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   System.JSON,
@@ -56,7 +57,8 @@ uses
 var
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
   /// <summary>Meldungen zu veralteten Symbolen des letzten Builds je Projekt.</summary>
   GMemory: IAtlasDeprecatedBuildMemory;
 
@@ -221,12 +223,11 @@ begin
   mServices.Replace := ReplaceGroup;
   mServices.Jump := JumpTo;
   mServices.Message := HostMessage;
-  TAtlasIdeDeprecatedUsages.Install(mServices);
+  GService := TAtlasDeprecatedUsagesService.Create(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
   mRemember := RememberBuild;
   mListener := TAtlasDeprecatedBuildListener.Create(mRemember);
   GRegistration := AScope.Provide(IAtlasBuildVerdictListener, mListener);
-  GStarted := True;
 end;
 
 class procedure TAtlasBuildShellDeprecatedUsages.Stop;
@@ -236,20 +237,26 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  TAtlasIdeDeprecatedUsages.Uninstall;
+  if GService <> nil then
+  begin
+    GService.Close;
+    GService := nil;
+  end;
   GMemory := nil;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellDeprecatedUsages.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellDeprecatedUsages.Show;
 begin
-  TAtlasIdeDeprecatedUsages.Execute;
+  if GService <> nil then
+  begin
+    GService.Execute;
+  end;
 end;
 
 end.
