@@ -48,6 +48,7 @@ type
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
+    /// <summary>Fragt ADebug, welche Zeile als Nächstes wählbar ist; die Logik gehört dem Aufrufer.</summary>
     constructor Create(ADebug: TAtlasDebugLogic; AOwner: TComponent); reintroduce;
     /// <summary>„Getter“, „Konstruktor“ … bzw. '' bei einem einfachen Aufruf.</summary>
     class function KindText(const ARow: TAtlasStepRow): string; static;

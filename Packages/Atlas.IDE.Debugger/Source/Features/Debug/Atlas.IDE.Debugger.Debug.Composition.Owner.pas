@@ -14,6 +14,7 @@ type
   private
     FObjects: TList<TObject>;
   public
+    /// <summary>Legt eine leere Liste an; die Objekte gehören danach ihr.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Übernimmt AObjects; früher Genanntes bleibt länger bestehen.</summary>

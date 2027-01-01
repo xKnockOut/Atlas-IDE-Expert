@@ -67,6 +67,7 @@ type
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugEnded; override;
+      /// <summary>Plant das Auffrischen des Fensters.</summary>
       procedure BreakpointsChanged;
     end;
     /// <summary>Takt zum Auffrischen; OnTimer braucht eine Methode.</summary>
@@ -76,6 +77,7 @@ type
     public
       /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
       constructor Create(AOwner: TAtlasIdeDebugBreakpointList);
+      /// <summary>Frischt das Fenster nach der Pause auf.</summary>
       procedure Tick(Sender: TObject);
     end;
   private
