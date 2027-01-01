@@ -77,18 +77,29 @@ type
     /// <summary>Geerbte Mitglieder der Datei und Schlüssel (Datei und Typen) der letzten Anfrage.</summary>
     FInherited: TAtlasOutlineInheritedSet;
     FInheritedKey: string;
+    /// <summary>Takt des Zeitgebers: führt Update in der Sicherung aus, solange das Fenster sichtbar ist.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Meldung AId mit AArgs in die Statuszeile der Shell; ohne Dienst bleibt es still.</summary>
     procedure Say(AId: TAtlasOutlineWindowTextId; const AArgs: array of const);
+    /// <summary>Können Aktionen den Code ändern (Dienst für Änderungen und Sitzung vorhanden)?</summary>
     function CanEdit: Boolean;
+    /// <summary>Rümpfe zu ARequest vom Server holen, einfügen und in den ersten springen; Fehler als Meldung.</summary>
     procedure CreateBodies(const ARequest: TAtlasOutlineBodyRequest);
+    /// <summary>Aktion des Servers, die die Rümpfe zu ARequest anlegt; False ohne passende Aktion oder bei einem
+    /// Fehler.</summary>
     function FetchBodies(ASession: TLspSession; const ARequest: TAtlasOutlineBodyRequest;
       out AAction: TLspCodeAction): Boolean;
+    /// <summary>Cursor in den ersten neuen Rumpf setzen; ANodes ist der Stand der Gliederung vor der
+    /// Änderung.</summary>
     procedure JumpIntoBody(const AAction: TLspCodeAction; const ARequest: TAtlasOutlineBodyRequest;
       const ANodes: TAtlasOutlineNodes);
+    /// <summary>Eintrag an der Schreibmarke von AView im Fenster hervorheben, nur bei Wechsel.</summary>
     procedure Follow(const AView: IOTAEditView);
+    /// <summary>Fenster AFrame mit Einstellungen und Rückrufen verbinden; der nächste Takt füllt es.</summary>
     procedure Wire(AFrame: TAtlasOutlineFrame);
     /// <summary>Schalter, Sprung und „Überschreiben“ der geerbten Mitglieder (#2581).</summary>
     procedure WireInherited(AFrame: TAtlasOutlineFrame);
+    /// <summary>Zum Knoten ANode springen, mit AImplementation zu seinem Rumpf, wenn es einen gibt.</summary>
     procedure Open(ANode: Integer; AImplementation: Boolean);
     /// <summary>Aufrufe der Datei im Hintergrund holen, wenn die Ordnung „Aufrufe“ gilt.</summary>
     procedure FetchCalls;
@@ -99,7 +110,10 @@ type
     procedure OverrideMember(const AExtra: TAtlasOutlineExtraRow);
     /// <summary>Umbauten der Mehrfachauswahl (#2578); ohne Dienst bleiben sie aus.</summary>
     procedure WireMembers(AFrame: TAtlasOutlineFrame);
+    /// <summary>Umbauten, die der Server für das erste Mitglied von AMembers anbietet, in der Reihenfolge des
+    /// Menüs.</summary>
     function MemberActions(const AMembers: TAtlasOutlineMembers): TAtlasOutlineRefactorActions;
+    /// <summary>Umbau AAction über den Dienst der Shell auf AMembers anwenden.</summary>
     procedure Refactor(const AAction: TAtlasOutlineRefactorAction; const AMembers: TAtlasOutlineMembers);
     /// <summary>Mitglied umordnen (#2373): über den Umbau atlas.server.reorderMember der Shell.</summary>
     procedure Reorder(const AReorder: TAtlasOutlineReorder);
@@ -110,8 +124,11 @@ type
     /// <summary>TakeCalls bzw. TakeInherited als Rückruf; eigene Methoden, damit jede Anfrage ihre Werte behält.
     /// </summary>
     function CallsTake(const AFileName: string; AStamp: Cardinal): TProc<string>;
+    /// <summary>Rückruf, der die Antwort an TakeInherited weitergibt; siehe CallsTake.</summary>
     function InheritedTake(const AFileName, ATypeName: string): TProc<string>;
+    /// <summary>Gezeigten Stand vergessen: Der nächste Takt füllt das Fenster neu.</summary>
     procedure Reset;
+    /// <summary>Fenster auf den Stand der Datei vorn bringen und dem Cursor folgen.</summary>
     procedure Update;
   public
     /// <summary>Meldet das Fenster bei der IDE an und startet den Takt. Den Server fragt TAtlasIdeOutlineCache

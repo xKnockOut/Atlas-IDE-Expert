@@ -44,19 +44,32 @@ type
     /// <summary>Seit wann der Kontext der IDE für FEmptyFile leer ist (GetTickCount64); 0 nicht leer.</summary>
     FEmptySince: UInt64;
     FEmptyFile: string;
+    /// <summary>Takt des Zeitgebers: führt Step in der Sicherung der Gliederung aus.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Takt: prüft Einstellung, Datei und Kontext der IDE und zeigt die Gliederung oder gibt die
+    /// Strukturansicht zurück.</summary>
     procedure Step;
     /// <summary>Eigenen Kontext zurückziehen: keine Pascal-Unit mehr oder bei fallback hat die IDE ihre Struktur
     /// doch geliefert.</summary>
     function GiveBack(AMode: TAtlasStructureMode; APascal: Boolean): Boolean;
+    /// <summary>Seit wie vielen Millisekunden AContext für AFileName keine Knoten hat; 0, sobald er welche
+    /// hat.</summary>
     function EmptyMs(const AContext: IOTAStructureContext; const AFileName: string): UInt64;
+    /// <summary>Schlüssel des gezeigten Stands: Datei, Stand der Gliederung und der Befunde (-1 ohne
+    /// Befunde).</summary>
     function KeyOf(const ASnapshot: TAtlasOutlineSnapshot): string;
+    /// <summary>Baum aus ASnapshot bauen und als eigenen Kontext in AView setzen; nichts, solange der Schlüssel gleich
+    /// ist.</summary>
     procedure Show(const AView: IOTAStructureView; const ASnapshot: TAtlasOutlineSnapshot);
+    /// <summary>Eintrag an der Schreibmarke von AEditView in AView auswählen, nur bei Wechsel.</summary>
     procedure Follow(const AView: IOTAStructureView; const AEditView: IOTAEditView);
+    /// <summary>Strukturansicht übernehmen oder nachführen, sobald die Gliederung bereit ist; ACurrent wird beim
+    /// Übernehmen als Kontext der IDE gemerkt.</summary>
     procedure Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
       const ACurrent: IOTAStructureContext);
     /// <summary>Kontext der IDE zurück, eigenen vergessen.</summary>
     procedure Restore;
+    /// <summary>Gezeigten Stand vergessen: Der nächste Takt baut den Baum neu.</summary>
     procedure Invalidate;
     /// <summary>outline.structureView; off, solange die Gliederung aus oder abgeschaltet ist.</summary>
     function CurrentMode: TAtlasStructureMode;

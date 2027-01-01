@@ -107,18 +107,34 @@ type
     FTerm: TTerm;
     // Hinweis bei sichtbarer IDE-Minimap.
     FNotice: TAtlasIdeMinimapNotice;
+    /// <summary>Takt des Zeitgebers: führt Update in der Sicherung aus; ausgeschaltet bittet er den Besitzer, sie
+    /// freizugeben.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Streifen des Editorfensters vorn; nil ohne.</summary>
     function ActiveMinimap: TAtlasMinimapView;
+    /// <summary>Neuer Streifen mit Einstellungen, Farben und Rückrufen; er gehört dem Aufrufer.</summary>
     function CreateView: TAtlasMinimapView;
+    /// <summary>Streifen AView in das Editorfenster AParent hängen, an der eingestellten Seite.</summary>
     procedure Place(AView: TAtlasMinimapView; AParent: TWinControl);
+    /// <summary>Streifen vorn auf den Stand des Editors bringen: Inhalt, Faltungen, Ausschnitt, Gliederung und
+    /// Marken.</summary>
     procedure Update;
+    /// <summary>Text von AView übernehmen und zerlegen lassen: eine neue Datei sofort, Änderungen nach der
+    /// Tipp-Pause.</summary>
     procedure UpdateContent(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
+    /// <summary>AText im Hintergrund zerlegen; das Ergebnis kommt mit Accept zurück.</summary>
     procedure StartWorker(const AText: string; AVersion: Cardinal; AMaxColumn, ATabWidth: Integer);
+    /// <summary>Ergebnis des Zerlegers übernehmen; verfällt, wenn ARequest veraltet oder eine andere Datei vorn
+    /// ist.</summary>
     procedure Accept(ARequest: Integer; const AFileName: string; AVersion: Cardinal; const ALines: TArray<string>;
       const ARuns: TAtlasMinimapLines);
+    /// <summary>Marken und Treffer des markierten Texts von AView in den Streifen AMinimap.</summary>
     procedure UpdateMarks(const AView: IOTAEditView; AMinimap: TAtlasMinimapView; ALineCount: Integer);
+    /// <summary>Editor auf die oberste Zeile ATopLine (0-basiert) rollen, wenn AMinimap vorn ist.</summary>
     procedure Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
+    /// <summary>Zur Zeile ALine (0-basiert) springen, wenn AMinimap vorn ist.</summary>
     procedure Jump(AMinimap: TAtlasMinimapView; ALine: Integer);
+    /// <summary>Gliederung von AView in den Streifen AMinimap, nur bei neuem Stand und wenn er sie zeigt.</summary>
     procedure UpdateOutline(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
     /// <summary>Die IDE hat den Streifen AView freigegeben.</summary>
     procedure Removed(AView: TControl);

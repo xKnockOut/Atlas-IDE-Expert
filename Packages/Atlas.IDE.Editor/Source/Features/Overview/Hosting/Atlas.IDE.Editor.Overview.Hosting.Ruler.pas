@@ -69,18 +69,32 @@ type
     FHoverSince: UInt64;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Quelltext-Editor ruht der Takt.</summary>
     FOpenHandle: Integer;
+    /// <summary>Erster Quelltext-Editor offen: Takt an; letzter zu: Vorschau schließen und Takt aus.</summary>
     procedure OpenChanged;
+    /// <summary>Takt des Zeitgebers: führt Update in der Sicherung aus.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Streifen des Editorfensters vorn; nil ohne.</summary>
     function ActiveRuler: TAtlasOverviewRuler;
+    /// <summary>Neuer Streifen mit Farben und Rückrufen; er gehört dem Aufrufer.</summary>
     function CreateRuler: TAtlasOverviewRuler;
+    /// <summary>Streifen ARuler rechts neben den Editor im Fenster AParent hängen.</summary>
     procedure Place(ARuler: TAtlasOverviewRuler; AParent: TWinControl);
+    /// <summary>Streifen vorn auf den Stand des Editors bringen und eine fällige Vorschau zeigen.</summary>
     procedure Update;
+    /// <summary>Treffer von ATerm in AView suchen, bei geändertem Text erst nach der Tipp-Pause; AKey steht für die
+    /// Optionen AOptions, die nur mit AMatching gelten.</summary>
     procedure RefreshSearch(const AView: IOTAEditView; const ATerm, AKey: string; AMatching: Boolean;
       const AOptions: TAtlasSelectionMatchOptions);
+    /// <summary>Marken der eingestellten Arten samt Treffern für AView mit ALineCount Zeilen.</summary>
     function Collect(const AView: IOTAEditView; ALineCount: Integer): TAtlasOverviewMarks;
+    /// <summary>Vorschau schließen und zur Zeile ALine (0-basiert) springen, wenn ARuler vorn ist.</summary>
     procedure Jump(ARuler: TAtlasOverviewRuler; ALine: Integer);
+    /// <summary>Maus über Zeile ALine und Marke AMark (-1 ohne) von ARuler: Die Vorschau kommt nach kurzer Zeit bei
+    /// APoint.</summary>
     procedure Hover(ARuler: TAtlasOverviewRuler; ALine, AMark: Integer; const APoint: TPoint);
+    /// <summary>Maus weg: Vorschau schließen und die Stelle vergessen.</summary>
     procedure HoverEnd;
+    /// <summary>Vorschau mit Zeilennummer, Marke und Zeilentext links neben dem Streifen zeigen.</summary>
     procedure ShowPreview;
     /// <summary>Die IDE hat den Streifen ARuler freigegeben: Vorschau dazu beenden.</summary>
     procedure Removed(ARuler: TControl);

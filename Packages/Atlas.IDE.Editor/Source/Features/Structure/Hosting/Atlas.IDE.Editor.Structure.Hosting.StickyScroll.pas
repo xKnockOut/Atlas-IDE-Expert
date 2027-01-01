@@ -109,7 +109,10 @@ type
     /// hervorgehobenen Zeilen deren Farbe träfe (#1245).</summary>
     FSchemeBack: TAtlasColor;
     FSchemeBackKnown: Boolean;
+    /// <summary>Paare und Anweisungsblöcke aus AText bestimmen; leer, wenn die Einstellungen beides nicht
+    /// brauchen.</summary>
     procedure AnalyzePairs(const AText: string);
+    /// <summary>Farbschema und Hintergrund des Editors lesen.</summary>
     procedure ReadSyntax;
     /// <summary>Blocklinien zur Tabulatorbreite ATabWidth und zum Besitzer-Schalter AOwners, nur bei Änderung neu.
     /// </summary>
@@ -150,6 +153,7 @@ type
     function RowSpans(const ARow: TAtlasStickyRow): TArray<TAtlasPairSpan>;
     /// <summary>Linie AGuide in Kopfzeile ARowIndex, wenn ihr Element hier oder darüber eine Kopfzeile hat.</summary>
     procedure DrawGuide(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide; ARowIndex: Integer);
+    /// <summary>Kopfzeile ARowIndex über die Editorzeile ARect malen, unter der letzten die Trennlinie.</summary>
     procedure PaintRow(const ARect: TRect; ARowIndex: Integer; const AContext: INTACodeEditorPaintContext);
     /// <summary>Blocklinien im Kopf: Jede beginnt mit Haken in der Kopfzeile ihres Elements; ohne Kopfzeile blendet
     /// sie in der letzten Kopfzeile ein.</summary>
@@ -197,21 +201,30 @@ type
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FOn: Boolean;
+    /// <summary>Takt des Zeitgebers: führt Update aus und meldet Fehler der Sicherung.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Stand der Datei und die Köpfe vergessen.</summary>
     procedure Clear;
+    /// <summary>Schalter übernehmen und den Kopf auf den Stand der Gliederung bringen; zeichnet den Editor nur bei
+    /// Änderung neu.</summary>
     procedure Update;
     /// <summary>Den Editor nach dem laufenden Ereignis neu zeichnen; höchstens ein Eintrag wartet.</summary>
     procedure QueueInvalidate;
     /// <summary>Nach dem Mausereignis zur Definition des Bezeichners an ALine, ACharacter (0-basiert) springen.
     /// </summary>
     procedure QueueDefinition(const AFileName: string; ALine, ACharacter: Integer);
+    /// <summary>Ereignis des Editors: malt am Ende jeder Zeile den Kopf darüber, sofern sie unter ihm liegt.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Ereignis des Editors: Klick auf eine Kopfzeile springt zu ihr, Strg+Klick zur Definition.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Ereignis des Editors: merkt den Mauspunkt.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
     /// <summary>Kopfzeile ARow am Mauspunkt AX, AY, wie sie zu AFileName mit oberster Zeile ATopRow (1-basiert)
     /// gezeichnet steht.</summary>
     function HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer; out ARow: TAtlasStickyRow): Boolean;
+    /// <summary>Ereignis des Editors: zeichnet nach dem Bildlauf ganz neu, damit keine verschobenen Köpfe stehen
+    /// bleiben.</summary>
     procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
   public
     /// <summary>Meldet den Kopf bei der IDE an. Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die

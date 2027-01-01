@@ -62,15 +62,26 @@ type
     FSlow: Integer;
     /// <summary>Takte seit dem letzten Lauf ohne aktiven Editor.</summary>
     FIdle: Integer;
+    /// <summary>Takt des Zeitgebers: räumt ausgeschaltete Leisten weg, sonst führt er Step in der Sicherung
+    /// aus.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Neue Leiste mit Farben, Texten und Rückrufen; sie gehört dem Aufrufer.</summary>
     function CreateBar: TAtlasEditorToolbar;
+    /// <summary>Leiste ABar in das Editorfenster AHost hängen: in die Breadcrumb-Leiste, darüber oder
+    /// darunter.</summary>
     procedure Place(ABar: TAtlasEditorToolbar; AHost: TWinControl);
+    /// <summary>Knöpfe und Rücksprung von ABar zur Stelle ALine, ACharacter (0-basiert) in AFileName setzen.</summary>
     procedure UpdateBar(ABar: TAtlasEditorToolbar; const AFileName: string;
       ALine, ACharacter: Integer);
+    /// <summary>Ein Takt: Leisten anlegen oder mit AOn False entfernen, Rücksprungpunkte nachführen, Leiste vorn
+    /// füllen.</summary>
     procedure Step(AOn: Boolean);
+    /// <summary>Nur jeden cSlowTicks-ten Takt: Befehle neu lesen und geschlossene Dateien vergessen.</summary>
     procedure SlowRefresh;
     /// <summary>Befehl eines Klicks: die Palette selbst oder ein Palettenbefehl.</summary>
     procedure RunCommand(const AId: string);
+    /// <summary>AAction nach dem laufenden Ereignis in der Sicherung ausführen; verfällt, wenn die Leisten bis dahin
+    /// frei sind.</summary>
     procedure Later(const AAction: TProc);
     /// <summary>Zeile AText in die Meldungsansicht, wenn der Dienst gesetzt ist.</summary>
     procedure Say(const AText: string);
