@@ -34,6 +34,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.EventFrame,
@@ -45,6 +46,7 @@ type
   public const
     cId = 'eventMap';
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     /// <summary>Fenster der Karte; im Desktop angemeldet, damit es angedockt seinen Platz behält. Öffnen tut es der
     /// Knopf oder der Desktop beim Laden.</summary>
@@ -92,7 +94,7 @@ type
     procedure Remove(const ARow: TAtlasEventRow);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; APulse: Takt, gehört dem Fenster.</summary>
-    constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf der Designer-Leiste; leer, wenn abgeschaltet.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
@@ -132,8 +134,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   /// <summary>Formulartext spätestens nach dieser Zeit neu schreiben, auch ohne Meldung des Designers; gebremst später.
@@ -163,9 +164,11 @@ end;
 
 { TAtlasIdeEventMap }
 
-constructor TAtlasIdeEventMap.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
+constructor TAtlasIdeEventMap.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+  APulse: TAtlasDesignerPulse);
 begin
   inherited Create;
+  FContext := AContext;
   FPulse := APulse;
   FPulse.Beat.OnTick := Follow;
   FOnMessage := AOnMessage;
@@ -233,6 +236,7 @@ var
 begin
   // Der Frame kann schon beim Anmelden kommen, bevor FHost steht: nicht über Frame gehen.
   mFrame := TAtlasEventFrame(AFrame);
+  mFrame.Logic := FContext;
   Wire(mFrame);
   mFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
   FShown := True;
@@ -264,7 +268,7 @@ begin
     Exit;
   end;
   mFile := ChangeFileExt(mEditor.FileName, '.pas');
-  mUnit := TAtlasFormsServices.CurrentText(mFile);
+  mUnit := FContext.Services.CurrentText(mFile);
   mSameForm := TPathKeys.Same(mFile, FFormFile);
   // Formulartext schreiben (TWriter über alle Komponenten) nur bei Bedarf.
   if FPulse.Due(TPathKeys.KeyOf(mFile), cFullMs) or AForce then
@@ -289,8 +293,8 @@ begin
   FRootName := mRoot.Name;
   FDfm := mDfm;
   FUnit := mUnit;
-  FRows := TAtlasModelLogic.EventMap.Rows(TAtlasModelLogic.FormModel.Parse(mDfm),
-    TAtlasModelLogic.EventMap.Handlers(mUnit, FFormClass));
+  FRows := FContext.Model.EventMap.Rows(FContext.Model.FormModel.Parse(mDfm),
+    FContext.Model.EventMap.Handlers(mUnit, FFormClass));
   FillList;
 end;
 
@@ -303,9 +307,9 @@ begin
   begin
     Exit;
   end;
-  mFrame.ShowRows(TAtlasModelLogic.EventMap.Sorted(TAtlasModelLogic.EventMap.Filter(FRows, mFrame.FilterText,
+  mFrame.ShowRows(FContext.Model.EventMap.Sorted(FContext.Model.EventMap.Filter(FRows, mFrame.FilterText,
     mFrame.EventFilter,
-    mFrame.OnlyFindings), mFrame.Group), TAtlasModelLogic.EventMap.Events(FRows),
+    mFrame.OnlyFindings), mFrame.Group), FContext.Model.EventMap.Events(FRows),
     function(ARow: TAtlasEventRow): string
     begin
       Result := FindingText(ARow);
@@ -454,8 +458,8 @@ begin
     Exit;
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  mText := TAtlasFormsServices.CurrentText(FFormFile);
-  if (mDesigner = nil) or not TAtlasModelLogic.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mLines) then
+  mText := FContext.Services.CurrentText(FFormFile);
+  if (mDesigner = nil) or not FContext.Model.EventMap.HandlerRange(mText, FFormClass, ARow.Handler, mLines) then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EmNoBody, [ARow.Handler]));
     Exit;
@@ -471,7 +475,7 @@ begin
   mFile.Edits := [DeleteLines(mLines.First, mLines.Last), DeleteLines(mLines.Decl, mLines.DeclLast)];
   mWorkspace := Default(TLspWorkspaceEdit);
   mWorkspace.Files := [mFile];
-  mResult := TAtlasFormsServices.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
+  mResult := FContext.Services.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EmAction));
   if mResult.Error <> '' then
   begin

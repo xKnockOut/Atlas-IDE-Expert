@@ -20,11 +20,13 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Contract.CodeLink;
 
 type
   TAtlasIdeShowComponent = class
   private
+    FContext: TAtlasDesignerContext;
     FMenu: TComponent;
     FOnMessage: TProc<string>;
     /// <summary>Menü zur Wahl unter mehreren Zielen ATargets.</summary>
@@ -33,7 +35,7 @@ type
     procedure Say(const AText: string);
   public
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Komponente unter dem Cursor des aktiven Code-Editors im Designer zeigen.</summary>
     procedure Run;
@@ -54,8 +56,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
   Atlas.ToolsApi.Designer.View,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Caret,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.ToolsApi.Editor.Caret;
 
 type
   /// <summary>Menüeintrag mit seinem Ziel.</summary>
@@ -100,9 +101,10 @@ end;
 
 { TAtlasIdeShowComponent }
 
-constructor TAtlasIdeShowComponent.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeShowComponent.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -173,9 +175,9 @@ begin
   begin
     Exit;
   end;
-  mTargets := TAtlasModelLogic.DesignerLink.Targets(ItemsWithRoot(mRoot, mDesigner),
-    TAtlasModelLogic.DesignerLink.ChainAt(mLines[mLine], mView.CursorPos.Col - 1),
-    TAtlasModelLogic.DesignerLink.MethodAt(mLines, mLine));
+  mTargets := FContext.Model.DesignerLink.Targets(ItemsWithRoot(mRoot, mDesigner),
+    FContext.Model.DesignerLink.ChainAt(mLines[mLine], mView.CursorPos.Col - 1),
+    FContext.Model.DesignerLink.MethodAt(mLines, mLine));
   case Length(mTargets) of
     0:
       Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerShowNothing));

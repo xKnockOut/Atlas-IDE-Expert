@@ -10,7 +10,7 @@
 ///   vordersten Editorfenster zeigt; sonst Code, solange ein Modul offen ist.
 /// - Layouts: Einträge des Auswahlfelds (Anzeigenamen in der Sprache der
 ///   IDE). Das Standard-Layout steht in der Registry (Session\DefaultDesktopName)
-///   englisch und wird über TAtlasStateLogic.DesktopLayouts.DisplayName zugeordnet.
+///   englisch und wird über IAtlasDesktopLayouts.DisplayName zugeordnet.
 /// - Debuggen: IOTADebuggerServices.ProcessCount; Projekt laden: zwischen
 ///   ofnBeginProjectGroupOpen und ofnEndProjectGroupOpen.
 /// - Build: Solange TAtlasIdeBuildIdleGate keine Ruhe meldet, erhebt der Takt
@@ -29,7 +29,8 @@ unit Atlas.IDE.Designer.Forms.Hosting.DesktopLayout;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   TAtlasIdeDesktopLayout = class
@@ -38,7 +39,7 @@ type
     FRunner: TObject;
   public
     /// <summary>Takt starten; Meldungen (fehlendes Layout) gehen an AOnMessage.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Dialog „Desktop speichern“ der IDE öffnen.</summary>
     class procedure SaveCurrent; static;
@@ -46,7 +47,7 @@ type
     class function Enabled: Boolean; static;
     /// <summary>Layouts im Desktop-Auswahlfeld der IDE (Anzeigenamen, ohne „&lt;kein&gt;“) für die Auswahlliste der
     /// Optionsseite; leer ohne Auswahlfeld.</summary>
-    class function Names: TArray<string>; static;
+    class function Names(AContext: TAtlasDesignerContext): TArray<string>; static;
   end;
 
 implementation
@@ -69,8 +70,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.ToolsApi.Commands.IdeActions,
-  Atlas.ToolsApi.Designer.View,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.ToolsApi.Designer.View;
 
 const
   cTickMilliseconds = 100;
@@ -96,6 +96,7 @@ type
 
   TRunner = class
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FSwitch: IAtlasDesktopSwitch;
     FTimer: TTimer;
@@ -122,7 +123,7 @@ type
     function DefaultLayout(ANow: UInt64): string;
     class procedure Load(ACombo: TCustomComboBox; const AAction: TAtlasDesktopAction); static;
   public
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
   end;
 
@@ -175,9 +176,9 @@ begin
   end;
 end;
 
-function ItemsOf(ACombo: TCustomComboBox): TArray<string>;
+function ItemsOf(AContext: TAtlasDesignerContext; ACombo: TCustomComboBox): TArray<string>;
 begin
-  Result := TAtlasStateLogic.DesktopLayouts.Usable(ACombo.Items.ToStringArray);
+  Result := AContext.State.DesktopLayouts.Usable(ACombo.Items.ToStringArray);
 end;
 
 function CurrentView: TAtlasDesktopView;
@@ -270,15 +271,16 @@ end;
 
 { TRunner }
 
-constructor TRunner.Create(const AOnMessage: TProc<string>);
+constructor TRunner.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mServices: IOTAServices;
   mNotifier: TProjectNotifier;
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
-  FSwitch := TAtlasStateLogic.DesktopSwitches.New;
-  FGate := TAtlasFormsServices.NewIdleGate;
+  FSwitch := AContext.State.DesktopSwitches.New;
+  FGate := AContext.Services.NewIdleGate;
   FNotifierIndex := -1;
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
@@ -366,10 +368,10 @@ begin
   end;
   // Text ist in TCustomComboBox protected (E2362): über die Zugriffsklasse.
   AState.CurrentLayout := TComboAccess(ACombo).Text;
-  AState.Layouts := ItemsOf(ACombo);
+  AState.Layouts := ItemsOf(FContext, ACombo);
   if AOptions.ReturnTo = TAtlasDesktopReturn.IdeDefault then
   begin
-    AState.DefaultLayout := TAtlasStateLogic.DesktopLayouts.DisplayName(AState.Layouts, DefaultLayout(AState.Ticks));
+    AState.DefaultLayout := FContext.State.DesktopLayouts.DisplayName(AState.Layouts, DefaultLayout(AState.Ticks));
   end;
 end;
 
@@ -437,10 +439,10 @@ end;
 
 { TAtlasIdeDesktopLayout }
 
-constructor TAtlasIdeDesktopLayout.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesktopLayout.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
-  FRunner := TRunner.Create(AOnMessage);
+  FRunner := TRunner.Create(AContext, AOnMessage);
 end;
 
 destructor TAtlasIdeDesktopLayout.Destroy;
@@ -467,7 +469,7 @@ begin
   Result := TAtlasDesignerSettings.Current.DesignerLayout;
 end;
 
-class function TAtlasIdeDesktopLayout.Names: TArray<string>;
+class function TAtlasIdeDesktopLayout.Names(AContext: TAtlasDesignerContext): TArray<string>;
 var
   mCombo: TCustomComboBox;
 begin
@@ -475,7 +477,7 @@ begin
   mCombo := DesktopCombo;
   if mCombo <> nil then
   begin
-    Result := ItemsOf(mCombo);
+    Result := ItemsOf(AContext, mCombo);
   end;
 end;
 

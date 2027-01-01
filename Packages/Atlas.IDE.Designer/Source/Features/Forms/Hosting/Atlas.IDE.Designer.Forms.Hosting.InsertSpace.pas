@@ -22,6 +22,7 @@ uses
   System.Classes,
   System.Types,
   Vcl.Controls,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -32,7 +33,7 @@ type
     FSnapshot: TAtlasDesignerSnapshot;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Dialog zeigen und Platz einfügen bzw. (ARemove) entfernen.</summary>
     procedure Execute(ARemove: Boolean);
@@ -54,9 +55,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.SpaceDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.KeptForm;
 
 const
   cDefaultGrid = 8;
@@ -138,11 +137,11 @@ end;
 
 /// <summary>Verschiebt in AParent ab der Linie ALine um AAmount; liefert den tatsächlichen Betrag (Entfernen ist auf
 /// den freien Platz begrenzt).</summary>
-function ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl): Integer;
-  forward;
+function ApplyLevel(AContext: TAtlasDesignerContext; var ARun: TSpaceRun; AParent: TWinControl;
+  ALine, AAmount: Integer; AExclude: TControl): Integer; forward;
 
 /// <summary>AContainer entlang der Achse um AGrow vergrößern; geht nach oben weiter.</summary>
-procedure GrowContainer(var ARun: TSpaceRun; AContainer: TWinControl; AGrow: Integer);
+procedure GrowContainer(AContext: TAtlasDesignerContext; var ARun: TSpaceRun; AContainer: TWinControl; AGrow: Integer);
 var
   mOldHi: Integer;
 begin
@@ -173,10 +172,10 @@ begin
   if AlignOf(AContainer, ARun.Axis) in [TAtlasSpaceAlign.Fill, TAtlasSpaceAlign.Across] then
   begin
     // Füllt seinen Parent entlang der Achse: der Parent wächst.
-    GrowContainer(ARun, AContainer.Parent, AGrow);
+    GrowContainer(AContext, ARun, AContainer.Parent, AGrow);
     Exit;
   end;
-  mOldHi := TAtlasLayoutLogic.InsertSpace.EndOf(AContainer.BoundsRect, ARun.Axis);
+  mOldHi := AContext.Layout.InsertSpace.EndOf(AContainer.BoundsRect, ARun.Axis);
   if ARun.Axis = TAtlasSpaceAxis.Rows then
   begin
     AContainer.Height := AContainer.Height + AGrow;
@@ -185,10 +184,11 @@ begin
   begin
     AContainer.Width := AContainer.Width + AGrow;
   end;
-  ApplyLevel(ARun, AContainer.Parent, mOldHi, AGrow, AContainer);
+  ApplyLevel(AContext, ARun, AContainer.Parent, mOldHi, AGrow, AContainer);
 end;
 
-function ApplyLevel(var ARun: TSpaceRun; AParent: TWinControl; ALine, AAmount: Integer; AExclude: TControl): Integer;
+function ApplyLevel(AContext: TAtlasDesignerContext; var ARun: TSpaceRun; AParent: TWinControl;
+  ALine, AAmount: Integer; AExclude: TControl): Integer;
 var
   mControls: TArray<TControl>;
   mItems: TArray<TAtlasSpaceItem>;
@@ -202,11 +202,11 @@ begin
     mItems := mItems + [TAtlasSpaceItem.Create(mControls[mIndex].BoundsRect, AlignOf(mControls[mIndex], ARun.Axis),
       StretchOf(mControls[mIndex], ARun.Axis))];
   end;
-  mResult := TAtlasLayoutLogic.InsertSpace.Apply(mItems, ARun.Axis, ALine, AAmount, AParent.ClientRect, ARun.Grow);
+  mResult := AContext.Layout.InsertSpace.Apply(mItems, ARun.Axis, ALine, AAmount, AParent.ClientRect, ARun.Grow);
   Result := mResult.Amount;
   if mResult.Grow <> 0 then
   begin
-    GrowContainer(ARun, AParent, mResult.Grow);
+    GrowContainer(AContext, ARun, AParent, mResult.Grow);
   end;
   for mIndex := 0 to High(mControls) do
   begin
@@ -241,12 +241,12 @@ begin
 end;
 
 /// <summary>Gewünschter Betrag, auf Wunsch am Raster; negativ beim Entfernen.</summary>
-function AmountOf(const AOptions: TAtlasSpaceOptions; ARemove: Boolean): Integer;
+function AmountOf(AContext: TAtlasDesignerContext; const AOptions: TAtlasSpaceOptions; ARemove: Boolean): Integer;
 begin
   Result := AOptions.Amount;
   if AOptions.Snap then
   begin
-    Result := Max(TAtlasLayoutLogic.GridSnap.Snap(Result,
+    Result := Max(AContext.Layout.GridSnap.Snap(Result,
       TAtlasDesignerAccess.GridSize(AOptions.Axis = TAtlasSpaceAxis.Rows)), 1);
   end;
   if ARemove then
@@ -257,9 +257,9 @@ end;
 
 { TAtlasIdeInsertSpace }
 
-constructor TAtlasIdeInsertSpace.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeInsertSpace.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
@@ -302,8 +302,8 @@ begin
   mRun.Untouched := nil;
   FSnapshot.Take(mRun.Root);
   try
-    mAmount := ApplyLevel(mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis),
-      AmountOf(mOptions, ARemove), nil);
+    mAmount := ApplyLevel(Context, mRun, mControls[0].Parent, LineOf(mControls, mRun.Axis),
+      AmountOf(Context, mOptions, ARemove), nil);
   finally
     FSnapshot.Keep;
   end;
@@ -322,7 +322,7 @@ end;
 
 function TAtlasIdeInsertSpace.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active);
 end;
 
 procedure TAtlasIdeInsertSpace.Undo;

@@ -1,7 +1,6 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Names: die Schnittstelle der Logik, über die das Hosting
 /// rechnet (#3093).</summary>
-/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
-/// Hosting.</remarks>
+/// <remarks>Das Hosting bekommt die Logik über TAtlasDesignerContext.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Names;
 
 interface

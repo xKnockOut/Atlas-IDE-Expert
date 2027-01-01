@@ -35,6 +35,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Designer.Forms.Contract.SelectionBar,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.SelectionBarView,
   Atlas.ToolsApi.Keys.Hook,
@@ -129,7 +130,8 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; APainter: Format-Pinsel des Menüs „Anordnen“ (#726)
     /// für den Knopf transfer, gehört dem Aufrufer.</summary>
-    constructor Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+      APainter: TAtlasIdePropertyPainter);
     destructor Destroy; override;
     /// <summary>Ist die Leiste eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
@@ -165,9 +167,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Plugin.Settings.Access;
 
 const
   cKeyPriority = 45;
@@ -219,7 +219,7 @@ var
 begin
   mSettings := TAtlasSettings.Current;
   Result := mSettings.DesignerSelectionBar and (FOwner <> nil) and FOwner.FActive and
-    TAtlasToolLogic.SelectionBar.IsShortcut(TAtlasDesignerSettings.From(mSettings).DesignerSelectionBarMode) and
+    FOwner.Context.Tool.SelectionBar.IsShortcut(TAtlasDesignerSettings.From(mSettings).DesignerSelectionBarMode) and
     (mSettings.DesignerSelectionBarKey <> 0) and
     (ShortCut(AKey, AShift) = TShortCut(mSettings.DesignerSelectionBarKey)) and TAtlasDesignerAccess.Focused;
 end;
@@ -238,11 +238,12 @@ end;
 
 { TAtlasIdeSelectionBar }
 
-constructor TAtlasIdeSelectionBar.Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter);
+constructor TAtlasIdeSelectionBar.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+  APainter: TAtlasIdePropertyPainter);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FPainter := APainter;
-  FActive := TAtlasStateLogic.StoredButtons.Pressed(cId, True);
+  FActive := AContext.State.StoredButtons.Pressed(cId, True);
   FMenus.Menu := TPopupMenu.Create(nil);
   FMenus.ColorMenu := TPopupMenu.Create(nil);
   FKeys := TAtlasSelectionBarKeys.Create(cKeyPriority);
@@ -384,12 +385,11 @@ begin
   begin
     Exit(TransferButton);
   end;
-  mProps := FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
-    TAtlasToolLogic.BarItems.PropTypeOf(AItem));
-  mValue := TAtlasToolLogic.SelectionBar.Combine(mProps);
-  mArgument := TAtlasToolLogic.BarItems.HintArgument(AItem, FSelection.Controls[0].Name);
-  Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(AItem), TAtlasToolLogic.BarItems.StateOf(AItem,
-    mProps),
+  mProps := FValues.Props(FSelection.Controls, Context.Tool.BarItems.PathOf(AItem),
+    Context.Tool.BarItems.PropTypeOf(AItem));
+  mValue := Context.Tool.SelectionBar.Combine(mProps);
+  mArgument := Context.Tool.BarItems.HintArgument(AItem, FSelection.Controls[0].Name);
+  Result := TAtlasBarButton.Create(Context.Tool.BarItems.TextOf(AItem), Context.Tool.BarItems.StateOf(AItem, mProps),
     TAtlasDesignerToolStrings.Fmt(cHints[AItem], [mArgument]));
   if (AItem = TAtlasBarItem.FontSize) and (mValue.State = TAtlasBarState.On) then
   begin
@@ -425,17 +425,17 @@ function TAtlasIdeSelectionBar.TransferButton: TAtlasBarButton;
 begin
   if not TAtlasDesignerSettings.Current.DesignerPropertyPainter then
   begin
-    Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
+    Result := TAtlasBarButton.Create(Context.Tool.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
       TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferOff));
   end
   else if Assigned(FPainter) and FPainter.CanApply then
   begin
-    Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.Off,
+    Result := TAtlasBarButton.Create(Context.Tool.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.Off,
       TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransfer));
   end
   else
   begin
-    Result := TAtlasBarButton.Create(TAtlasToolLogic.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
+    Result := TAtlasBarButton.Create(Context.Tool.BarItems.TextOf(TAtlasBarItem.Transfer), TAtlasBarState.None,
       TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarTransferNeeds));
   end;
 end;
@@ -443,8 +443,8 @@ end;
 function TAtlasIdeSelectionBar.ButtonAt(AIndex: Integer): TAtlasBarButton;
 begin
   Result := ButtonOf(FSelection.Items[AIndex]);
-  Result.Separated := (AIndex > 0) and (TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[AIndex]) <>
-    TAtlasToolLogic.SelectionBar.GroupOf(FSelection.Items[AIndex - 1]));
+  Result.Separated := (AIndex > 0) and (Context.Tool.SelectionBar.GroupOf(FSelection.Items[AIndex]) <>
+    Context.Tool.SelectionBar.GroupOf(FSelection.Items[AIndex - 1]));
 end;
 
 procedure TAtlasIdeSelectionBar.ShowBar;
@@ -454,7 +454,7 @@ var
   mSeparated: Boolean;
   mButton: TAtlasBarButton;
 begin
-  FSelection.Items := TAtlasToolLogic.SelectionBar.ParseItems(TAtlasDesignerSettings.Current.DesignerSelectionBarItems);
+  FSelection.Items := Context.Tool.SelectionBar.ParseItems(TAtlasDesignerSettings.Current.DesignerSelectionBarItems);
   if (Length(FSelection.Items) = 0) or not SelectionBounds(mSelection, mArea) then
   begin
     Hide;
@@ -475,7 +475,7 @@ begin
   end;
   EnsureWindow;
   FWindow.SetButtons(FValues.Buttons);
-  FWindow.ShowAt(TAtlasToolLogic.SelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
+  FWindow.ShowAt(Context.Tool.SelectionBar.Place(mSelection, FWindow.BarSize, mArea, FWindow.ScalePx(cGap)));
 end;
 
 procedure TAtlasIdeSelectionBar.Refresh;
@@ -514,10 +514,10 @@ begin
     TAtlasBarItem.FontSmaller, TAtlasBarItem.FontLarger:
       begin
         mStep := IfThen(AItem = TAtlasBarItem.FontLarger, 1, -1);
-        Change(TAtlasToolLogic.BarItems.PathOf(AItem), '',
+        Change(Context.Tool.BarItems.PathOf(AItem), '',
           function(AOld: string): string
           begin
-            Result := IntToStr(TAtlasToolLogic.SelectionBar.NextFontSize(StrToIntDef(AOld, cDefaultFontSize), mStep));
+            Result := IntToStr(Context.Tool.SelectionBar.NextFontSize(StrToIntDef(AOld, cDefaultFontSize), mStep));
           end, mLabel);
       end;
     TAtlasBarItem.FontSize:
@@ -529,15 +529,14 @@ begin
     TAtlasBarItem.Enabled..TAtlasBarItem.ParentColor:
       ToggleFlag(AItem, mLabel);
     TAtlasBarItem.SameWidth:
-      ChangeTo(TAtlasToolLogic.BarItems.PathOf(AItem), '', IntToStr(FSelection.Controls[0].Width), mLabel);
+      ChangeTo(Context.Tool.BarItems.PathOf(AItem), '', IntToStr(FSelection.Controls[0].Width), mLabel);
     TAtlasBarItem.SameHeight:
-      ChangeTo(TAtlasToolLogic.BarItems.PathOf(AItem), '', IntToStr(FSelection.Controls[0].Height), mLabel);
+      ChangeTo(Context.Tool.BarItems.PathOf(AItem), '', IntToStr(FSelection.Controls[0].Height), mLabel);
     TAtlasBarItem.AlignLeft..TAtlasBarItem.AlignRight:
-      ChangeTo(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem),
-      TAtlasToolLogic.BarItems.ElementOf(AItem),
-        mLabel);
+      ChangeTo(Context.Tool.BarItems.PathOf(AItem), Context.Tool.BarItems.PropTypeOf(AItem),
+        Context.Tool.BarItems.ElementOf(AItem), mLabel);
     TAtlasBarItem.FitText:
-      TAtlasIdeFitText.Execute(OnMessage);
+      TAtlasIdeFitText.Execute(Context, OnMessage);
     TAtlasBarItem.Transfer:
       FPainter.Execute(TAtlasPaintCommand.Apply);
   end;
@@ -606,10 +605,9 @@ procedure TAtlasIdeSelectionBar.ToggleFlag(AItem: TAtlasBarItem; const ALabel: s
 var
   mTarget: Boolean;
 begin
-  mTarget := TAtlasToolLogic.SelectionBar.Target(TAtlasToolLogic.BarItems.StateOf(AItem,
-    FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
-      TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
-  ChangeTo(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem), BoolToStr(mTarget, True),
+  mTarget := Context.Tool.SelectionBar.Target(Context.Tool.BarItems.StateOf(AItem, FValues.Props(FSelection.Controls,
+    Context.Tool.BarItems.PathOf(AItem), Context.Tool.BarItems.PropTypeOf(AItem))));
+  ChangeTo(Context.Tool.BarItems.PathOf(AItem), Context.Tool.BarItems.PropTypeOf(AItem), BoolToStr(mTarget, True),
     ALabel);
 end;
 
@@ -618,17 +616,16 @@ var
   mTarget: Boolean;
   mElement: string;
 begin
-  mTarget := TAtlasToolLogic.SelectionBar.Target(TAtlasToolLogic.BarItems.StateOf(AItem,
-    FValues.Props(FSelection.Controls, TAtlasToolLogic.BarItems.PathOf(AItem),
-      TAtlasToolLogic.BarItems.PropTypeOf(AItem))));
-  mElement := TAtlasToolLogic.BarItems.ElementOf(AItem);
-  Change(TAtlasToolLogic.BarItems.PathOf(AItem), TAtlasToolLogic.BarItems.PropTypeOf(AItem),
+  mTarget := Context.Tool.SelectionBar.Target(Context.Tool.BarItems.StateOf(AItem, FValues.Props(FSelection.Controls,
+    Context.Tool.BarItems.PathOf(AItem), Context.Tool.BarItems.PropTypeOf(AItem))));
+  mElement := Context.Tool.BarItems.ElementOf(AItem);
+  Change(Context.Tool.BarItems.PathOf(AItem), Context.Tool.BarItems.PropTypeOf(AItem),
     function(AOld: string): string
     begin
       Result := AOld;
-      if TAtlasToolLogic.SelectionBar.SetHas(AOld, mElement) <> mTarget then
+      if Context.Tool.SelectionBar.SetHas(AOld, mElement) <> mTarget then
       begin
-        Result := TAtlasToolLogic.SelectionBar.SetWith(AOld, mElement, mTarget);
+        Result := Context.Tool.SelectionBar.SetWith(AOld, mElement, mTarget);
       end;
     end, ALabel);
 end;
@@ -639,7 +636,7 @@ var
   mSize: Integer;
   mValue: TAtlasBarValue;
 begin
-  mValue := TAtlasToolLogic.SelectionBar.Combine(FValues.Props(FSelection.Controls, 'Font.Size', ''));
+  mValue := Context.Tool.SelectionBar.Combine(FValues.Props(FSelection.Controls, 'Font.Size', ''));
   mText := mValue.Value;
   if not InputQuery(TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarSizeTitle),
     TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.BarSizePrompt), mText) then
@@ -651,7 +648,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasToolLogic.SelectionBar.TryFontSize(mText, mSize) then
+  if not Context.Tool.SelectionBar.TryFontSize(mText, mSize) then
   begin
     Say(TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.BarSizeInvalid,
       [mText, TAtlasSelectionBarConsts.cMinFontSize, TAtlasSelectionBarConsts.cMaxFontSize]));
@@ -682,7 +679,7 @@ begin
   begin
     mStandard[mIndex] := cStandardColors[mIndex];
   end;
-  mColors := TAtlasToolLogic.SelectionBar.ColorChoices(mUsedColors, mStandard, mUsed);
+  mColors := Context.Tool.SelectionBar.ColorChoices(mUsedColors, mStandard, mUsed);
   FMenus.ColorMenu.Items.Clear;
   for mIndex := 0 to High(mColors) do
   begin
@@ -802,7 +799,7 @@ end;
 
 procedure TAtlasIdeSelectionBar.UpdateKeys;
 begin
-  if Wanted and TAtlasToolLogic.SelectionBar.IsShortcut(TAtlasDesignerSettings.Current.DesignerSelectionBarMode) then
+  if Wanted and Context.Tool.SelectionBar.IsShortcut(TAtlasDesignerSettings.Current.DesignerSelectionBarMode) then
   begin
     TAtlasKeyHook.Add(FKeys);
   end
@@ -828,7 +825,7 @@ end;
 procedure TAtlasIdeSelectionBar.Toggle;
 begin
   FActive := not FActive;
-  TAtlasStateLogic.StoredButtons.Remember(cId, FActive);
+  Context.State.StoredButtons.Remember(cId, FActive);
   if FActive then
   begin
     Tick;
@@ -893,7 +890,7 @@ begin
     Hide;
     Exit;
   end;
-  mShortcut := TAtlasToolLogic.SelectionBar.IsShortcut(mSettings.DesignerSelectionBarMode);
+  mShortcut := Context.Tool.SelectionBar.IsShortcut(mSettings.DesignerSelectionBarMode);
   // Ziehen oder Größe ändern im Designer, Fokus im Objektinspektor: weg.
   if ((FWindow = nil) or not FWindow.MouseOver) and (GetKeyState(VK_LBUTTON) < 0) then
   begin
@@ -901,7 +898,7 @@ begin
     Hide;
     Exit;
   end;
-  if not TAtlasToolLogic.SelectionBar.Due(TAtlasDesignerAccess.Focused, mShortcut, FSelection.Tracking.Requested,
+  if not Context.Tool.SelectionBar.Due(TAtlasDesignerAccess.Focused, mShortcut, FSelection.Tracking.Requested,
     GetTickCount64, FSelection.Tracking.Since, mSettings.DesignerSelectionBarDelayMs) then
   begin
     Hide;

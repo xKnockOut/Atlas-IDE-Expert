@@ -55,6 +55,7 @@ uses
   System.Types,
   Vcl.Menus,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.DuplicateRow,
   Atlas.IDE.Designer.Forms.Hosting.InsertSpace,
   Atlas.IDE.Designer.Forms.Hosting.FitContainer,
@@ -83,9 +84,17 @@ type
     Reparent: TAtlasIdeReparent;
   end;
 
-type
+  /// <summary>Was das zuletzt gezeigte Menü angeboten hat.</summary>
+  TAtlasArrangeShown = record
+    /// <summary>Containerklassen.</summary>
+    WrapClasses: TArray<string>;
+    /// <summary>Namen der Stapel-Einträge.</summary>
+    StackNames: TArray<string>;
+  end;
+
   TAtlasIdeDesignerArrange = class
   private
+    FContext: TAtlasDesignerContext;
     FMenu: TPopupMenu;
     FOnMessage: TProc<string>;
     FDuplicate: TAtlasIdeDuplicateRow;
@@ -101,10 +110,7 @@ type
     FGrid: TAtlasIdeFormGrid;
     FWrap: TAtlasIdeWrap;
     FExtra: TAtlasArrangeExtras;
-    /// <summary>Containerklassen im zuletzt gezeigten Menü.</summary>
-    FWrapClasses: TArray<string>;
-    /// <summary>Namen der Stapel-Einträge im zuletzt gezeigten Menü.</summary>
-    FStackNames: TArray<string>;
+    FShown: TAtlasArrangeShown;
     /// <summary>Hängt einen Eintrag mit ACaption und ATag unter AParent an.</summary>
     function AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer; AEnabled: Boolean): TMenuItem;
     /// <summary>Untermenü „Container anpassen“.</summary>
@@ -121,7 +127,7 @@ type
     procedure AddPairItems;
     /// <summary>Untermenü „Einpacken in“.</summary>
     procedure AddWrapItems(const ASettings: TAtlasDesignerValues);
-    /// <summary>Einpacken (#733): 0 auflösen, 1 rückgängig, ab 2 Klasse aus FWrapClasses.</summary>
+    /// <summary>Einpacken (#733): 0 auflösen, 1 rückgängig, ab 2 Klasse aus FShown.WrapClasses.</summary>
     procedure RunWrap(ACommand: Integer);
     /// <summary>Weitere Einträge je nach Einstellungen (Schriften und Farben, Gruppen, …).</summary>
     procedure AddExtraItems(const ASettings: TAtlasPluginSettings; ASelection: Boolean);
@@ -139,7 +145,7 @@ type
     procedure RunTools(ATag: Integer);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Ist mindestens ein Befehl eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
@@ -158,7 +164,6 @@ implementation
 uses
   System.Classes,
   ToolsAPI,
-  Atlas.IDE.Designer.Forms.Contract.FitContainer,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -174,11 +179,9 @@ const
   cSpaceInsert = 5;
   cSpaceRemove = 6;
   cSpaceUndo = 7;
-  cFitBoth = 8;
-  cFitWidth = 9;
-  cFitHeight = 10;
-  cFitSame = 11;
-  cFitUndo = 12;
+  /// <summary>Ab hier TAtlasFitCommand: cFitFirst + Ord(Befehl).</summary>
+  cFitFirst = 8;
+  cFitLast = cFitFirst + Ord(High(TAtlasFitCommand));
   cAnchors = 13;
   cAnchorsUndo = 14;
   cTexts = 15;
@@ -209,32 +212,33 @@ const
   cGroupsUndo = 4;
   cCaptionEdit = 5;
   cCaptionUndo = 6;
-  /// <summary>Ab hier Einträge des Stapels: cStackFirst + Index in FStackNames.</summary>
+  /// <summary>Ab hier Einträge des Stapels: cStackFirst + Index in FShown.StackNames.</summary>
   cStackFirst = 100;
 
 { TAtlasIdeDesignerArrange }
 
-constructor TAtlasIdeDesignerArrange.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerArrange.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
   FMenu := TPopupMenu.Create(nil);
-  FDuplicate := TAtlasIdeDuplicateRow.Create(AOnMessage);
-  FSpace := TAtlasIdeInsertSpace.Create(AOnMessage);
-  FFit := TAtlasIdeFitContainer.Create(AOnMessage);
-  FNear := TAtlasIdeNearAlign.Create(AOnMessage);
-  FSizes := TAtlasIdeDefaultSizes.Create(AOnMessage);
-  FLayers := TAtlasIdeDesignerLayers.Create(AOnMessage);
-  FPainter := TAtlasIdePropertyPainter.Create(AOnMessage);
-  FAnchors := TAtlasIdeAnchors.Create(AOnMessage);
-  FTexts := TAtlasIdeFormTexts.Create(AOnMessage);
-  FPairs := TAtlasIdeLabelPairs.Create(AOnMessage);
-  FGrid := TAtlasIdeFormGrid.Create(AOnMessage);
-  FWrap := TAtlasIdeWrap.Create(AOnMessage);
-  FExtra.Fonts := TAtlasIdeFontsColors.Create(AOnMessage);
-  FExtra.Groups := TAtlasIdeDesignerGroups.Create(AOnMessage);
-  FExtra.Caption := TAtlasIdeInlineCaption.Create(AOnMessage);
-  FExtra.Reparent := TAtlasIdeReparent.Create(AOnMessage);
+  FDuplicate := TAtlasIdeDuplicateRow.Create(AContext, AOnMessage);
+  FSpace := TAtlasIdeInsertSpace.Create(AContext, AOnMessage);
+  FFit := TAtlasIdeFitContainer.Create(AContext, AOnMessage);
+  FNear := TAtlasIdeNearAlign.Create(AContext, AOnMessage);
+  FSizes := TAtlasIdeDefaultSizes.Create(AContext, AOnMessage);
+  FLayers := TAtlasIdeDesignerLayers.Create(AContext, AOnMessage);
+  FPainter := TAtlasIdePropertyPainter.Create(AContext, AOnMessage);
+  FAnchors := TAtlasIdeAnchors.Create(AContext, AOnMessage);
+  FTexts := TAtlasIdeFormTexts.Create(AContext, AOnMessage);
+  FPairs := TAtlasIdeLabelPairs.Create(AContext, AOnMessage);
+  FGrid := TAtlasIdeFormGrid.Create(AContext, AOnMessage);
+  FWrap := TAtlasIdeWrap.Create(AContext, AOnMessage);
+  FExtra.Fonts := TAtlasIdeFontsColors.Create(AContext, AOnMessage);
+  FExtra.Groups := TAtlasIdeDesignerGroups.Create(AContext, AOnMessage);
+  FExtra.Caption := TAtlasIdeInlineCaption.Create(AContext, AOnMessage);
+  FExtra.Reparent := TAtlasIdeReparent.Create(AContext, AOnMessage);
 end;
 
 destructor TAtlasIdeDesignerArrange.Destroy;
@@ -278,12 +282,16 @@ var
   mSub: TMenuItem;
 begin
   mSub := AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerCmd), 0, AEnabled);
-  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerBoth), cFitBoth, True);
-  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerWidth), cFitWidth, True);
-  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerHeight), cFitHeight, True);
-  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerSame), cFitSame, AMany);
-  AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerUndoCmd), cFitUndo,
-    FFit.CanUndo);
+  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerBoth),
+    cFitFirst + Ord(TAtlasFitCommand.Both), True);
+  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerWidth),
+    cFitFirst + Ord(TAtlasFitCommand.Width), True);
+  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerHeight),
+    cFitFirst + Ord(TAtlasFitCommand.Height), True);
+  AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerSame),
+    cFitFirst + Ord(TAtlasFitCommand.Same), AMany);
+  AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitContainerUndoCmd),
+    cFitFirst + Ord(TAtlasFitCommand.Undo), FFit.CanUndo);
 end;
 
 procedure TAtlasIdeDesignerArrange.AddNearItems(ASelection: Boolean);
@@ -337,16 +345,16 @@ begin
     cLayersFirst + Ord(TAtlasLayersCommand.Front), True);
   AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerLayerBack),
     cLayersFirst + Ord(TAtlasLayersCommand.Back), True);
-  FStackNames := nil;
+  FShown.StackNames := nil;
   AddItem(mSub, '-', 0, True);
-  for mEntry in TAtlasIdeDesignerLayers.Stack do
+  for mEntry in TAtlasIdeDesignerLayers.Stack(FContext) do
   begin
     if mEntry.BreakBefore then
     begin
       AddItem(mSub, '-', 0, True);
     end;
-    AddItem(mSub, mEntry.Caption, cStackFirst + Length(FStackNames), True).Checked := mEntry.Selected;
-    FStackNames := FStackNames + [mEntry.Name];
+    AddItem(mSub, mEntry.Caption, cStackFirst + Length(FShown.StackNames), True).Checked := mEntry.Selected;
+    FShown.StackNames := FShown.StackNames + [mEntry.Name];
   end;
   AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerLayerUndoCmd),
     cLayersFirst + Ord(TAtlasLayersCommand.Undo), FLayers.CanUndo);
@@ -391,15 +399,15 @@ var
 begin
   mSub := AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapMenu), 0,
     TAtlasIdeWrap.CanWrap);
-  FWrapClasses := TAtlasIdeWrap.ClassNames;
-  if Length(FWrapClasses) > cFontsFirst - cWrapFirst - cWrapClasses then
+  FShown.WrapClasses := TAtlasIdeWrap.ClassNames(FContext);
+  if Length(FShown.WrapClasses) > cFontsFirst - cWrapFirst - cWrapClasses then
   begin
-    SetLength(FWrapClasses, cFontsFirst - cWrapFirst - cWrapClasses);
+    SetLength(FShown.WrapClasses, cFontsFirst - cWrapFirst - cWrapClasses);
   end;
-  for mIndex := 0 to High(FWrapClasses) do
+  for mIndex := 0 to High(FShown.WrapClasses) do
   begin
-    AddItem(mSub, FWrapClasses[mIndex], cWrapFirst + cWrapClasses + mIndex, True).Default :=
-      SameText(FWrapClasses[mIndex], ASettings.DesignerWrapInContainerDefaultClass);
+    AddItem(mSub, FShown.WrapClasses[mIndex], cWrapFirst + cWrapClasses + mIndex, True).Default :=
+      SameText(FShown.WrapClasses[mIndex], ASettings.DesignerWrapInContainerDefaultClass);
   end;
   AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapUnwrapCmd),
     cWrapFirst + cWrapUnwrap, TAtlasIdeWrap.CanUnwrap);
@@ -417,9 +425,9 @@ begin
   begin
     FWrap.Undo;
   end
-  else if ACommand - cWrapClasses <= High(FWrapClasses) then
+  else if ACommand - cWrapClasses <= High(FShown.WrapClasses) then
   begin
-    FWrap.Wrap(FWrapClasses[ACommand - cWrapClasses]);
+    FWrap.Wrap(FShown.WrapClasses[ACommand - cWrapClasses]);
   end;
 end;
 
@@ -547,9 +555,9 @@ procedure TAtlasIdeDesignerArrange.Run(ATag: Integer);
 begin
   if ATag >= cStackFirst then
   begin
-    if ATag - cStackFirst <= High(FStackNames) then
+    if ATag - cStackFirst <= High(FShown.StackNames) then
     begin
-      TAtlasIdeDesignerLayers.SelectName(FStackNames[ATag - cStackFirst]);
+      TAtlasIdeDesignerLayers.SelectName(FShown.StackNames[ATag - cStackFirst]);
     end;
   end
   else if ATag >= cFontsFirst then
@@ -590,9 +598,9 @@ procedure TAtlasIdeDesignerArrange.RunArrange(ATag: Integer);
 begin
   case ATag of
     cFitToText:
-      TAtlasIdeFitText.Execute(FOnMessage);
+      TAtlasIdeFitText.Execute(FContext, FOnMessage);
     cButtonBar:
-      TAtlasIdeButtonBar.Execute(FOnMessage);
+      TAtlasIdeButtonBar.Execute(FContext, FOnMessage);
     cDuplicate:
       FDuplicate.Execute;
     cDuplicateUndo:
@@ -603,16 +611,8 @@ begin
       FSpace.Execute(True);
     cSpaceUndo:
       FSpace.Undo;
-    cFitBoth:
-      FFit.Execute(TAtlasFitMode.Both, False);
-    cFitWidth:
-      FFit.Execute(TAtlasFitMode.Width, False);
-    cFitHeight:
-      FFit.Execute(TAtlasFitMode.Height, False);
-    cFitSame:
-      FFit.Execute(TAtlasFitMode.Both, True);
-    cFitUndo:
-      FFit.Undo;
+    cFitFirst .. cFitLast:
+      FFit.Execute(TAtlasFitCommand(ATag - cFitFirst));
   else
     RunTools(ATag);
   end;
@@ -671,7 +671,7 @@ begin
   if mDesigner.DesignerFitToText then
   begin
     AddItem(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitToText), cFitToText,
-      Length(TAtlasIdeFitText.Candidates(mSelected)) > 0);
+      Length(TAtlasIdeFitText.Candidates(FContext, mSelected)) > 0);
   end;
   if mDesigner.DesignerButtonBar then
   begin

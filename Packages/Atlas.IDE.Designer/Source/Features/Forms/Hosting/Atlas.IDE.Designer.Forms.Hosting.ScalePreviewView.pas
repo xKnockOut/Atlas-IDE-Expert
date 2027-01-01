@@ -24,6 +24,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Scale,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.FormPreview;
 
 type
@@ -77,7 +78,8 @@ type
     procedure PaintOver; override;
   public
     /// <summary>Fenster zum Formular AData mit den Farben AColors.</summary>
-    constructor CreateScale(AOwner: TComponent; const AData: TAtlasScalePreviewData; const AColors: TAtlasColors);
+    constructor CreateScale(AOwner: TComponent; const AData: TAtlasScalePreviewData; const AColors: TAtlasColors;
+      ALogic: TAtlasDesignerLogic);
     destructor Destroy; override;
     /// <summary>Skalierung in Prozent (100 = Designgröße).</summary>
     function Percent: Integer;
@@ -95,8 +97,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
-  Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.Vcl.Controls.ListBox;
 
 const
   cPercent = 100;
@@ -106,7 +107,7 @@ const
 { TAtlasScalePreviewWindow }
 
 constructor TAtlasScalePreviewWindow.CreateScale(AOwner: TComponent; const AData: TAtlasScalePreviewData;
-  const AColors: TAtlasColors);
+  const AColors: TAtlasColors; ALogic: TAtlasDesignerLogic);
 begin
   FScale := AData;
   if Length(FScale.Levels) = 0 then
@@ -114,7 +115,7 @@ begin
     FScale.Levels := [cPercent];
   end;
   FMeasure := Vcl.Graphics.TBitmap.Create; // Winapi.Windows verdeckt TBitmap
-  inherited CreatePreview(AOwner, AData.Form, AColors);
+  inherited CreatePreview(AOwner, AData.Form, AColors, ALogic);
   Caption := TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.ScaleTitle, [AData.Form.FormName]);
   FList := TAtlasListBox.Create(Self);
   FList.Parent := Self;
@@ -193,7 +194,7 @@ begin
   begin
     Exit;
   end;
-  FView := TAtlasLayoutLogic.FormScale.View(FScale.Form.Nodes, FScale.Texts, Setup, TextWidth());
+  FView := FLogic.Layout.FormScale.View(FScale.Form.Nodes, FScale.Texts, Setup, TextWidth());
   FData.Nodes := FView.Nodes;
   FBounds := FView.Bounds;
   FFindings := FView.Findings;
@@ -297,7 +298,7 @@ begin
       begin
         FMeasure.Canvas.Font.Name := AText.FontName;
       end;
-      FMeasure.Canvas.Font.Height := TAtlasLayoutLogic.FormScale.Value(AText.FontHeight, FScale.DesignPpi, APpi);
+      FMeasure.Canvas.Font.Height := FLogic.Layout.FormScale.Value(AText.FontHeight, FScale.DesignPpi, APpi);
       FMeasure.Canvas.Font.Style := mStyle;
       Result := FMeasure.Canvas.TextWidth(ALine);
     end;

@@ -16,7 +16,8 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Vcl.StdCtrls;
+  Vcl.StdCtrls,
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   TAtlasIdeButtonBar = class
@@ -24,7 +25,7 @@ type
     /// <summary>Knöpfe unter ASelected (Geschwister des ersten).</summary>
     class function Candidates(const ASelected: TArray<TComponent>): TArray<TButton>; static;
     /// <summary>Befehl ausführen; Meldungen über AOnMessage.</summary>
-    class procedure Execute(const AOnMessage: TProc<string>); static;
+    class procedure Execute(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>); static;
   end;
 
 implementation
@@ -42,8 +43,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
-  Atlas.IDE.Designer.Forms.Hosting.Services,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Services;
 
 const
   cDefaultPpi = 96;
@@ -74,11 +74,11 @@ begin
   end;
 end;
 
-function AnchorsOf(APosition: TAtlasButtonBarPosition): TAnchors;
+function AnchorsOf(AContext: TAtlasDesignerContext; APosition: TAtlasButtonBarPosition): TAnchors;
 var
   mAnchors: TAtlasButtonAnchors;
 begin
-  mAnchors := TAtlasLayoutLogic.ButtonBar.AnchorsOf(APosition);
+  mAnchors := AContext.Layout.ButtonBar.AnchorsOf(APosition);
   Result := [];
   if TAtlasButtonAnchor.Left in mAnchors then
   begin
@@ -132,6 +132,7 @@ end;
 type
   /// <summary>Ein Durchlauf: Formular, Designer, Quelltext der Unit und Meldungen.</summary>
   TBarRun = record
+    Context: TAtlasDesignerContext;
     Root: TComponent;
     Designer: IDesigner;
     Source: string;
@@ -193,7 +194,7 @@ begin
   begin
     mMethod := Designer.GetMethodName(TMethod(mEvent));
   end;
-  if TAtlasLayoutLogic.ButtonBar.HandlerCloses(Source, mMethod) then
+  if Context.Layout.ButtonBar.HandlerCloses(Source, mMethod) then
   begin
     Note(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerBarHandlerCloses, [AButton.Name, mMethod]));
   end
@@ -208,7 +209,8 @@ begin
 end;
 
 /// <summary>Rollen der Knöpfe und ihre Zeile für die Meldung („btnOk: ok“).</summary>
-function RolesOf(const AButtons: TArray<TButton>; const ATerms: string; out AText: string): TArray<TAtlasButtonRole>;
+function RolesOf(AContext: TAtlasDesignerContext; const AButtons: TArray<TButton>; const ATerms: string;
+  out AText: string): TArray<TAtlasButtonRole>;
 var
   mButton: TButton;
   mRole: TAtlasButtonRole;
@@ -218,16 +220,16 @@ begin
   mParts := nil;
   for mButton in AButtons do
   begin
-    mRole := TAtlasLayoutLogic.ButtonBar.RoleOf(mButton.Name, mButton.Caption, Ord(mButton.ModalResult), ATerms);
+    mRole := AContext.Layout.ButtonBar.RoleOf(mButton.Name, mButton.Caption, Ord(mButton.ModalResult), ATerms);
     Result := Result + [mRole];
-    mParts := mParts + [mButton.Name + ': ' + TAtlasLayoutLogic.ButtonBar.RoleName(mRole)];
+    mParts := mParts + [mButton.Name + ': ' + AContext.Layout.ButtonBar.RoleName(mRole)];
   end;
   AText := string.Join(', ', mParts);
 end;
 
 /// <summary>Lage, Anchors und TabOrder in der Reihenfolge AOrder.</summary>
-procedure Place(const AButtons: TArray<TButton>; const AOrder: TArray<Integer>; ARoot: TComponent;
-  const ASettings: TAtlasDesignerValues);
+procedure Place(AContext: TAtlasDesignerContext; const AButtons: TArray<TButton>; const AOrder: TArray<Integer>;
+  ARoot: TComponent; const ASettings: TAtlasDesignerValues);
 var
   mHeights: TArray<Integer>;
   mControls: TArray<TControl>;
@@ -244,23 +246,24 @@ begin
     mControls := mControls + [TControl(mButton)];
   end;
   mPpi := TAtlasDesignerAccess.PpiOf(ARoot);
-  mPosition := TAtlasLayoutLogic.ButtonBar.PositionOf(ASettings.DesignerButtonBarPosition);
-  mRects := TAtlasLayoutLogic.ButtonBar.Layout(Length(AButtons), TSize.Create(TAtlasIdeFitText.CommonWidth(mControls,
+  mPosition := AContext.Layout.ButtonBar.PositionOf(ASettings.DesignerButtonBarPosition);
+  mRects := AContext.Layout.ButtonBar.Layout(Length(AButtons), TSize.Create(TAtlasIdeFitText.CommonWidth(AContext,
+    mControls,
     ARoot),
-    TAtlasLayoutLogic.ButtonBar.CommonHeight(mHeights)), mPosition, InnerRect(AButtons[0].Parent),
+    AContext.Layout.ButtonBar.CommonHeight(mHeights)), mPosition, InnerRect(AButtons[0].Parent),
     MulDiv(ASettings.DesignerButtonBarMargin, mPpi, cDefaultPpi), MulDiv(ASettings.DesignerButtonBarGap, mPpi,
     cDefaultPpi));
   for mIndex := 0 to High(AOrder) do
   begin
     mButton := AButtons[AOrder[mIndex]];
-    mButton.Anchors := AnchorsOf(mPosition);
+    mButton.Anchors := AnchorsOf(AContext, mPosition);
     mButton.BoundsRect := mRects[mIndex];
     // Ans Ende der Tab-Reihenfolge, in der neuen Folge.
     mButton.TabOrder := mButton.Parent.ControlCount;
   end;
 end;
 
-class procedure TAtlasIdeButtonBar.Execute(const AOnMessage: TProc<string>);
+class procedure TAtlasIdeButtonBar.Execute(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mEditor: IOTAFormEditor;
   mRun: TBarRun;
@@ -282,14 +285,16 @@ begin
     AOnMessage(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarNoButtons));
     Exit;
   end;
+  mRun.Context := AContext;
   mRun.Say := AOnMessage;
-  mRoles := RolesOf(mButtons, mSettings.DesignerButtonBarRoles + ';' +
+  mRoles := RolesOf(AContext, mButtons, mSettings.DesignerButtonBarRoles + ';' +
     TAtlasDesignerStrings.TextIn(TAtlasLanguage.German, TAtlasDesignerTextId.DesignerBarRoleTerms) + ';' +
     TAtlasDesignerStrings.TextIn(TAtlasLanguage.English, TAtlasDesignerTextId.DesignerBarRoleTerms), mText);
-  Place(mButtons, TAtlasLayoutLogic.ButtonBar.Order(mRoles, mSettings.DesignerButtonBarOrder), mRun.Root, mSettings);
+  Place(AContext, mButtons, AContext.Layout.ButtonBar.Order(mRoles, mSettings.DesignerButtonBarOrder), mRun.Root,
+    mSettings);
   if mSettings.DesignerButtonBarSetModalResult then
   begin
-    mRun.Source := TAtlasFormsServices.CurrentText(ChangeFileExt(mEditor.FileName, '.pas'));
+    mRun.Source := AContext.Services.CurrentText(ChangeFileExt(mEditor.FileName, '.pas'));
     for mIndex := 0 to High(mButtons) do
     begin
       mRun.Flag(mButtons[mIndex], mRoles[mIndex]);

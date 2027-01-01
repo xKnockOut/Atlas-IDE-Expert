@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -24,7 +25,7 @@ type
     FUndo: TArray<TChange>;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Zeigt die Tabelle der Texte und übernimmt die Änderungen.</summary>
     procedure Execute;
     /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
@@ -44,17 +45,16 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.TextsDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.IDE.Designer.Forms.Hosting.FormTextProps,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.FormTextProps;
 
-function Recheck(const AEntries: TArray<TAtlasTextEntry>): TArray<TAtlasTextEntry>;
+function Recheck(AContext: TAtlasDesignerContext; const AEntries: TArray<TAtlasTextEntry>): TArray<TAtlasTextEntry>;
 var
   mSettings: TAtlasDesignerValues;
 begin
   mSettings := TAtlasDesignerSettings.Current;
-  Result := TAtlasModelLogic.FormTexts.Check(AEntries,
-    TAtlasModelLogic.FormTexts.ParseChecks(mSettings.DesignerTextTableChecks),
-    TAtlasModelLogic.FormTexts.ParseSynonyms(mSettings.DesignerTextTableSynonyms));
+  Result := AContext.Model.FormTexts.Check(AEntries,
+    AContext.Model.FormTexts.ParseChecks(mSettings.DesignerTextTableChecks),
+    AContext.Model.FormTexts.ParseSynonyms(mSettings.DesignerTextTableSynonyms));
 end;
 
 // Ohne const: wird als TProc<string> übergeben, Delphi verlangt dieselbe Signatur (E2010).
@@ -79,9 +79,9 @@ end;
 
 { TAtlasIdeFormTexts }
 
-constructor TAtlasIdeFormTexts.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeFormTexts.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
 end;
 
 procedure TAtlasIdeFormTexts.Execute;
@@ -96,7 +96,7 @@ begin
   begin
     Exit;
   end;
-  mEntries := Recheck(TAtlasFormTextProps.Collect(mRoot,
+  mEntries := Recheck(Context, TAtlasFormTextProps.Collect(Context, mRoot,
     TAtlasDesignerSettings.Current.DesignerTextTableExcludeProperties));
   if Length(mEntries) = 0 then
   begin
@@ -109,7 +109,7 @@ begin
     FUndo := nil;
   end;
   mKept := TAtlasDesignerKept.Take(mEditor, mRoot);
-  TAtlasTextsDialog.Execute(mRoot.Name, mEntries, SelectByName,
+  TAtlasTextsDialog.Execute(Context, mRoot.Name, mEntries, SelectByName,
     function(AIndex: Integer; const AText: string): TArray<TAtlasTextEntry>
     var
       mChange: TChange;
@@ -132,7 +132,7 @@ begin
         TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
         mEntries[AIndex].Text := AText;
       end;
-      Result := Recheck(mEntries);
+      Result := Recheck(Context, mEntries);
       mEntries := Result;
     end);
 end;

@@ -23,6 +23,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Select,
   Atlas.IDE.Designer.Forms.Hosting.Arrange,
@@ -47,8 +48,8 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottles: Takte der andockbaren Fenster. ASearch
     /// und AUsages gehören dem Aufrufer und leben länger als die Befehle.</summary>
-    constructor Create(const AOnMessage: TProc<string>; const AThrottles: TAtlasDesignerThrottles;
-      ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+      const AThrottles: TAtlasDesignerThrottles; ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
     destructor Destroy; override;
     /// <summary>Menüknöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -86,15 +87,15 @@ uses
 
 { TAtlasIdeDesignerCommands }
 
-constructor TAtlasIdeDesignerCommands.Create(const AOnMessage: TProc<string>;
+constructor TAtlasIdeDesignerCommands.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
   const AThrottles: TAtlasDesignerThrottles; ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
 begin
   inherited Create;
-  FSelect := TAtlasIdeDesignerSelect.Create(AOnMessage);
-  FArrange := TAtlasIdeDesignerArrange.Create(AOnMessage);
-  FNavigate := TAtlasIdeDesignerNavigate.Create;
-  FTools := TAtlasIdeDesignerTools.Create(AOnMessage, FArrange.Painter, ASearch, AUsages);
-  FViews := TAtlasIdeDesignerViews.Create(AOnMessage, AThrottles);
+  FSelect := TAtlasIdeDesignerSelect.Create(AContext, AOnMessage);
+  FArrange := TAtlasIdeDesignerArrange.Create(AContext, AOnMessage);
+  FNavigate := TAtlasIdeDesignerNavigate.Create(AContext);
+  FTools := TAtlasIdeDesignerTools.Create(AContext, AOnMessage, FArrange.Painter, ASearch, AUsages);
+  FViews := TAtlasIdeDesignerViews.Create(AContext, AOnMessage, AThrottles);
 end;
 
 destructor TAtlasIdeDesignerCommands.Destroy;

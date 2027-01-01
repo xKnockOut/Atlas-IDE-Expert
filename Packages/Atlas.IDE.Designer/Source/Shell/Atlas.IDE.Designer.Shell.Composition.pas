@@ -19,9 +19,9 @@
 /// Base. Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
 /// Modulklasse, Befehle, Menü und Taste stehen in Atlas.IDE.Designer.Adapters.Module; was die Befehle tun, reicht die
-/// Composition als Methodenreferenzen hinein. Beim Anmelden bekommt das Hosting seine Logik (TAtlasLayoutLogic,
-/// TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic) und die Dienste von Base (TAtlasFormsServices); beim Abmelden
-/// nimmt die Composition beides zurück (#3093).</remarks>
+/// Composition als Methodenreferenzen hinein. Logik des Features, Dienste von Base und Surfaces stecken im
+/// TAtlasDesignerContext: Die Composition legt ihn beim Anmelden an, reicht ihn Leiste und Befehlen im Konstruktor und
+/// gibt ihn beim Abmelden zuletzt frei (#3093).</remarks>
 unit Atlas.IDE.Designer.Shell.Composition;
 
 interface
@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
@@ -51,7 +52,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.DesktopLayout,
   Atlas.IDE.Designer.Forms.Hosting.FormHits,
   Atlas.IDE.Designer.Shell.Services,
-  Atlas.IDE.Designer.Shell.Surfaces,
   Atlas.IDE.Designer.Shell.Activity,
   Atlas.IDE.Designer.Shell.Texts,
   Atlas.IDE.Designer.Shell.Throttles,
@@ -62,6 +62,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
+  // Logik, Dienste und Surfaces für alles Folgende; vom Anmelden bis zum Ende des Abmeldens.
+  GContext: TAtlasDesignerContext;
   // Suche und Verwendungen: von der Anmeldung bis nach dem Abmelden, weil Leiste und Menü beide benutzen und das Modul
   // vor der Leiste stoppt.
   GSearch: TAtlasIdePropertySearch;
@@ -88,7 +90,7 @@ end;
 /// <summary>Werkzeuge und Fenster der Leiste mit ihren Takten.</summary>
 function NewDesignerCommands(AOnMessage: TProc<string>): TAtlasIdeDesignerCommands;
 begin
-  Result := TAtlasIdeDesignerCommands.Create(AOnMessage, GThrottles, GSearch, GUsages);
+  Result := TAtlasIdeDesignerCommands.Create(GContext, AOnMessage, GThrottles, GSearch, GUsages);
 end;
 
 procedure StartDesignerBar;
@@ -100,7 +102,7 @@ begin
   mHooks.TickMs := DesignerBarTickMs;
   mHooks.NewCommands := NewDesignerCommands;
   FreeAndNil(GBar);
-  GBar := TAtlasIdeDesignerBar.Create(mHooks);
+  GBar := TAtlasIdeDesignerBar.Create(GContext, mHooks);
 end;
 
 procedure StopDesignerBar;
@@ -141,7 +143,11 @@ begin
   Result :=
     function: TArray<string>
     begin
-      Result := TAtlasIdeDesktopLayout.Names;
+      Result := nil;
+      if GContext <> nil then
+      begin
+        Result := TAtlasIdeDesktopLayout.Names(GContext);
+      end;
     end;
 end;
 
@@ -259,8 +265,8 @@ procedure StartCommands;
 begin
   FreeAndNil(GShow);
   FreeAndNil(GLayout);
-  GShow := TAtlasIdeShowComponent.Create(ShowMessage);
-  GLayout := TAtlasIdeDesktopLayout.Create(ShowMessage);
+  GShow := TAtlasIdeShowComponent.Create(GContext, ShowMessage);
+  GLayout := TAtlasIdeDesktopLayout.Create(GContext, ShowMessage);
 end;
 
 /// <summary>Räumt ab, was die Befehle zeigen: Menü, Treffer, Taste, Zähler und der Takt des Desktop-Layouts.</summary>
@@ -366,14 +372,13 @@ begin
     Exit;
   end;
   // Logik und Dienste zuerst: Leiste und Befehle rechnen ab dem Start über sie.
-  TAtlasDesignerShellServices.Provide;
-  GSearch := TAtlasIdePropertySearch.Create(ShowMessage);
-  GUsages := TAtlasIdeDesignerUsages.Create(ModuleScope, ShowMessage);
+  GContext := TAtlasDesignerShellServices.NewContext;
+  GSearch := TAtlasIdePropertySearch.Create(GContext, ShowMessage);
+  GUsages := TAtlasIdeDesignerUsages.Create(GContext, ModuleScope, ShowMessage);
   mModule := TAtlasDesignerModule.Create(ModuleHooks);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   GScope.Own(TAtlasDesignerSettings.AddRule);
-  TAtlasDesignerShellSurfaces.Provide;
   // Vor den Teilen: Die Leiste nimmt die Takte beim Start.
   GThrottles := ProvideDesignerThrottles(GScope);
   for mPart in Parts do
@@ -399,9 +404,8 @@ begin
   GThrottles := Default(TAtlasDesignerThrottles);
   FreeAndNil(GUsages);
   FreeAndNil(GSearch);
-  TAtlasDesignerShellSurfaces.Revoke;
   // Regel 3: nach dem Abmelden erreicht nichts mehr Logik und Dienste des Moduls.
-  TAtlasDesignerShellServices.Revoke;
+  FreeAndNil(GContext);
 end;
 
 initialization

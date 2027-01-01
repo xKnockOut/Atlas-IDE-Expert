@@ -14,13 +14,15 @@ interface
 
 uses
   System.Classes,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Contract.FormTexts;
 
 type
   TAtlasFormTextProps = class
   public
     /// <summary>Alle Texte von ARoot und seinen Komponenten in Komponentenreihenfolge.</summary>
-    class function Collect(ARoot: TComponent; const AExcluded: string): TArray<TAtlasTextEntry>; static;
+    class function Collect(ALogic: TAtlasDesignerLogic; ARoot: TComponent;
+      const AExcluded: string): TArray<TAtlasTextEntry>; static;
     /// <summary>Text unter APath von AComponent lesen.</summary>
     class function Read(AComponent: TComponent; const APath: string; out AText: string): Boolean; static;
     /// <summary>Text unter APath von AComponent setzen.</summary>
@@ -35,8 +37,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Menus,
-  Vcl.StdCtrls,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Vcl.StdCtrls;
 
 const
   cTextProps: array [0 .. 4] of string = ('Caption', 'Text', 'Hint', 'TextHint', 'Title');
@@ -311,7 +312,8 @@ begin
   end;
 end;
 
-procedure AddLists(var AEntries: TArray<TAtlasTextEntry>; AComponent, ARoot: TComponent; const AExcluded: string);
+procedure AddLists(ALogic: TAtlasDesignerLogic; var AEntries: TArray<TAtlasTextEntry>;
+  AComponent, ARoot: TComponent; const AExcluded: string);
 var
   mName: string;
   mList: TStrings;
@@ -320,7 +322,7 @@ begin
   for mName in cListProps do
   begin
     mList := ListOf(AComponent, mName);
-    if (mList = nil) or TAtlasModelLogic.FormTexts.Excluded(mName, AExcluded) then
+    if (mList = nil) or ALogic.Model.FormTexts.Excluded(mName, AExcluded) then
     begin
       Continue;
     end;
@@ -331,8 +333,8 @@ begin
   end;
 end;
 
-procedure AddCollections(var AEntries: TArray<TAtlasTextEntry>; AComponent, ARoot: TComponent;
-  const AExcluded: string);
+procedure AddCollections(ALogic: TAtlasDesignerLogic; var AEntries: TArray<TAtlasTextEntry>;
+  AComponent, ARoot: TComponent; const AExcluded: string);
 var
   mName, mItemProp: string;
   mCollection: TObject;
@@ -341,7 +343,7 @@ begin
   for mName in cCollections do
   begin
     mCollection := Child(AComponent, mName, -1);
-    if not (mCollection is TCollection) or TAtlasModelLogic.FormTexts.Excluded(mName, AExcluded) then
+    if not (mCollection is TCollection) or ALogic.Model.FormTexts.Excluded(mName, AExcluded) then
     begin
       Continue;
     end;
@@ -355,38 +357,40 @@ begin
   end;
 end;
 
-procedure AddComponent(var AEntries: TArray<TAtlasTextEntry>; AComponent, ARoot: TComponent; const AExcluded: string);
+procedure AddComponent(ALogic: TAtlasDesignerLogic; var AEntries: TArray<TAtlasTextEntry>;
+  AComponent, ARoot: TComponent; const AExcluded: string);
 var
   mName: string;
 begin
   for mName in cTextProps do
   begin
-    if TAtlasModelLogic.FormTexts.Excluded(mName, AExcluded) or ((mName = 'Text') and (ListOf(AComponent,
+    if ALogic.Model.FormTexts.Excluded(mName, AExcluded) or ((mName = 'Text') and (ListOf(AComponent,
       'Lines') <> nil)) then
     begin
       Continue;
     end;
     AddPath(AEntries, AComponent, ARoot, mName);
   end;
-  if not TAtlasModelLogic.FormTexts.Excluded('EditLabel', AExcluded) then
+  if not ALogic.Model.FormTexts.Excluded('EditLabel', AExcluded) then
   begin
     AddPath(AEntries, AComponent, ARoot, 'EditLabel.Caption');
   end;
-  AddLists(AEntries, AComponent, ARoot, AExcluded);
-  AddCollections(AEntries, AComponent, ARoot, AExcluded);
+  AddLists(ALogic, AEntries, AComponent, ARoot, AExcluded);
+  AddCollections(ALogic, AEntries, AComponent, ARoot, AExcluded);
 end;
 
-class function TAtlasFormTextProps.Collect(ARoot: TComponent; const AExcluded: string): TArray<TAtlasTextEntry>;
+class function TAtlasFormTextProps.Collect(ALogic: TAtlasDesignerLogic; ARoot: TComponent;
+  const AExcluded: string): TArray<TAtlasTextEntry>;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  AddComponent(Result, ARoot, ARoot, AExcluded);
+  AddComponent(ALogic, Result, ARoot, ARoot, AExcluded);
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
     if ARoot.Components[mIndex].Name <> '' then
     begin
-      AddComponent(Result, ARoot.Components[mIndex], ARoot, AExcluded);
+      AddComponent(ALogic, Result, ARoot.Components[mIndex], ARoot, AExcluded);
     end;
   end;
 end;

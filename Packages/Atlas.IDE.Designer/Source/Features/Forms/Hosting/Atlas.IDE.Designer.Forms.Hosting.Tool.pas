@@ -16,6 +16,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Overlay,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot;
@@ -23,6 +24,7 @@ uses
 type
   TAtlasIdeDesignerTool = class
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FOutlines: TAtlasDesignerOutlines;
     FKeyClient: TAtlasKeyClient;
@@ -55,11 +57,14 @@ type
     class function IdeColors: TAtlasColors; static;
     /// <summary>Fenster, dem die Fenster der Werkzeuge gehören (Hauptfenster der IDE).</summary>
     class function OwnerWindow: HWND; static;
+    /// <summary>Dienste und Surfaces; gehört der Komposition des Moduls.</summary>
+    property Context: TAtlasDesignerContext read FContext;
     /// <summary>Zeile in der Meldungsansicht.</summary>
     property OnMessage: TProc<string> read FOnMessage;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht (darf nil sein).</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AContext lebt länger als das Werkzeug; AOnMessage: Zeile in der Meldungsansicht (darf nil sein).
+    /// </summary>
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Farben nach dem IDE-Thema.</summary>
     procedure ApplyTheme; virtual;
@@ -73,14 +78,14 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Calls.Optional,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts;
 
 { TAtlasIdeDesignerTool }
 
-constructor TAtlasIdeDesignerTool.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerTool.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -119,7 +124,7 @@ end;
 
 function TAtlasIdeDesignerTool.UndoBounds(ASnapshot: TAtlasDesignerSnapshot; const AUndone: string): Boolean;
 begin
-  Result := ASnapshot.Restore(TAtlasIdeDesignSurfaces.Active);
+  Result := ASnapshot.Restore(FContext.Surfaces.Active);
   if Result then
   begin
     Say(AUndone);

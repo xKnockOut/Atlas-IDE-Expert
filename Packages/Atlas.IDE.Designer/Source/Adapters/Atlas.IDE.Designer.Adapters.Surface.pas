@@ -4,7 +4,7 @@
 /// der IDE: IDesigner für Formular, Anlegen und Handler, der Formular-Editor
 /// (IOTAFormEditor) für das Löschen samt Feld in der Klasse. Erzeugt nur die
 /// Komposition des Moduls; die Werkzeuge holen die Surface über
-/// TAtlasIdeDesignSurfaces (Atlas.IDE.Designer.Forms.Hosting.Surface). Nur im Hauptthread.</remarks>
+/// TAtlasDesignerContext.Surfaces. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Adapters.Surface;
 
 interface

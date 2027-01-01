@@ -2,7 +2,7 @@
 /// <remarks>
 /// Steuerelemente in einen vorhandenen Container verschieben (#2565, designer.structureReparent) in der IDE: per
 /// Ziehen im Fenster „Atlas-Struktur“ und über „In Container verschieben …“ im Menü „Anordnen“. Lage, Anker-Befunde,
-/// alClient und TabOrder rechnet TAtlasReparent (über TAtlasLayoutLogic.Reparent); hier geht es um den Designer:
+/// alClient und TabOrder rechnet TAtlasReparent (über IAtlasReparent); hier geht es um den Designer:
 /// - Was wandert: Gehört das gezogene Steuerelement zur Auswahl des Designers, die ganze Auswahl im selben Parent,
 ///   sonst nur es. Geerbte (csAncestor) und solche aus Frame-Instanzen (Owner ist nicht das Formular) sind gesperrt.
 /// - Ziel: ein TWinControl des Formulars (oder das Formular), das Steuerelemente aufnimmt (csAcceptsControls), keine
@@ -23,6 +23,7 @@ uses
   System.Classes,
   Vcl.Controls,
   ToolsAPI,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -35,9 +36,11 @@ type
     class function TargetOf(ARoot: TComponent; const AName: string): TWinControl; static;
     /// <summary>Dürfen AControls nach ATarget (Container des Formulars, kein eingebetteter Frame, kein
     /// TPageControl)?</summary>
-    class function Fits(ARoot: TComponent; const AControls: TArray<TControl>; ATarget: TWinControl): Boolean; static;
+    class function Fits(AContext: TAtlasDesignerContext; ARoot: TComponent; const AControls: TArray<TControl>;
+      ATarget: TWinControl): Boolean; static;
     /// <summary>Container des Formulars, die AControls aufnehmen können.</summary>
-    class function Targets(ARoot: TComponent; const AControls: TArray<TControl>): TArray<TWinControl>; static;
+    class function Targets(AContext: TAtlasDesignerContext; ARoot: TComponent;
+      const AControls: TArray<TControl>): TArray<TWinControl>; static;
     /// <summary>Hängt AControls nach dem Plan in den Container um.</summary>
     procedure Apply(const AEditor: IOTAFormEditor; ARoot: TComponent; const AControls: TArray<TControl>;
       ATarget: TWinControl);
@@ -45,7 +48,7 @@ type
     /// <summary>Ist das Umhängen eingeschaltet?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Darf AStart (samt Auswahl) nach ATarget?</summary>
-    class function CanMove(const AStart, ATarget: string): Boolean; static;
+    class function CanMove(AContext: TAtlasDesignerContext; const AStart, ATarget: string): Boolean; static;
     /// <summary>Gibt es eine Auswahl, die sich verschieben lässt?</summary>
     class function CanMoveSelection: Boolean; static;
     /// <summary>AStart (samt Auswahl) nach ATarget.</summary>
@@ -53,7 +56,8 @@ type
     /// <summary>Auswahl in einen Container, den der Benutzer aus einer Liste wählt.</summary>
     procedure MoveSelection;
     /// <summary>Move mit einem Objekt nur für diesen Aufruf (Ziehen im Fenster „Atlas-Struktur“).</summary>
-    class procedure MoveOnce(const AOnMessage: TProc<string>; const AStart, ATarget: string); static;
+    class procedure MoveOnce(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+      const AStart, ATarget: string); static;
   end;
 
 implementation
@@ -70,8 +74,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Anchors,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   /// <summary>Abstand zum Rand des Ziels, wenn die alte Lage nicht hineinpasst (logische Pixel).</summary>
@@ -211,42 +214,43 @@ begin
   end;
 end;
 
-class function TAtlasIdeReparent.Fits(ARoot: TComponent; const AControls: TArray<TControl>;
-  ATarget: TWinControl): Boolean;
+class function TAtlasIdeReparent.Fits(AContext: TAtlasDesignerContext; ARoot: TComponent;
+  const AControls: TArray<TControl>; ATarget: TWinControl): Boolean;
 begin
   Result := (Length(AControls) > 0) and (ATarget <> nil) and (csAcceptsControls in ATarget.ControlStyle) and
     ((ATarget = ARoot) or ((ATarget.Owner = ARoot) and not (csInline in ATarget.ComponentState) and
     not (csAncestor in ATarget.ComponentState))) and not (ATarget is TPageControl);
-  Result := Result and TAtlasLayoutLogic.Reparent.CanTarget(TAtlasDesignerAccess.NamesOf(AControls),
+  Result := Result and AContext.Layout.Reparent.CanTarget(TAtlasDesignerAccess.NamesOf(AControls),
     ChainOf(ATarget, ARoot), AControls[0].Parent.Name);
 end;
 
-class function TAtlasIdeReparent.Targets(ARoot: TComponent; const AControls: TArray<TControl>): TArray<TWinControl>;
+class function TAtlasIdeReparent.Targets(AContext: TAtlasDesignerContext; ARoot: TComponent;
+  const AControls: TArray<TControl>): TArray<TWinControl>;
 var
   mIndex: Integer;
 begin
   Result := nil;
-  if (ARoot is TWinControl) and Fits(ARoot, AControls, TWinControl(ARoot)) then
+  if (ARoot is TWinControl) and Fits(AContext, ARoot, AControls, TWinControl(ARoot)) then
   begin
     Result := [TWinControl(ARoot)];
   end;
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
-    if (ARoot.Components[mIndex] is TWinControl) and Fits(ARoot, AControls, TWinControl(ARoot.Components[mIndex]))
-    then
+    if (ARoot.Components[mIndex] is TWinControl) and Fits(AContext, ARoot, AControls,
+      TWinControl(ARoot.Components[mIndex])) then
     begin
       Result := Result + [TWinControl(ARoot.Components[mIndex])];
     end;
   end;
 end;
 
-class function TAtlasIdeReparent.CanMove(const AStart, ATarget: string): Boolean;
+class function TAtlasIdeReparent.CanMove(AContext: TAtlasDesignerContext; const AStart, ATarget: string): Boolean;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
   Result := Enabled and TAtlasDesignerAccess.Current(mEditor, mRoot) and
-    Fits(mRoot, Moving(mEditor, mRoot, AStart), TargetOf(mRoot, ATarget));
+    Fits(AContext, mRoot, Moving(mEditor, mRoot, AStart), TargetOf(mRoot, ATarget));
 end;
 
 class function TAtlasIdeReparent.CanMoveSelection: Boolean;
@@ -288,7 +292,7 @@ begin
       mExisting := mExisting + [ItemOf(ATarget.Controls[mIndex])];
     end;
   end;
-  mPlan := TAtlasLayoutLogic.Reparent.Plan(mMoving, mExisting, ClientOnScreen(ATarget),
+  mPlan := Context.Layout.Reparent.Plan(mMoving, mExisting, ClientOnScreen(ATarget),
     MulDiv(cMargin, TAtlasDesignerAccess.PpiOf(ARoot), cBasePpi), ATarget.UseRightToLeftAlignment);
   for mNote in mPlan.Notes do
   begin
@@ -339,7 +343,7 @@ begin
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerReparentNoSelection));
   end
-  else if not Fits(mRoot, mControls, mTarget) then
+  else if not Fits(Context, mRoot, mControls, mTarget) then
   begin
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerReparentInvalid, [ATarget]));
   end
@@ -377,7 +381,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerReparentNoSelection));
     Exit;
   end;
-  mTargets := Targets(mRoot, mControls);
+  mTargets := Targets(Context, mRoot, mControls);
   if Length(mTargets) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerReparentNoTarget));
@@ -399,17 +403,18 @@ begin
     Exit;
   end;
   mTarget := TargetOf(mRoot, mTargets[mIndex].Name);
-  if Fits(mRoot, mControls, mTarget) then
+  if Fits(Context, mRoot, mControls, mTarget) then
   begin
     Apply(mEditor, mRoot, mControls, mTarget);
   end;
 end;
 
-class procedure TAtlasIdeReparent.MoveOnce(const AOnMessage: TProc<string>; const AStart, ATarget: string);
+class procedure TAtlasIdeReparent.MoveOnce(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+  const AStart, ATarget: string);
 var
   mReparent: TAtlasIdeReparent;
 begin
-  mReparent := TAtlasIdeReparent.Create(AOnMessage);
+  mReparent := TAtlasIdeReparent.Create(AContext, AOnMessage);
   try
     mReparent.Move(AStart, ATarget);
   finally

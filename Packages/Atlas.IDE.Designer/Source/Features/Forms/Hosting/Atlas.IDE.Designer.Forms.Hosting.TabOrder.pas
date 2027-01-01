@@ -32,6 +32,7 @@ uses
   System.Types,
   Vcl.Menus,
   Atlas.IDE.Designer.Forms.Contract.TabOrder,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.TabOverlay,
@@ -88,7 +89,7 @@ type
     procedure FormChanged(const AFileName: string);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Knopf der Leiste: Symbol blendet ein und aus, Pfeil öffnet das Menü.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
@@ -131,9 +132,7 @@ uses
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.ToolsApi.Theme.Style;
 
 const
   cKeyPriority = 60;
@@ -319,14 +318,14 @@ begin
 end;
 
 /// <summary>Gestrichelte Rahmen der sichtbaren Container mit Farbgruppe.</summary>
-function FramesOf(const AStops: TArray<TAtlasTabStop>; const AGroups: TArray<Integer>;
+function FramesOf(AContext: TAtlasDesignerContext; const AStops: TArray<TAtlasTabStop>; const AGroups: TArray<Integer>;
   const AOffset: TPoint): TArray<TAtlasTabFrame>;
 var
   mIndex: Integer;
   mBounds: TRect;
 begin
   Result := nil;
-  for mIndex in TAtlasToolLogic.TabMarks.Frames(AStops, AGroups) do
+  for mIndex in AContext.Tool.TabMarks.Frames(AStops, AGroups) do
   begin
     mBounds := AStops[mIndex].Bounds;
     mBounds.Offset(AOffset);
@@ -379,12 +378,12 @@ end;
 
 { TAtlasIdeDesignerTabOrder }
 
-constructor TAtlasIdeDesignerTabOrder.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerTabOrder.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
-  FShown := TAtlasStateLogic.StoredButtons.Pressed(cId, False);
+  inherited Create(AContext, AOnMessage);
+  FShown := AContext.State.StoredButtons.Pressed(cId, False);
   FMenu := TPopupMenu.Create(nil);
-  FClicks := TAtlasToolLogic.TabClickStates.New;
+  FClicks := AContext.Tool.TabClickStates.New;
   FAutoShown := TStringList.Create;
   FAutoShown.CaseSensitive := False;
   FKeys := TAtlasDesignerTabKeys.Create(cKeyPriority);
@@ -585,7 +584,7 @@ begin
     Exit;
   end;
   FShown := not FShown;
-  TAtlasStateLogic.StoredButtons.Remember(cId, FShown);
+  Context.State.StoredButtons.Remember(cId, FShown);
   Update;
 end;
 
@@ -647,10 +646,10 @@ begin
   // Beim Klicken ruhen die Farben: Grün heißt dort „schon geklickt“.
   if ColorsWanted and not FClicks.Active then
   begin
-    mGroups := TAtlasToolLogic.TabOrder.Groups(mStops, TAtlasTabOrderOverlay.GroupCount);
+    mGroups := Context.Tool.TabOrder.Groups(mStops, TAtlasTabOrderOverlay.GroupCount);
   end;
-  FOverlay.SetFrames(FramesOf(mStops, mGroups, OffsetOf(mScreen, mVisible)));
-  FOverlay.SetBadges(BadgesOf(TAtlasToolLogic.TabMarks.Marks(mStops, RightToLeft(mForm), PathsWanted, mGroups,
+  FOverlay.SetFrames(FramesOf(Context, mStops, mGroups, OffsetOf(mScreen, mVisible)));
+  FOverlay.SetBadges(BadgesOf(Context.Tool.TabMarks.Marks(mStops, RightToLeft(mForm), PathsWanted, mGroups,
     OffsetOf(mScreen, mVisible),
     function(AName: string): Boolean
     begin
@@ -749,7 +748,7 @@ begin
     Exit;
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  mPlan := TAtlasToolLogic.TabMarks.SortPlan(TabStopsOf(mRoot), RightToLeft(TWinControl(mRoot)));
+  mPlan := Context.Tool.TabMarks.SortPlan(TabStopsOf(mRoot), RightToLeft(TWinControl(mRoot)));
   if (Length(mPlan.Apply) = 0) or (mDesigner = nil) then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerTabSortedNone));

@@ -72,7 +72,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ScalePreviewView,
   Atlas.IDE.Designer.Forms.Hosting.SpaceDialog,
   Atlas.IDE.Designer.Forms.Hosting.TextsDialog,
-  Atlas.Tests.DialogSmoke;
+  Atlas.Tests.DialogSmoke,
+  Atlas.IDE.Designer.Forms.Hosting.TestLogic;
 
 { TAtlasDesignerDialogSmokeTests }
 
@@ -159,7 +160,7 @@ begin
   mBlue.Color := 'clBlue';
   mBlue.Components := TArray<string>.Create('Panel2');
   mDialog := TAtlasFontsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasFontRow>.Create(mTahoma, mArial),
-    TArray<TAtlasColorRow>.Create(mRed, mBlue), nil);
+    TArray<TAtlasColorRow>.Create(mRed, mBlue), nil, TestDesignerLogic);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mList := mDialog.Fonts as TAtlasListView;
@@ -186,7 +187,7 @@ begin
   mOptions := Default(TAtlasDuplicateOptions);
   mOptions.Gap := 8;
   mOptions.Count := 2;
-  mDialog := TAtlasDuplicateDialog.CreateDialog(nil, mOptions);
+  mDialog := TAtlasDuplicateDialog.CreateDialog(nil, mOptions, TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(2, Integer(mDialog.Options.Count));
@@ -216,7 +217,7 @@ var
   mDialog: TAtlasFontReplaceDialog;
 begin
   mDialog := TAtlasFontReplaceDialog.CreateDialog(nil, 'Schrift ersetzen', True, False,
-    TArray<string>.Create('Segoe UI, 9'));
+    TArray<string>.Create('Segoe UI, 9'), TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -237,7 +238,7 @@ begin
   mColor.Color := 'clRed';
   mColor.Components := TArray<string>.Create('Panel1');
   mDialog := TAtlasFontsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasFontRow>.Create(mFont),
-    TArray<TAtlasColorRow>.Create(mColor), nil);
+    TArray<TAtlasColorRow>.Create(mColor), nil, TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.Fonts.Items.Count));
@@ -251,7 +252,8 @@ procedure TAtlasDesignerDialogSmokeTests.FormPreview;
 var
   mDialog: TAtlasFormPreviewWindow;
 begin
-  mDialog := TAtlasFormPreviewWindow.CreatePreview(nil, PreviewData, TAtlasColors.Light);
+  mDialog := TAtlasFormPreviewWindow.CreatePreview(nil, PreviewData, TAtlasColors.Light,
+    TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.IsTrue(mDialog.Probe.cx >= TAtlasFormPreviewWindow.cMinProbe);
@@ -310,7 +312,7 @@ begin
   mOptions.Query := 'Font.Size > 10';
   mOptions.History := TArray<string>.Create('Visible = False');
   mOptions.HasForm := True;
-  mDialog := TAtlasPropertyDialog.CreateDialog(nil, mOptions);
+  mDialog := TAtlasPropertyDialog.CreateDialog(nil, mOptions, TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -328,7 +330,7 @@ begin
   mData.DesignPpi := 96;
   mData.Scaled := True;
   mData.Levels := TArray<Integer>.Create(100, 150);
-  mDialog := TAtlasScalePreviewWindow.CreateScale(nil, mData, TAtlasColors.Light);
+  mDialog := TAtlasScalePreviewWindow.CreateScale(nil, mData, TAtlasColors.Light, TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
   finally
@@ -357,7 +359,8 @@ var
   mDialog: TAtlasTextsDialog;
 begin
   mDialog := TAtlasTextsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasTextEntry>.Create(
-    TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', '&Speichern', 'Panel1')), nil, nil);
+    TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', '&Speichern', 'Panel1')), nil, nil,
+    TestDesignerLogic);
   try
     Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count));
@@ -374,7 +377,8 @@ begin
   // #3878: zweiter Klick auf dieselbe Spalte kehrt um, der Pfeil im Kopf folgt.
   mDialog := TAtlasTextsDialog.CreateDialog(nil, 'Form1', TArray<TAtlasTextEntry>.Create(
     TAtlasTextEntry.Create('Button1', 'TButton', 'Caption', 'Speichern', 'Panel1'),
-    TAtlasTextEntry.Create('Abbruch', 'TButton', 'Caption', 'Abbrechen', 'Panel1')), nil, nil);
+    TAtlasTextEntry.Create('Abbruch', 'TButton', 'Caption', 'Abbrechen', 'Panel1')), nil, nil,
+    TestDesignerLogic);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mList := mDialog.List as TAtlasListView;

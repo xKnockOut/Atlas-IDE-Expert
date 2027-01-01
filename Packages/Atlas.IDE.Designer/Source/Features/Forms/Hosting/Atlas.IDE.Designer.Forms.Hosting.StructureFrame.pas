@@ -13,7 +13,7 @@
 ///           ← PopupMenu: SchemaCombo
 ///   Klick: wählen · Doppelklick: Editor · Rechtsklick: Befehle
 /// - Filter und Gruppierung meldet OnChanged (Filtertext, nach Art).
-/// - Zeilen aus TAtlasModelLogic.Structure.Nodes; Symbole über Images (setzt die
+/// - Zeilen aus IAtlasStructure.Nodes; Symbole über Images (setzt die
 ///   IDE-Seite) und die Funktion an ShowNodes. Bereiche, Gruppen und
 ///   Steuerelemente sind anfangs offen, die Verknüpfungen einer Komponente
 ///   zu. Was der Benutzer auf- oder zuklappt, bleibt über ShowNodes hinweg
@@ -59,6 +59,7 @@ uses
   Vcl.Buttons,
   Vcl.ComCtrls,
   Vcl.ImgList,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Contract.Structure;
 
 type
@@ -167,6 +168,13 @@ type
 
   TAtlasStructureFrame = class(TFrame)
   private type
+    /// <summary>Steuerelemente der oberen Zeile.</summary>
+    TBar = record
+      ByKind: TSpeedButton;
+      ShowImages: TCheckBox;
+      Filter: TEdit;
+    end;
+
     /// <summary>Rückrufe an die IDE-Seite.</summary>
     TEvents = record
       OnSelect: TProc<string>;
@@ -178,9 +186,8 @@ type
       ImageIndex: TFunc<TAtlasStructureNode, Integer>;
     end;
   private
-    FByKind: TSpeedButton;
-    FShowImages: TCheckBox;
-    FFilter: TEdit;
+    FLogic: TAtlasDesignerLogic;
+    FBar: TBar;
     FTree: TTreeView;
     FImages: TCustomImageList;
     FNodes: TArray<TAtlasStructureNode>;
@@ -235,6 +242,8 @@ type
       const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
     /// <summary>Markiert die Komponente AName ohne OnSelect; '' hebt die Markierung auf.</summary>
     procedure MarkName(const AName: string);
+    /// <summary>Logik des Features; setzt das Werkzeug, sobald es den Frame bekommt.</summary>
+    property Logic: TAtlasDesignerLogic read FLogic write FLogic;
     /// <summary>Symbole der Zeilen; setzt die IDE-Seite.</summary>
     property Images: TCustomImageList read FImages write SetImages;
     /// <summary>Klick auf eine Komponente (ihr Name) oder eine Verknüpfung (das Ziel).</summary>
@@ -263,7 +272,6 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
@@ -801,17 +809,18 @@ begin
   mButton.GroupIndex := 1;
   mButton.Down := True;
   mButton.OnClick := Changed;
-  FByKind := NewButton(mBar, TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StByKind), '', cWideButton);
-  FByKind.GroupIndex := 1;
-  FByKind.OnClick := Changed;
-  FShowImages := TCheckBox.Create(Self);
-  FShowImages.Parent := mBar;
-  FShowImages.AlignWithMargins := True;
-  FShowImages.Caption := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StShowImages);
-  FShowImages.Height := MulDiv(cBarHeight - cBarPadding, CurrentPPI, cBasePpi);
-  FShowImages.Width := TAtlasDialog.TextWidth(Font, FShowImages.Caption) + MulDiv(cCheckBox, CurrentPPI, cBasePpi);
-  FShowImages.Checked := True;
-  FShowImages.OnClick := ImagesClick;
+  FBar.ByKind := NewButton(mBar, TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StByKind), '', cWideButton);
+  FBar.ByKind.GroupIndex := 1;
+  FBar.ByKind.OnClick := Changed;
+  FBar.ShowImages := TCheckBox.Create(Self);
+  FBar.ShowImages.Parent := mBar;
+  FBar.ShowImages.AlignWithMargins := True;
+  FBar.ShowImages.Caption := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StShowImages);
+  FBar.ShowImages.Height := MulDiv(cBarHeight - cBarPadding, CurrentPPI, cBasePpi);
+  FBar.ShowImages.Width := TAtlasDialog.TextWidth(Font, FBar.ShowImages.Caption) +
+    MulDiv(cCheckBox, CurrentPPI, cBasePpi);
+  FBar.ShowImages.Checked := True;
+  FBar.ShowImages.OnClick := ImagesClick;
   mFilterBar := TAtlasFilterBar.Create(Self);
   mFilterBar.FitToEdit;
   mFilterBar.Top := mBar.Height;
@@ -819,10 +828,10 @@ begin
   mFilterBar.Parent := Self;
   mFilterBar.Delay := 0;
   mFilterBar.OnFilter := Changed;
-  FFilter := mFilterBar.Edit;
-  FFilter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
+  FBar.Filter := mFilterBar.Edit;
+  FBar.Filter.TextHint := TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StFilter);
   CreateTree;
-  CustomizeStructureBar(Self, mBar, FFilter, AddStatus(Self));
+  CustomizeStructureBar(Self, mBar, FBar.Filter, AddStatus(Self));
 end;
 
 destructor TAtlasStructureFrame.Destroy;
@@ -845,7 +854,7 @@ begin
   begin
     FImages.FreeNotification(Self);
   end;
-  if FShowImages.Checked then
+  if FBar.ShowImages.Checked then
   begin
     FTree.Images := AImages;
   end;
@@ -955,7 +964,7 @@ procedure TAtlasStructureFrame.Changed(Sender: TObject);
 begin
   if Assigned(FEvents.OnChanged) then
   begin
-    FEvents.OnChanged(FFilter.Text, FByKind.Down);
+    FEvents.OnChanged(FBar.Filter.Text, FBar.ByKind.Down);
   end;
 end;
 
@@ -974,7 +983,7 @@ end;
 
 procedure TAtlasStructureFrame.ImagesClick(Sender: TObject);
 begin
-  if FShowImages.Checked then
+  if FBar.ShowImages.Checked then
   begin
     FTree.Images := FImages;
   end
@@ -1109,7 +1118,7 @@ begin
   mActivity := TAtlasActivity.Scope(cActivityExpand);
   // Frisch eingefügt ist alles zu: nur Zeilen mit Kindern öffnen, die offen sein sollen, ohne den Baum je Knoten
   // zu fragen (ExpandQuietly).
-  for mRow in TAtlasModelLogic.Structure.RowsWithChildren(ANodes) do
+  for mRow in FLogic.Model.Structure.RowsWithChildren(ANodes) do
   begin
     if FRows.IsOpen(ANodes[mRow]) then
     begin
@@ -1141,12 +1150,12 @@ begin
   mSelected := NameOf(FTree.Selected);
   // Bildliste bei jedem Füllen nach dem Häkchen setzen: SetImages kann vor dem Häkchen kommen, dann blieb der
   // Baum ohne Bilder (nicht einmal Platz dafür).
-  if FShowImages.Checked then
+  if FBar.ShowImages.Checked then
   begin
     FTree.Images := FImages;
   end;
   FEvents.ImageIndex := AImageIndex;
-  mPatch := TAtlasModelLogic.Structure.PatchOf(FNodes, ANodes);
+  mPatch := FLogic.Model.Structure.PatchOf(FNodes, ANodes);
   FUpdating := True;
   FTree.Items.BeginUpdate;
   try
@@ -1185,7 +1194,7 @@ begin
     FTree.Selected := nil;
     if AName <> '' then
     begin
-      mNode := FRows.Node(TAtlasModelLogic.Structure.IndexOfName(FNodes, AName), Length(FNodes));
+      mNode := FRows.Node(FLogic.Model.Structure.IndexOfName(FNodes, AName), Length(FNodes));
       if mNode <> nil then
       begin
         FTree.Selected := mNode;

@@ -14,6 +14,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.IDE.Designer.Forms.Contract.Anchors,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -24,7 +25,7 @@ type
     FUndoAnchors: TArray<TAnchors>;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Zeigt den Dialog mit den Vorschlägen und setzt die gewählten Anchors.</summary>
     procedure Execute;
     /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
@@ -49,8 +50,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.AnchorDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.IDE.Designer.Forms.Hosting.Outlines,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Outlines;
 
 type
   /// <summary>Eine Komponente mit Vorschlag.</summary>
@@ -61,13 +61,13 @@ type
 
 { TAtlasIdeAnchors }
 
-constructor TAtlasIdeAnchors.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeAnchors.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
 end;
 
 /// <summary>Vorschläge für alle Kinder von AParent, die ARoot gehören.</summary>
-function PlanParent(AParent: TWinControl; ARoot: TComponent;
+function PlanParent(AContext: TAtlasDesignerContext; AParent: TWinControl; ARoot: TComponent;
   const ASettings: TAtlasDesignerValues): TArray<TAnchorPlan>;
 var
   mControls: TArray<TControl>;
@@ -88,12 +88,11 @@ begin
     end;
     mControls := mControls + [mControl];
     mItems := mItems + [TAtlasAnchorItem.Create(mControl.Name, mControl.BoundsRect, mControl.Align <> alNone,
-      TAtlasLayoutLogic.AnchorSuggest.IsFill(TAtlasDesignerAccess.ClassChain(mControl),
+      AContext.Layout.AnchorSuggest.IsFill(TAtlasDesignerAccess.ClassChain(mControl),
       ASettings.DesignerSuggestAnchorsFillClasses), TAtlasIdeAnchors.ToSet(mControl.Anchors),
       TAtlasDesignerAccess.FocusControlName(mControl))];
   end;
-  mSuggestions := TAtlasLayoutLogic.AnchorSuggest.Suggest(mItems, TSize.Create(AParent.ClientWidth,
-    AParent.ClientHeight),
+  mSuggestions := AContext.Layout.AnchorSuggest.Suggest(mItems, TSize.Create(AParent.ClientWidth, AParent.ClientHeight),
     ASettings.DesignerSuggestAnchorsEdgeDistance, ASettings.DesignerSuggestAnchorsKeepExisting);
   Result := nil;
   for mIndex := 0 to High(mControls) do
@@ -116,7 +115,8 @@ begin
 end;
 
 /// <summary>Vorschläge für die Auswahl, ohne Auswahl für alle Steuerelemente des Formulars.</summary>
-function PlanForm(ARoot: TWinControl; const ASelected: TArray<TComponent>): TArray<TAnchorPlan>;
+function PlanForm(AContext: TAtlasDesignerContext; ARoot: TWinControl;
+  const ASelected: TArray<TComponent>): TArray<TAnchorPlan>;
 var
   mSettings: TAtlasDesignerValues;
   mParents: TArray<TWinControl>;
@@ -136,7 +136,7 @@ begin
   Result := nil;
   for mParent in mParents do
   begin
-    for mPlan in PlanParent(mParent, ARoot, mSettings) do
+    for mPlan in PlanParent(AContext, mParent, ARoot, mSettings) do
     begin
       if Selected(mPlan.Control, ASelected) then
       begin
@@ -158,7 +158,7 @@ begin
   Result := TAtlasDesignerStrings.Text(cIds[AReason]);
 end;
 
-function RowsOf(const APlans: TArray<TAnchorPlan>): TArray<TAtlasAnchorRow>;
+function RowsOf(AContext: TAtlasDesignerContext; const APlans: TArray<TAnchorPlan>): TArray<TAtlasAnchorRow>;
 var
   mPlan: TAnchorPlan;
   mRow: TAtlasAnchorRow;
@@ -167,14 +167,15 @@ begin
   for mPlan in APlans do
   begin
     mRow.Name := mPlan.Control.Name;
-    mRow.Anchors := TAtlasLayoutLogic.AnchorSuggest.Text(mPlan.Suggestion.Anchors);
+    mRow.Anchors := AContext.Layout.AnchorSuggest.Text(mPlan.Suggestion.Anchors);
     mRow.Reason := ReasonText(mPlan.Suggestion.Reason);
     mRow.Offered := mPlan.Suggestion.Changed;
     Result := Result + [mRow];
   end;
 end;
 
-function OutlinesOf(const APlans: TArray<TAnchorPlan>; ARoot: TWinControl): TArray<TAtlasOutline>;
+function OutlinesOf(AContext: TAtlasDesignerContext; const APlans: TArray<TAnchorPlan>;
+  ARoot: TWinControl): TArray<TAtlasOutline>;
 var
   mPlan: TAnchorPlan;
 begin
@@ -184,7 +185,7 @@ begin
     if mPlan.Suggestion.Changed then
     begin
       Result := Result + [TAtlasOutline.Create(TAtlasDesignerAccess.BoundsInRoot(mPlan.Control, ARoot),
-        mPlan.Control.Name + ': ' + TAtlasLayoutLogic.AnchorSuggest.Text(mPlan.Suggestion.Anchors), False)];
+        mPlan.Control.Name + ': ' + AContext.Layout.AnchorSuggest.Text(mPlan.Suggestion.Anchors), False)];
     end;
   end;
 end;
@@ -222,7 +223,7 @@ begin
   begin
     Exit;
   end;
-  mPlans := PlanForm(TWinControl(mRoot), TAtlasDesignerAccess.Selection(mEditor, mRoot));
+  mPlans := PlanForm(Context, TWinControl(mRoot), TAtlasDesignerAccess.Selection(mEditor, mRoot));
   if Length(mPlans) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerAnchorsNone));
@@ -233,7 +234,7 @@ begin
   begin
     mKept.Add(mPlans[mIndex].Control);
   end;
-  ShowOutlinesIn(TWinControl(mRoot), OutlinesOf(mPlans, TWinControl(mRoot)));
+  ShowOutlinesIn(TWinControl(mRoot), OutlinesOf(Context, mPlans, TWinControl(mRoot)));
   try
     // TProc<string> hat keinen const-Parameter, SelectByName schon: Delphi weist sie nicht direkt zu (E2010).
     mSelect :=
@@ -241,7 +242,7 @@ begin
       begin
         SelectByName(AName);
       end;
-    mAccepted := TAtlasAnchorDialog.Execute(RowsOf(mPlans), mSelect, mChecked);
+    mAccepted := TAtlasAnchorDialog.Execute(RowsOf(Context, mPlans), mSelect, mChecked);
   finally
     HideOutlines;
   end;

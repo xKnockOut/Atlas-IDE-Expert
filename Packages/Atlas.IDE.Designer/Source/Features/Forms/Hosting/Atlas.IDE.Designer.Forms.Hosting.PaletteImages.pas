@@ -17,11 +17,13 @@ interface
 uses
   System.Classes,
   System.Generics.Collections,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   TAtlasPaletteImages = class
   private
+    FContext: TAtlasDesignerContext;
     FImages: TImageList;
     FLoaded: TStringList;
     FClasses: TDictionary<string, TClass>;
@@ -30,7 +32,7 @@ type
     function PaintedIndex(const AClassName: string): Integer;
   public
     /// <summary>Legt die leere Bildliste an.</summary>
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     /// <summary>Klasse zum Namen merken (für IndexOfName).</summary>
     procedure Remember(AClass: TClass);
@@ -53,8 +55,7 @@ uses
   Vcl.Graphics,
   Vcl.ImgList,
   ToolsAPI,
-  PaletteAPI,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  PaletteAPI;
 
 const
   cImageSize = 16;
@@ -94,9 +95,10 @@ end;
 
 { TAtlasPaletteImages }
 
-constructor TAtlasPaletteImages.Create;
+constructor TAtlasPaletteImages.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
+  FContext := AContext;
   FLoaded := TStringList.Create;
   FClasses := TDictionary<string, TClass>.Create;
   FImages := TImageList.Create(nil);
@@ -196,7 +198,7 @@ begin
   end;
   // Die IDE malt mit Kantenglättung auf den Grund. Auf Schwarz und auf Weiß gemalt ergibt sich die echte
   // Durchsicht je Pixel; mit einer Schlüsselfarbe (etwa Magenta) behielten die Kanten deren Stich.
-  mPixels := TAtlasToolLogic.IconAlpha.Combine(PaintOn(mPaint, clBlack), PaintOn(mPaint, clWhite));
+  mPixels := FContext.Tool.IconAlpha.Combine(PaintOn(mPaint, clBlack), PaintOn(mPaint, clWhite));
   mBitmap := TBitmap.Create;
   try
     mBitmap.PixelFormat := pf32bit;

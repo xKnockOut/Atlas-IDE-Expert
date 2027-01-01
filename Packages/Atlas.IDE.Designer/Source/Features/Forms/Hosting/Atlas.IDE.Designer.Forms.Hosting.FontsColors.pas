@@ -16,6 +16,7 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.FontsColors,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -59,7 +60,7 @@ type
       AColor: Boolean; ARow: Integer);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Zeigt die Übersicht der Schriften und Farben.</summary>
     procedure Execute;
     /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
@@ -79,8 +80,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.FontsDialog,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cDefaultPixelsPerInch = 96;
@@ -203,7 +203,8 @@ begin
 end;
 
 /// <summary>Vorschau der Änderungen; True, wenn übernommen werden soll.</summary>
-function Confirm(const AFonts: TArray<TAtlasFontChange>; const AColors: TArray<TAtlasColorChange>): Boolean;
+function Confirm(AContext: TAtlasDesignerContext; const AFonts: TArray<TAtlasFontChange>;
+  const AColors: TArray<TAtlasColorChange>): Boolean;
 var
   mLines: string;
   mCount: Integer;
@@ -228,7 +229,7 @@ begin
   mCount := 0;
   for mFont in AFonts do
   begin
-    Line(mFont.Component, TAtlasModelLogic.FontsColors.FontText(mFont.Font, TAtlasFontsDialog.StyleNames),
+    Line(mFont.Component, AContext.Model.FontsColors.FontText(mFont.Font, TAtlasFontsDialog.StyleNames),
       mFont.ToParent);
   end;
   for mColor in AColors do
@@ -239,7 +240,8 @@ begin
     [mCount, mLines]), mtConfirmation, [mbOK, mbCancel], 0) = mrOk);
 end;
 
-procedure ApplyFont(ARoot: TComponent; const AChange: TAtlasFontChange; APixelsPerInch: Integer);
+procedure ApplyFont(AContext: TAtlasDesignerContext; ARoot: TComponent; const AChange: TAtlasFontChange;
+  APixelsPerInch: Integer);
 var
   mComponent: TComponent;
   mFont: TFont;
@@ -262,7 +264,7 @@ begin
   // Nur auf Wunsch: Die Größe ist gerundet, der Rückweg zur Höhe träfe Height -14 (96 dpi) nicht mehr.
   if TAtlasFontPart.Size in AChange.Parts then
   begin
-    mFont.Height := TAtlasModelLogic.FontsColors.HeightOf(AChange.Font.Size, APixelsPerInch);
+    mFont.Height := AContext.Model.FontsColors.HeightOf(AChange.Font.Size, APixelsPerInch);
   end;
   if TAtlasFontPart.Style in AChange.Parts then
   begin
@@ -295,9 +297,9 @@ end;
 
 { TAtlasIdeFontsColors }
 
-constructor TAtlasIdeFontsColors.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeFontsColors.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
 end;
 
 procedure TAtlasIdeFontsColors.Remember(const AEditor: IOTAFormEditor; ARoot: TComponent;
@@ -356,7 +358,7 @@ begin
       mTargets := mTargets + [mOther.Font];
     end;
   end;
-  if not TAtlasFontReplaceDialog.ExecuteFont(ARow.Font, mTargets, Length(SelectedNames(AEditor, ARoot)) > 0,
+  if not TAtlasFontReplaceDialog.ExecuteFont(Context, ARow.Font, mTargets, Length(SelectedNames(AEditor, ARoot)) > 0,
     mReplace) or not FormHolds then
   begin
     Exit;
@@ -366,7 +368,7 @@ begin
   begin
     mOnly := SelectedNames(AEditor, ARoot);
   end;
-  mPlan := TAtlasModelLogic.FontsColors.FontPlan(AUses, TAtlasFontRule.Create(ARow.Font, mReplace.Font, cAllParts,
+  mPlan := Context.Model.FontsColors.FontPlan(AUses, TAtlasFontRule.Create(ARow.Font, mReplace.Font, cAllParts,
     mReplace.Parts), TAtlasDesignerSettings.Current.DesignerFontsColorsRestoreParent, mOnly);
   Apply(AEditor, ARoot, mPlan, nil);
 end;
@@ -389,7 +391,7 @@ begin
       mTargets := mTargets + [mOther.Color];
     end;
   end;
-  if not TAtlasFontReplaceDialog.ExecuteColor(ARow.Color, mTargets, Length(SelectedNames(AEditor, ARoot)) > 0,
+  if not TAtlasFontReplaceDialog.ExecuteColor(Context, ARow.Color, mTargets, Length(SelectedNames(AEditor, ARoot)) > 0,
     mReplace) or not FormHolds then
   begin
     Exit;
@@ -402,8 +404,8 @@ begin
   mRestore := TAtlasDesignerSettings.Current.DesignerFontsColorsRestoreParent;
   mRule := TAtlasFontRule.Create(TAtlasFontKey.Create('', 0, 0, ARow.Color), TAtlasFontKey.Create('', 0, 0,
     mReplace.Color), [TAtlasFontPart.Color], [TAtlasFontPart.Color]);
-  Apply(AEditor, ARoot, TAtlasModelLogic.FontsColors.FontPlan(AUses, mRule, mRestore, mOnly),
-    TAtlasModelLogic.FontsColors.ColorPlan(AUses, ARow.Color, mReplace.Color, mRestore, mOnly));
+  Apply(AEditor, ARoot, Context.Model.FontsColors.FontPlan(AUses, mRule, mRestore, mOnly),
+    Context.Model.FontsColors.ColorPlan(AUses, ARow.Color, mReplace.Color, mRestore, mOnly));
 end;
 
 procedure TAtlasIdeFontsColors.Apply(const AEditor: IOTAFormEditor; ARoot: TComponent;
@@ -418,7 +420,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFontsNothing));
     Exit;
   end;
-  if not Confirm(AFonts, AColors) or not FormHolds then
+  if not Confirm(Context, AFonts, AColors) or not FormHolds then
   begin
     Exit;
   end;
@@ -426,7 +428,7 @@ begin
   mPixelsPerInch := PixelsPerInchOf(ARoot);
   for mFont in AFonts do
   begin
-    ApplyFont(ARoot, mFont, mPixelsPerInch);
+    ApplyFont(Context, ARoot, mFont, mPixelsPerInch);
   end;
   for mColor in AColors do
   begin
@@ -487,9 +489,8 @@ var
   mColors: TArray<TAtlasColorRow>;
 begin
   // Dieselben Zeilen wie im Dialog (gleiche Eingaben).
-  mFonts := TAtlasModelLogic.FontsColors.FontRows(AUses, ARoot.Name);
-  mColors := TAtlasModelLogic.FontsColors.ColorRows(AUses,
-    TAtlasDesignerSettings.Current.DesignerFontsColorsIgnoreColors);
+  mFonts := Context.Model.FontsColors.FontRows(AUses, ARoot.Name);
+  mColors := Context.Model.FontsColors.ColorRows(AUses, TAtlasDesignerSettings.Current.DesignerFontsColorsIgnoreColors);
   if not AColor and (ARow >= 0) and (ARow <= High(mFonts)) then
   begin
     ReplaceFont(AEditor, ARoot, AUses, mFonts[ARow], mFonts);
@@ -508,25 +509,25 @@ var
   mFonts: TArray<TAtlasFontRow>;
   mColors: TArray<TAtlasColorRow>;
   mAction: TAtlasFontsAction;
-  mTab, mRow: Integer;
+  mPlace: TAtlasFontsPlace;
 begin
   if not TAtlasDesignerSettings.Current.DesignerFontsColors or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
   FKept := TAtlasDesignerKept.Take(mEditor, mRoot);
-  mTab := 0;
+  mPlace := Default(TAtlasFontsPlace);
   repeat
     mUses := Collect(mRoot);
-    mFonts := TAtlasModelLogic.FontsColors.FontRows(mUses, mRoot.Name);
-    mColors := TAtlasModelLogic.FontsColors.ColorRows(mUses,
+    mFonts := Context.Model.FontsColors.FontRows(mUses, mRoot.Name);
+    mColors := Context.Model.FontsColors.ColorRows(mUses,
       TAtlasDesignerSettings.Current.DesignerFontsColorsIgnoreColors);
-    mAction := TAtlasFontsDialog.Execute(mRoot.Name, mFonts, mColors,
-      SelectNames(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot), mTab, mRow);
+    mAction := TAtlasFontsDialog.Execute(Context, mRoot.Name, mFonts, mColors,
+      SelectNames(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot), mPlace);
     // Nach jedem Dialog (auch denen beim Ersetzen) nur weiter, solange das Formular dasselbe ist.
     if (mAction <> TAtlasFontsAction.Close) and FormHolds then
     begin
-      RunAction(mEditor, mRoot, mUses, mAction = TAtlasFontsAction.ReplaceColor, mRow);
+      RunAction(mEditor, mRoot, mUses, mAction = TAtlasFontsAction.ReplaceColor, mPlace.Row);
     end;
   until (mAction = TAtlasFontsAction.Close) or not FKept.Holds;
 end;

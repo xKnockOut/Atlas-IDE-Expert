@@ -24,16 +24,24 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Designer.Forms.Contract.FontsColors,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.Dialog;
 
 type
   TAtlasFontsAction = (Close, ReplaceFont, ReplaceColor);
+
+  /// <summary>Wo der Dialog steht: Reiter (auch Vorgabe beim Öffnen) und gewählte Zeile (-1 ohne).</summary>
+  TAtlasFontsPlace = record
+    Tab: Integer;
+    Row: Integer;
+  end;
 
   TAtlasFontsDialog = class(TAtlasDesignerDialog)
   public const
     cDialogWidth = 560;
     cListHeight = 300;
   private
+    FLogic: TAtlasDesignerLogic;
     FFontRows: TArray<TAtlasFontRow>;
     FColorRows: TArray<TAtlasColorRow>;
     FPages: TPageControl;
@@ -60,15 +68,15 @@ type
   public
     /// <summary>Dialog für das Formular AForm mit den Zeilen der Schriften und Farben.</summary>
     constructor CreateDialog(AOwner: TComponent; const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
-      const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>);
+      const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; ALogic: TAtlasDesignerLogic);
     /// <summary>Namen der Stile in Bitreihenfolge (fett, kursiv, unterstrichen, durchgestrichen).</summary>
     class function StyleNames: TArray<string>; static;
     /// <summary>Schrift als Schlüssel: Name, Größe, Stil als Bitmaske, Farbe als Text.</summary>
     class function KeyOf(AFont: TFont): TAtlasFontKey; static;
     /// <summary>Modal zeigen; ATab: Seite beim Öffnen und danach, ARow: Zeile für „Ersetzen“.</summary>
-    class function Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
-      const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
-      out ARow: Integer): TAtlasFontsAction; static;
+    class function Execute(ALogic: TAtlasDesignerLogic; const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
+      const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>;
+  var APlace: TAtlasFontsPlace): TAtlasFontsAction; static;
     /// <summary>Zeile der Daten für „Ersetzen“ (#3878): gewählte Schrift bzw. bei AColor Farbe, nicht die
     /// Anzeigeposition der sortierten Liste; -1 ohne Auswahl.</summary>
     function ChosenRow(AColor: Boolean): Integer;
@@ -87,6 +95,7 @@ type
 
   TAtlasFontReplaceDialog = class(TAtlasDesignerDialog)
   private
+    FLogic: TAtlasDesignerLogic;
     FIsFont: Boolean;
     FFontTargets: TArray<TAtlasFontKey>;
     FColorTargets: TArray<string>;
@@ -106,13 +115,13 @@ type
   public
     /// <summary>Dialog mit dem Titel ATitle; AIsFont: Schrift, sonst Farbe.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATitle: string; AIsFont, AHasSelection: Boolean;
-      const ATargets: TArray<string>);
+      const ATargets: TArray<string>; ALogic: TAtlasDesignerLogic);
     /// <summary>Fragt das Ziel für die Schrift AFrom aus ATargets; False bei Abbruch.</summary>
-    class function ExecuteFont(const AFrom: TAtlasFontKey; const ATargets: TArray<TAtlasFontKey>;
-      AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean; static;
+    class function ExecuteFont(ALogic: TAtlasDesignerLogic; const AFrom: TAtlasFontKey;
+      const ATargets: TArray<TAtlasFontKey>; AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean; static;
     /// <summary>Fragt das Ziel für die Farbe AFrom aus ATargets; False bei Abbruch.</summary>
-    class function ExecuteColor(const AFrom: string; const ATargets: TArray<string>; AHasSelection: Boolean;
-      out AReplace: TAtlasFontReplace): Boolean; static;
+    class function ExecuteColor(ALogic: TAtlasDesignerLogic; const AFrom: string; const ATargets: TArray<string>;
+      AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean; static;
   end;
 
 implementation
@@ -124,8 +133,7 @@ uses
   System.Types,
   System.UITypes,
   Vcl.Dialogs,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   cColumnWidth = 110;
@@ -150,10 +158,11 @@ end;
 
 constructor TAtlasFontsDialog.CreateDialog(AOwner: TComponent; const AForm: string;
   const AFontRows: TArray<TAtlasFontRow>; const AColorRows: TArray<TAtlasColorRow>;
-  const AOnSelect: TProc<TArray<string>>);
+  const AOnSelect: TProc<TArray<string>>; ALogic: TAtlasDesignerLogic);
 begin
   inherited CreateDesignerDialog(AOwner, TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFontsTitle, [AForm]),
     cDialogWidth, bsSizeToolWin);
+  FLogic := ALogic;
   FFontRows := AFontRows;
   FColorRows := AColorRows;
   FOnSelect := AOnSelect;
@@ -174,9 +183,9 @@ begin
   Fill;
 end;
 
-function FontLine(const AFont: TAtlasFontKey): string;
+function FontLine(ALogic: TAtlasDesignerLogic; const AFont: TAtlasFontKey): string;
 begin
-  Result := TAtlasModelLogic.FontsColors.FontText(AFont, TAtlasFontsDialog.StyleNames);
+  Result := ALogic.Model.FontsColors.FontText(AFont, TAtlasFontsDialog.StyleNames);
   if not SameText(AFont.Color, 'clWindowText') then
   begin
     Result := Result + ', ' + AFont.Color;
@@ -254,7 +263,7 @@ begin
     for mRow in FFontRows do
     begin
       mItem := FFonts.Items.Add;
-      mItem.Caption := FontLine(mRow.Font);
+      mItem.Caption := FontLine(FLogic, mRow.Font);
       mItem.SubItems.Add(IntToStr(Length(mRow.Own)));
       mItem.SubItems.Add(IntToStr(Length(mRow.Inherits)));
       if mRow.IsFormFont then
@@ -400,22 +409,22 @@ begin
   end;
 end;
 
-class function TAtlasFontsDialog.Execute(const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
-  const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>; var ATab: Integer;
-  out ARow: Integer): TAtlasFontsAction;
+class function TAtlasFontsDialog.Execute(ALogic: TAtlasDesignerLogic; const AForm: string;
+  const AFontRows: TArray<TAtlasFontRow>; const AColorRows: TArray<TAtlasColorRow>;
+  const AOnSelect: TProc<TArray<string>>; var APlace: TAtlasFontsPlace): TAtlasFontsAction;
 var
   mDialog: TAtlasFontsDialog;
 begin
-  ARow := -1;
-  mDialog := TAtlasFontsDialog.CreateDialog(nil, AForm, AFontRows, AColorRows, AOnSelect);
+  APlace.Row := -1;
+  mDialog := TAtlasFontsDialog.CreateDialog(nil, AForm, AFontRows, AColorRows, AOnSelect, ALogic);
   try
-    mDialog.FPages.ActivePageIndex := ATab;
+    mDialog.FPages.ActivePageIndex := APlace.Tab;
     Result := TAtlasFontsAction.Close;
     if mDialog.ShowModal = mrOk then
     begin
       Result := mDialog.FAction;
-      ATab := mDialog.FPages.ActivePageIndex;
-      ARow := mDialog.ChosenRow(Result = TAtlasFontsAction.ReplaceColor);
+      APlace.Tab := mDialog.FPages.ActivePageIndex;
+      APlace.Row := mDialog.ChosenRow(Result = TAtlasFontsAction.ReplaceColor);
     end;
   finally
     mDialog.Free;
@@ -425,9 +434,10 @@ end;
 { TAtlasFontReplaceDialog }
 
 constructor TAtlasFontReplaceDialog.CreateDialog(AOwner: TComponent; const ATitle: string; AIsFont,
-  AHasSelection: Boolean; const ATargets: TArray<string>);
+  AHasSelection: Boolean; const ATargets: TArray<string>; ALogic: TAtlasDesignerLogic);
 begin
   inherited CreateDesignerDialog(AOwner, ATitle, cComboWidth, bsDialog);
+  FLogic := ALogic;
   FIsFont := AIsFont;
   ClientWidth := ScaleValue(cComboWidth) + 2 * Gap;
   AddTarget(ATargets);
@@ -532,7 +542,7 @@ begin
       if mFontDialog.Execute(Handle) then
       begin
         FFontTargets := FFontTargets + [TAtlasFontsDialog.KeyOf(mFontDialog.Font)];
-        FTarget.ItemIndex := FTarget.Items.Add(FontLine(TAtlasFontsDialog.KeyOf(mFontDialog.Font)));
+        FTarget.ItemIndex := FTarget.Items.Add(FontLine(FLogic, TAtlasFontsDialog.KeyOf(mFontDialog.Font)));
       end;
     finally
       mFontDialog.Free;
@@ -574,7 +584,7 @@ begin
   end;
 end;
 
-class function TAtlasFontReplaceDialog.ExecuteFont(const AFrom: TAtlasFontKey;
+class function TAtlasFontReplaceDialog.ExecuteFont(ALogic: TAtlasDesignerLogic; const AFrom: TAtlasFontKey;
   const ATargets: TArray<TAtlasFontKey>; AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean;
 var
   mDialog: TAtlasFontReplaceDialog;
@@ -584,10 +594,10 @@ begin
   mTexts := nil;
   for mFont in ATargets do
   begin
-    mTexts := mTexts + [FontLine(mFont)];
+    mTexts := mTexts + [FontLine(ALogic, mFont)];
   end;
   mDialog := TAtlasFontReplaceDialog.CreateDialog(nil, TAtlasDesignerStrings.Fmt(
-    TAtlasDesignerTextId.DesignerFontsReplaceTitle, [FontLine(AFrom)]), True, AHasSelection, mTexts);
+    TAtlasDesignerTextId.DesignerFontsReplaceTitle, [FontLine(ALogic, AFrom)]), True, AHasSelection, mTexts, ALogic);
   try
     mDialog.FFontTargets := ATargets;
     Result := (mDialog.ShowModal = mrOk) and (mDialog.FTarget.ItemIndex >= 0);
@@ -598,13 +608,13 @@ begin
   end;
 end;
 
-class function TAtlasFontReplaceDialog.ExecuteColor(const AFrom: string; const ATargets: TArray<string>;
-  AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean;
+class function TAtlasFontReplaceDialog.ExecuteColor(ALogic: TAtlasDesignerLogic; const AFrom: string;
+  const ATargets: TArray<string>; AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean;
 var
   mDialog: TAtlasFontReplaceDialog;
 begin
   mDialog := TAtlasFontReplaceDialog.CreateDialog(nil, TAtlasDesignerStrings.Fmt(
-    TAtlasDesignerTextId.DesignerFontsReplaceTitle, [AFrom]), False, AHasSelection, ATargets);
+    TAtlasDesignerTextId.DesignerFontsReplaceTitle, [AFrom]), False, AHasSelection, ATargets, ALogic);
   try
     mDialog.FColorTargets := ATargets;
     Result := (mDialog.ShowModal = mrOk) and (mDialog.FTarget.ItemIndex >= 0);

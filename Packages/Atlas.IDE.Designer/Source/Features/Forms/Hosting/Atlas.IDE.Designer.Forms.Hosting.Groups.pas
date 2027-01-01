@@ -29,6 +29,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract.SelectionSets,
   Atlas.IDE.Designer.Forms.Contract.Groups,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.ToolsApi.Keys.Hook,
@@ -125,7 +126,7 @@ type
     procedure Inserted(AComponent: TComponent);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Markierte Steuerelemente gruppieren (fragt nach dem Namen).</summary>
     procedure Group;
@@ -156,8 +157,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
 
@@ -170,15 +169,14 @@ begin
   Result := SameText(TAtlasDesignerSettings.Current.DesignerGroupsStorage, TAtlasDesignerSettings.cDesignerSetsShared);
 end;
 
-function StoreFile(const AFormFile: string): string;
+function StoreFile(AContext: TAtlasDesignerContext; const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.GroupRules.StorePath(AFormFile, Shared, TAppData.Local,
-    TPath.GetTempPath);
+  Result := AContext.State.GroupRules.StorePath(AFormFile, Shared, TAppData.Local, TPath.GetTempPath);
 end;
 
-function FormKey(const AFormFile: string): string;
+function FormKey(AContext: TAtlasDesignerContext; const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.GroupRules.FormKey(AFormFile, Shared);
+  Result := AContext.State.GroupRules.FormKey(AFormFile, Shared);
 end;
 
 function ParentNames(const AComponents: TArray<TComponent>): TArray<string>;
@@ -197,7 +195,7 @@ begin
 end;
 
 /// <summary>Text des ersten Labels der Auswahl (oben links zuerst).</summary>
-function FirstLabel(const AComponents: TArray<TComponent>): string;
+function FirstLabel(AContext: TAtlasDesignerContext; const AComponents: TArray<TComponent>): string;
 var
   mComponent: TComponent;
   mLabels: TArray<TCustomLabel>;
@@ -215,7 +213,7 @@ begin
     end;
   end;
   Result := '';
-  mIndex := TAtlasStateLogic.GroupRules.TopLeft(mBounds);
+  mIndex := AContext.State.GroupRules.TopLeft(mBounds);
   if mIndex >= 0 then
   begin
     Result := TLabel(mLabels[mIndex]).Caption;
@@ -319,9 +317,9 @@ end;
 
 { TAtlasIdeDesignerGroups }
 
-constructor TAtlasIdeDesignerGroups.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerGroups.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
   FStores := TDictionary<string, IAtlasDesignerGroups>.Create;
   FKept := TDictionary<string, Boolean>.Create;
@@ -361,14 +359,14 @@ var
   mFile: string;
   mGroups: IAtlasDesignerGroups;
 begin
-  mFile := TPathKeys.KeyOf(StoreFile(AFormFile));
+  mFile := TPathKeys.KeyOf(StoreFile(Context, AFormFile));
   if FStores.TryGetValue(mFile, Result) then
   begin
     Exit;
   end;
-  mGroups := TAtlasStateLogic.GroupStores.New;
+  mGroups := Context.State.GroupStores.New;
   FStores.Add(mFile, mGroups);
-  if not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile(AFormFile),
+  if not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile(Context, AFormFile),
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsKind),
     function(const AText: string): Boolean
     begin
@@ -385,12 +383,12 @@ var
   mGroups: IAtlasDesignerGroups;
 begin
   mGroups := Store(AFormFile);
-  if not mGroups.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(AFormFile))) then
+  if not mGroups.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(Context, AFormFile))) then
   begin
     Exit;
   end;
   try
-    TAtlasDataFile.Write(StoreFile(AFormFile), mGroups.ToJson);
+    TAtlasDataFile.Write(StoreFile(Context, AFormFile), mGroups.ToJson);
     mGroups.Changed := False;
   except
     on E: Exception do
@@ -403,7 +401,7 @@ end;
 procedure TAtlasIdeDesignerGroups.KeepUndo(const AFormFile: string);
 begin
   FUndo.FormFile := AFormFile;
-  FUndo.Groups := Store(AFormFile).GroupsOf(FormKey(AFormFile));
+  FUndo.Groups := Store(AFormFile).GroupsOf(FormKey(Context, AFormFile));
   FUndo.Has := True;
 end;
 
@@ -452,7 +450,7 @@ begin
     mComponent := ARoot.Components[mIndex];
     if FSeen.TryGetValue(mComponent, mOld) and not SameText(mOld, mComponent.Name) then
     begin
-      mGroups.ComponentRenamed(FormKey(AFormFile), mOld, mComponent.Name);
+      mGroups.ComponentRenamed(FormKey(Context, AFormFile), mOld, mComponent.Name);
     end;
     FSeen.AddOrSetValue(mComponent, mComponent.Name);
   end;
@@ -481,7 +479,7 @@ begin
   FInserted.Clear;
   mGroups := Store(AFormFile);
   mShapes := nil;
-  for mGroup in mGroups.GroupsOf(FormKey(AFormFile)) do
+  for mGroup in mGroups.GroupsOf(FormKey(Context, AFormFile)) do
   begin
     mOne := nil;
     for mComponent in Found(ARoot, mGroup.Members) do
@@ -493,7 +491,7 @@ begin
     end;
     mShapes := mShapes + [mOne];
   end;
-  if mGroups.AddCopy(FormKey(AFormFile), mShapes, mNew) >= 0 then
+  if mGroups.AddCopy(FormKey(Context, AFormFile), mShapes, mNew) >= 0 then
   begin
     Save(AFormFile);
   end;
@@ -506,12 +504,12 @@ var
   mExpanded: TArray<string>;
   mDesigner: IDesigner;
 begin
-  mNames := TAtlasModelLogic.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(AEditor, ARoot));
+  mNames := Context.Model.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(AEditor, ARoot));
   if (Length(mNames) = 0) or (GetKeyState(VK_MENU) < 0) or SecondClick(mNames) then
   begin
     Exit;
   end;
-  mExpanded := Store(AFormFile).Expand(FormKey(AFormFile), mNames);
+  mExpanded := Store(AFormFile).Expand(FormKey(Context, AFormFile), mNames);
   mDesigner := TAtlasDesignerAccess.DesignerOf(AEditor);
   if (Length(mExpanded) <= Length(mNames)) or (mDesigner = nil) then
   begin
@@ -534,7 +532,7 @@ function TAtlasIdeDesignerGroups.SecondClick(const ANames: TArray<string>): Bool
 begin
   // designer.groups.memberClick = doubleClick: das zuletzt zur Gruppe ergänzte
   // Mitglied noch einmal angeklickt wählt es allein.
-  Result := TAtlasStateLogic.GroupRules.SecondClick(SameText(TAtlasDesignerSettings.Current.DesignerGroupsMemberClick,
+  Result := Context.State.GroupRules.SecondClick(SameText(TAtlasDesignerSettings.Current.DesignerGroupsMemberClick,
     TAtlasDesignerSettings.cDesignerGroupsDoubleClick), ANames, FClick.Single, TAtlasTicks.Since(FClick.Tick),
     GetDoubleClickTime);
   if Result then
@@ -554,10 +552,10 @@ var
 begin
   Result := nil;
   mSelected := FClick.Selected;
-  mGroups := Store(AFormFile).GroupsOf(FormKey(AFormFile));
+  mGroups := Store(AFormFile).GroupsOf(FormKey(Context, AFormFile));
   for mIndex := 0 to High(mGroups) do
   begin
-    if not TAtlasStateLogic.GroupRules.Touches(mGroups[mIndex].Members, mSelected) then
+    if not Context.State.GroupRules.Touches(mGroups[mIndex].Members, mSelected) then
     begin
       Continue;
     end;
@@ -569,7 +567,7 @@ begin
         mBounds := mBounds + [TAtlasDesignerAccess.BoundsInRoot(TControl(mComponent), ARoot)];
       end;
     end;
-    mArea := TAtlasStateLogic.GroupRules.Frame(mBounds, cFrameGap);
+    mArea := Context.State.GroupRules.Frame(mBounds, cFrameGap);
     if not mArea.IsEmpty then
     begin
       Result := Result + [TAtlasOutline.Create(mArea, mGroups[mIndex].Name, False)];
@@ -612,7 +610,7 @@ end;
 
 procedure TAtlasIdeDesignerGroups.Refresh(ARoot: TComponent; const AEditor: IOTAFormEditor);
 begin
-  FClick.Selected := TAtlasModelLogic.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(AEditor, ARoot));
+  FClick.Selected := Context.Model.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(AEditor, ARoot));
   ShowFrames(ARoot, AEditor.FileName);
 end;
 
@@ -626,7 +624,7 @@ begin
   if TAtlasDesignerSettings.Current.DesignerGroups and TAtlasDesignerAccess.Current(mEditor, mRoot) and
     (AComponent.Owner = mRoot) then
   begin
-    Store(mEditor.FileName).ComponentDeleted(FormKey(mEditor.FileName), AComponent.Name);
+    Store(mEditor.FileName).ComponentDeleted(FormKey(Context, mEditor.FileName), AComponent.Name);
     Save(mEditor.FileName);
   end;
 end;
@@ -655,13 +653,13 @@ begin
   mKept := TAtlasDesignerKept.Take(mEditor, mRoot);
   mKept.Add(mSelected);
   if (Length(mSelected) < TAtlasDesignerGroupsConsts.cMinMembers) or
-    not TAtlasStateLogic.GroupStores.SameParent(ParentNames(mSelected)) then
+    not Context.State.GroupStores.SameParent(ParentNames(mSelected)) then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsNeedTwo));
     Exit;
   end;
-  mName := TAtlasStateLogic.GroupStores.SuggestName(TAtlasModelLogic.DesignerNames.NamesOf(mSelected),
-    FirstLabel(mSelected));
+  mName := Context.State.GroupStores.SuggestName(Context.Model.DesignerNames.NamesOf(mSelected),
+    FirstLabel(Context, mSelected));
   if not InputQuery(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsTitle),
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsPrompt), mName) or (Trim(mName) = '') then
   begin
@@ -673,8 +671,8 @@ begin
     Exit;
   end;
   KeepUndo(mEditor.FileName);
-  Store(mEditor.FileName).Add(FormKey(mEditor.FileName), Trim(mName),
-    TAtlasModelLogic.DesignerNames.NamesOf(mSelected));
+  Store(mEditor.FileName).Add(FormKey(Context, mEditor.FileName), Trim(mName),
+    Context.Model.DesignerNames.NamesOf(mSelected));
   Save(mEditor.FileName);
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerGroupsMade, [Trim(mName), Length(mSelected)]));
   Refresh(mRoot, mEditor);
@@ -695,9 +693,9 @@ begin
   KeepUndo(mEditor.FileName);
   mGroups := Store(mEditor.FileName);
   mDone := False;
-  for mName in TAtlasModelLogic.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
+  for mName in Context.Model.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
   begin
-    mDone := mGroups.Ungroup(FormKey(mEditor.FileName), mName) or mDone;
+    mDone := mGroups.Ungroup(FormKey(Context, mEditor.FileName), mName) or mDone;
   end;
   if not mDone then
   begin
@@ -725,7 +723,7 @@ begin
     Exit;
   end;
   FUndo.Has := False;
-  Store(FUndo.FormFile).Restore(FormKey(FUndo.FormFile), FUndo.Groups);
+  Store(FUndo.FormFile).Restore(FormKey(Context, FUndo.FormFile), FUndo.Groups);
   Save(FUndo.FormFile);
   Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsUndone));
   if TAtlasDesignerAccess.Current(mEditor, mRoot) then
@@ -756,9 +754,9 @@ begin
   Result := False;
   if TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
-    for mName in TAtlasModelLogic.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
+    for mName in Context.Model.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
     begin
-      Result := Result or (Store(mEditor.FileName).IndexOf(FormKey(mEditor.FileName), mName) >= 0);
+      Result := Result or (Store(mEditor.FileName).IndexOf(FormKey(Context, mEditor.FileName), mName) >= 0);
     end;
   end;
 end;

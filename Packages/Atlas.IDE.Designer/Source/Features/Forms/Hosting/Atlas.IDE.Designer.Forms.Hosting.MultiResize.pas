@@ -98,11 +98,11 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.KeptComponents,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cHandleSize = 7;
@@ -133,7 +133,7 @@ begin
   // Ohne eigene Griffe links und oben: Alt beim Drücken zieht die Gegenkante.
   if (ssAlt in AShift) and not TAtlasDesignerSettings.Current.DesignerMultiResizeLeftTopHandles then
   begin
-    FEdge := TAtlasLayoutLogic.MultiResize.Opposite(FEdge);
+    FEdge := Context.Layout.MultiResize.Opposite(FEdge);
   end;
   CollectNeighbours;
   BeginStep;
@@ -158,14 +158,14 @@ begin
   mDrag.Dragged := FDragged;
   mDrag.Edge := FEdge;
   mDrag.Delta := ADelta;
-  mDrag.Mode := TAtlasLayoutLogic.MultiResize.ModeOf(TAtlasDesignerSettings.Current.DesignerMultiResizeMode);
+  mDrag.Mode := Context.Layout.MultiResize.ModeOf(TAtlasDesignerSettings.Current.DesignerMultiResizeMode);
   mDrag.Grid := 0;
   if not (ssAlt in AShift) then
   begin
-    mDrag.Grid := TAtlasDesignerAccess.GridSize(not TAtlasLayoutLogic.MultiResize.Horizontal(FEdge));
+    mDrag.Grid := TAtlasDesignerAccess.GridSize(not Context.Layout.MultiResize.Horizontal(FEdge));
   end;
   mDrag.Follow := ssShift in AShift;
-  mResult := TAtlasLayoutLogic.MultiResize.Apply(FItems, FNeighbourItems, mDrag);
+  mResult := Context.Layout.MultiResize.Apply(FItems, FNeighbourItems, mDrag);
   for mIndex := 0 to High(FControls) do
   begin
     if FControls[mIndex].BoundsRect <> mResult.Items[mIndex] then
@@ -297,14 +297,14 @@ begin
 end;
 
 /// <summary>Mauszeiger über dem Griff an AEdge.</summary>
-function HandleCursor(AEdge: TAtlasResizeEdge): TCursor;
+function HandleCursor(AContext: TAtlasDesignerContext; AEdge: TAtlasResizeEdge): TCursor;
 begin
   Result := crSizeNWSE;
-  if TAtlasLayoutLogic.MultiResize.Horizontal(AEdge) and not TAtlasLayoutLogic.MultiResize.Vertical(AEdge) then
+  if AContext.Layout.MultiResize.Horizontal(AEdge) and not AContext.Layout.MultiResize.Vertical(AEdge) then
   begin
     Result := crSizeWE;
   end
-  else if TAtlasLayoutLogic.MultiResize.Vertical(AEdge) and not TAtlasLayoutLogic.MultiResize.Horizontal(AEdge) then
+  else if AContext.Layout.MultiResize.Vertical(AEdge) and not AContext.Layout.MultiResize.Horizontal(AEdge) then
   begin
     Result := crSizeNS;
   end;
@@ -391,9 +391,9 @@ begin
       begin
         Continue;
       end;
-      mAt := TAtlasLayoutLogic.MultiResize.HandlePoint(mRect, mEdge);
+      mAt := Context.Layout.MultiResize.HandlePoint(mRect, mEdge);
       Result[mCount] := TAtlasHandle.Create(Rect(mAt.X - mHalf, mAt.Y - mHalf, mAt.X + mHalf + 1, mAt.Y + mHalf + 1),
-        TAtlasHandleKind.Square, '', HandleCursor(mEdge), mIndex * cEdgeSlots + Ord(mEdge));
+        TAtlasHandleKind.Square, '', HandleCursor(Context, mEdge), mIndex * cEdgeSlots + Ord(mEdge));
       Inc(mCount);
     end;
   end;
@@ -455,7 +455,7 @@ begin
     Result := TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.ResizeLabelBoth,
       [AOld.Width, AOld.Height, ANew.Width, ANew.Height, ACount]);
   end
-  else if TAtlasLayoutLogic.MultiResize.Horizontal(FEdge) then
+  else if Context.Layout.MultiResize.Horizontal(FEdge) then
   begin
     Result := TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.ResizeLabel, [AOld.Width, ANew.Width, ACount]);
   end

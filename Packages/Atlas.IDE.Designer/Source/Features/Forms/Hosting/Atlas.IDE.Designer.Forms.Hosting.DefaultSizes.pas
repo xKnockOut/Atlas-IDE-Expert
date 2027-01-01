@@ -31,6 +31,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   DesignIntf,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -93,7 +94,7 @@ type
     /// <summary>Stoppt auch den Takt der verzögerten Anzeige.</summary>
     procedure HideOutlines; override;
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasSizesCommand);
@@ -110,37 +111,37 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
-  Atlas.IDE.Designer.Forms.Hosting.Outlines,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Outlines;
 
 type
   /// <summary>Zugang zu AutoSize (geschützt in TControl).</summary>
   TControlAccess = class(TControl);
 
-function Table: TArray<TAtlasSizeEntry>;
+function Table(AContext: TAtlasDesignerContext): TArray<TAtlasSizeEntry>;
 begin
-  Result := TAtlasLayoutLogic.DefaultSizes.Parse(TAtlasDesignerSettings.Current.DesignerDefaultSizesTable);
+  Result := AContext.Layout.DefaultSizes.Parse(TAtlasDesignerSettings.Current.DesignerDefaultSizesTable);
 end;
 
-function Covered(AControl: TControl; const ATable: TArray<TAtlasSizeEntry>; out AEntry: TAtlasSizeEntry): Boolean;
+function Covered(AContext: TAtlasDesignerContext; AControl: TControl; const ATable: TArray<TAtlasSizeEntry>;
+  out AEntry: TAtlasSizeEntry): Boolean;
 begin
-  Result := TAtlasLayoutLogic.DefaultSizes.Resolve(ATable, TAtlasDesignerAccess.ClassChain(AControl), AEntry);
+  Result := AContext.Layout.DefaultSizes.Resolve(ATable, TAtlasDesignerAccess.ClassChain(AControl), AEntry);
 end;
 
 /// <summary>Sollgröße von AControl nach AEntry (-1 = bleibt); Align lässt nur die freie Richtung.</summary>
-function TargetOf(AControl: TControl; const AEntry: TAtlasSizeEntry; ARoot: TComponent): TSize;
+function TargetOf(AContext: TAtlasDesignerContext; AControl: TControl; const AEntry: TAtlasSizeEntry;
+  ARoot: TComponent): TSize;
 var
   mText: Integer;
 begin
   mText := -1;
   if AEntry.Width.Kind = TAtlasSizeKind.Text then
   begin
-    mText := TAtlasIdeFitText.CommonWidth([AControl], ARoot);
+    mText := TAtlasIdeFitText.CommonWidth(AContext, [AControl], ARoot);
   end;
-  Result := TSize.Create(TAtlasLayoutLogic.DefaultSizes.Target(AEntry.Width, mText),
-    TAtlasLayoutLogic.DefaultSizes.Target(AEntry.Height, -1));
+  Result := TSize.Create(AContext.Layout.DefaultSizes.Target(AEntry.Width, mText),
+    AContext.Layout.DefaultSizes.Target(AEntry.Height, -1));
   if AControl.Align in [alTop, alBottom, alClient] then
   begin
     Result.cx := -1;
@@ -198,8 +199,8 @@ begin
 end;
 
 /// <summary>Standardgröße für AControls (Geschwister) setzen; Anzahl geänderter.</summary>
-function ApplyGroup(const AControls: TArray<TControl>; const ATable: TArray<TAtlasSizeEntry>;
-  ARoot: TComponent): Integer;
+function ApplyGroup(AContext: TAtlasDesignerContext; const AControls: TArray<TControl>;
+  const ATable: TArray<TAtlasSizeEntry>; ARoot: TComponent): Integer;
 var
   mItems: TArray<TAtlasSizeItem>;
   mRects: TArray<TRect>;
@@ -209,10 +210,10 @@ begin
   mItems := nil;
   for mIndex := 0 to High(AControls) do
   begin
-    Covered(AControls[mIndex], ATable, mEntry);
-    mItems := mItems + [ItemOf(AControls[mIndex], TargetOf(AControls[mIndex], mEntry, ARoot))];
+    Covered(AContext, AControls[mIndex], ATable, mEntry);
+    mItems := mItems + [ItemOf(AControls[mIndex], TargetOf(AContext, AControls[mIndex], mEntry, ARoot))];
   end;
-  mRects := TAtlasLayoutLogic.DefaultSizes.Layout(mItems, AControls[0].Parent.ClientWidth);
+  mRects := AContext.Layout.DefaultSizes.Layout(mItems, AControls[0].Parent.ClientWidth);
   Result := 0;
   for mIndex := 0 to High(AControls) do
   begin
@@ -257,9 +258,9 @@ end;
 
 { TAtlasIdeDefaultSizes }
 
-constructor TAtlasIdeDefaultSizes.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDefaultSizes.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FClassSizes := TDictionary<TClass, TSize>.Create;
@@ -339,7 +340,7 @@ begin
   end;
   mComponent := mCurrent.FindComponent(AName);
   if not (mComponent is TControl) or (TControl(mComponent).Parent = nil) or
-    not Covered(TControl(mComponent), Table, mEntry) then
+    not Covered(Context, TControl(mComponent), Table(Context), mEntry) then
   begin
     Exit;
   end;
@@ -354,7 +355,8 @@ begin
   begin
     Exit;
   end;
-  if (ApplyGroup([mControl], Table, mCurrent) > 0) and (TAtlasDesignerAccess.DesignerOf(mEditor) <> nil) then
+  if (ApplyGroup(Context, [mControl], Table(Context),
+    mCurrent) > 0) and (TAtlasDesignerAccess.DesignerOf(mEditor) <> nil) then
   begin
     TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesInserted, [mControl.Name, mControl.Width,
@@ -401,7 +403,7 @@ begin
       if Length(ChildrenOf(mParents, mControl.Parent)) = 0 then
       begin
         mParents := mParents + [mControl];
-        Inc(Result, ApplyGroup(ChildrenOf(AControls, mControl.Parent), Table, ARoot));
+        Inc(Result, ApplyGroup(Context, ChildrenOf(AControls, mControl.Parent), Table(Context), ARoot));
       end;
     end;
   finally
@@ -420,7 +422,7 @@ var
   mSkipped: TArray<string>;
   mCount: Integer;
 begin
-  mTable := Table;
+  mTable := Table(Context);
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) or (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;
@@ -435,7 +437,7 @@ begin
   mSkipped := nil;
   for mControl in mControls do
   begin
-    if not Covered(mControl, mTable, mEntry) then
+    if not Covered(Context, mControl, mTable, mEntry) then
     begin
       Continue;
     end;
@@ -502,7 +504,7 @@ begin
       mSamples := mSamples + [TAtlasSizeSample.Create(mControl.ClassName, mControl.Width, mControl.Height)];
     end;
   end;
-  mLearned := TAtlasLayoutLogic.DefaultSizes.Learn(mSamples);
+  mLearned := Context.Layout.DefaultSizes.Learn(mSamples);
   if Length(mLearned) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesNone));
@@ -510,11 +512,11 @@ begin
   end;
   mSettings := TAtlasDesignerSettings.Stored;
   mSettings.DesignerDefaultSizesTable
-    := TAtlasLayoutLogic.DefaultSizes.ToText(TAtlasLayoutLogic.DefaultSizes.Merge(TAtlasLayoutLogic.DefaultSizes.Parse(
+    := Context.Layout.DefaultSizes.ToText(Context.Layout.DefaultSizes.Merge(Context.Layout.DefaultSizes.Parse(
     mSettings.DesignerDefaultSizesTable), mLearned));
   TAtlasDesignerSettings.Update(mSettings);
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesLearned,
-    [TAtlasLayoutLogic.DefaultSizes.ToText(mLearned)]));
+    [Context.Layout.DefaultSizes.ToText(mLearned)]));
 end;
 
 function SizeText(ATarget, AActual: Integer): string;
@@ -527,7 +529,8 @@ begin
 end;
 
 /// <summary>Rahmen um jedes Steuerelement von ARoot, dessen Größe von der Standardgröße abweicht.</summary>
-function Deviations(ARoot: TWinControl; const ATable: TArray<TAtlasSizeEntry>): TArray<TAtlasOutline>;
+function Deviations(AContext: TAtlasDesignerContext; ARoot: TWinControl;
+  const ATable: TArray<TAtlasSizeEntry>): TArray<TAtlasOutline>;
 var
   mIndex: Integer;
   mControl: TControl;
@@ -542,11 +545,12 @@ begin
       Continue;
     end;
     mControl := TControl(ARoot.Components[mIndex]);
-    if (mControl.Parent = nil) or TControlAccess(mControl).AutoSize or not Covered(mControl, ATable, mEntry) then
+    if (mControl.Parent = nil) or TControlAccess(mControl).AutoSize or not Covered(AContext, mControl, ATable,
+      mEntry) then
     begin
       Continue;
     end;
-    mTarget := TargetOf(mControl, mEntry, ARoot);
+    mTarget := TargetOf(AContext, mControl, mEntry, ARoot);
     if ((mTarget.cx > 0) and (mTarget.cx <> mControl.Width)) or ((mTarget.cy > 0) and (mTarget.cy <> mControl.Height))
       then
     begin
@@ -570,7 +574,7 @@ begin
   begin
     Exit;
   end;
-  mOutlines := Deviations(TWinControl(mRoot), Table);
+  mOutlines := Deviations(Context, TWinControl(mRoot), Table(Context));
   if Length(mOutlines) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSizesNoDeviations));
@@ -585,7 +589,7 @@ end;
 
 function TAtlasIdeDefaultSizes.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active);
 end;
 
 end.
