@@ -264,6 +264,8 @@ begin
   mTable := mEntry.Table;
   mEntry.Table := nil;
   FEntries[ASerial] := mEntry;
+  // Löst die Freigabe am Ende der Routine eine Ausnahme aus, bleiben die übrigen lokalen Werte liegen.
+  mEntry.FileName := '';
   // Die letzte Referenz fällt erst mit dem Ende der Routine: Meldet der Tracker dann sein Ende, ändert Ended das
   // Verzeichnis nicht mitten im Schreiben.
 end;
