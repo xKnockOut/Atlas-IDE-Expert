@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnStyle: array[0..1212] of string = (
+  cCatalogLinesEnStyle: array[0..1175] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Unused local variable",',
@@ -1212,48 +1212,6 @@ const
     '      "bad": "Start := Now;\nImportieren;\nLog(MilliSecondsBetween(Now, Start).ToString + '' ms'');",',
     '      "good": "Uhr := TStopwatch.StartNew;\nImportieren;\nLog(Uhr.ElapsedMilliseconds.ToString + '' ms'');",',
     '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "money-as-float",',
-    '      "name": "Money amount as floating point",',
-    '      "category": "bug",',
-    '      "severity": "hint",',
-    '      "group": "style",',
-    '      "description": "Field, variable, parameter or property whose name denotes a money amount (option namePatterns) with type Double, Single, Extended or Real: binary floating point rounds cent amoun' +
-    'ts wrongly (0.1 + 0.2), Currency calculates them exactly. The last part of the name counts (GesamtPreis, Nettobetrag, FNetto, Preise; not NettoGewicht); rates, factors, quotas, shares (Steuersatz, Pri' +
-    'ceFactor) and checksums stay silent. Ambiguous words (Amount, Summe, Sum, Total: a quantity or sum of anything) only count with a money context in the type or routine: another money name, Currency or ' +
-    'words like Cent, Euro, Rabatt, Invoice, Payment, Kosten (Lighten(AColor, AAmount: Double) stays silent). Off by default and low confidence: it shows up once the rule is switched on and minConfidence i' +
-    's low. Quick fix when all names of the declaration are money amounts: type Currency, for parameters also in the header of the implementation, for fields and properties also the property or the field b' +
-    'ehind read and write; no fix when a getter or setter would have to change too. With checkRound the rule also reports Round with a money amount in the argument (banker''s rounding: 2.5 becomes 2).",',
-    '      "bad": "TPosition = record\n  Menge: Integer;\n  Preis: Double;\nend;",',
-    '      "good": "TPosition = record\n  Menge: Integer;\n  Preis: Currency;\nend;",',
-    '      "options": [',
-    '        {',
-    '          "name": "namePatterns",',
-    '          "type": "string-list",',
-    '          "default": [',
-    '            "Betrag",',
-    '            "Preis",',
-    '            "Summe",',
-    '            "Netto",',
-    '            "Brutto",',
-    '            "Steuer",',
-    '            "Amount",',
-    '            "Price"',
-    '          ],',
-    '          "description": "Name parts that denote a money amount; plurals included."',
-    '        },',
-    '        {',
-    '          "name": "checkRound",',
-    '          "type": "boolean",',
-    '          "default": false,',
-    '          "description": "Also report Round on money amounts."',
-    '        }',
-    '      ],',
-    '      "safeFix": false,',
-    '      "profiles": [',
-    '        "strict"',
-    '      ]',
     '    },',
     '{',
     '      "id": "string-if-chain",',
