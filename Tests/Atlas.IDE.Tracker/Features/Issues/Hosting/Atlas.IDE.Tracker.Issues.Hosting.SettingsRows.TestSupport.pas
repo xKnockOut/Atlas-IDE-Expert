@@ -1,23 +1,17 @@
-﻿/// <summary>Tests des Felds „Abfrage“ unter der Tabelle Abfragen (#2438) auf einer einfachen Seite.</summary>
+﻿/// <summary>Prüfbank für die Teile der Einstellungsseite „Issue-Tracker“ auf einer einfachen Seite.</summary>
 /// <remarks>
-/// Die Tabelle selbst prüft Atlas.IDE.Tracker.Shell.SettingsSection.Tests an der echten Optionsseite. Hier geht es
-/// nur darum, wann und wo das Feld beim Tippen fragt.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsQueries.Tests;
+/// Die Seite selbst prüft Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.Tests an der echten Optionsseite.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsRows.TestSupport;
 
 interface
 
 uses
   System.Classes,
-  DUnitX.TestFramework,
   Vcl.Controls,
   Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.Plugin.Settings.Contract.SectionHost,
-  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
-  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
-  Atlas.IDE.Tracker.Shell.SettingsQueries,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -74,10 +68,9 @@ type
     function Shows(const AKey: string): Boolean;
   end;
 
-  /// <summary>Hilfe über den Haken, Ziel aus der gewählten Zeile.</summary>
-  [TestFixture]
-  [Category('Atlas.IDE.Tracker')]
-  TAtlasTrackerSettingsQueriesTests = class
+  /// <summary>Formular mit Zeilen, Haken und Tabellen: zwei Verbindungen (Firma bei YouTrack, GitHub), je eine
+  /// Abfrage dazu, ein Projekt und ein Textbaustein. Der geprüfte Teil muss vor der Prüfbank gehen.</summary>
+  TTrackerSettingsBench = class
   private
     /// <summary>Formular der Seite.</summary>
     FForm: TForm;
@@ -87,50 +80,53 @@ type
     FHooks: TAtlasTrackerSettingsHooks;
     /// <summary>Zeilen der Seite.</summary>
     FRows: TAtlasTrackerSettingsRows;
-    /// <summary>Prüfling.</summary>
-    FPart: TAtlasTrackerQueriesPart;
-    /// <summary>Feste Antworten.</summary>
-    FFake: TFakeQueryAssist;
-    /// <summary>Hält FFake.</summary>
-    FFakeRef: IAtlasQueryAssist;
-    /// <summary>Feld „Abfrage“, antwortet sofort.</summary>
-    function Field: TAtlasQueryEdit;
-    /// <summary>Haken setzen und die Seite neu zeigen.</summary>
-    procedure Hook;
   public
-    /// <summary>Seite mit zwei Abfragen an verschiedenen Trackern.</summary>
-    [Setup]
-    procedure Setup;
-    /// <summary>Alles freigeben.</summary>
-    [TearDown]
-    procedure TearDown;
-    /// <summary>Ohne Haken ist es ein gewöhnliches Feld.</summary>
-    [Test]
-    procedure WithoutHookItIsOff;
-    /// <summary>Gefragt wird beim Tracker der gewählten Zeile, aber nicht beim Füllen.</summary>
-    [Test]
-    procedure AsksTheTrackerOfTheRow;
-    /// <summary>Andere Verbindung, anderes Projekt: Was der vorige Tracker nicht verstand, gilt nicht mehr.</summary>
-    [Test]
-    procedure OtherTrackerForgetsTheErrors;
-    /// <summary>Ein übernommener Vorschlag steht in der Tabelle.</summary>
-    [Test]
-    procedure AcceptedSuggestionReachesTheTable;
+    /// <summary>Seite mit geladenen Tabellen und ohne Haken.</summary>
+    constructor Create;
+    /// <summary>Gibt Zeilen, Haken, Tabellen und Formular frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Tabellen der Seite.</summary>
+    property Tables: IAtlasTrackerSettingsTables read FTables;
+    /// <summary>Haken der Seite.</summary>
+    property Hooks: TAtlasTrackerSettingsHooks read FHooks;
+    /// <summary>Zeilen der Seite.</summary>
+    property Rows: TAtlasTrackerSettingsRows read FRows;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Winapi.Windows,
   Vcl.StdCtrls,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
 
-type
-  /// <summary>Zugriff auf die geschützten Methoden des Felds.</summary>
-  TQueryEditAccess = class(TAtlasQueryEdit);
+/// <summary>Gespeicherter Text der Prüfbank zum Schlüssel AKey; ohne Tabelle leer.</summary>
+function StoredText(const AKey: string): string;
+begin
+  Result := '';
+  if AKey = TAtlasTrackerSettingsKeys.cConnectionsKey then
+  begin
+    Result := '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.local"},' +
+      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+  end
+  else if AKey = TAtlasTrackerSettingsKeys.cQueriesKey then
+  begin
+    Result := '[{"name": "A", "query": "#Offen", "connection": "Firma", "project": "ATL"},' +
+      ' {"name": "B", "query": "state: op", "connection": "GitHub", "project": "a/b"}]';
+  end
+  else if AKey = TAtlasTrackerSettingsKeys.cProjectsKey then
+  begin
+    Result := '[{"match": "C:\\Kasse\\Kasse.dproj", "connection": "Firma", "project": "KAS"}]';
+  end
+  else if AKey = TAtlasTrackerSettingsKeys.cSnippetsKey then
+  begin
+    Result := '[{"name": "Dank", "text": "Danke!"}]';
+  end;
+end;
 
 { TPanelHost }
 
@@ -246,122 +242,31 @@ begin
   Result := False;
 end;
 
-{ TAtlasTrackerSettingsQueriesTests }
+{ TTrackerSettingsBench }
 
-procedure TAtlasTrackerSettingsQueriesTests.Setup;
+constructor TTrackerSettingsBench.Create;
 begin
-  FFake := TFakeQueryAssist.Create;
-  FFakeRef := FFake;
-  FFake.Options := ['open', 'closed'];
+  inherited Create;
   FForm := TForm.CreateNew(nil);
   FTables := TAtlasTrackerSettingsTables.Create;
   FTables.Load(
     function(const AKey: string): string
     begin
-      Result := '';
-      if AKey = TAtlasTrackerSettingsKeys.cConnectionsKey then
-      begin
-        Result := '[{"name": "Firma", "provider": "youtrack", "url": "https://yt.local"},' +
-          ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
-      end
-      else if AKey = TAtlasTrackerSettingsKeys.cQueriesKey then
-      begin
-        Result := '[{"name": "A", "query": "#Offen", "connection": "Firma", "project": "ATL"},' +
-          ' {"name": "B", "query": "state: op", "connection": "GitHub", "project": "a/b"}]';
-      end;
+      Result := StoredText(AKey);
     end);
   FTables.ShareNames;
-  FHooks := TAtlasTrackerSettingsHooks.Create;
+  FHooks := TAtlasTrackerSettingsHooks.Create(TAtlasTrackerSettingsTexts.Create as IAtlasTrackerSettingsTexts,
+    TAtlasTrackerSettingsPlan.Create as IAtlasTrackerSettingsPlan);
   FRows := TAtlasTrackerSettingsRows.Create(TPanelHost.Create(FForm) as IAtlasSettingsSectionHost);
-  FPart := TAtlasTrackerQueriesPart.Create(FRows, FHooks, FTables);
-  FPart.Build;
-  FPart.Refresh;
 end;
 
-procedure TAtlasTrackerSettingsQueriesTests.TearDown;
+destructor TTrackerSettingsBench.Destroy;
 begin
-  FHooks.OnQueryAssist := nil;
-  FreeAndNil(FPart);
-  FreeAndNil(FRows);
-  FreeAndNil(FHooks);
+  FRows.Free;
+  FHooks.Free;
   FTables := nil;
-  FreeAndNil(FForm);
-  FFake := nil;
-  FFakeRef := nil;
+  FForm.Free;
+  inherited Destroy;
 end;
-
-function TAtlasTrackerSettingsQueriesTests.Field: TAtlasQueryEdit;
-begin
-  Result := FPart.View.Text as TAtlasQueryEdit;
-  Result.RequestDelay := 0;
-end;
-
-procedure TAtlasTrackerSettingsQueriesTests.Hook;
-begin
-  FHooks.OnQueryAssist :=
-    function: IAtlasQueryAssist
-    begin
-      Result := FFakeRef;
-    end;
-  FPart.Refresh;
-end;
-
-procedure TAtlasTrackerSettingsQueriesTests.WithoutHookItIsOff;
-begin
-  Assert.IsNull(Field.Assist);
-  Field.Check;
-  Assert.AreEqual('', FFake.Questions);
-end;
-
-procedure TAtlasTrackerSettingsQueriesTests.AsksTheTrackerOfTheRow;
-begin
-  Hook;
-  Assert.AreEqual('', FFake.Questions, 'Füllen fragt nicht');
-  Field.Check;
-  Assert.AreEqual(TAtlasTrackerTarget.cYouTrack, FFake.LastTarget.Provider);
-  Assert.AreEqual('ATL', FFake.LastTarget.Project);
-  FTables.Queries.Select(1);
-  FPart.Refresh;
-  Assert.AreEqual('state: op', Field.Text);
-  Field.Check;
-  Assert.AreEqual(TAtlasTrackerTarget.cGitHub, FFake.LastTarget.Provider);
-  Assert.AreEqual('a/b', FFake.LastTarget.Project);
-end;
-
-procedure TAtlasTrackerSettingsQueriesTests.OtherTrackerForgetsTheErrors;
-begin
-  Hook;
-  // Ohne Vorschläge zählt auch die Stelle an der Einfügemarke.
-  FFake.Options := nil;
-  FFake.Unknown := ['#Offen'];
-  Field.Check;
-  Assert.AreEqual(1, Integer(Length(Field.Errors)));
-  FPart.View.Connection.Choice := 2;
-  FPart.View.Connection.OnChange(FPart.View.Connection);
-  Assert.AreEqual('GitHub', FTables.Queries.SelectedRow.Connection);
-  Assert.AreEqual(0, Integer(Length(Field.Errors)), 'andere Verbindung');
-  Field.Check;
-  Assert.AreEqual(1, Integer(Length(Field.Errors)));
-  FPart.View.Project.Text := 'a/b';
-  Assert.AreEqual(0, Integer(Length(Field.Errors)), 'anderes Projekt');
-end;
-
-procedure TAtlasTrackerSettingsQueriesTests.AcceptedSuggestionReachesTheTable;
-var
-  mKey: Word;
-begin
-  Hook;
-  FTables.Queries.Select(1);
-  FPart.Refresh;
-  Field.SelStart := Length(Field.Text);
-  Field.Check;
-  Assert.IsTrue(Field.ListShown);
-  mKey := VK_RETURN;
-  TQueryEditAccess(Field).KeyDown(mKey, []);
-  Assert.AreEqual('state: open', FTables.Queries.SelectedRow.Query);
-end;
-
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasTrackerSettingsQueriesTests);
 
 end.

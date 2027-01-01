@@ -7,7 +7,7 @@
 /// Branch je Ordner über den Haken OnCheckPaths) und „Vorschlagen …“ (#1929,
 /// nur mit dem Haken OnSuggestPaths). Die Zeile selbst hält
 /// TAtlasTrackerProjectTable; Änderungen meldet OnChanged mit der neuen Liste.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsPaths;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsPaths;
 
 interface
 
@@ -16,7 +16,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
   Atlas.IDE.Tracker.Issues.Contract.Projects;
 
@@ -70,8 +70,6 @@ type
     procedure Show(const ARow: TAtlasTrackerProjectMapping; AEditable: Boolean);
     /// <summary>Spalte „Arbeitskopien“: „(Ordner der Zeile)“, ein Ordner bzw. „Ordner +N“.</summary>
     class function Caption(const ARow: TAtlasTrackerProjectMapping): string; static;
-    /// <summary>Zeilen des Feldes als Liste (getrimmt, ohne leere und doppelte).</summary>
-    class function PathsOf(const AText: string): TArray<string>; static;
     /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerPathsView read FView;
   end;
@@ -79,9 +77,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts;
 
 const
   cLineBreak = #13#10;
@@ -117,7 +113,7 @@ begin
   begin
     Exit;
   end;
-  FRow.Paths := PathsOf(FView.Paths.Text);
+  FRow.Paths := FHooks.Texts.SplitPaths(FView.Paths.Text);
   if Assigned(FOnChanged) then
   begin
     FOnChanged(FRow.Paths);
@@ -253,11 +249,6 @@ begin
     Result := TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesPathsMore,
       [ARow.Paths[0], Length(ARow.Paths) - 1]);
   end;
-end;
-
-class function TAtlasTrackerPathsPart.PathsOf(const AText: string): TArray<string>;
-begin
-  Result := (TAtlasTrackerSettingsTexts.Create as IAtlasTrackerSettingsTexts).SplitPaths(AText);
 end;
 
 end.

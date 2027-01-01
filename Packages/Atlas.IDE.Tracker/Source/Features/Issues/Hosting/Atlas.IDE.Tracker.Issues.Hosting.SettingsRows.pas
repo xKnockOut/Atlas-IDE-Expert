@@ -9,7 +9,7 @@
 /// - TAtlasTrackerSettingsHooks: Haken zur IDE (Token, Prüfung, Projekt, Werte
 ///   vom Tracker …). Atlas.IDE.Tracker.Shell.SettingsProvider setzt sie; ohne Haken keine
 ///   Prüfung, kein Token. Der Abschnitt gibt sie in Close frei (Regel 3).</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsRows;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
 
 interface
 
@@ -28,7 +28,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Projects,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts;
 
 type
   /// <summary>Zustand des Tokens einer Tracker-Verbindung (#1260), ohne Netz.</summary>
@@ -57,9 +59,12 @@ type
   /// <summary>Eine Tabelle hat sich geändert; die folgenden bauen neu auf.</summary>
   TAtlasTrackerTableChanged = procedure of object;
 
-  /// <summary>Haken des Abschnitts zur IDE; nil = Knopf gesperrt bzw. Vorgabe.</summary>
+  /// <summary>Haken des Abschnitts zur IDE (nil = Knopf gesperrt bzw. Vorgabe) und die Regeln hinter den Zeilen.
+  /// </summary>
   TAtlasTrackerSettingsHooks = class
   private
+    FTexts: IAtlasTrackerSettingsTexts;
+    FPlan: IAtlasTrackerSettingsPlan;
     FOnState: TAtlasTrackerStateEvent;
     FOnToken: TAtlasTrackerConnectionEvent;
     FOnCheck: TAtlasTrackerConnectionEvent;
@@ -74,6 +79,13 @@ type
     FOnCheckPaths: TAtlasTrackerPathsCheckEvent;
     FOnSuggestPaths: TAtlasTrackerPathsSuggestEvent;
   public
+    /// <summary>Haken ohne Ereignisse; ATexts und APlan: Umrechnungen und Regeln, nach denen die Zeilen arbeiten.
+    /// </summary>
+    constructor Create(const ATexts: IAtlasTrackerSettingsTexts; const APlan: IAtlasTrackerSettingsPlan);
+    /// <summary>Umrechnung zwischen gespeicherten Werten und Eingabefeldern.</summary>
+    property Texts: IAtlasTrackerSettingsTexts read FTexts;
+    /// <summary>Regel, bei welchem Tracker eine Abfrage fragt.</summary>
+    property Plan: IAtlasTrackerSettingsPlan read FPlan;
     /// <summary>Zustand je Server (ohne Netz); nil = „fehlt“.</summary>
     property OnState: TAtlasTrackerStateEvent read FOnState write FOnState;
     /// <summary>„Token hinterlegen …“ für die gewählte Verbindung; danach baut die Tabelle neu auf.</summary>
@@ -217,6 +229,16 @@ uses
 const
   cLabelTop = 5;
   cControlTop = 1;
+
+{ TAtlasTrackerSettingsHooks }
+
+constructor TAtlasTrackerSettingsHooks.Create(const ATexts: IAtlasTrackerSettingsTexts;
+  const APlan: IAtlasTrackerSettingsPlan);
+begin
+  inherited Create;
+  FTexts := ATexts;
+  FPlan := APlan;
+end;
 
 { TAtlasTrackerSettingsRows }
 

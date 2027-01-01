@@ -8,14 +8,15 @@ uses
   DUnitX.TestFramework;
 
 type
+  /// <summary>Anlegen des Abschnitts je Optionsseite.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
-  TAtlasTrackerBranchSectionTests = class
+  TAtlasIdeTrackerBranchSettingsTests = class
   public
-    [TearDown]
-    procedure TearDown;
+    /// <summary>Der Abschnitt steht im Bereich „issues“ und trägt die Kennung des Moduls.</summary>
     [Test]
     procedure BelongsToTracker;
+    /// <summary>Ohne Abfrage und ohne Versionsverwaltung gibt es keinen Abschnitt.</summary>
     [Test]
     procedure OnlyWithVersionControl;
   end;
@@ -27,41 +28,36 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Tracker.Shell.SettingsBranches;
 
-{ TAtlasTrackerBranchSectionTests }
-
-procedure TAtlasTrackerBranchSectionTests.TearDown;
+/// <summary>Abschnitt bei vorhandener (AProvided) oder fehlender Versionsverwaltung.</summary>
+function SectionWith(AProvided: Boolean): IAtlasSettingsSection;
 begin
-  TAtlasTrackerBranchSection.Available := nil;
+  Result := TAtlasIdeTrackerBranchSettings.NewSection('atlas.tracker',
+    function: Boolean
+    begin
+      Result := AProvided;
+    end);
 end;
 
-procedure TAtlasTrackerBranchSectionTests.BelongsToTracker;
+{ TAtlasIdeTrackerBranchSettingsTests }
+
+procedure TAtlasIdeTrackerBranchSettingsTests.BelongsToTracker;
 var
   mSection: IAtlasSettingsSection;
 begin
-  mSection := TAtlasTrackerBranchSection.Create;
+  mSection := SectionWith(True);
   Assert.AreEqual('atlas.tracker', mSection.OwnerId);
   Assert.AreEqual('issues', mSection.AreaId);
   mSection.Close;
 end;
 
-procedure TAtlasTrackerBranchSectionTests.OnlyWithVersionControl;
+procedure TAtlasIdeTrackerBranchSettingsTests.OnlyWithVersionControl;
 begin
-  Assert.IsFalse(TAtlasTrackerBranchSection.IsAvailable, 'ohne Abfrage kein Abschnitt');
-  TAtlasTrackerBranchSection.Available :=
-    function: Boolean
-    begin
-      Result := False;
-    end;
-  Assert.IsFalse(TAtlasTrackerBranchSection.IsAvailable, 'ohne Versionsverwaltung kein Abschnitt');
-  TAtlasTrackerBranchSection.Available :=
-    function: Boolean
-    begin
-      Result := True;
-    end;
-  Assert.IsTrue(TAtlasTrackerBranchSection.IsAvailable);
+  Assert.IsTrue(TAtlasIdeTrackerBranchSettings.NewSection('atlas.tracker', nil) = nil, 'ohne Abfrage kein Abschnitt');
+  Assert.IsTrue(SectionWith(False) = nil, 'ohne Versionsverwaltung kein Abschnitt');
+  Assert.IsTrue(SectionWith(True) <> nil);
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasTrackerBranchSectionTests);
+  TDUnitX.RegisterTestFixture(TAtlasIdeTrackerBranchSettingsTests);
 
 end.

@@ -6,8 +6,8 @@
 /// Sprint, Meldungen und Anhänge. Alle hängen an ihrem Schlüssel; die Seite
 /// liest und schreibt sie selbst. Nur die Arten der Meldungen
 /// (issues.notify.scope) lesen und schreiben Load und Save. „Beginnen“ und die
-/// Muster stehen in Atlas.IDE.Tracker.Shell.SettingsBranches.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsGeneral;
+/// Muster stehen in Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral;
 
 interface
 
@@ -16,8 +16,8 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows;
 
 type
   /// <summary>Gebundene Schalter, Zahlen, Textzeilen und Auswahlen.</summary>
@@ -177,7 +177,7 @@ end;
 procedure TAtlasTrackerGeneralPart.BuildTracker;
 begin
   // Anbieter (Vorgabe aus der .atlas). „Beginnen“ und die Muster stehen als Beitrag bei der Versionsverwaltung
-  // (#1903, Atlas.IDE.Tracker.Shell.SettingsBranches).
+  // (#1903, Atlas.IDE.Tracker.Issues.Hosting.SettingsBranches).
   FView.Tracker := FRows.AddChoice('issues.tracker',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTracker),
     TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTrackerTeam), cGitHubCaption,

@@ -6,7 +6,7 @@
 /// Das Feld „Abfrage“ hilft hier wie dort beim Tippen (#2438).
 /// Darunter die Schalter der Klappliste und von „Issue anlegen …“ (#1268).
 /// Die Zeilen und alle Prüfungen hält TAtlasTrackerQueryTable.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsQueries;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsQueries;
 
 interface
 
@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables,
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog;
@@ -129,12 +129,9 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
   cNameColumn = 130;
@@ -150,12 +147,6 @@ const
 
 type
   TRows = TAtlasTrackerSettingsRows;
-
-/// <summary>Bestimmt den Tracker, bei dem zu einer Abfrage gefragt wird.</summary>
-function Plan: IAtlasTrackerSettingsPlan;
-begin
-  Result := TAtlasTrackerSettingsPlan.Create;
-end;
 
 { TAtlasTrackerQueriesPart }
 
@@ -178,13 +169,13 @@ begin
   Result := Default(TAtlasQueryDialogServices);
   Result.OnTest := FHooks.OnQueryTest;
   Result.Assist := Assist;
-  Result.Texts := TAtlasTrackerSettingsTexts.Create;
-  Result.Plan := Plan;
+  Result.Texts := FHooks.Texts;
+  Result.Plan := FHooks.Plan;
 end;
 
 function TAtlasTrackerQueriesPart.TargetOfRow(out ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := Plan.QueryTarget(FTables.Connections.Rows, Table.SelectedRow, ATarget);
+  Result := FHooks.Plan.QueryTarget(FTables.Connections.Rows, Table.SelectedRow, ATarget);
 end;
 
 function TAtlasTrackerQueriesPart.NewQueryEdit: TAtlasQueryEdit;

@@ -1,7 +1,7 @@
 ﻿/// <summary>Abschnitt „Issue-Tracker“ im Optionsdialog: fügt Tabellen und Teile der Oberfläche zusammen.</summary>
 /// <remarks>
 /// Abschnitt „Issue-Tracker“ des Moduls Tracker im Optionsdialog (#1455), auf
-/// Grundlage von TAtlasSettingsSection (Base). Die Seite von Base baut ihn über
+/// Grundlage von TAtlasOptionsSection. Die Seite von Base baut ihn über
 /// IAtlasSettingsSectionHost in den Bereich „issues“. Der Abschnitt fügt nur
 /// die Teile zusammen:
 /// - IAtlasTrackerSettingsTables (Contract): Zeilen der Tabellen und ihre Regeln.
@@ -12,29 +12,30 @@
 ///   Token.
 /// Close gibt Teile, Steuerelemente und Haken frei; danach erreicht den
 /// Abschnitt nichts mehr (Regel 3).</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsSection;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsSection;
 
 interface
 
 uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Core.SettingsSection,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
-  Atlas.IDE.Tracker.Shell.SettingsConnections,
-  Atlas.IDE.Tracker.Shell.SettingsProjects,
-  Atlas.IDE.Tracker.Shell.SettingsQueries,
-  Atlas.IDE.Tracker.Shell.SettingsSnippets,
-  Atlas.IDE.Tracker.Shell.SettingsWorkflow,
-  Atlas.IDE.Tracker.Shell.SettingsGeneral,
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsConnections,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsProjects,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsQueries,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsSnippets,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsWorkflow,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
+  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts;
 
 type
-  TAtlasTrackerSettingsSection = class(TAtlasSettingsSection)
+  TAtlasTrackerSettingsSection = class(TAtlasOptionsSection)
   public const
-    cOwnerId = 'atlas.tracker';
     cAreaId = 'issues';
     cEnabledKey = 'issues.enabled';
   private
@@ -57,9 +58,11 @@ type
   protected
     procedure BuildRows; override;
   public
-    constructor Create; override;
+    /// <summary>Abschnitt über den Tabellen ATables mit den Umrechnungen ATexts und den Regeln APlan; Haken setzt, wer
+    /// ihn anlegt.</summary>
+    constructor Create(const ATables: IAtlasTrackerSettingsTables; const ATexts: IAtlasTrackerSettingsTexts;
+      const APlan: IAtlasTrackerSettingsPlan); reintroduce; overload;
     destructor Destroy; override;
-    function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -97,17 +100,17 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 { TAtlasTrackerSettingsSection }
 
-constructor TAtlasTrackerSettingsSection.Create;
+constructor TAtlasTrackerSettingsSection.Create(const ATables: IAtlasTrackerSettingsTables;
+  const ATexts: IAtlasTrackerSettingsTexts; const APlan: IAtlasTrackerSettingsPlan);
 begin
   inherited Create;
-  FHooks := TAtlasTrackerSettingsHooks.Create;
-  FTables := TAtlasTrackerSettingsTables.Create;
+  FHooks := TAtlasTrackerSettingsHooks.Create(ATexts, APlan);
+  FTables := ATables;
   FTables.Snippets.English := TAtlasWorkflowStrings.English;
 end;
 
@@ -131,11 +134,6 @@ end;
 procedure TAtlasTrackerSettingsSection.ProjectsChanged;
 begin
   FQueries.Refresh;
-end;
-
-function TAtlasTrackerSettingsSection.OwnerId: string;
-begin
-  Result := cOwnerId;
 end;
 
 function TAtlasTrackerSettingsSection.AreaId: string;

@@ -214,7 +214,6 @@ contains
   Atlas.IDE.Tests.Testing.Internals.LeakSetupCommand in 'Source\Features\Testing\Internals\Atlas.IDE.Tests.Testing.Internals.LeakSetupCommand.pas',
   Atlas.IDE.Tests.Shell.Settings in 'Source\Shell\Atlas.IDE.Tests.Shell.Settings.pas',
   Atlas.IDE.Tests.Shell.SettingsParts in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsParts.pas',
-  Atlas.IDE.Tests.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Tests.Shell.SettingsSection.pas',
   Atlas.IDE.Tests.Testing.Internals.Host in 'Source\Features\Testing\Internals\Atlas.IDE.Tests.Testing.Internals.Host.pas',
   Atlas.IDE.Tests.Shell.IdeServices in 'Source\Shell\Atlas.IDE.Tests.Shell.IdeServices.pas',
   Atlas.IDE.Tests.Shell.Services in 'Source\Shell\Atlas.IDE.Tests.Shell.Services.pas',
@@ -251,6 +250,8 @@ contains
   Atlas.IDE.Tests.Shell.Explorer in 'Source\Shell\Atlas.IDE.Tests.Shell.Explorer.pas',
   Atlas.IDE.Tests.Shell.Menus in 'Source\Shell\Atlas.IDE.Tests.Shell.Menus.pas',
   Atlas.IDE.Tests.Testing.Hosting.Texts in 'Source\Features\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.Texts.pas',
+  Atlas.IDE.Tests.Testing.Hosting.SettingsTexts in 'Source\Features\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SettingsTexts.pas',
+  Atlas.IDE.Tests.Testing.Hosting.SettingsSection in 'Source\Features\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SettingsSection.pas',
   Atlas.IDE.Tests.Shell.Texts in 'Source\Shell\Atlas.IDE.Tests.Shell.Texts.pas';
 
 end.

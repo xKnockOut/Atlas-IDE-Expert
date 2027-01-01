@@ -40,7 +40,9 @@ type
     ArchitectureFoundationsGroup, ArchitectureFoundationsAttach, ArchitectureFoundationsSeparate,
     ArchitectureRenameSubsystems, ArchitectureRenameHint, ArchitectureStatusAlignedBaseline,
     ArchitectureStatusAlignedLast, ArchitectureRoute, ArchitectureScopeProject, ArchitectureScopeGroup,
-    ArchitectureScopeCaption);
+    ArchitectureScopeCaption,
+    // Einstellungen.
+    SettingsArchitecture, SettingsArchitectureScope, SettingsArchitectureLibrary, SettingsArchitectureCentral);
 
   TAtlasArchitectureStrings = class
   public
@@ -175,7 +177,11 @@ const
      'Weg zwischen Symbolen (%d Units, Esc hebt auf): %s',
      'Projekt',
      'Projektgruppe',
-     'Bereich'),
+     'Bereich',
+     'Architekturübersicht (Fenster „Atlas-Architektur“, Bericht, MCP get_architecture)',
+     'Umfang',
+     'Bibliotheks-Units mitzählen (RTL, VCL, Fremdbibliotheken)',
+     'Zentrale Units in der Tabelle'),
     ('Atlas Architecture',
      'Recalculate',
      'Save report …',
@@ -292,7 +298,11 @@ const
      'Path between symbols (%d units, Esc clears): %s',
      'Project',
      'Project group',
-     'Scope'));
+     'Scope',
+     'Architecture overview (window “Atlas Architecture”, report, MCP get_architecture)',
+     'Scope',
+     'Include library units (RTL, VCL, third-party libraries)',
+     'Central units in the table'));
 
 class function TAtlasArchitectureStrings.Text(AId: TAtlasArchitectureTextId): string;
 begin

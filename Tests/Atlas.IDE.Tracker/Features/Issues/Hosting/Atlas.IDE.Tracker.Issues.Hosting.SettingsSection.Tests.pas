@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.Tests;
 
 // Abschnitt des Trackers im Optionsdialog (#1455): Die Optionsseite holt ihn
 // vom Anbieter des Moduls und baut ihn in den Reiter Issue-Tracker. Geprüft
@@ -10,7 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Tracker.Shell.SettingsSection,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -53,6 +53,8 @@ implementation
 
 uses
   Atlas.IDE.Base.Settings.Hosting.Page.Tree,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.TestSupport,
   System.SysUtils,
   System.Classes,
   System.UITypes,
@@ -75,8 +77,8 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Settings,
-  Atlas.IDE.Tracker.Shell.SettingsGeneral,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsGeneral,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -113,8 +115,8 @@ end;
 
 procedure TTrackerSettingsSectionTests.Setup;
 begin
-  FSection := TAtlasTrackerSettingsSection.Create;
-  FSectionRef := FSection;
+  FSection := NewTrackerSection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.tracker', FSection);
   FRegistration := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
     TFixedProvider.Create(FSectionRef) as IAtlasSettingsSectionProvider);
 end;

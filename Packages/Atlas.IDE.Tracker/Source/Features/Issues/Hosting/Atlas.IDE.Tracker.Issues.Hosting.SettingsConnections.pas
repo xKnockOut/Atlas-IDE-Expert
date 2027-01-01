@@ -6,7 +6,7 @@
 /// und alle Prüfungen hält TAtlasTrackerConnectionTable; hier steht nur, was
 /// die Oberfläche zeigt. Nach jeder Änderung der Verbindungen meldet OnChanged,
 /// damit Projekte und Abfragen ihre Auswahl neu aufbauen.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsConnections;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsConnections;
 
 interface
 
@@ -17,7 +17,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
@@ -66,6 +66,8 @@ type
     procedure BuildButtons;
     /// <summary>Zustand des Tokens der Verbindung AConnection als Text (wird geprüft, hinterlegt, fehlt).</summary>
     function StateText(const AConnection: TAtlasTrackerConnection): string;
+    /// <summary>Text zum Stand des Tokens AStatus.</summary>
+    class function TokenText(const AStatus: TAtlasTrackerTokenStatus): string; static;
     /// <summary>Name der Verbindung in der Liste; Verbindungen aus der Teamdatei mit Hinweis.</summary>
     class function RowCaption(const AConnection: TAtlasTrackerConnection): string; static;
     /// <summary>Liste der Verbindungen aus der Tabelle füllen.</summary>
@@ -123,7 +125,7 @@ uses
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.Text.Lists;
 
 const
@@ -252,22 +254,27 @@ begin
   begin
     mStatus := FHooks.OnState(AConnection);
   end;
-  case mStatus.State of
+  Result := TokenText(mStatus);
+end;
+
+class function TAtlasTrackerConnectionsPart.TokenText(const AStatus: TAtlasTrackerTokenStatus): string;
+begin
+  case AStatus.State of
     TAtlasTrackerTokenState.Saved:
       Result := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTokenSaved);
     TAtlasTrackerTokenState.Verified:
       Result := TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.TrackerTokenVerified,
-        [FormatDateTime(cTimeFormat, mStatus.CheckedAt, FormatSettings)]);
+        [FormatDateTime(cTimeFormat, AStatus.CheckedAt, FormatSettings)]);
     TAtlasTrackerTokenState.Rejected:
       Result := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTokenRejected);
     TAtlasTrackerTokenState.Unreachable:
       Result := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTokenUnreachable);
     TAtlasTrackerTokenState.Unexpected:
-      Result := TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.TrackerTokenUnexpectedStatus, [mStatus.HttpStatus]);
+      Result := TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.TrackerTokenUnexpectedStatus, [AStatus.HttpStatus]);
   else
     Result := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTokenMissing);
   end;
-  if (mStatus.State = TAtlasTrackerTokenState.Unexpected) and (mStatus.HttpStatus <= 0) then
+  if (AStatus.State = TAtlasTrackerTokenState.Unexpected) and (AStatus.HttpStatus <= 0) then
   begin
     Result := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTokenUnexpected);
   end;
