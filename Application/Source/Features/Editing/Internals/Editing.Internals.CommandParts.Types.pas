@@ -9,7 +9,6 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.JsonRpc.Contract.Commands,
   Editing.Internals.ChangeType.Protocol,
   Editing.Internals.CommandParts;
@@ -29,8 +28,8 @@ type
     function CreateOverload(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Code-Aktionen „Typ ändern“ an APosition.</summary>
     function ChangeTypeActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
-    /// <summary>Kontext für „Typ ändern“ in der Datei AUri mit dem Namensauflöser AResolver.</summary>
-    function ChangeTypeContext(const AUri: string; AResolver: TNameResolver): TChangeTypeProtocolContext;
+    /// <summary>Kontext für „Typ ändern“ in der Datei AUri.</summary>
+    function ChangeTypeContext(const AUri: string): TChangeTypeProtocolContext;
     /// <summary>Befehl „Typ ändern“ vorbereiten.</summary>
     function ChangeTypePrepare(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl „Typ ändern“.</summary>
@@ -45,6 +44,7 @@ implementation
 uses
   System.Generics.Collections,
   System.SysUtils,
+  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.JsonRpc.Positions,
@@ -235,8 +235,7 @@ begin
   end;
 end;
 
-function TEditingTypeCommands.ChangeTypeContext(const AUri: string;
-  AResolver: TNameResolver): TChangeTypeProtocolContext;
+function TEditingTypeCommands.ChangeTypeContext(const AUri: string): TChangeTypeProtocolContext;
 begin
   Open(AUri, Settings(AUri).ChangeType, Disabled(cTexts[TTypeRefactoringText.ChangeType].Text,
     'refactoring.changeType'));
@@ -244,7 +243,7 @@ begin
   Result.Index := Index;
   Result.Files := ProjectFiles;
   Result.ReadText := Reader;
-  Result.Flow := Services.ChangeTypeFlow(AResolver, Result.Files);
+  Result.Flow := Services.ChangeTypeFlow(Result.Files);
   Result.Check := Services.ChangeTypeCheck;
   Result.Namespaces := Services.Base.Namespaces();
 end;
@@ -261,7 +260,7 @@ begin
   mResolver := NewResolver;
   try
     mAnswer := TChangeTypeProtocol.Prepare(mResolver, TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(AArguments.Items[1]), ChangeTypeContext(mUri, mResolver));
+      TLspPositions.ReadPosition(AArguments.Items[1]), ChangeTypeContext(mUri));
   finally
     mResolver.Free;
   end;
@@ -282,7 +281,7 @@ begin
   mResolver := NewResolver;
   try
     mAnswer := TChangeTypeProtocol.Execute(mResolver, TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], ChangeTypeContext(mUri, mResolver));
+      TLspPositions.ReadPosition(AArguments.Items[1]), AArguments.Items[2], ChangeTypeContext(mUri));
   finally
     mResolver.Free;
   end;

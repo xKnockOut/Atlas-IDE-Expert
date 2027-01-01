@@ -12,7 +12,7 @@ uses
   System.JSON,
   Atlas.Common.DocBrowser.Model,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.DocumentCommands,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.References,
   Core.DocBrowser.Projects,
   Core.Workspace.Registry,

@@ -5,9 +5,9 @@ interface
 
 uses
   Atlas.Common.Completion.Answer,
-  Editing.Adapters.RefactoringCommands,
   Editing.CompletionSources,
-  Editing.Contract;
+  Editing.Contract,
+  Editing.Contract.CommandServices;
 
 type
   TEditingWithEditsFunc = Editing.CompletionSources.TEditingWithEditsFunc;
