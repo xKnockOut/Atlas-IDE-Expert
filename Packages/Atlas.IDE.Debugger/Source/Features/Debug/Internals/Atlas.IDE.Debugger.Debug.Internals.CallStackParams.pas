@@ -17,8 +17,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  TAtlasCallStackParam = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackParam;
-
   /// <summary>Logik zu TAtlasCallStackParam (der Record steht im Vertrag).</summary>
   TAtlasCallStackParamHelper = record helper for TAtlasCallStackParam
     /// <summary>Angezeigter Wert: Value, sonst Raw.</summary>
@@ -26,12 +24,6 @@ type
     /// <summary>„Name = Wert“ bzw. nur der Wert ohne Namen.</summary>
     function Text: string;
   end;
-
-  TAtlasCallStackParamList = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackParamList;
-
-  TAtlasCallStackDeclared = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackDeclared;
-
-  TAtlasCallStackDeclaredList = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasCallStackDeclaredList;
 
   TAtlasCallStackParams = record
   public const

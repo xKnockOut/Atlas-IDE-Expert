@@ -34,7 +34,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.StopProgress;
+  Atlas.IDE.Debugger.Debug.Internals.StopProgress,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 { TAtlasStopProgressTests }
 

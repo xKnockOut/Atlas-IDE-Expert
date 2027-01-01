@@ -42,7 +42,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 const
   cUnit =

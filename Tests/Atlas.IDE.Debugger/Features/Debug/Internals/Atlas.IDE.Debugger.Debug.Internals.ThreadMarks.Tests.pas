@@ -33,9 +33,9 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.Internals.ThreadMarks;
+  Atlas.IDE.Debugger.Debug.Internals.ThreadMarks,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Worker(AThreadId: Cardinal; ALine: Integer): TAtlasDebugThreadStack;
 begin

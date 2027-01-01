@@ -25,24 +25,16 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
-  Atlas.IDE.Debugger.Debug.Contract.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugNoteTexts = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteTexts;
-
-  TAtlasDebugNoteValue = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteValue;
-
   /// <summary>Logik zu TAtlasDebugNoteValue (der Record steht im Vertrag).</summary>
   TAtlasDebugNoteValueHelper = record helper for TAtlasDebugNoteValue
     /// <summary>Wert AName = AValue auf Ebene ALevel; ASecret blendet den Wert in der Notiz aus.</summary>
     class function Create(const AName, AValue: string; ALevel: Integer; ASecret: Boolean): TAtlasDebugNoteValue;
       static;
   end;
-
-  TAtlasDebugNoteValues = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteValues;
-
-  TAtlasDebugNoteData = Atlas.IDE.Debugger.Debug.Contract.Note.TAtlasDebugNoteData;
 
   /// <summary>Logik zu TAtlasDebugNoteData (der Record steht im Vertrag).</summary>
   TAtlasDebugNoteDataHelper = record helper for TAtlasDebugNoteData
@@ -99,12 +91,12 @@ uses
   System.StrUtils,
   Atlas.Text.Anonymize,
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Internals.Exceptions;
 
 const
   cSecretWords: array[0..7] of string = ('password', 'passwort', 'passwd', 'pwd', 'secret', 'token', 'apikey',
     'credential');
-
 
 { TAtlasDebugNoteValue }
 

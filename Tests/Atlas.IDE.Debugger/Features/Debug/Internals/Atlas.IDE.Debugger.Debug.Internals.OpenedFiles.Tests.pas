@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Internals.OpenedFiles;
+  Atlas.IDE.Debugger.Debug.Internals.OpenedFiles,
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 type
   [TestFixture]

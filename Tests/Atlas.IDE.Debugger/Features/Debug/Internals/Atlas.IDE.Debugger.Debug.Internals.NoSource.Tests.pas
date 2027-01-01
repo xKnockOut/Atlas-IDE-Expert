@@ -39,7 +39,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.NoSource;
+  Atlas.IDE.Debugger.Debug.Internals.NoSource,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 function ExistsIn(const AFiles: TArray<string>): TFunc<string, Boolean>;
 begin

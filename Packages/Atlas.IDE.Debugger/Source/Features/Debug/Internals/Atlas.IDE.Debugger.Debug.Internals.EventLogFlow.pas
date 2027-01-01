@@ -10,14 +10,10 @@ interface
 
 uses
   Atlas.Plugin.Lsp.Contract,
-  Atlas.IDE.Debugger.Debug.Internals.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 type
-  TAtlasLogpointStep = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasLogpointStep;
-  TAtlasEventLogRefresh = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventLogRefresh;
-
   TAtlasEventLogFlow = class
   public
     /// <summary>Module, Threads und Prozess meldet der Notifier (AWatching); aus dem Fenster dann nicht.</summary>

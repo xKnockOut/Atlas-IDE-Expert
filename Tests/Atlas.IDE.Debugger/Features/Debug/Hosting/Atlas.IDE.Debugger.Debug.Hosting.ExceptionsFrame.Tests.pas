@@ -50,7 +50,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.IgnoreList,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 function Sample(ATime: TDateTime; const AClass, AMessage, AFile: string; ALine: Integer): TAtlasDebugException;
 begin

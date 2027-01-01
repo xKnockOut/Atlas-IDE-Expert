@@ -54,11 +54,10 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.Internals.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Internals.ParallelWatch,
-  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Worker(AThreadId: Cardinal; const AName: string): TAtlasDebugThreadStack;
 begin

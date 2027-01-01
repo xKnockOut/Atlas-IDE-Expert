@@ -31,11 +31,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Tree(out AStacks: TAtlasDebugThreadStacks): TAtlasDebugStackTree;
 begin

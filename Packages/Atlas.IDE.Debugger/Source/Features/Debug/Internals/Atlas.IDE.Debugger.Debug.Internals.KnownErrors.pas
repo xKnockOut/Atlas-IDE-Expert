@@ -12,8 +12,7 @@ interface
 
 uses
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
-  Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   TAtlasDebugKnownErrors = record
@@ -37,7 +36,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.IssueDrafts.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Internals.CallStack;
+  Atlas.IDE.Debugger.Debug.Internals.CallStack,
+  Atlas.IDE.Debugger.Debug.Internals.Exceptions;
 
 function FrameText(const ARoutine, AFileName: string; ALine: Integer): string;
 var

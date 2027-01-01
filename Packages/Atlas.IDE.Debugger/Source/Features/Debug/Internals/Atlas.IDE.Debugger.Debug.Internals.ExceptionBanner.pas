@@ -25,29 +25,14 @@ interface
 
 uses
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugBannerMode = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerMode;
-  TAtlasDebugAutoContinue = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugAutoContinue;
-
-  TAtlasDebugBannerMark = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerMark;
-  TAtlasDebugBarAction = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBarAction;
-
-  TAtlasDebugBannerLine = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerLine;
-
-  TAtlasDebugBannerExplanation = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerExplanation;
-
-  TAtlasDebugBannerKnown = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerKnown;
-
   /// <summary>Logik zu TAtlasDebugBannerKnown (der Record steht im Vertrag).</summary>
   TAtlasDebugBannerKnownHelper = record helper for TAtlasDebugBannerKnown
     /// <summary>Aus der Antwort des Trackers; Off und Busy ergeben eine leere Leiste.</summary>
     class function FromResult(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown; static;
   end;
-
-  TAtlasDebugBannerInfo = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugBannerInfo;
 
   TAtlasDebugBannerRules = record
   public const
@@ -81,7 +66,8 @@ uses
   System.Math,
   Atlas.IDE.Debugger.Debug.Internals.OwnCode,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Internals.CallStack;
+  Atlas.IDE.Debugger.Debug.Internals.CallStack,
+  Atlas.IDE.Debugger.Debug.Internals.Exceptions;
 
 { TAtlasDebugBannerRules }
 

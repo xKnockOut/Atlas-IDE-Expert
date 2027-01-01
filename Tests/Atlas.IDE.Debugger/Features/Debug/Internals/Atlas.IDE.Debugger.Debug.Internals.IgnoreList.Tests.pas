@@ -44,7 +44,8 @@ uses
   System.IOUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Internals.IgnoreList,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 const
   cProject = 'C:\Projekte\Demo.dproj';

@@ -33,9 +33,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
-  Atlas.IDE.Debugger.Debug.Internals.Deadlocks;
+  Atlas.IDE.Debugger.Debug.Internals.Deadlocks,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Stack(AThreadId: Cardinal; const AFrames: array of string): TAtlasDebugThreadStack;
 begin

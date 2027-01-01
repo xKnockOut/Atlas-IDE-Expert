@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Internals.KnownErrors,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   /// <summary>Tracker zum Schein: antwortet mit einem Treffer und merkt sich Anfrage und Knopf.</summary>
