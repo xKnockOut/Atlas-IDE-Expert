@@ -22,6 +22,7 @@ type
   private
     /// <summary>Regel-Editor des Moduls; hält die Werte von "rules".</summary>
     FPart: IAtlasRuleEditorPart;
+    /// <summary>Bearbeitete Einstellungsdatei.</summary>
     FConfigFile: string;
     /// <summary>Steuerelement des Regel-Editors auf der gezeigten Seite; sonst nil.</summary>
     FRuleControl: TWinControl;
@@ -33,9 +34,13 @@ type
     procedure PassCatalog;
   protected
     { IAtlasRuleEditorHost }
+    /// <summary>Bearbeitete Einstellungsdatei.</summary>
     function ConfigFile: string;
+    /// <summary>Wert unter APath ("rules.&lt;id&gt;") auf AJson setzen; '' entfernt ihn.</summary>
     procedure WriteRule(const APath, AJson: string);
+    /// <summary>Der Benutzer hat Regeln geändert: Zustand des Felds nachführen.</summary>
     procedure RulesChanged;
+    /// <summary>Der Regel-Editor hat eine andere Höhe: Felder darunter verschieben (#1296).</summary>
     procedure EditorResized;
     function RuleGroups: TArray<string>; override;
     function RuleGroupCaption(const AGroup: string): string; override;
