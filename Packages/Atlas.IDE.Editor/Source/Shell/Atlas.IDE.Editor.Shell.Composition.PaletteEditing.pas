@@ -19,7 +19,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Shell.Texts.Folds,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Shell.Texts.Typing,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
@@ -39,7 +39,6 @@ uses
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
   Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.IDE.Editor.Shell.Texts,
   Atlas.IDE.Editor.Templates.Composition,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions;
@@ -354,22 +353,22 @@ end;
 
 function BlockFoldsVisible: Boolean;
 begin
-  Result := TAtlasIdeBlockFolds.Enabled;
+  Result := TAtlasEditorFeatureActions.BlockFolds.IsEnabled;
 end;
 
 procedure FoldBlock;
 begin
-  TAtlasIdeBlockFolds.FoldAtCursor;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldAtCursor);
 end;
 
 procedure FoldLargeBlocks;
 begin
-  TAtlasIdeBlockFolds.FoldLarge;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldLarge);
 end;
 
 procedure UnfoldBlocks;
 begin
-  TAtlasIdeBlockFolds.UnfoldAll;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.UnfoldAll);
 end;
 
 /// <summary>Große Anweisungsblöcke ein- und aufklappen (#2795).</summary>

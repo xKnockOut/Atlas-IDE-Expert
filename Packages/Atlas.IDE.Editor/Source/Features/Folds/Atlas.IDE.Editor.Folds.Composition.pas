@@ -1,43 +1,61 @@
 ﻿/// <summary>Setzt das Feature Faltungen zusammen: Rechnung ins Hosting, Befehle an die Shell.</summary>
 /// <remarks>
 /// Setzt das Feature Faltungen zusammen: Die Rechnung (Providers) geht ins Hosting; die Befehle des Hostings
-/// (TAtlasRegionFoldActions) setzt die Shell für Menü und Befehle des Moduls.</remarks>
+/// (TAtlasRegionFoldActions, TAtlasBlockFoldActions) setzt die Shell für Menü und Befehle des Moduls.</remarks>
 unit Atlas.IDE.Editor.Folds.Composition;
 
 interface
 
 uses
-  Atlas.IDE.Editor.Folds.Contract;
+  Atlas.ToolsApi.Editor.CommandView,
+  Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Folds.Hosting.Blocks;
 
 type
   TAtlasFoldsComposition = record
+  private class var
+    FBlocks: TAtlasIdeBlockFolds;
   public
-    /// <summary>Notifier und Zeitgeber für „Regionen beim Öffnen“ anlegen.</summary>
-    class procedure Install; static;
+    /// <summary>Notifier und Zeitgeber für „Regionen beim Öffnen“ und die Befehle für große Blöcke anlegen; AView
+    /// gibt ihnen Sitzung, Meldungszeile und obere Ansicht.</summary>
+    class procedure Install(const AView: TAtlasEditorCommandView); static;
     /// <summary>Gibt Notifier und Zeitgeber wieder frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Befehle des Hostings für Menü und Befehle.</summary>
     class function Actions: TAtlasRegionFoldActions; static;
+    /// <summary>Befehle für große Blöcke; ohne Install tun sie nichts.</summary>
+    class function BlockActions: TAtlasBlockFoldActions; static;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Editor.Folds.Contract.Blocks,
+  Atlas.IDE.Editor.Folds.Providers.Blocks,
   Atlas.IDE.Editor.Folds.Providers.Regions,
   Atlas.IDE.Editor.Folds.Hosting.Regions;
 
 { TAtlasFoldsComposition }
 
-class procedure TAtlasFoldsComposition.Install;
+class procedure TAtlasFoldsComposition.Install(const AView: TAtlasEditorCommandView);
 var
   mFolds: IAtlasRegionFolds;
+  mBlocks: IAtlasBlockFolds;
 begin
   mFolds := TAtlasRegionFoldsProvider.Create;
   TAtlasIdeRegionFolds.Install(mFolds);
+  // Große Blöcke einklappen (#2795).
+  if FBlocks = nil then
+  begin
+    mBlocks := TAtlasBlockFoldsProvider.Create;
+    FBlocks := TAtlasIdeBlockFolds.Create(mBlocks, AView);
+  end;
 end;
 
 class procedure TAtlasFoldsComposition.Uninstall;
 begin
+  FreeAndNil(FBlocks);
   TAtlasIdeRegionFolds.Uninstall;
 end;
 
@@ -63,6 +81,40 @@ begin
     procedure
     begin
       TAtlasIdeRegionFolds.ViewActivated;
+    end;
+end;
+
+class function TAtlasFoldsComposition.BlockActions: TAtlasBlockFoldActions;
+begin
+  Result := Default(TAtlasBlockFoldActions);
+  Result.Enabled :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeBlockFolds.Enabled;
+    end;
+  Result.FoldAtCursor :=
+    procedure
+    begin
+      if FBlocks <> nil then
+      begin
+        FBlocks.FoldAtCursor;
+      end;
+    end;
+  Result.FoldLarge :=
+    procedure
+    begin
+      if FBlocks <> nil then
+      begin
+        FBlocks.FoldLarge;
+      end;
+    end;
+  Result.UnfoldAll :=
+    procedure
+    begin
+      if FBlocks <> nil then
+      begin
+        FBlocks.UnfoldAll;
+      end;
     end;
 end;
 

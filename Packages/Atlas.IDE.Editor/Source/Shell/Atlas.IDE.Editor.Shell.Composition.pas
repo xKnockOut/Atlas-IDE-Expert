@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
-  Atlas.IDE.Editor.Shell.Settings,
+  Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
@@ -85,7 +85,7 @@ begin
   GScope.Own(TAtlasTypingSettings.AddRule);
   GScope.Own(TAtlasFoldsSettings.AddRule);
   GScope.Own(TAtlasCompletionListSettings.AddRule);
-  GScope.Own(TAtlasEditorShellSettings.AddRule);
+  GScope.Own(TAtlasBlockFoldsSettings.AddRule);
   StartEditorComposition(GScope);
   StartEditorProbes(GScope);
   // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter

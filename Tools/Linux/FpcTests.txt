@@ -1967,7 +1967,8 @@ Atlas.IDE.Editor.Outline.Providers.Plans.Tests
 Atlas.IDE.Editor.Outline.Internals.StructurePlan.Tests
 Atlas.IDE.Editor.Structure.Internals.PairLines.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyPlan.Tests
-Atlas.IDE.Editor.Core.BlockFolds.Tests
+Atlas.IDE.Editor.Folds.Internals.Blocks.Tests
+Atlas.IDE.Editor.Folds.Providers.Blocks.Tests
 Atlas.Plugin.Problems.Plan.Tests
 Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Outline.HoldRoutine.Tests
@@ -2374,7 +2375,7 @@ Atlas.IDE.Designer.Forms.Hosting.Beat.Tests
 Atlas.Plugin.Editor.EditorStrings.Tests
 Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.Plugin.Diagnostics.Strings.Tests
-Atlas.IDE.Editor.Shell.Settings.Tests
+Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.Tests
 Atlas.IDE.Editor.Shell.Texts.Tests
 Atlas.IDE.Editor.LineMove.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hide.Hosting.Steps.Tests
@@ -2386,7 +2387,7 @@ Atlas.IDE.Editor.Gutter.Hosting.Texts.Tests
 Atlas.IDE.Editor.TestUnitLens.Hosting.Settings.Tests
 Atlas.IDE.Editor.TestUnitLens.Hosting.Texts.Tests
 Atlas.IDE.Editor.Folds.Hosting.Settings.Tests
-Atlas.IDE.Editor.Shell.Texts.Folds.Tests
+Atlas.IDE.Editor.Folds.Hosting.Texts.Tests
 Atlas.IDE.Editor.Folds.Internals.Regions.Tests
 Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Settings.Tests

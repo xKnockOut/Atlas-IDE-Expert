@@ -42,7 +42,6 @@ uses
   Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
   Atlas.IDE.Editor.Shell.Composition.Refactoring,
   Atlas.IDE.Editor.Folds.Composition,
-  Atlas.IDE.Editor.Shell.Commands.BlockFolds,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Session.Sources,
@@ -53,6 +52,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.EditorCommands,
+  Atlas.ToolsApi.Editor.CommandView,
   Atlas.ToolsApi.Windows.Messages;
 
 /// <summary>Vervollständigung offen?</summary>
@@ -172,10 +172,11 @@ begin
       TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), UnopenedPolicy);
   end;
   // Regionen beim Öffnen auf- oder zuklappen (#1814).
-  TAtlasFoldsComposition.Install;
+  // Große Blöcke einklappen (#2795); ihre Befehle starten den Server bei Bedarf.
+  TAtlasFoldsComposition.Install(TAtlasEditorCommandView.Create(TAtlasIdeHost.ActiveSession,
+    TAtlasIdeHost.Warnings()));
   TAtlasEditorFeatureActions.Folds := TAtlasFoldsComposition.Actions;
-  // Große Blöcke einklappen (#2795).
-  TAtlasIdeBlockFolds.Install;
+  TAtlasEditorFeatureActions.BlockFolds := TAtlasFoldsComposition.BlockActions;
   // Mausrad im Editor und Strg+Z nur für Textänderungen (#3412); Strg+Z bleibt der IDE neben Vervollständigung,
   // Platzhaltern, mehreren Einfügemarken und dem Mitziehen von Bezeichnern.
   InstallWheelUndo(TypingBusy);
@@ -188,7 +189,6 @@ begin
   RevokeEditorCommands;
   TAtlasEditorFeatureActions.ClearEditing;
   UninstallWheelUndo;
-  TAtlasIdeBlockFolds.Uninstall;
   TAtlasFoldsComposition.Uninstall;
   TAtlasEditorFeatureActions.MethodPlacement := nil;
   TAtlasExpressionTypeComposition.Uninstall;

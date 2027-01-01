@@ -32,7 +32,7 @@ uses
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorHiding,
-  Atlas.IDE.Editor.Shell.RecursionGutter,
+  Atlas.IDE.Editor.Gutter.Hosting.Recursion,
   Atlas.IDE.Editor.Gutter.Hosting.ColumnState,
   Atlas.IDE.Editor.Gutter.Hosting.Column,
   Atlas.IDE.Editor.Selection.Hosting.Occurrences,

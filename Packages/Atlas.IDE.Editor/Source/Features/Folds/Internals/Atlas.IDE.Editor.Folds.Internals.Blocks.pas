@@ -12,54 +12,18 @@
 /// Regionen und Zeichenketten mit diesem Text bleiben stehen (#4532).
 /// Die Blöcke liefert der Server (atlas/blockFolds): je Block die Stelle hinter
 /// dem öffnenden und dem schließenden Token. Zeilen 0-basiert wie im LSP.</remarks>
-unit Atlas.IDE.Editor.Core.BlockFolds;
+unit Atlas.IDE.Editor.Folds.Internals.Blocks;
 
 interface
 
 uses
   System.JSON,
-  Atlas.Text.Lines,
-  Atlas.Plugin.Editor.Contract;
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Editor.Folds.Contract.Blocks;
 
 type
-  /// <summary>Ein Block, wie der Server ihn meldet.</summary>
-  TAtlasBlockFold = record
-    /// <summary>if, else, for, while, with, case, on, try, repeat oder begin.</summary>
-    Kind: string;
-    /// <summary>Kopf des Blocks, Text der Region.</summary>
-    Caption: string;
-    /// <summary>Hinter dem öffnenden Token: hier beginnt die Region.</summary>
-    OpenPos: TTextPosition;
-    /// <summary>Hinter dem schließenden Token: hier endet die Region.</summary>
-    ClosePos: TTextPosition;
-    /// <summary>Zahl der Zeilen des Blocks, Kopf- und Schlusszeile eingeschlossen.</summary>
-    function LineCount: Integer;
-    /// <summary>Liegt ALine (0-basiert) im Block, Kopf- und Schlusszeile eingeschlossen?</summary>
-    function Contains(ALine: Integer): Boolean;
-  end;
-
-  /// <summary>Eine Marke von Atlas im Text.</summary>
-  TAtlasBlockMarker = record
-    /// <summary>Zeichenversatz (0-basiert) und Länge der Marke.</summary>
-    Start: Integer;
-    Count: Integer;
-    /// <summary>Zeile (0-basiert).</summary>
-    Line: Integer;
-    /// <summary>Anfangsmarke (OpenMarker) oder Schlussmarke (cClose)?</summary>
-    Opening: Boolean;
-  end;
-
-  /// <summary>Ein gefalteter Block: passende Anfangs- und Schlussmarke.</summary>
-  TAtlasFoldedBlock = record
-    Open: TAtlasBlockMarker;
-    Close: TAtlasBlockMarker;
-    /// <summary>Liegt ALine (0-basiert) zwischen Anfangs- und Schlussmarke?</summary>
-    function Contains(ALine: Integer): Boolean;
-  end;
-
   TAtlasBlockFolds = class
   public const
-    cMethod = 'atlas/blockFolds';
     cOpenStart = '(*$REGION ''Atlas: ';
     cOpenEnd = '''*)';
     cClose = '(*$ENDREGION ''Atlas''*)';
@@ -91,6 +55,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Lines,
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults;
@@ -98,25 +63,6 @@ uses
 const
   // Anfang jeder Region in Klammerform, auch einer von Hand geschriebenen.
   cAnyRegion = '(*$REGION ''';
-
-{ TAtlasBlockFold }
-
-function TAtlasBlockFold.LineCount: Integer;
-begin
-  Result := ClosePos.Line - OpenPos.Line + 1;
-end;
-
-function TAtlasBlockFold.Contains(ALine: Integer): Boolean;
-begin
-  Result := (ALine >= OpenPos.Line) and (ALine <= ClosePos.Line);
-end;
-
-{ TAtlasFoldedBlock }
-
-function TAtlasFoldedBlock.Contains(ALine: Integer): Boolean;
-begin
-  Result := (ALine >= Open.Line) and (ALine <= Close.Line);
-end;
 
 { TAtlasBlockFolds }
 

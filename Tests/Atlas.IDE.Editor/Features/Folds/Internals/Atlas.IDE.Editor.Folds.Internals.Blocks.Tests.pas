@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Core.BlockFolds.Tests;
+﻿unit Atlas.IDE.Editor.Folds.Internals.Blocks.Tests;
 
 // Tests für das Einklappen großer Blöcke (#2795): Antwort des Servers lesen,
 // Blöcke wählen, Marken in derselben Zeile setzen, wiederfinden und entfernen.
@@ -45,8 +45,9 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Lines,
-  Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Editor.Core.BlockFolds;
+  Atlas.IDE.Editor.Folds.Contract.Blocks,
+  Atlas.IDE.Editor.Folds.Internals.Blocks,
+  Atlas.IDE.Editor.Folds.TestSupport;
 
 const
   cIfElse =
@@ -71,19 +72,6 @@ end;
 function IfElseBlocks: TArray<TAtlasBlockFold>;
 begin
   Result := TArray<TAtlasBlockFold>.Create(Fold('if', 'if X then', 2, 17, 4, 5), Fold('else', 'else', 4, 16, 6, 5));
-end;
-
-function Applied(const AText: string; const AEdits: TAtlasTextEdits): string;
-var
-  mIndex: Integer;
-begin
-  // Von hinten, damit die Versätze davor gelten.
-  Result := AText;
-  for mIndex := High(AEdits) downto 0 do
-  begin
-    Result := Copy(Result, 1, AEdits[mIndex].Start) + AEdits[mIndex].Insert +
-      Copy(Result, AEdits[mIndex].Start + AEdits[mIndex].Count + 1, MaxInt);
-  end;
 end;
 
 { TAtlasBlockFoldsTests }

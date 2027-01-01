@@ -2,7 +2,7 @@
 /// <remarks>
 /// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
 /// </remarks>
-unit Atlas.IDE.Editor.Shell.Settings;
+unit Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings;
 
 interface
 
@@ -12,7 +12,7 @@ uses
 
 type
   /// <summary>Einstellungen: Faltung von Blöcken.</summary>
-  TAtlasEditorShellValues = record
+  TAtlasBlockFoldsValues = record
     /// <summary>Große Anweisungsblöcke einklappen (#2795, editor.blockFolds): Befehle „Block einklappen“, „Große
     /// Blöcke einklappen“ und „Blöcke aufklappen“.</summary>
     BlockFolds: Boolean;
@@ -20,13 +20,13 @@ type
     BlockFoldsMinLines: Integer;
   end;
 
-  /// <summary>Zugang zu TAtlasEditorShellValues.</summary>
-  TAtlasEditorShellSettings = class(TAtlasModuleSettings<TAtlasEditorShellValues>)
+  /// <summary>Zugang zu TAtlasBlockFoldsValues.</summary>
+  TAtlasBlockFoldsSettings = class(TAtlasModuleSettings<TAtlasBlockFoldsValues>)
   public
     /// <inheritdoc/>
-    class procedure Exchange(var AValues: TAtlasEditorShellValues; const AIo: TAtlasSettingsExchange); override;
+    class procedure Exchange(var AValues: TAtlasBlockFoldsValues; const AIo: TAtlasSettingsExchange); override;
     /// <inheritdoc/>
-    class procedure Normalize(var AValues: TAtlasEditorShellValues); override;
+    class procedure Normalize(var AValues: TAtlasBlockFoldsValues); override;
   end;
 
 implementation
@@ -39,16 +39,16 @@ const
   cMinBlockFoldLines = 3;
   cMaxBlockFoldLines = 1000;
 
-{ TAtlasEditorShellSettings }
+{ TAtlasBlockFoldsSettings }
 
-class procedure TAtlasEditorShellSettings.Exchange(
-  var AValues: TAtlasEditorShellValues; const AIo: TAtlasSettingsExchange);
+class procedure TAtlasBlockFoldsSettings.Exchange(
+  var AValues: TAtlasBlockFoldsValues; const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('BlockFolds', AValues.BlockFolds);
   AIo.Number('BlockFoldsMinLines', AValues.BlockFoldsMinLines);
 end;
 
-class procedure TAtlasEditorShellSettings.Normalize(var AValues: TAtlasEditorShellValues);
+class procedure TAtlasBlockFoldsSettings.Normalize(var AValues: TAtlasBlockFoldsValues);
 begin
   AValues.BlockFoldsMinLines := EnsureRange(AValues.BlockFoldsMinLines, cMinBlockFoldLines, cMaxBlockFoldLines);
 end;

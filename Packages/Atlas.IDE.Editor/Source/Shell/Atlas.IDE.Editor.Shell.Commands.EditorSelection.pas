@@ -71,6 +71,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Editor.Settings,
+  Atlas.ToolsApi.Editor.CommandView,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Editor.Shell.Texts;
 

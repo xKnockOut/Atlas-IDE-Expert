@@ -30,8 +30,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Shell.Commands.BlockFolds,
-  Atlas.IDE.Editor.Shell.Texts.Folds,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.Plugin.Editor.Settings;
 
@@ -52,10 +51,12 @@ begin
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.CollapseAll);
     TAtlasEditorMenuCommand.ExpandRegions:
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Folds.ExpandAll);
-    TAtlasEditorMenuCommand.FoldBlock: TAtlasIdeBlockFolds.FoldAtCursor;
-    TAtlasEditorMenuCommand.FoldLargeBlocks: TAtlasIdeBlockFolds.FoldLarge;
+    TAtlasEditorMenuCommand.FoldBlock:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldAtCursor);
+    TAtlasEditorMenuCommand.FoldLargeBlocks:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldLarge);
   else
-    TAtlasIdeBlockFolds.UnfoldAll;
+    TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.UnfoldAll);
   end;
 end;
 
@@ -152,7 +153,8 @@ begin
     TAtlasEditorMenuCommand.MethodOrder: Result := TAtlasEditorFeatureActions.MethodPlacementEnabled;
     TAtlasEditorMenuCommand.CollapseRegions, TAtlasEditorMenuCommand.ExpandRegions:
       Result := TAtlasEditorFeatureActions.Folds.IsEnabled;
-    TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks: Result := TAtlasIdeBlockFolds.Enabled;
+    TAtlasEditorMenuCommand.FoldBlock .. TAtlasEditorMenuCommand.UnfoldBlocks:
+      Result := TAtlasEditorFeatureActions.BlockFolds.IsEnabled;
     TAtlasEditorMenuCommand.Outline: Result := TAtlasEditorSettings.Current.Outline;
   else
     Result := True;
