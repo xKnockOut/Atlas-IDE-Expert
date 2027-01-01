@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Dialog.Tests;
 
 // Tests der Dialoge der Einstellungsdateien ohne das Modul Prüfregeln; mit Regel-Editor in
-// Atlas.IDE.Rules.Shell.SettingsDialog.Tests (#1755).
+// Atlas.IDE.Rules.RuleEditor.Hosting.DialogPart.Tests (#1755).
 
 interface
 

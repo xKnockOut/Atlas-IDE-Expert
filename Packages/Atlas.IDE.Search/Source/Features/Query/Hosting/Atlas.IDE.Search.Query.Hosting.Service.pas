@@ -21,16 +21,20 @@
 ///   liest die Datei neu; danach meldet die Regel query:&lt;name&gt; Befunde.
 /// - query.enabled aus (oder die Absturzsicherung „Code-Abfragen“): Enabled =
 ///   False, das Fenster schließt, Menü und Palette blenden den Befehl aus.
-/// Den Server erreicht der Dienst über ARequest (Install), damit er die
-/// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
+/// Den Server erreicht der Dienst über ARequest (Konstruktor), damit er die
+/// Zusammensetzung des Plugins nicht kennen muss. Der Dienst gehört der Shell;
+/// nach der Freigabe erreicht keine Antwort mehr das Fenster. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Search.Query.Hosting.Service;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Search.Query.Contract,
-  Atlas.IDE.Search.Query.Hosting.Frame;
+  Atlas.IDE.Search.Query.Hosting.Frame,
+  Atlas.IDE.Search.Query.Hosting.Window;
 
 type
   /// <summary>Anfrage AMethod (Parameter als JSON-Objekt) im Hintergrund an den laufenden Server, abbrechbar über
@@ -39,26 +43,50 @@ type
   TAtlasCodeQueryRequest = reference to function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
     const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean;
 
+  /// <summary>Ablauf des Fensters „Atlas-Abfrage“: verdrahtet den Frame, fragt den Server und speichert Regeln.
+  /// </summary>
   TAtlasIdeCodeQuery = class
-  private class var
-    FState: TObject;
-    /// <summary>Nummer der laufenden Anfrage; jede neue Anfrage, ein Abbruch und das Entladen zählen weiter. Der
-    /// Hintergrund fragt nur diese Zahl ab (nicht FState, das freigegeben sein kann).</summary>
-    FCurrent: Integer;
+  private
+    FRequest: TAtlasCodeQueryRequest;
+    FSymbols: TAtlasCodeQuerySymbols;
+    FModel: IAtlasQueryModel;
+    FProject: TAtlasQueryProjectFile;
+    FWindow: TAtlasIdeCodeQueryWindow;
+    // Gilt bis zur Freigabe; Eingereihtes prüft sie zuerst.
+    FAlive: IAtlasRequestAlive;
+    // Laufende Anfrage; jede neue, ein Abbruch und die Freigabe beenden sie. Der Hintergrund fragt nur diese Marke
+    // ab, nicht das Objekt, das freigegeben sein kann.
+    FRun: IAtlasRequestAlive;
+    // Letzte Katalog-Anfrage; ältere Antworten fallen weg.
+    FCatalogRun: IAtlasRequestAlive;
+    /// <summary>Verbindet die Ereignisse von AFrame mit diesem Ablauf.</summary>
+    procedure Wire(AFrame: TAtlasCodeQueryFrame);
+    /// <summary>Löst die Ereignisse von AFrame; nichts ohne Frame.</summary>
+    class procedure Unwire(AFrame: TAtlasCodeQueryFrame); static;
+    /// <summary>Namen für die Vervollständigung hinter APredicate, die mit APrefix beginnen.</summary>
+    function Symbols(const APredicate, APrefix: string): TArray<string>;
+    /// <summary>Holt Mengen, Felder, Prädikate und gespeicherte Abfragen des aktiven Projekts.</summary>
+    procedure LoadCatalog;
+    /// <summary>Schickt AQuery für das aktive Projekt an den Server; die Antwort zeigt das Fenster.</summary>
+    procedure Run(const AQuery: string);
+    /// <summary>Bricht die laufende Anfrage ab und meldet es im Fenster.</summary>
+    procedure Cancel;
+    /// <summary>Speichert AQuery nach Rückfrage als Regel in der atlas.json des Projekts.</summary>
+    procedure SaveRule(const AQuery: string);
   public
     /// <summary>ARequest: Weg zum Server; ASymbols: Namen aus der Symbolsuche (nil = keine); AModel: Logik der
     /// Abfrage; AProject: atlas.json des Projekts.</summary>
-    class procedure Install(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
-      const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile); static;
-    /// <summary>Baut den Zustand ab und gibt das Fenster frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
+      const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile);
+    /// <summary>Bricht Anfragen ab, löst die Ereignisse und gibt das Fenster frei.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen; nichts, solange query.enabled aus ist.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt geänderte Einstellungen; abgeschaltet bricht es eine Anfrage ab und schließt das
     /// Fenster.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Gibt dem Fenster das aktuelle Thema.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>query.enabled an und die Sicherung nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;
   end;
@@ -73,11 +101,10 @@ uses
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Search.Query.Hosting.Texts,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Search.Query.Hosting.Window,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.ToolsApi.Files.Service;
 
 const
@@ -89,40 +116,24 @@ const
   cLimit = 5000;
   cSeverity = 'warning';
 
-type
-  TCodeQueryState = class
-  private
-    FRequest: TAtlasCodeQueryRequest;
-    FSymbols: TAtlasCodeQuerySymbols;
-    FModel: IAtlasQueryModel;
-    FProject: TAtlasQueryProjectFile;
-    /// <summary>Nummer der letzten Katalog-Anfrage; ältere Antworten fallen weg.</summary>
-    FCatalogRequest: Integer;
-    procedure Wire(AFrame: TAtlasCodeQueryFrame);
-    function Symbols(const APredicate, APrefix: string): TArray<string>;
-  public
-    constructor Create(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
-      const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile);
-    destructor Destroy; override;
-    procedure LoadCatalog;
-    procedure Run(const AQuery: string);
-    class procedure Cancel; static;
-    procedure SaveRule(const AQuery: string);
-  end;
-
-function Active: Boolean;
+/// <summary>Beendet die Anfrage ARun, falls es eine gibt.</summary>
+procedure Stop(var ARun: IAtlasRequestAlive);
 begin
-  Result := TAtlasSettings.Current.QueryEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Query);
+  if ARun <> nil then
+  begin
+    ARun.Kill;
+  end;
+  ARun := nil;
 end;
 
-/// <summary>Abbruchfrage für die Anfrage ARequest; in eigener Routine, damit der Rahmen nichts anderes festhält.
+/// <summary>Abbruchfrage für die Anfrage ARun; in eigener Routine, damit der Rahmen nichts anderes festhält.
 /// </summary>
-function CancelledFor(ARequest: Integer): TFunc<Boolean>;
+function CancelledFor(const ARun: IAtlasRequestAlive): TFunc<Boolean>;
 begin
   Result :=
     function: Boolean
     begin
-      Result := TAtlasIdeCodeQuery.FCurrent <> ARequest;
+      Result := not ARun.Alive;
     end;
 end;
 
@@ -160,52 +171,59 @@ begin
   end;
 end;
 
-{ TCodeQueryState }
+{ TAtlasIdeCodeQuery }
 
-constructor TCodeQueryState.Create(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
+constructor TAtlasIdeCodeQuery.Create(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
   const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FRequest := ARequest;
   FSymbols := ASymbols;
   FModel := AModel;
   FProject := AProject;
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeCodeQueryWindow.Prepare(
+  FWindow := TAtlasIdeCodeQueryWindow.Create(
     procedure(AFrame: TAtlasCodeQueryFrame)
     begin
       Wire(AFrame);
     end);
-  // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
-  if TAtlasIdeCodeQueryWindow.ExistingFrame <> nil then
-  begin
-    Wire(TAtlasIdeCodeQueryWindow.ExistingFrame);
-  end;
 end;
 
-destructor TCodeQueryState.Destroy;
-var
-  mFrame: TAtlasCodeQueryFrame;
+destructor TAtlasIdeCodeQuery.Destroy;
 begin
   // Laufende Anfragen brechen ab; Antworten, die noch unterwegs sind, fallen weg.
-  Inc(TAtlasIdeCodeQuery.FCurrent);
-  Inc(FCatalogRequest);
-  mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
-  if mFrame <> nil then
+  Stop(FAlive);
+  Stop(FRun);
+  Stop(FCatalogRun);
+  if FWindow <> nil then
   begin
-    mFrame.Events.OnRun := nil;
-    mFrame.Events.OnCancel := nil;
-    mFrame.Events.OnSaveRule := nil;
-    mFrame.Events.OnCopied := nil;
-    mFrame.Events.OnOpenLocation := nil;
-    mFrame.Events.OnSymbols := nil;
-    mFrame.Events.Model := nil;
+    Unwire(FWindow.QueryFrame);
   end;
+  FreeAndNil(FWindow);
   inherited Destroy;
 end;
 
-procedure TCodeQueryState.Wire(AFrame: TAtlasCodeQueryFrame);
+class procedure TAtlasIdeCodeQuery.Unwire(AFrame: TAtlasCodeQueryFrame);
 begin
+  if AFrame = nil then
+  begin
+    Exit;
+  end;
+  AFrame.Events.OnRun := nil;
+  AFrame.Events.OnCancel := nil;
+  AFrame.Events.OnSaveRule := nil;
+  AFrame.Events.OnCopied := nil;
+  AFrame.Events.OnOpenLocation := nil;
+  AFrame.Events.OnSymbols := nil;
+  AFrame.Events.Model := nil;
+end;
+
+procedure TAtlasIdeCodeQuery.Wire(AFrame: TAtlasCodeQueryFrame);
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  mAlive := FAlive;
   AFrame.Events.Model := FModel;
   AFrame.Events.OnRun :=
     procedure(AQuery: string)
@@ -248,14 +266,14 @@ begin
   TAtlasMainThread.Queue(TAtlasFeature.Query,
     procedure
     begin
-      if (TAtlasIdeCodeQuery.FState = Self) and Active and TAtlasIdeCodeQueryWindow.Visible then
+      if mAlive.Alive and Enabled and TAtlasFrameDock.IsShown(FWindow) then
       begin
         LoadCatalog;
       end;
     end);
 end;
 
-function TCodeQueryState.Symbols(const APredicate, APrefix: string): TArray<string>;
+function TAtlasIdeCodeQuery.Symbols(const APredicate, APrefix: string): TArray<string>;
 begin
   Result := nil;
   if APredicate = 'uses' then
@@ -268,28 +286,29 @@ begin
   end;
 end;
 
-procedure TCodeQueryState.LoadCatalog;
+procedure TAtlasIdeCodeQuery.LoadCatalog;
 var
   mUri: string;
-  mRequest: Integer;
+  mRun: IAtlasRequestAlive;
 begin
   if not TAtlasIdeFiles.ActiveProjectUri(mUri) then
   begin
     mUri := '';
   end;
-  Inc(FCatalogRequest);
-  mRequest := FCatalogRequest;
+  Stop(FCatalogRun);
+  mRun := TAtlasRequestAlive.Create;
+  FCatalogRun := mRun;
   FRequest(cAtlasQueryCatalogMethod, FModel.CatalogParams(mUri), cCatalogTimeoutMs, nil,
     procedure(AAnswer: string)
     var
       mCatalog: TAtlasQueryCatalog;
       mFrame: TAtlasCodeQueryFrame;
     begin
-      if (TAtlasIdeCodeQuery.FState <> Self) or (mRequest <> FCatalogRequest) then
+      if not mRun.Alive then
       begin
         Exit;
       end;
-      mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
+      mFrame := FWindow.QueryFrame;
       if (mFrame <> nil) and FModel.ParseCatalog(AAnswer, mCatalog) and mCatalog.Enabled then
       begin
         mFrame.SetCatalog(mCatalog);
@@ -297,13 +316,13 @@ begin
     end);
 end;
 
-procedure TCodeQueryState.Run(const AQuery: string);
+procedure TAtlasIdeCodeQuery.Run(const AQuery: string);
 var
   mFrame: TAtlasCodeQueryFrame;
   mUri: string;
-  mRequest: Integer;
+  mRun: IAtlasRequestAlive;
 begin
-  mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
+  mFrame := FWindow.QueryFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -313,21 +332,22 @@ begin
     mFrame.SetMessage(TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryNoProject), True);
     Exit;
   end;
-  Inc(TAtlasIdeCodeQuery.FCurrent);
-  mRequest := TAtlasIdeCodeQuery.FCurrent;
+  Stop(FRun);
+  mRun := TAtlasRequestAlive.Create;
+  FRun := mRun;
   mFrame.SetRunning(True);
   if not FRequest(cAtlasQueryMethod, FModel.QueryParams(mUri, AQuery, cLimit), cTimeoutMs,
-    CancelledFor(mRequest),
+    CancelledFor(mRun),
     procedure(AAnswer: string)
     var
       mAnswer: TAtlasQueryAnswer;
       mCurrent: TAtlasCodeQueryFrame;
     begin
-      if (TAtlasIdeCodeQuery.FState <> Self) or (mRequest <> TAtlasIdeCodeQuery.FCurrent) then
+      if not mRun.Alive then
       begin
         Exit;
       end;
-      mCurrent := TAtlasIdeCodeQueryWindow.ExistingFrame;
+      mCurrent := FWindow.QueryFrame;
       if mCurrent = nil then
       begin
         Exit;
@@ -350,13 +370,13 @@ begin
   end;
 end;
 
-class procedure TCodeQueryState.Cancel;
+procedure TAtlasIdeCodeQuery.Cancel;
 var
   mFrame: TAtlasCodeQueryFrame;
 begin
-  // Die Abbruchfrage im Hintergrund sieht die neue Nummer und meldet $/cancelRequest; die Antwort fällt weg.
-  Inc(TAtlasIdeCodeQuery.FCurrent);
-  mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
+  // Die Abbruchfrage im Hintergrund sieht die beendete Marke und meldet $/cancelRequest; die Antwort fällt weg.
+  Stop(FRun);
+  mFrame := FWindow.QueryFrame;
   if mFrame <> nil then
   begin
     mFrame.SetMessage(TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryCancelled), True);
@@ -401,13 +421,13 @@ begin
   end;
 end;
 
-procedure TCodeQueryState.SaveRule(const AQuery: string);
+procedure TAtlasIdeCodeQuery.SaveRule(const AQuery: string);
 var
   mFrame: TAtlasCodeQueryFrame;
   mSaved: TAtlasSavedQuery;
   mMessage: string;
 begin
-  mFrame := TAtlasIdeCodeQueryWindow.ExistingFrame;
+  mFrame := FWindow.QueryFrame;
   if (mFrame = nil) or not AskRule(mFrame, FModel, FProject, AQuery, mSaved, mMessage) then
   begin
     Exit;
@@ -423,64 +443,45 @@ begin
   LoadCatalog;
 end;
 
-{ TAtlasIdeCodeQuery }
-
-class procedure TAtlasIdeCodeQuery.Install(const ARequest: TAtlasCodeQueryRequest;
-  const ASymbols: TAtlasCodeQuerySymbols; const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile);
-begin
-  FreeAndNil(FState);
-  FState := TCodeQueryState.Create(ARequest, ASymbols, AModel, AProject);
-end;
-
-class procedure TAtlasIdeCodeQuery.Uninstall;
-begin
-  FreeAndNil(FState);
-  TAtlasIdeCodeQueryWindow.Release;
-end;
-
-class procedure TAtlasIdeCodeQuery.ShowWindow;
+procedure TAtlasIdeCodeQuery.ShowWindow;
 var
   mFrame: TAtlasCodeQueryFrame;
 begin
-  if (FState = nil) or not Active then
+  if not Enabled then
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeCodeQueryWindow.Show;
+  mFrame := FWindow.Open;
   if mFrame = nil then
   begin
     Exit;
   end;
   // Gespeicherte Abfragen können sich geändert haben (atlas.json, anderes Projekt): bei jedem Zeigen neu holen.
-  TCodeQueryState(FState).LoadCatalog;
+  LoadCatalog;
   if mFrame.InputBar.Edit.CanFocus and mFrame.Showing then
   begin
     mFrame.InputBar.Edit.SetFocus;
   end;
 end;
 
-class procedure TAtlasIdeCodeQuery.ApplySettings;
+procedure TAtlasIdeCodeQuery.ApplySettings;
 begin
-  if FState = nil then
-  begin
-    Exit;
-  end;
-  if not Active then
+  if not Enabled then
   begin
     // Laufende Anfrage abbrechen und das Fenster schließen.
-    Inc(FCurrent);
-    TAtlasIdeCodeQueryWindow.Hide;
+    Stop(FRun);
+    FWindow.Hide;
   end;
 end;
 
-class procedure TAtlasIdeCodeQuery.ThemeChanged;
+procedure TAtlasIdeCodeQuery.ThemeChanged;
 begin
-  TAtlasIdeCodeQueryWindow.ApplyTheme;
+  FWindow.ApplyTheme;
 end;
 
 class function TAtlasIdeCodeQuery.Enabled: Boolean;
 begin
-  Result := Active;
+  Result := TAtlasSettings.Current.QueryEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Query);
 end;
 
 end.

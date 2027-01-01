@@ -61,7 +61,7 @@ uses
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
   Atlas.IDE.Base.Shell.Composition.Undo,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips;
+  Atlas.IDE.Base.Commands.Hosting.Services;
 
 const
   // Kennungen der Befehlspalette für die Tastenkürzel-Tipps (#600), je Tag der Einträge.
@@ -75,7 +75,7 @@ procedure Invoked(const AIds: array of string; ACommand: Integer);
 begin
   if (ACommand >= Low(AIds)) and (ACommand <= High(AIds)) then
   begin
-    TAtlasIdeShortcutTips.Invoked(AIds[ACommand]);
+    TAtlasCommandsServices.CommandInvoked(AIds[ACommand]);
   end;
 end;
 

@@ -3,27 +3,35 @@
 /// Befehle, Menüs, Palette und Tasten von Base (#3093): reicht dem Feature Commands die Dienste anderer Bereiche
 /// herein (TAtlasCommandsServices: Registry, Meldungsansicht, Palette, Fläche für Popups, Projekteinstellungen) und
 /// meldet die Tastenbelegung für andere Features und Module als IAtlasKeyBindings in der Registry an. Für F1 in
-/// Atlas-Fenstern (ElementHelp) setzt sie die laufenden Hilfe-Anbieter und meldet IAtlasHelpKeys an.
+/// Atlas-Fenstern (ElementHelp) legt sie TAtlasIdeHelp mit den laufenden Hilfe-Anbietern an und meldet IAtlasHelpKeys
+/// an.
 /// Atlas.IDE.Base.Shell.Composition.BaseContracts ruft InstallCommandsServices ab der Unit-Initialisierung und
 /// RevokeCommandsServices beim Abbau.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Commands;
 
 interface
 
+uses
+  Atlas.IDE.Base.ElementHelp.Hosting.Keys;
+
 /// <summary>Dienste setzen und IAtlasKeyBindings und IAtlasHelpKeys anmelden; mehrfacher Aufruf schadet nicht.
 /// </summary>
 procedure InstallCommandsServices;
 /// <summary>Anmeldung zurücknehmen und die Dienste leeren.</summary>
 procedure RevokeCommandsServices;
+/// <summary>F1 in Atlas-Fenstern; nil vor InstallCommandsServices und nach RevokeCommandsServices.</summary>
+function ElementHelp: TAtlasIdeHelp;
 
 implementation
 
 uses
   System.Types,
   System.SysUtils,
+  System.Classes,
   ToolsAPI,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Commands.Contract,
+  Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Base.Foundation.Modules,
@@ -37,11 +45,13 @@ uses
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.IDE.Base.Commands.Hosting.Services,
-  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.IDE.Base.Adapters.KeyBindings,
-  Atlas.IDE.Base.Adapters.HelpKeys;
+  Atlas.IDE.Base.Adapters.HelpKeys,
+  Atlas.IDE.Base.Shell.Composition.Tools;
 
 var
+  /// <summary>F1 in Atlas-Fenstern bis RevokeCommandsServices.</summary>
+  GHelp: TAtlasIdeHelp;
   /// <summary>Anmeldung von IAtlasKeyBindings bis RevokeCommandsServices.</summary>
   GKeyBindings: IAtlasRegistration;
   /// <summary>Anmeldung von IAtlasHelpKeys bis RevokeCommandsServices.</summary>
@@ -104,6 +114,20 @@ begin
     begin
       Result := TAtlasIdeProjectContext.Macros(AContext);
     end;
+  Result.CommandInvoked :=
+    procedure(AId: string)
+    begin
+      if ShortcutTips <> nil then
+      begin
+        ShortcutTips.Invoked(AId);
+      end;
+    end;
+  Result.UsageOf :=
+    function(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean
+    begin
+      AEntry := TAtlasCommandUsageEntry.Create(AId);
+      Result := (CommandUsage <> nil) and CommandUsage.Usage.Find(AId, AEntry);
+    end;
 end;
 
 /// <summary>Laufende Anbieter der Hilfe zu Atlas-Elementen (Modul Hilfe), bei jedem Aufruf neu (Regel 3).</summary>
@@ -164,8 +188,28 @@ end;
 /// <summary>F1 über die Tasten von ElementHelp.</summary>
 function HelpKeysHooks: TAtlasHelpKeysHooks;
 begin
-  Result.AddKey := TAtlasIdeHelp.AddKey;
-  Result.SetWindowTopic := TAtlasIdeHelp.SetWindowTopic;
+  // Ein Modul kann IAtlasHelpKeys noch nach dem Abbau halten: dann ohne Wirkung.
+  Result.AddKey :=
+    procedure(AOwner: TComponent; const ATopicOf: TAtlasHelpTopicFunc)
+    begin
+      if GHelp <> nil then
+      begin
+        GHelp.AddKey(AOwner, ATopicOf);
+      end;
+    end;
+  Result.SetWindowTopic :=
+    procedure(const AWindow: string; const ATopicOf: TAtlasHelpTopicFunc)
+    begin
+      if GHelp <> nil then
+      begin
+        GHelp.SetWindowTopic(AWindow, ATopicOf);
+      end;
+    end;
+end;
+
+function ElementHelp: TAtlasIdeHelp;
+begin
+  Result := GHelp;
 end;
 
 procedure InstallCommandsServices;
@@ -175,7 +219,10 @@ var
   mHelpKeys: IAtlasHelpKeys;
 begin
   TAtlasCommandsServices.Use(NewHost);
-  TAtlasIdeHelp.UseProviders(HelpProviders());
+  if GHelp = nil then
+  begin
+    GHelp := TAtlasIdeHelp.Create(HelpProviders());
+  end;
   mRegistry := AtlasModuleRegistry;
   if mRegistry = nil then
   begin
@@ -207,7 +254,7 @@ procedure RevokeCommandsServices;
 begin
   Revoke(GHelpKeys);
   Revoke(GKeyBindings);
-  TAtlasIdeHelp.UseProviders(nil);
+  FreeAndNil(GHelp);
   TAtlasCommandsServices.Use(Default(TAtlasCommandsHost));
 end;
 

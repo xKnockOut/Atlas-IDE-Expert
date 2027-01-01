@@ -2,7 +2,9 @@
 /// <remarks>
 /// Skript-Engine „atlas“ der Code-Vorlagen (#2656) als Teil „CodeTemplates“ der Feature-Tabelle: meldet die Engine
 /// einmal bei der IDE an und gibt ihr den Anbieter von IAtlasCodeTemplateScripts aus der Registry (Modul Editor).
-/// Abbau: Die Engine vergisst den Anbieter; die IDE behält sie, kennt aber kein Abmelden.</remarks>
+/// Abbau: Die Engine vergisst den Anbieter; die IDE behält sie, kennt aber kein Abmelden. Deshalb bleibt das Objekt
+/// über StopCodeTemplates hinaus bis zur Finalisierung und meldet sich bei einem neuen Start nicht noch einmal
+/// an.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.CodeTemplates;
 
 interface
@@ -23,6 +25,10 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.CodeTemplates.Hosting.Engine;
 
+var
+  /// <summary>Ab dem ersten Start bis zur Finalisierung, auch wenn der Teil gestoppt ist.</summary>
+  GEngine: TAtlasIdeCodeTemplateEngine;
+
 /// <summary>Erster laufender Anbieter; nil ohne.</summary>
 function ActiveScripts: IAtlasCodeTemplateScripts;
 var
@@ -40,17 +46,29 @@ end;
 
 procedure StartCodeTemplates;
 begin
-  TAtlasIdeCodeTemplateEngine.Start(ActiveScripts);
+  if GEngine = nil then
+  begin
+    GEngine := TAtlasIdeCodeTemplateEngine.Create;
+  end;
+  GEngine.Start(ActiveScripts);
 end;
 
 procedure StopCodeTemplates;
 begin
-  TAtlasIdeCodeTemplateEngine.Stop;
+  if GEngine <> nil then
+  begin
+    GEngine.Stop;
+  end;
 end;
 
 function CodeTemplatesStarted: Boolean;
 begin
-  Result := TAtlasIdeCodeTemplateEngine.Started;
+  Result := (GEngine <> nil) and GEngine.Started;
 end;
+
+initialization
+
+finalization
+  FreeAndNil(GEngine);
 
 end.

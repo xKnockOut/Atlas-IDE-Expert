@@ -40,6 +40,9 @@ procedure StopNotifications;
 procedure StartQuickToggles;
 /// <summary>Schnellschalter (#604) am Statusfeld freigeben.</summary>
 procedure StopQuickToggles;
+/// <summary>Schnellschalter AKey umschalten (Menü, Palette, Diagnosemodus, Hinweis) und ein offenes Fenster
+/// auffrischen; geht auch ohne laufende Schnellschalter.</summary>
+procedure SwitchQuickToggle(AKey: string);
 /// <summary>Statusfeld neu zeichnen lassen (gesammelt, aus jedem Thread).</summary>
 procedure RequestStatusRefresh;
 /// <summary>Zusatzfeld im Statusfeld setzen; ohne Feld nichts.</summary>
@@ -84,7 +87,8 @@ uses
   Atlas.ToolsApi.StatusBar.Service,
   Atlas.ToolsApi.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
-  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Core.Host;
 
 var
@@ -270,6 +274,21 @@ begin
   StatusLinesInstance := TAtlasIdeStatusLines.Create(TAtlasStatusRegistry.Default, mSources);
 end;
 
+/// <summary>Atlas-Feld (#591) über ARegistry mit den Statuszeilen der Editorfenster als Oberfläche und den
+/// Einstellungen der IDE.</summary>
+function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
+var
+  mSurface: IAtlasStatusFieldSurface;
+begin
+  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählte niemand mit.
+  mSurface := TAtlasIdeStatusFieldSurface.Create;
+  Result := TAtlasStatusFieldFlow.Create(ARegistry, mSurface,
+    function: TAtlasPluginSettings
+    begin
+      Result := PluginSettings.Current;
+    end);
+end;
+
 /// <summary>Atlas-Statusfeld mit Aktualisieren, Protokoll, Schnellschaltern und Neustart des Servers.</summary>
 procedure CreateStatusField;
 begin
@@ -388,6 +407,14 @@ end;
 procedure StopQuickToggles;
 begin
   FreeAndNil(QuickTogglesInstance);
+end;
+
+procedure SwitchQuickToggle(AKey: string);
+begin
+  if TAtlasIdeQuickToggles.Switch(AKey) and (QuickTogglesInstance <> nil) then
+  begin
+    QuickTogglesInstance.Refresh;
+  end;
 end;
 
 procedure GuardTripped(AFeature: TAtlasFeature; const AMessage: string);

@@ -1,17 +1,16 @@
 ﻿/// <summary>Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln.</summary>
 /// <remarks>
 /// Eigene Unit seit #1755. TAtlasIdeRulesSettings legt je Optionsseite ein TAtlasRulesChecksSection mit den Haken dazu
-/// an; die
-/// Composition des Moduls meldet das über TAtlasSettingsSectionSource an. Die Wege zu den
-/// Regeln öffnen die Dialoge der Einstellungsdateien (IAtlasProjectSettings von
-/// Base), Baseline und Unterdrückungen laufen über TAtlasRulesServices.Maintenance.</remarks>
+/// an; die Composition des Moduls meldet das über TAtlasSettingsSectionAdapter an. Die Wege zu den Regeln öffnen die
+/// Dialoge der Einstellungsdateien (IAtlasProjectSettings von Base),
+/// Baseline und Unterdrückungen laufen über TAtlasRulesServices.Maintenance.</remarks>
 unit Atlas.IDE.Rules.Shell.SettingsProvider;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 type
@@ -21,7 +20,7 @@ type
     /// „Muster erkennen …“ (#2614) nutzt sie für „Muster als Fehlalarm melden“. AOpenBaselineView öffnet die Ansicht
     /// „Baseline“ (#2606); die Shell reicht sie herein.</summary>
     class function NewSection(const AFalseAlarm: TAtlasFalseAlarmServices;
-      const AOpenBaselineView: TProc): IAtlasSettingsSection; static;
+      const AOpenBaselineView: TProc): TAtlasOptionsSection; static;
   end;
 
 implementation
@@ -33,8 +32,9 @@ uses
   Atlas.IDE.Rules.Patterns.Providers.Runner,
   Atlas.IDE.Rules.Shell.PatternServices,
   Atlas.IDE.Rules.Shell.Services,
-  Atlas.IDE.Rules.Shell.Settings,
-  Atlas.IDE.Rules.Shell.SettingsSection;
+  Atlas.IDE.Rules.Settings.Contract,
+  Atlas.IDE.Rules.Settings.Hosting.ChecksSection,
+  Atlas.IDE.Rules.Shell.Settings;
 
 procedure OpenProject;
 begin
@@ -77,15 +77,12 @@ end;
 { TAtlasIdeRulesSettings }
 
 class function TAtlasIdeRulesSettings.NewSection(const AFalseAlarm: TAtlasFalseAlarmServices;
-  const AOpenBaselineView: TProc): IAtlasSettingsSection;
+  const AOpenBaselineView: TProc): TAtlasOptionsSection;
 var
-  mSection: TAtlasRulesChecksSection;
   mHooks: TAtlasRulesChecksHooks;
   mPatterns: TAtlasPatternServices;
   mRunner: IAtlasPatternRunner;
 begin
-  mSection := TAtlasRulesChecksSection.Create;
-  Result := mSection;
   mHooks := Default(TAtlasRulesChecksHooks);
   mHooks.OpenProject := OpenProject;
   mHooks.OpenGlobal := OpenGlobal;
@@ -113,7 +110,7 @@ begin
   begin
     mHooks.BaselineView := AOpenBaselineView;
   end;
-  mSection.Hooks := mHooks;
+  Result := TAtlasRulesChecksSection.New(mHooks);
 end;
 
 end.

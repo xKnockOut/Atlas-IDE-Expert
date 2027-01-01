@@ -5,9 +5,9 @@
 /// neue Suchen schreiben weiter in den Reiter „Atlas-Suche“. Höchstens search.keptResults Listen (0 = aus), die
 /// älteste fällt weg. „Festgehaltene Trefferlisten …“ (Befehl Atlas.SearchKeptResults) zeigt ein Menü: je Liste
 /// „Neu suchen“ (mit Text, Optionen, Bereich und Masken der Liste; ersetzt nur diese Gruppe), „In die Suchleiste“
-/// und „Schließen“, dazu „Alle schließen“. Festgehaltene Listen gelten bis zum Entladen des Moduls; Uninstall
-/// entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists (Atlas.IDE.Search.Find.Providers.KeptLists). Nur im
-/// Hauptthread.</remarks>
+/// und „Schließen“, dazu „Alle schließen“. Festgehaltene Listen gelten, solange die Suche läuft; der
+/// Destruktor entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists
+/// (Atlas.IDE.Search.Find.Providers.KeptLists). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.Keep;
 
 interface
@@ -15,52 +15,61 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Hosting.Session,
+  Atlas.IDE.Search.Find.Hosting.MessageList,
+  Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.VcsHistory,
+  Atlas.IDE.Search.Find.Hosting.Stepping;
 
 type
+  /// <summary>Festgehaltene Trefferlisten und ihr Menü.</summary>
   TAtlasIdeSearchKeep = class
   private type
     {$SCOPEDENUMS ON}
     TKeepAction = (Renew, ToBar, Close, CloseAll);
     {$SCOPEDENUMS OFF}
-
-    /// <summary>Besitzer des Menüs; Klicks tragen Aktion (Tag) und Namen der Liste (Hint).</summary>
-    TMenuOwner = class(TComponent)
-    public
-      /// <summary>Klick auf einen Menüeintrag: führt die Aktion (Tag) für die Liste (Hint) aus.</summary>
-      procedure ItemClick(Sender: TObject);
-    end;
-  private class var
-    FToBar: TProc<TAtlasSearchQuery>;
-    FMenuOwner: TMenuOwner;
   private
+    FSession: TAtlasIdeSearchSession;
+    FMessages: TAtlasIdeSearchMessages;
+    FAcross: TAtlasIdeSearchAcrossFiles;
+    FHistory: TAtlasIdeSearchVcsHistory;
+    FSteps: TAtlasIdeSearchSteps;
+    FToBar: TProc<TAtlasSearchQuery>;
+    // Besitzer des Menüs; Klicks tragen Aktion (Tag) und Namen der Liste (Hint).
+    FMenuOwner: TComponent;
+    /// <summary>Klick auf einen Menüeintrag: führt die Aktion (Tag) für die Liste (Hint) aus.</summary>
+    procedure ItemClick(Sender: TObject);
     /// <summary>Führt AAction für die Liste AName geschützt aus.</summary>
-    class procedure Run(AAction: TKeepAction; const AName: string); static;
+    procedure Run(AAction: TKeepAction; const AName: string);
     /// <summary>Füllt die festgehaltene Liste AList einer Suche über Dateien mit derselben Suche neu.</summary>
-    class procedure RenewFiles(const AList: TAtlasSearchList); static;
+    procedure RenewFiles(const AList: TAtlasSearchList);
     /// <summary>Füllt die festgehaltene Liste AList einer Suche in einer Datei mit deren aktuellem Text neu.</summary>
-    class procedure RenewFile(const AList: TAtlasSearchList); static;
+    procedure RenewFile(const AList: TAtlasSearchList);
   public
-    /// <summary>AToBar öffnet die Suchleiste mit der Suche einer festgehaltenen Liste.</summary>
-    class procedure Install(const AToBar: TProc<TAtlasSearchQuery>); static;
-    /// <summary>Alle festgehaltenen Listen samt Gruppen entfernen, Menü freigeben.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Festgehaltene Listen zu ASession; AToBar öffnet die Suchleiste mit der Suche einer
+    /// Liste.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+      AAcross: TAtlasIdeSearchAcrossFiles; AHistory: TAtlasIdeSearchVcsHistory; ASteps: TAtlasIdeSearchSteps;
+      const AToBar: TProc<TAtlasSearchQuery>);
+    /// <summary>Entfernt alle festgehaltenen Listen samt Gruppen und das Menü.</summary>
+    destructor Destroy; override;
     /// <summary>Festhalten möglich: search.resultsInMessages an und search.keptResults &gt; 0.</summary>
     class function Enabled: Boolean; static;
     /// <summary>Liste im Reiter „Atlas-Suche“ festhalten.</summary>
-    class procedure KeepCurrent; static;
+    procedure KeepCurrent;
     /// <summary>Liste AName mit ihrer Suche neu füllen.</summary>
-    class procedure Renew(const AName: string); static;
+    procedure Renew(const AName: string);
     /// <summary>Suche der Liste AName in die Suchleiste übernehmen.</summary>
-    class procedure ToBar(const AName: string); static;
+    procedure ToBar(const AName: string);
     /// <summary>Liste AName schließen (Gruppe entfernen).</summary>
-    class procedure Close(const AName: string); static;
+    procedure Close(const AName: string);
     /// <summary>Schließt alle festgehaltenen Listen und entfernt ihre Gruppen.</summary>
-    class procedure CloseAll; static;
+    procedure CloseAll;
     /// <summary>search.keptResults verkleinert oder Festhalten aus: überzählige bzw. alle Listen schließen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Menü der festgehaltenen Listen an der Maus.</summary>
-    class procedure ShowMenu; static;
+    procedure ShowMenu;
     /// <summary>Name einer neuen Liste für den Suchtext AText: „Atlas Search: AText“, lange Texte gekürzt.</summary>
     class function BaseName(const AText: string): string; static;
   end;
@@ -73,23 +82,50 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Search.Find.Hosting.Settings,
+  Atlas.IDE.Search.Find.Hosting.FileSearch,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Hosting.Services,
-  Atlas.IDE.Search.Find.Hosting.Session,
-  Atlas.IDE.Search.Find.Hosting.Editor,
-  Atlas.IDE.Search.Find.Hosting.MessageList,
-  Atlas.IDE.Search.Find.Hosting.FileSearch,
-  Atlas.IDE.Search.Find.Hosting.AcrossFiles,
-  Atlas.IDE.Search.Find.Hosting.VcsHistory,
-  Atlas.IDE.Search.Find.Hosting.Stepping;
+  Atlas.IDE.Search.Find.Hosting.Editor;
 
 const
   // Längster Suchtext im Namen einer Liste; der Reiter soll lesbar bleiben.
   cMaxNameText = 40;
 
-{ TAtlasIdeSearchKeep.TMenuOwner }
+/// <summary>Menüeintrag mit Aktion und Name der Liste; AParent nimmt ihn auf.</summary>
+function AddItem(AParent: TMenuItem; const ACaption: string; AAction: Integer; const AName: string;
+  const AClick: TNotifyEvent): TMenuItem;
+begin
+  Result := TMenuItem.Create(AParent);
+  Result.Caption := ACaption;
+  Result.Tag := AAction;
+  Result.Hint := AName;
+  Result.OnClick := AClick;
+  AParent.Add(Result);
+end;
 
-procedure TAtlasIdeSearchKeep.TMenuOwner.ItemClick(Sender: TObject);
+{ TAtlasIdeSearchKeep }
+
+constructor TAtlasIdeSearchKeep.Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+  AAcross: TAtlasIdeSearchAcrossFiles; AHistory: TAtlasIdeSearchVcsHistory; ASteps: TAtlasIdeSearchSteps;
+  const AToBar: TProc<TAtlasSearchQuery>);
+begin
+  inherited Create;
+  FSession := ASession;
+  FMessages := AMessages;
+  FAcross := AAcross;
+  FHistory := AHistory;
+  FSteps := ASteps;
+  FToBar := AToBar;
+end;
+
+destructor TAtlasIdeSearchKeep.Destroy;
+begin
+  CloseAll;
+  FreeAndNil(FMenuOwner);
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeSearchKeep.ItemClick(Sender: TObject);
 var
   mItem: TMenuItem;
 begin
@@ -98,21 +134,7 @@ begin
     Exit;
   end;
   mItem := TMenuItem(Sender);
-  TAtlasIdeSearchKeep.Run(TKeepAction(mItem.Tag), mItem.Hint);
-end;
-
-{ TAtlasIdeSearchKeep }
-
-class procedure TAtlasIdeSearchKeep.Install(const AToBar: TProc<TAtlasSearchQuery>);
-begin
-  FToBar := AToBar;
-end;
-
-class procedure TAtlasIdeSearchKeep.Uninstall;
-begin
-  CloseAll;
-  FToBar := nil;
-  FreeAndNil(FMenuOwner);
+  Run(TKeepAction(mItem.Tag), mItem.Hint);
 end;
 
 class function TAtlasIdeSearchKeep.Enabled: Boolean;
@@ -133,7 +155,7 @@ begin
     [TAtlasFindStrings.Text(TAtlasFindTextId.SearchGroup), mText]);
 end;
 
-class procedure TAtlasIdeSearchKeep.KeepCurrent;
+procedure TAtlasIdeSearchKeep.KeepCurrent;
 var
   mKept: TAtlasSearchList;
   mDropped: TArray<string>;
@@ -145,75 +167,75 @@ begin
   end;
   if not Enabled then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepOff));
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepOff));
     Exit;
   end;
   if not FindKeptLists.Keep(BaseName(FindKeptLists.Current.Query.Text), TAtlasSettings.Current.SearchKeptResults,
     mKept, mDropped) then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepNothing));
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepNothing));
     Exit;
   end;
   for mName in mDropped do
   begin
-    TAtlasIdeSearchMessages.RemoveGroup(mName);
+    FMessages.RemoveGroup(mName);
   end;
-  TAtlasIdeSearchMessages.WriteList(mKept.Name, mKept.Lines);
-  TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchKept, [mKept.Name]));
+  FMessages.WriteList(mKept.Name, mKept.Lines);
+  FSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchKept, [mKept.Name]));
 end;
 
-class procedure TAtlasIdeSearchKeep.RenewFiles(const AList: TAtlasSearchList);
+procedure TAtlasIdeSearchKeep.RenewFiles(const AList: TAtlasSearchList);
 var
   mName: string;
 begin
   mName := AList.Name;
   // Die Suche über Dateien läuft einzeln: Die der Leiste gilt danach nicht mehr (F3 beginnt sie neu).
-  TAtlasIdeSearchAcrossFiles.Drop;
-  TAtlasIdeSearchMessages.Into(mName,
+  FAcross.Drop;
+  FMessages.Into(mName,
     procedure
     begin
-      TAtlasIdeSearchMessages.Start(TAtlasIdeSearchAcrossFiles.FilesTitle(AList.Query));
+      FMessages.Start(TAtlasIdeSearchAcrossFiles.FilesTitle(AList.Query));
     end);
-  if TAtlasIdeFileSearch.Start(TAtlasIdeFileSearch.FilesOf(AList.Query.Scope), '', AList.Query,
+  if FAcross.Search.Start(TAtlasIdeFileSearch.FilesOf(AList.Query.Scope), '', AList.Query,
     procedure(AHits: TAtlasFileHits)
     begin
-      TAtlasIdeSearchMessages.Into(mName,
+      FMessages.Into(mName,
         procedure
         begin
-          TAtlasIdeSearchAcrossFiles.ListHits(AHits);
+          FAcross.ListHits(AHits);
         end);
     end,
     procedure(ASummary: TAtlasFileSearchSummary)
     begin
-      TAtlasIdeSearchMessages.Into(mName,
+      FMessages.Into(mName,
         procedure
         begin
-          TAtlasIdeSearchAcrossFiles.ListSummary(ASummary);
+          FAcross.ListSummary(ASummary);
         end);
     end) then
   begin
     Exit;
   end;
-  TAtlasIdeSearchMessages.Into(mName,
+  FMessages.Into(mName,
     procedure
     begin
-      TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles));
+      FMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles));
     end);
 end;
 
-class procedure TAtlasIdeSearchKeep.RenewFile(const AList: TAtlasSearchList);
+procedure TAtlasIdeSearchKeep.RenewFile(const AList: TAtlasSearchList);
 var
   mText: string;
 begin
   mText := FindCurrentText(AList.Query.FileName);
-  TAtlasIdeSearchMessages.Into(AList.Name,
+  FMessages.Into(AList.Name,
     procedure
     begin
-      TAtlasIdeSearchSteps.ListText(AList.Query.FileName, mText, AList.Query, TAtlasIdeSearchEditor.TabWidth);
+      FSteps.ListText(AList.Query.FileName, mText, AList.Query, TAtlasIdeSearchEditor.TabWidth);
     end);
 end;
 
-class procedure TAtlasIdeSearchKeep.Renew(const AName: string);
+procedure TAtlasIdeSearchKeep.Renew(const AName: string);
 var
   mList: TAtlasSearchList;
 begin
@@ -229,10 +251,10 @@ begin
   begin
     if not TAtlasFindSettings.Current.SearchHistoryVcs then
     begin
-      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryOff));
+      FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryOff));
       Exit;
     end;
-    TAtlasIdeSearchVcsHistory.Renew(mList);
+    FHistory.Renew(mList);
   end
   else
   begin
@@ -240,7 +262,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchKeep.ToBar(const AName: string);
+procedure TAtlasIdeSearchKeep.ToBar(const AName: string);
 var
   mList: TAtlasSearchList;
 begin
@@ -250,15 +272,15 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchKeep.Close(const AName: string);
+procedure TAtlasIdeSearchKeep.Close(const AName: string);
 begin
   if (FindKeptLists <> nil) and FindKeptLists.Remove(AName) then
   begin
-    TAtlasIdeSearchMessages.RemoveGroup(AName);
+    FMessages.RemoveGroup(AName);
   end;
 end;
 
-class procedure TAtlasIdeSearchKeep.CloseAll;
+procedure TAtlasIdeSearchKeep.CloseAll;
 var
   mName: string;
 begin
@@ -268,11 +290,11 @@ begin
   end;
   for mName in FindKeptLists.Clear do
   begin
-    TAtlasIdeSearchMessages.RemoveGroup(mName);
+    FMessages.RemoveGroup(mName);
   end;
 end;
 
-class procedure TAtlasIdeSearchKeep.ApplySettings;
+procedure TAtlasIdeSearchKeep.ApplySettings;
 var
   mName: string;
 begin
@@ -287,11 +309,11 @@ begin
   end;
   for mName in FindKeptLists.Trim(TAtlasSettings.Current.SearchKeptResults) do
   begin
-    TAtlasIdeSearchMessages.RemoveGroup(mName);
+    FMessages.RemoveGroup(mName);
   end;
 end;
 
-class procedure TAtlasIdeSearchKeep.Run(AAction: TKeepAction; const AName: string);
+procedure TAtlasIdeSearchKeep.Run(AAction: TKeepAction; const AName: string);
 begin
   TAtlasGuard.Run(TAtlasFeature.Search,
     procedure
@@ -309,19 +331,7 @@ begin
     end);
 end;
 
-/// <summary>Menüeintrag mit Aktion und Name der Liste; AParent nimmt ihn auf.</summary>
-function AddItem(AParent: TMenuItem; const ACaption: string; AAction: Integer; const AName: string;
-  const AClick: TNotifyEvent): TMenuItem;
-begin
-  Result := TMenuItem.Create(AParent);
-  Result.Caption := ACaption;
-  Result.Tag := AAction;
-  Result.Hint := AName;
-  Result.OnClick := AClick;
-  AParent.Add(Result);
-end;
-
-class procedure TAtlasIdeSearchKeep.ShowMenu;
+procedure TAtlasIdeSearchKeep.ShowMenu;
 var
   mMenu: TPopupMenu;
   mLists: TArray<TAtlasSearchList>;
@@ -336,12 +346,12 @@ begin
   mLists := FindKeptLists.Lists;
   if Length(mLists) = 0 then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptNone));
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptNone));
     Exit;
   end;
   if FMenuOwner = nil then
   begin
-    FMenuOwner := TMenuOwner.Create(nil);
+    FMenuOwner := TComponent.Create(nil);
   end;
   // Jedes Mal neu: Die Listen ändern sich zwischen zwei Aufrufen.
   while FMenuOwner.ComponentCount > 0 do
@@ -357,15 +367,15 @@ begin
     mItem.Caption := mName;
     mMenu.Items.Add(mItem);
     AddItem(mItem, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptRenew), Ord(TKeepAction.Renew), mName,
-      FMenuOwner.ItemClick);
+      ItemClick);
     AddItem(mItem, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptToBar), Ord(TKeepAction.ToBar), mName,
-      FMenuOwner.ItemClick);
+      ItemClick);
     AddItem(mItem, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptClose), Ord(TKeepAction.Close), mName,
-      FMenuOwner.ItemClick);
+      ItemClick);
   end;
   AddItem(mMenu.Items, '-', -1, '', nil);
   AddItem(mMenu.Items, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptCloseAll), Ord(TKeepAction.CloseAll), '',
-    FMenuOwner.ItemClick);
+    ItemClick);
   mMenu.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);
 end;
 

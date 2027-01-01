@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Base.Core.SettingsSection.Tests;
 
-// Grundklasse der Abschnitte der Module (#1456): Fabrik je Seite, einmal bauen, nach Close nichts mehr, Schalter
+// Abschnitte der Module (#1456): Quelle und Adapter je Seite, einmal bauen, nach Close nichts mehr, Schalter
 // des Moduls mit der Beschriftung aus dem Katalog.
 
 interface
@@ -12,9 +12,6 @@ type
   [TestFixture]
   TAtlasSettingsSectionTests = class
   public
-    /// <summary>Die Fabrik liefert je Aufruf einen neuen Abschnitt der Klasse.</summary>
-    [Test]
-    procedure FactoryCreatesNewSection;
     /// <summary>Die Quelle fragt je Optionsseite die übergebene Routine.</summary>
     [Test]
     procedure SourceAsksItsRoutine;
@@ -61,7 +58,7 @@ uses
   Atlas.Plugin.Registration.Contract;
 
 type
-  TTestSection = class(TAtlasSettingsSection)
+  TTestSection = class(TAtlasOptionsSection, IAtlasSettingsSection)
   private
     FBuilds: Integer;
     FModule: TCheckBox;
@@ -69,7 +66,7 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
+    function OwnerId: string;
     function AreaId: string; override;
     procedure Close; override;
     property Builds: Integer read FBuilds;
@@ -252,18 +249,6 @@ begin
 end;
 
 { TAtlasSettingsSectionTests }
-
-procedure TAtlasSettingsSectionTests.FactoryCreatesNewSection;
-var
-  mProvider: IAtlasSettingsSectionProvider;
-  mFirst, mSecond: IAtlasSettingsSection;
-begin
-  mProvider := TAtlasSettingsSectionFactory.Create(TTestSection);
-  mFirst := mProvider.CreateSection;
-  mSecond := mProvider.CreateSection;
-  Assert.AreNotSame(mFirst, mSecond, 'je Seite ein neuer Abschnitt');
-  Assert.AreEqual('Editor', mFirst.AreaId);
-end;
 
 procedure TAtlasSettingsSectionTests.SourceAsksItsRoutine;
 var

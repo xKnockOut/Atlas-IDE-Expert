@@ -4,7 +4,8 @@
 /// atlas.server.findOutputSource, je Zeile stehen die passenden Muster im Ergebnisfenster von Base
 /// (IAtlasResultsItems), Hinweise ohne Treffer in der Meldungszeile. Server, Ergebnisfenster, Hinweis und Dialog
 /// reicht die Shell als TAtlasOutputServices herein; die Antwort erreicht das Modul nur, solange es angemeldet ist
-/// (Regel 3). Der letzte Text bleibt für den nächsten Aufruf im Dialog stehen.</remarks>
+/// (Regel 3). TAtlasOutputSearch gehört der Shell; der letzte Text bleibt darin für den nächsten Aufruf im Dialog
+/// stehen.</remarks>
 unit Atlas.IDE.Search.OutputSource.Hosting.Service;
 
 interface
@@ -33,16 +34,20 @@ type
     Input: TAtlasOutputInput;
   end;
 
+  /// <summary>Suche nach der Herkunft einer Ausgabe; merkt sich den zuletzt gesuchten Text.</summary>
   TAtlasOutputSearch = class
   public const
     cCommand = 'atlas.server.findOutputSource';
     /// <summary>Der erste Aufruf liest alle Projekt-Units, danach nur geänderte.</summary>
     cTimeoutMs = 60000;
-  private class var
+  private
+    FServices: TAtlasOutputServices;
     FLastText: string;
   public
+    /// <summary>Suche mit den Diensten AServices, noch ohne Text.</summary>
+    constructor Create(const AServices: TAtlasOutputServices);
     /// <summary>Dialog zeigen und die Ausgabe suchen; die Muster zeigt das Ergebnisfenster bzw. ein Hinweis.</summary>
-    class procedure Run(const AServices: TAtlasOutputServices); static;
+    procedure Run;
     /// <summary>Eingabedialog mit seinen Texten (Dienst Input).</summary>
     class function InputDialog(var AText: string): Boolean; static;
   end;
@@ -92,6 +97,12 @@ end;
 
 { TAtlasOutputSearch }
 
+constructor TAtlasOutputSearch.Create(const AServices: TAtlasOutputServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
 class function TAtlasOutputSearch.InputDialog(var AText: string): Boolean;
 var
   mTexts: TAtlasOutputDialogTexts;
@@ -104,19 +115,19 @@ begin
   Result := TAtlasOutputDialog.Execute(mTexts, AText);
 end;
 
-class procedure TAtlasOutputSearch.Run(const AServices: TAtlasOutputServices);
+procedure TAtlasOutputSearch.Run;
 var
   mText: string;
 begin
   mText := FLastText;
-  if not AServices.Input(mText) then
+  if not FServices.Input(mText) then
   begin
     Exit;
   end;
   FLastText := mText;
-  if not AServices.Command(cCommand, AServices.Answers.ArgumentsJson(mText), cTimeoutMs, Answer(AServices)) then
+  if not FServices.Command(cCommand, FServices.Answers.ArgumentsJson(mText), cTimeoutMs, Answer(FServices)) then
   begin
-    AServices.Hint(TAtlasOutputStrings.Text(TAtlasOutputTextId.NoServer));
+    FServices.Hint(TAtlasOutputStrings.Text(TAtlasOutputTextId.NoServer));
   end;
 end;
 

@@ -21,48 +21,53 @@ interface
 uses
   ToolsAPI,
   System.SysUtils,
-  Atlas.IDE.Search.Find.Contract;
-
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Hosting.Session;
 
 type
+  /// <summary>Trefferlisten im Fenster Meldungen.</summary>
   TAtlasIdeSearchMessages = class
-  private class var
+  private
+    FSession: TAtlasIdeSearchSession;
     // Name der Gruppe, in die geschrieben wird; '' = Reiter „Atlas-Suche“ der aktuellen Suche.
     FTarget: string;
-  private
+    /// <summary>Gruppe leeren und mit der Kopfzeile beginnen; im Reiter der aktuellen Suche beginnt eine neue
+    /// mitgeschriebene Liste.</summary>
+    procedure Restart(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup; const ATitle: string);
     /// <summary>Wird gerade in den Reiter „Atlas-Suche“ geschrieben, während Listen festgehalten werden
     /// können?</summary>
-    class function Recording: Boolean; static;
+    function Recording: Boolean;
   public
+    /// <summary>Reiter für die Suche von ASession.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession);
     /// <summary>Gruppe neu füllen und zeigen. ATotal: Anzahl aller Treffer (AEntries ist gekappt).</summary>
-    class procedure Show(const AFileName, ATitle: string; const AEntries: TArray<TAtlasSearchEntry>;
-      ATotal: Integer); overload; static;
+    procedure Show(const AFileName, ATitle: string; const AEntries: TArray<TAtlasSearchEntry>; ATotal: Integer);
+      overload;
     /// <summary>Wie Show, die Treffer nach Routine gruppiert (AGroups statt AEntries).</summary>
-    class procedure Show(const AFileName, ATitle: string; const AGroups: TArray<TAtlasSearchRoutineGroup>;
-      ATotal: Integer); overload; static;
+    procedure Show(const AFileName, ATitle: string; const AGroups: TArray<TAtlasSearchRoutineGroup>; ATotal: Integer);
+      overload;
     /// <summary>Nach Routine gruppieren? Liest search.resultsByRoutine.</summary>
     class function ByRoutine: Boolean; static;
     /// <summary>Gruppe leeren, Kopfzeile schreiben und zeigen (Suche über Dateien).</summary>
-    class procedure Start(const ATitle: string); static;
+    procedure Start(const ATitle: string);
     /// <summary>Treffer einer Datei anhängen.</summary>
-    class procedure AddFile(const AFileName: string; const AEntries: TArray<TAtlasSearchEntry>); overload; static;
+    procedure AddFile(const AFileName: string; const AEntries: TArray<TAtlasSearchEntry>); overload;
     /// <summary>Wie AddFile, die Treffer nach Routine gruppiert.</summary>
-    class procedure AddFile(const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>); overload;
-      static;
+    procedure AddFile(const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>); overload;
     /// <summary>Eigene Meldung anhängen (Treffer in Formulardateien, #2291); mitgeschrieben wird ALine (eine
     /// festgehaltene Liste zeigt sie als Text).</summary>
-    class procedure AddCustom(const AMessage: IOTACustomMessage; const ALine: TAtlasSearchListLine); static;
+    procedure AddCustom(const AMessage: IOTACustomMessage; const ALine: TAtlasSearchListLine);
     /// <summary>Zeile ohne Ort anhängen (Zusammenfassung, übersprungene Dateien).</summary>
-    class procedure AddTitle(const AText: string); static;
+    procedure AddTitle(const AText: string);
     /// <summary>Reiter entfernen.</summary>
     class procedure Clear; static;
     /// <summary>AProc schreibt in die Gruppe AGroup statt in den Reiter „Atlas-Suche“ (#2292, „Neu suchen“);
     /// nichts davon wird mitgeschrieben.</summary>
-    class procedure Into(const AGroup: string; const AProc: TProc); static;
+    procedure Into(const AGroup: string; const AProc: TProc);
     /// <summary>Gruppe AGroup mit den Zeilen ALines füllen und zeigen (#2292, „Festhalten“).</summary>
     class procedure WriteList(const AGroup: string; const ALines: TArray<TAtlasSearchListLine>); static;
     /// <summary>Gruppe AGroup entfernen, falls es sie gibt.</summary>
-    class procedure RemoveGroup(const AGroup: string); static;
+    procedure RemoveGroup(const AGroup: string);
   end;
 
 implementation
@@ -70,7 +75,6 @@ implementation
 uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Search.Find.Hosting.FormHitMessage,
-  Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Texts;
@@ -197,22 +201,26 @@ begin
   end;
 end;
 
-/// <summary>Gruppe leeren und mit der Kopfzeile beginnen; im Reiter der aktuellen Suche beginnt eine neue
-/// mitgeschriebene Liste.</summary>
-procedure Restart(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup; const ATitle: string;
-  ARecord: Boolean);
-begin
-  AMessages.ClearMessageGroup(ATarget);
-  if ARecord then
-  begin
-    FindKeptLists.BeginCurrent(TAtlasIdeSearchSession.Last);
-  end;
-  AddTitleLine(AMessages, ATarget, ATitle, ARecord);
-end;
-
 { TAtlasIdeSearchMessages }
 
-class function TAtlasIdeSearchMessages.Recording: Boolean;
+constructor TAtlasIdeSearchMessages.Create(ASession: TAtlasIdeSearchSession);
+begin
+  inherited Create;
+  FSession := ASession;
+end;
+
+procedure TAtlasIdeSearchMessages.Restart(const AMessages: IOTAMessageServices; const ATarget: IOTAMessageGroup;
+  const ATitle: string);
+begin
+  AMessages.ClearMessageGroup(ATarget);
+  if Recording then
+  begin
+    FindKeptLists.BeginCurrent(FSession.Last);
+  end;
+  AddTitleLine(AMessages, ATarget, ATitle, Recording);
+end;
+
+function TAtlasIdeSearchMessages.Recording: Boolean;
 begin
   Result := (FTarget = '') and (FindKeptLists <> nil);
 end;
@@ -222,8 +230,8 @@ begin
   Result := TAtlasFindSettings.Current.SearchResultsByRoutine;
 end;
 
-class procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string;
-  const AGroups: TArray<TAtlasSearchRoutineGroup>; ATotal: Integer);
+procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string; const AGroups: TArray<TAtlasSearchRoutineGroup>;
+  ATotal: Integer);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -233,7 +241,7 @@ begin
   begin
     Exit;
   end;
-  Restart(mMessages, mTarget, ATitle, Recording);
+  Restart(mMessages, mTarget, ATitle);
   AddGroups(mMessages, mTarget, AFileName, AGroups, Recording);
   mShown := EntryCount(AGroups);
   if ATotal > mShown then
@@ -244,8 +252,8 @@ begin
   mMessages.ShowMessageView(mTarget);
 end;
 
-class procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string;
-  const AEntries: TArray<TAtlasSearchEntry>; ATotal: Integer);
+procedure TAtlasIdeSearchMessages.Show(const AFileName, ATitle: string; const AEntries: TArray<TAtlasSearchEntry>;
+  ATotal: Integer);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -254,7 +262,7 @@ begin
   begin
     Exit;
   end;
-  Restart(mMessages, mTarget, ATitle, Recording);
+  Restart(mMessages, mTarget, ATitle);
   AddEntries(mMessages, mTarget, AFileName, AEntries, Recording);
   if ATotal > Length(AEntries) then
   begin
@@ -264,7 +272,7 @@ begin
   mMessages.ShowMessageView(mTarget);
 end;
 
-class procedure TAtlasIdeSearchMessages.Start(const ATitle: string);
+procedure TAtlasIdeSearchMessages.Start(const ATitle: string);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -273,11 +281,11 @@ begin
   begin
     Exit;
   end;
-  Restart(mMessages, mTarget, ATitle, Recording);
+  Restart(mMessages, mTarget, ATitle);
   mMessages.ShowMessageView(mTarget);
 end;
 
-class procedure TAtlasIdeSearchMessages.AddFile(const AFileName: string; const AEntries: TArray<TAtlasSearchEntry>);
+procedure TAtlasIdeSearchMessages.AddFile(const AFileName: string; const AEntries: TArray<TAtlasSearchEntry>);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -288,8 +296,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchMessages.AddFile(const AFileName: string;
-  const AGroups: TArray<TAtlasSearchRoutineGroup>);
+procedure TAtlasIdeSearchMessages.AddFile(const AFileName: string; const AGroups: TArray<TAtlasSearchRoutineGroup>);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -300,8 +307,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchMessages.AddCustom(const AMessage: IOTACustomMessage;
-  const ALine: TAtlasSearchListLine);
+procedure TAtlasIdeSearchMessages.AddCustom(const AMessage: IOTACustomMessage; const ALine: TAtlasSearchListLine);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -317,7 +323,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchMessages.AddTitle(const AText: string);
+procedure TAtlasIdeSearchMessages.AddTitle(const AText: string);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
@@ -339,7 +345,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchMessages.Into(const AGroup: string; const AProc: TProc);
+procedure TAtlasIdeSearchMessages.Into(const AGroup: string; const AProc: TProc);
 var
   mOld: string;
 begin
@@ -384,7 +390,7 @@ begin
   mMessages.ShowMessageView(mTarget);
 end;
 
-class procedure TAtlasIdeSearchMessages.RemoveGroup(const AGroup: string);
+procedure TAtlasIdeSearchMessages.RemoveGroup(const AGroup: string);
 var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;

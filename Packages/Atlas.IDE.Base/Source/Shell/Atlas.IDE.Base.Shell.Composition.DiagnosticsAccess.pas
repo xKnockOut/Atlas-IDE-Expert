@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
+  Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.ToolsApi.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
@@ -222,14 +222,11 @@ begin
     TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasIdeDiagnosticMode.Toggle;
+      // Dieselbe Einstellung wie Optionsseite und Palette; gilt, solange es den Modus gibt.
+      SwitchQuickToggle(TAtlasIdeDiagnosticMode.cToggleKey);
     end);
   Result := Default(TAtlasDiagnosticModeHost);
-  Result.Switch :=
-    procedure(AKey: string)
-    begin
-      TAtlasIdeQuickToggles.Switch(AKey);
-    end;
+  Result.Switch := SwitchQuickToggle;
   Result.RebindKey :=
     procedure(AKey: Word; APriority: Boolean; const AWhat: string)
     begin

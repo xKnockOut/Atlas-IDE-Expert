@@ -29,8 +29,6 @@ type
   public const
     /// <summary>Speichern so lange nach der letzten Änderung.</summary>
     cSaveDelayMs = 5000;
-  private class var
-    FInstance: TAtlasIdeCommandUsage;
   private
     FUsage: TAtlasCommandUsage;
     FSaveTimer: TTimer;
@@ -48,20 +46,17 @@ type
     /// denen tips.json liegt.</summary>
     constructor Create(const AInstallFolder: string);
     destructor Destroy; override;
-    /// <summary>Die Zählung der Sitzung oder nil (vor dem Laden, im Minimalmodus).</summary>
-    class function Instance: TAtlasIdeCommandUsage; static;
     /// <summary>%LOCALAPPDATA%\Atlas\shortcut-tips.json (Zustand der Tipps, Abschnitt "discover").</summary>
     class function TipsFile: string; static;
     /// <summary>%LOCALAPPDATA%\Atlas\usage.json (Zählung).</summary>
     class function UsageFile: string; static;
     /// <summary>Ordner mit tips.json: neben dem Plugin oder eine Ebene darüber; '' ohne Datei.</summary>
     class function FindFolder(const APluginDir: string): string; static;
-    /// <summary>„Zählung zurücksetzen“ (Einstellungen): alle Zähler auf null und sofort speichern; ohne Instanz
-    /// direkt in der Datei.</summary>
-    class procedure ResetCounts; static;
-    /// <summary>Nutzung je Befehl für die Tastenkürzel-Übersicht (#520, #600); False ohne Zählung der Sitzung.
+    /// <summary>„Zählung zurücksetzen“ (Einstellungen): alle Zähler auf null, sofort speichern und OnReset melden.
     /// </summary>
-    class function UsageOf(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean; static;
+    procedure ResetCounts;
+    /// <summary>„Zählung zurücksetzen“ ohne Zählung der Sitzung: direkt in den Dateien.</summary>
+    class procedure ResetFiles; static;
     /// <summary>tips.usageTracking übernehmen (beim Laden und nach jeder Änderung der Einstellungen).</summary>
     procedure ApplySettings;
     /// <summary>Etwas geändert: gesammelt nach cSaveDelayMs speichern.</summary>
@@ -116,16 +111,11 @@ begin
   FSaveTimer.Enabled := False;
   FSaveTimer.Interval := cSaveDelayMs;
   FSaveTimer.OnTimer := SaveTick;
-  FInstance := Self;
   ApplySettings;
 end;
 
 destructor TAtlasIdeCommandUsage.Destroy;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
   FreeAndNil(FSaveTimer);
   try
     FUsage.SaveToFiles(TipsFile, UsageFile);
@@ -163,11 +153,6 @@ begin
   TAtlasGuard.Log(Format('Tipps (#757): %d aus tips.json', [Length(FTips)]));
 end;
 
-class function TAtlasIdeCommandUsage.Instance: TAtlasIdeCommandUsage;
-begin
-  Result := FInstance;
-end;
-
 class function TAtlasIdeCommandUsage.TipsFile: string;
 begin
   Result := TAtlasCommandUsage.DefaultFile(LocalAppData);
@@ -199,38 +184,36 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeCommandUsage.ResetCounts;
-var
-  mUsage: TAtlasCommandUsage;
+/// <summary>Protokolliert das Zurücksetzen; anonym, nur die Aktion.</summary>
+procedure LogReset;
 begin
-  if FInstance <> nil then
-  begin
-    FInstance.FUsage.ResetCounts;
-    FInstance.SaveNow;
-    if Assigned(FInstance.FOnReset) then
-    begin
-      FInstance.FOnReset();
-    end;
-  end
-  else
-  begin
-    mUsage := TAtlasCommandUsage.Create;
-    try
-      mUsage.LoadFromFiles(TipsFile, UsageFile);
-      mUsage.ResetCounts;
-      mUsage.SaveToFiles(TipsFile, UsageFile);
-    finally
-      mUsage.Free;
-    end;
-  end;
-  // Anonym: nur die Aktion.
   TAtlasGuard.Log('Nutzungszählung zurückgesetzt (#757)');
 end;
 
-class function TAtlasIdeCommandUsage.UsageOf(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean;
+procedure TAtlasIdeCommandUsage.ResetCounts;
 begin
-  AEntry := TAtlasCommandUsageEntry.Create(AId);
-  Result := (FInstance <> nil) and FInstance.Usage.Find(AId, AEntry);
+  FUsage.ResetCounts;
+  SaveNow;
+  if Assigned(FOnReset) then
+  begin
+    FOnReset();
+  end;
+  LogReset;
+end;
+
+class procedure TAtlasIdeCommandUsage.ResetFiles;
+var
+  mUsage: TAtlasCommandUsage;
+begin
+  mUsage := TAtlasCommandUsage.Create;
+  try
+    mUsage.LoadFromFiles(TipsFile, UsageFile);
+    mUsage.ResetCounts;
+    mUsage.SaveToFiles(TipsFile, UsageFile);
+  finally
+    mUsage.Free;
+  end;
+  LogReset;
 end;
 
 procedure TAtlasIdeCommandUsage.ApplySettings;

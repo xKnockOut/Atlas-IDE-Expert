@@ -4,7 +4,7 @@
 /// verwenden“ als reine Daten; die Logik, die Fenster und Befehle (Hosting) brauchen, als IAtlasUnitSearchLogic, der
 /// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Zuletzt benutzte Units (#2288) kommen aus dem Verlauf von
 /// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Providers.Logic) erzeugt
-/// die Shell und reicht sie über TAtlasIdeUnitSearch.Install hinein.</remarks>
+/// die Shell und reicht sie im Konstruktor von TAtlasIdeUnitSearch hinein.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Contract;
 
 interface

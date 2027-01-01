@@ -23,6 +23,9 @@ procedure StopSafeMode;
 function StartTimes: TAtlasStartTimes;
 /// <summary>Startanteile ab dem Laden zählen; Zeitpunkt des Ladens merken.</summary>
 procedure StartStartTimes;
+/// <summary>Zeile im Meldungsfenster bei einem langsamen Start mit den langsamsten Anteilen; nur mit StartTimes.
+/// </summary>
+procedure ReportSlowStart(ALoadMs: Int64; ALimit: Integer);
 /// <summary>Startanteile freigeben (TAtlasActivity und Feature-Tabelle zählen dann schon nicht mehr mit).</summary>
 procedure FreeStartTimes;
 /// <summary>Ladezeit der Packages (#516) auswerten, wenn die Nachrichtenschleife frei ist (ALoadMs nach dem Laden).
@@ -43,7 +46,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Diagnostics.Watchdog,
   Atlas.Vcl.Diagnostics.PackageLoadService,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Language,
+  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Diagnostics.Export,
   Atlas.Plugin.Status.Registry,
@@ -126,6 +131,19 @@ begin
   StartTimesInstance := TAtlasStartTimes.Create;
   // Ladezeit der Packages (#516): ab jetzt auf das Laden hören.
   TAtlasPackageLoadService.Start(PluginSettings.Current.DiagnosticsPackageLoadTimes);
+end;
+
+procedure ReportSlowStart(ALoadMs: Int64; ALimit: Integer);
+var
+  mParts: string;
+begin
+  mParts := StartTimes.SlowestText;
+  if mParts <> '' then
+  begin
+    mParts := ': ' + mParts;
+  end;
+  TAtlasIdeHost.Message(TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.StartSlow,
+    [ALoadMs, ALimit, StartTimes.Total, mParts]));
 end;
 
 procedure FreeStartTimes;

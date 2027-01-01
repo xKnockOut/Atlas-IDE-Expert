@@ -29,6 +29,7 @@ uses
   Atlas.IDE.Base.Adapters.SettingsPalette,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
+  Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes;
@@ -75,11 +76,7 @@ begin
     begin
       TAtlasOptionsRegistration.ShowSetting(AName);
     end;
-  mSource.OnToggle :=
-    procedure(AName: string)
-    begin
-      TAtlasIdeQuickToggles.Switch(AName);
-    end;
+  mSource.OnToggle := SwitchQuickToggle;
 end;
 
 end.

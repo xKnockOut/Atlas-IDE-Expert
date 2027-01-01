@@ -56,6 +56,7 @@ uses
   System.Classes,
   Vcl.AppEvnts,
   Atlas.Plugin.Commands.Usage,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Notifications.Contract,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow,
   Atlas.IDE.Base.Commands.Hosting.Usage,
@@ -64,11 +65,14 @@ uses
 type
   /// <summary>Tipps und Zählung; Tabelle der Kürzel und Merker zum Aufrufweg in TAtlasIdeShortcutKeys.</summary>
   TAtlasIdeShortcutTips = class(TAtlasIdeShortcutKeys)
-  private class var
-    FInstance: TAtlasIdeShortcutTips;
   private
     /// <summary>Gemeinsame Zählung (#757); gehört der Komposition.</summary>
     FHolder: TAtlasIdeCommandUsage;
+    /// <summary>Öffnet die Tastenkürzel-Übersicht mit allen Kürzeln.</summary>
+    FShowKeys: TProc;
+    /// <summary>Gilt bis zur Freigabe: Eingereihte Tipps und Einträge der Benachrichtigungszentrale prüfen sie.
+    /// </summary>
+    FAlive: IAtlasRequestAlive;
     FEvents: TApplicationEvents;
     FWindow: TAtlasShortcutTipWindow;
     FActive: Boolean;
@@ -89,7 +93,7 @@ type
     /// <summary>„Nicht mehr zeigen“ für den Tipp zu AId (Fenster und Benachrichtigung).</summary>
     procedure SetNever(const AId: string);
     /// <summary>Aktionen des Eintrags in der Benachrichtigungszentrale (#601).</summary>
-    class function TipActions(const AId: string): TArray<TAtlasNotificationAction>; static;
+    function TipActions(const AId: string): TArray<TAtlasNotificationAction>;
     /// <summary>Merkt die Zählung als geändert; gespeichert wird gesammelt.</summary>
     procedure Changed;
     /// <summary>Speichert die Zählung sofort.</summary>
@@ -102,7 +106,7 @@ type
     /// <summary>Wie oben mit schon bekanntem Kürzel und Beschriftung (Aktion der IDE).</summary>
     procedure MouseUse(const AId, AKeyText, ACaption: string); overload;
     /// <summary>Prüft den Tipp zu AId nach der Aktion im Hauptthread; nur bei eingeschalteten Tipps.</summary>
-    class procedure Queue(const AId, AKeyText, ACaption: string; AKnown: Boolean); static;
+    procedure Queue(const AId, AKeyText, ACaption: string; AKnown: Boolean);
     /// <summary>Prüft den Tipp zu AId; Kürzel und Beschriftung kommen aus der Aktion.</summary>
     procedure Consider(const AId: string); overload;
     /// <summary>Prüft, ob der Tipp zu AId mit Kürzel AKeyText und Beschriftung ACaption jetzt gezeigt wird.</summary>
@@ -118,14 +122,13 @@ type
     /// <summary>Titel des Tipps zum Befehl aus tips.json in der Sprache der IDE; '' ohne.</summary>
     function TipTitle(const AId: string): string;
   public
-    /// <summary>AHolder: gemeinsame Zählung (#757), muss länger leben als die Tipps.</summary>
-    constructor Create(AHolder: TAtlasIdeCommandUsage);
+    /// <summary>AHolder: gemeinsame Zählung (#757), muss länger leben als die Tipps; AShowKeys öffnet die
+    /// Tastenkürzel-Übersicht mit allen Kürzeln.</summary>
+    constructor Create(AHolder: TAtlasIdeCommandUsage; const AShowKeys: TProc);
     destructor Destroy; override;
-    /// <summary>Die laufenden Tipps oder nil.</summary>
-    class function Instance: TAtlasIdeShortcutTips; static;
     /// <summary>Ein Befehl von Atlas oder eine Aktion wurde per Menü, Kontextmenü oder Befehlspalette aufgerufen
-    /// (AId: Befehl der Palette bzw. Name der Aktion). Ohne laufende Tipps nichts.</summary>
-    class procedure Invoked(const AId: string); static;
+    /// (AId: Befehl der Palette bzw. Name der Aktion).</summary>
+    procedure Invoked(const AId: string);
     /// <summary>Taste einer Atlas-Funktion ohne Befehl der Befehlspalette (TAtlasShortcutTips.IsKeyOnly), für die
     /// Karte „Atlas entdecken“ (#757): die Taste, die Atlas gerade hält; bei Vervollständigung und Parameter-Hint
     /// ohne eigene Taste die der IDE (Code Insight). False, wenn AId keine solche Funktion ist.</summary>
@@ -147,7 +150,6 @@ implementation
 
 uses
   Atlas.Plugin.Commands.ShortcutTips,
-  Atlas.Plugin.Diagnostics.MainThread,
   Winapi.Messages,
   System.Types,
   Vcl.Controls,
@@ -164,8 +166,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Windows,
-  Atlas.IDE.Base.Commands.Hosting.KeyMap;
+  Atlas.ToolsApi.Editor.Windows;
 
 /// <summary>Angehaltene Debug-Sitzung (Haltepunkt, Ausnahme).</summary>
 function DebugPaused: Boolean;
@@ -238,20 +239,21 @@ end;
 
 { TAtlasIdeShortcutTips }
 
-constructor TAtlasIdeShortcutTips.Create(AHolder: TAtlasIdeCommandUsage);
+constructor TAtlasIdeShortcutTips.Create(AHolder: TAtlasIdeCommandUsage; const AShowKeys: TProc);
 begin
   inherited Create;
-  FInstance := Self;
   FHolder := AHolder;
+  FShowKeys := AShowKeys;
+  FAlive := TAtlasRequestAlive.Create;
   FEvents := TApplicationEvents.Create(nil);
   UpdateActive;
 end;
 
 destructor TAtlasIdeShortcutTips.Destroy;
 begin
-  if FInstance = Self then
+  if FAlive <> nil then
   begin
-    FInstance := nil;
+    FAlive.Kill;
   end;
   // Erst abmelden, dann freigeben (#493).
   FreeAndNil(FEvents);
@@ -322,14 +324,7 @@ end;
 
 procedure TAtlasIdeShortcutTips.AllKeysClick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.ShortcutTips,
-    procedure
-    begin
-      if TAtlasIdeKeyMap.Instance <> nil then
-      begin
-        TAtlasIdeKeyMap.Instance.ShowAll;
-      end;
-    end);
+  TAtlasGuard.Run(TAtlasFeature.ShortcutTips, FShowKeys);
 end;
 
 procedure TAtlasIdeShortcutTips.SetNever(const AId: string);
@@ -353,27 +348,24 @@ begin
     end);
 end;
 
-class function TAtlasIdeShortcutTips.TipActions(const AId: string): TArray<TAtlasNotificationAction>;
+function TAtlasIdeShortcutTips.TipActions(const AId: string): TArray<TAtlasNotificationAction>;
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   Result := nil;
   if TAtlasSettings.Current.KeyOverview then
   begin
     Result := [TAtlasNotificationCenter.Action(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ShortcutTipAllKeys),
-      procedure
-      begin
-        if TAtlasIdeKeyMap.Instance <> nil then
-        begin
-          TAtlasIdeKeyMap.Instance.ShowAll;
-        end;
-      end)];
+      FShowKeys)];
   end;
   Result := Result + [TAtlasNotificationCenter.Action(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ShortcutTipNever),
     procedure
     begin
-      // Die Tipps können inzwischen beendet sein: nur über die laufende Instanz.
-      if FInstance <> nil then
+      // Die Tipps können inzwischen beendet sein.
+      if mAlive.Alive then
       begin
-        FInstance.SetNever(AId);
+        SetNever(AId);
       end;
     end)];
 end;
@@ -421,8 +413,9 @@ begin
   Queue(AId, AKeyText, ACaption, True);
 end;
 
-class procedure TAtlasIdeShortcutTips.Queue(const AId, AKeyText, ACaption: string; AKnown: Boolean);
+procedure TAtlasIdeShortcutTips.Queue(const AId, AKeyText, ACaption: string; AKnown: Boolean);
 var
+  mAlive: IAtlasRequestAlive;
   mId, mKeyText, mCaption: string;
   mKnown: Boolean;
 begin
@@ -435,23 +428,24 @@ begin
   mKeyText := AKeyText;
   mCaption := ACaption;
   mKnown := AKnown;
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.ShortcutTips,
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.ShortcutTips,
         procedure
         begin
-          if FInstance = nil then
+          if not mAlive.Alive then
           begin
             Exit;
           end;
           if mKnown then
           begin
-            FInstance.Consider(mId, mKeyText, mCaption, False);
+            Consider(mId, mKeyText, mCaption, False);
           end
           else
           begin
-            FInstance.Consider(mId);
+            Consider(mId);
           end;
         end);
     end);
@@ -589,21 +583,15 @@ begin
   end;
 end;
 
-class function TAtlasIdeShortcutTips.Instance: TAtlasIdeShortcutTips;
+procedure TAtlasIdeShortcutTips.Invoked(const AId: string);
 begin
-  Result := FInstance;
-end;
-
-class procedure TAtlasIdeShortcutTips.Invoked(const AId: string);
-begin
-  if (FInstance = nil) or not FInstance.FActive or (Trim(AId) = '') or
-    TAtlasGuard.Disabled(TAtlasFeature.ShortcutTips) then
+  if not FActive or (Trim(AId) = '') or TAtlasGuard.Disabled(TAtlasFeature.ShortcutTips) then
   begin
     Exit;
   end;
   try
-    FInstance.Explicit(AId);
-    FInstance.MouseUse(AId);
+    Explicit(AId);
+    MouseUse(AId);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.ShortcutTips, E);

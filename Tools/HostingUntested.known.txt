@@ -18,8 +18,6 @@ Atlas.IDE.Assistants.Access.Hosting.LinkMenu
 Atlas.IDE.Assistants.Access.Hosting.LogWindow
 Atlas.IDE.Assistants.Ai.Hosting.IdePlugin
 Atlas.IDE.Assistants.Ai.Hosting.IdeProviders
-Atlas.IDE.Base.ActivityBar.Hosting.Service
-Atlas.IDE.Base.CodeTemplates.Hosting.Engine
 Atlas.IDE.Base.Commands.Hosting.Bindings
 Atlas.IDE.Base.Commands.Hosting.IdeKeys
 Atlas.IDE.Base.Commands.Hosting.KeyList
@@ -34,11 +32,8 @@ Atlas.IDE.Base.Commands.Hosting.Services
 Atlas.IDE.Base.Commands.Hosting.ShortcutKeys
 Atlas.IDE.Base.Commands.Hosting.ShortcutTips
 Atlas.IDE.Base.Commands.Hosting.Usage
-Atlas.IDE.Base.ElementHelp.Hosting.Keys
-Atlas.IDE.Base.Outline.Hosting.Breadcrumbs
 Atlas.IDE.Base.Outline.Hosting.CrumbCard
 Atlas.IDE.Base.Outline.Hosting.CrumbLists
-Atlas.IDE.Base.Outline.Hosting.CrumbMenu
 Atlas.IDE.Base.Outline.Hosting.CrumbProbe
 Atlas.IDE.Base.Outline.Hosting.NavigationHiding
 Atlas.IDE.Base.Outline.Hosting.NavigationOption
@@ -62,8 +57,6 @@ Atlas.IDE.Base.Settings.Hosting.ServerTool
 Atlas.IDE.Base.Settings.Hosting.SubPages
 Atlas.IDE.Base.Settings.Hosting.Transfer
 Atlas.IDE.Base.Setup.Hosting.Checklist
-Atlas.IDE.Base.UnitProfile.Hosting.Frame
-Atlas.IDE.Base.UnitProfile.Hosting.Service
 Atlas.IDE.Bookmarks.Marks.Hosting.Ide
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn
@@ -206,8 +199,8 @@ Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns
 Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow
 Atlas.IDE.Debugger.Debug.Hosting.StepInto
 Atlas.IDE.Debugger.Debug.Hosting.StepsBar
-Atlas.IDE.Debugger.Debug.Hosting.StopColumn
 Atlas.IDE.Debugger.Debug.Hosting.StopAccess
+Atlas.IDE.Debugger.Debug.Hosting.StopColumn
 Atlas.IDE.Debugger.Debug.Hosting.StopView
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator
 Atlas.IDE.Debugger.Debug.Hosting.Threads
@@ -215,8 +208,8 @@ Atlas.IDE.Debugger.Debug.Hosting.TimeChart
 Atlas.IDE.Debugger.Debug.Hosting.Trace
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable
 Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes
-Atlas.IDE.Debugger.Debug.Hosting.ValueRequest
 Atlas.IDE.Debugger.Debug.Hosting.ValueAccess
+Atlas.IDE.Debugger.Debug.Hosting.ValueRequest
 Atlas.IDE.Debugger.Debug.Hosting.Variables
 Atlas.IDE.Debugger.Debug.Hosting.VariablesLists
 Atlas.IDE.Debugger.Debug.Hosting.VariablesStore
@@ -372,9 +365,7 @@ Atlas.IDE.Editor.Wheel.Hosting.Editor
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox
 Atlas.IDE.Help.DocBrowser.Hosting.Frame
 Atlas.IDE.Help.DocBrowser.Hosting.Service
-Atlas.IDE.Rules.BaselineView.Hosting.Frame
 Atlas.IDE.Rules.BaselineView.Hosting.Texts
-Atlas.IDE.Rules.BaselineView.Hosting.Window
 Atlas.IDE.Rules.DfmRules.Hosting.Apply
 Atlas.IDE.Rules.FalseAlarm.Hosting.Actions
 Atlas.IDE.Rules.Ownership.Hosting.Hints
@@ -383,7 +374,6 @@ Atlas.IDE.Search.Find.Hosting.AcrossFiles
 Atlas.IDE.Search.Find.Hosting.BarArrange
 Atlas.IDE.Search.Find.Hosting.BarFields
 Atlas.IDE.Search.Find.Hosting.Commands
-Atlas.IDE.Search.Find.Hosting.Counter
 Atlas.IDE.Search.Find.Hosting.CustomMessage
 Atlas.IDE.Search.Find.Hosting.Editor
 Atlas.IDE.Search.Find.Hosting.FileSearch
@@ -391,16 +381,10 @@ Atlas.IDE.Search.Find.Hosting.FormHitMessage
 Atlas.IDE.Search.Find.Hosting.FormHits
 Atlas.IDE.Search.Find.Hosting.HistoryFile
 Atlas.IDE.Search.Find.Hosting.Keep
-Atlas.IDE.Search.Find.Hosting.MessageList
 Atlas.IDE.Search.Find.Hosting.Painter
-Atlas.IDE.Search.Find.Hosting.ReplaceWindow
 Atlas.IDE.Search.Find.Hosting.Replacing
-Atlas.IDE.Search.Find.Hosting.Session
 Atlas.IDE.Search.Find.Hosting.Stepping
-Atlas.IDE.Search.Find.Hosting.VcsHistory
 Atlas.IDE.Search.Query.Hosting.Service
-Atlas.IDE.Search.Query.Hosting.Window
-Atlas.IDE.Search.UnitSearch.Hosting.Actions
 Atlas.IDE.Search.UnitSearch.Hosting.Commands
 Atlas.IDE.Search.UnitSearch.Hosting.Data
 Atlas.IDE.Search.UnitSearch.Hosting.Painter

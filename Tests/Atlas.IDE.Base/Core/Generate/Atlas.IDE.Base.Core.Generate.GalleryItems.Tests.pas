@@ -26,6 +26,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.Gallery,
   Atlas.IDE.Base.Core.Generate.GalleryItems;
 
 function Command(const AId, ACaption, ADescription: string): TAtlasModuleCommand;

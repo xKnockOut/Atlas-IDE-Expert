@@ -3,78 +3,116 @@
 /// <remarks>
 /// Zustand der Atlas-Suche im Editor (#877, #878, #893), geteilt von Leiste, Zeichner, Zähler, Suche über Dateien,
 /// Schritten und Ersetzen: letzte Suche, offene Leiste, Stand beim Öffnen, Verlauf und die Suche über Dateien.
-/// TAtlasIdeSearch (Commands) legt ihn in Install an und räumt ihn in Uninstall ab. Nur im Hauptthread.</remarks>
+/// TAtlasIdeSearch (Commands) legt ihn an, reicht ihn den Teilen im Konstruktor und gibt ihn zuletzt frei. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.Session;
 
 interface
 
 uses
   System.SysUtils,
-  Vcl.ExtCtrls,
   Atlas.IDE.Search.Find.Hosting.Bar,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Hosting.HistoryFile,
   Atlas.IDE.Search.Find.Contract;
 
 type
-  /// <summary>Suche über Dateien (#893): Ergebnisse, Schlüssel der Suche, Stand und was danach kommt.</summary>
-  TAtlasIdeSearchFilesState = record
-    List: IAtlasReplaceList;
-    Key: string;
-    Done: Boolean;
-    Listed: Boolean;
-    After: TProc;
-    // Pause im Tippen, nach der die Suche beginnt.
-    Timer: TTimer;
+  /// <summary>Suche über Dateien (#893): Ergebnisse, Schlüssel der Suche, Stand und was danach kommt. Gehört der
+  /// Sitzung.</summary>
+  TAtlasIdeSearchFilesState = class
+  private
+    FList: IAtlasReplaceList;
+    FKey: string;
+    FDone: Boolean;
+    FListed: Boolean;
+    FAfter: TProc;
+  public
+    /// <summary>Ergebnisse; nil ohne Suche.</summary>
+    property List: IAtlasReplaceList read FList write FList;
+    /// <summary>Schlüssel der Suche (TAtlasIdeSearchSession.FilesKey); '' ohne.</summary>
+    property Key: string read FKey write FKey;
+    /// <summary>Ist die Suche fertig?</summary>
+    property Done: Boolean read FDone write FDone;
+    /// <summary>Stehen die Treffer im Reiter „Atlas-Suche“?</summary>
+    property Listed: Boolean read FListed write FListed;
+    /// <summary>Was nach der Suche kommt; nil ohne.</summary>
+    property After: TProc read FAfter write FAfter;
   end;
 
+  /// <summary>Zustand der laufenden Suche; gehört TAtlasIdeSearch.</summary>
   TAtlasIdeSearchSession = class
-  public class var
-    Last: TAtlasSearchQuery;
-    // Steigt bei jeder neuen Suche; Teil des Schlüssels des Zeichners.
-    Version: Integer;
-    // Leiste der laufenden Suche und Stand beim Öffnen.
-    Bar: TAtlasSearchBar;
-    Origin: TAtlasSearchPos;
-    Selection: TAtlasSearchArea;
-    FileName: string;
-    Highlight: Boolean;
-    // Schlüssel der zuletzt im Reiter „Atlas-Suche“ gelisteten Suche in einer Datei.
-    ListedKey: string;
-    // Zähler der Suche im Verlauf (#2289) zur letzten Suche; '' ohne begonnene Suche. Setzt TAtlasIdeSearchVcsHistory.
-    HistoryCounter: string;
-    Histories: TAtlasIdeSearchHistories;
-    Files: TAtlasIdeSearchFilesState;
+  private
+    FLast: TAtlasSearchQuery;
+    FVersion: Integer;
+    FBar: TAtlasSearchBar;
+    FOrigin: TAtlasSearchPos;
+    FSelection: TAtlasSearchArea;
+    FFileName: string;
+    FHighlight: Boolean;
+    FListedKey: string;
+    FHistoryCounter: string;
+    FHistories: TAtlasIdeSearchHistories;
+    FFiles: TAtlasIdeSearchFilesState;
   public
+    /// <summary>Leere Suche mit den Verläufen AHistories (nil = keine); gibt sie mit frei.</summary>
+    constructor Create(AHistories: TAtlasIdeSearchHistories);
+    /// <summary>Gibt die Verläufe und den Stand der Suche über Dateien frei.</summary>
+    destructor Destroy; override;
     /// <summary>Schreibt AText in die Meldungsansicht (TAtlasFindServices.Message).</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Meldung in der Leiste bis zur nächsten Suche.</summary>
-    class procedure Notice(const AText: string); static;
+    procedure Notice(const AText: string);
     /// <summary>Hinweis in der offenen Leiste (Notice), sonst in den Meldungen (Say).</summary>
-    class procedure Tell(const AText: string); static;
+    procedure Tell(const AText: string);
     /// <summary>Neue Suche für den Zeichner; der oberste Editor zeichnet neu.</summary>
-    class procedure Repaint; static;
+    procedure Repaint;
     /// <summary>Ist eine Leiste offen und sichtbar?</summary>
-    class function BarOpen: Boolean; static;
+    function BarOpen: Boolean;
     /// <summary>Text im Ersetzen-Feld der aktuellen Leiste; leer ohne Leiste.</summary>
-    class function ReplaceText: string; static;
+    function ReplaceText: string;
     /// <summary>Speichert die Verläufe, falls es sie gibt.</summary>
-    class procedure SaveHistories; static;
+    procedure SaveHistories;
     /// <summary>Schlüssel der Suche AQuery über Dateien.</summary>
     class function FilesKey(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>Gehört die Suche über Dateien (laufend oder fertig) zur letzten Suche?</summary>
-    class function FilesCurrent: Boolean; static;
+    function FilesCurrent: Boolean;
     /// <summary>„1 Datei“, „3 Dateien“.</summary>
     class function Plural(ACount: Integer; AOne, AMany: TAtlasFindTextId): string; static;
     /// <summary>Zusatz „Bezeichner“ für Titel, wenn die letzte Suche nur Bezeichner findet.</summary>
-    class function IdentifierMode: string; static;
+    function IdentifierMode: string;
     /// <summary>Zusatz „Bezeichner“ für Titel einer Suche mit AQuery.</summary>
     class function IdentifierModeOf(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>„n Treffer in m Dateien“ der Suche über Dateien im Format AId.</summary>
-    class function FilesCounter(AId: TAtlasFindTextId): string; static;
+    function FilesCounter(AId: TAtlasFindTextId): string;
     /// <summary>Abfrage einer festgehaltenen Liste (#2292) für den Editor mit AFileName: Eine Auswahl gilt nur in
     /// ihrer Datei, sonst die ganze Unit.</summary>
     class function PresetFor(const APreset: TAtlasSearchQuery; const AFileName: string): TAtlasSearchQuery; static;
+    /// <summary>Die Auswahl der letzten Suche gilt nur in ihrer Datei; im Editor mit AFileName sonst die ganze Unit.
+    /// </summary>
+    procedure LimitSelectionTo(const AFileName: string);
+    /// <summary>Letzte Suche.</summary>
+    property Last: TAtlasSearchQuery read FLast write FLast;
+    /// <summary>Steigt bei jeder neuen Suche; Teil des Schlüssels des Zeichners.</summary>
+    property Version: Integer read FVersion;
+    /// <summary>Leiste der laufenden Suche; nil ohne.</summary>
+    property Bar: TAtlasSearchBar read FBar write FBar;
+    /// <summary>Ursprung der Suche: Cursor bzw. Anfang der Markierung beim Öffnen der Leiste.</summary>
+    property Origin: TAtlasSearchPos read FOrigin write FOrigin;
+    /// <summary>Markierung beim Öffnen der Leiste.</summary>
+    property Selection: TAtlasSearchArea read FSelection write FSelection;
+    /// <summary>Datei des Editors beim Öffnen der Leiste.</summary>
+    property FileName: string read FFileName write FFileName;
+    /// <summary>Werden die Treffer im Editor hervorgehoben?</summary>
+    property Highlight: Boolean read FHighlight write FHighlight;
+    /// <summary>Schlüssel der zuletzt im Reiter „Atlas-Suche“ gelisteten Suche in einer Datei.</summary>
+    property ListedKey: string read FListedKey write FListedKey;
+    /// <summary>Zähler der Suche im Verlauf (#2289) zur letzten Suche; '' ohne begonnene Suche. Setzt
+    /// TAtlasIdeSearchVcsHistory.</summary>
+    property HistoryCounter: string read FHistoryCounter write FHistoryCounter;
+    /// <summary>Such-, Ersetzen- und Maskenverlauf; nil ohne.</summary>
+    property Histories: TAtlasIdeSearchHistories read FHistories;
+    /// <summary>Stand der Suche über Dateien; nie nil.</summary>
+    property Files: TAtlasIdeSearchFilesState read FFiles;
   end;
 
 implementation
@@ -87,6 +125,20 @@ uses
 
 { TAtlasIdeSearchSession }
 
+constructor TAtlasIdeSearchSession.Create(AHistories: TAtlasIdeSearchHistories);
+begin
+  inherited Create;
+  FHistories := AHistories;
+  FFiles := TAtlasIdeSearchFilesState.Create;
+end;
+
+destructor TAtlasIdeSearchSession.Destroy;
+begin
+  FreeAndNil(FFiles);
+  FreeAndNil(FHistories);
+  inherited Destroy;
+end;
+
 class procedure TAtlasIdeSearchSession.Say(const AText: string);
 var
   mWriter: TProc<string>;
@@ -98,7 +150,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchSession.Notice(const AText: string);
+procedure TAtlasIdeSearchSession.Notice(const AText: string);
 begin
   if Bar <> nil then
   begin
@@ -106,7 +158,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchSession.Tell(const AText: string);
+procedure TAtlasIdeSearchSession.Tell(const AText: string);
 begin
   if BarOpen then
   begin
@@ -118,23 +170,23 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchSession.Repaint;
+procedure TAtlasIdeSearchSession.Repaint;
 var
   mView: IOTAEditView;
 begin
-  Inc(Version);
+  Inc(FVersion);
   if TAtlasIdeSearchEditor.TopView(mView) then
   begin
     mView.Paint;
   end;
 end;
 
-class function TAtlasIdeSearchSession.BarOpen: Boolean;
+function TAtlasIdeSearchSession.BarOpen: Boolean;
 begin
   Result := (Bar <> nil) and Bar.Visible;
 end;
 
-class function TAtlasIdeSearchSession.ReplaceText: string;
+function TAtlasIdeSearchSession.ReplaceText: string;
 begin
   Result := '';
   if Bar <> nil then
@@ -143,7 +195,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchSession.SaveHistories;
+procedure TAtlasIdeSearchSession.SaveHistories;
 begin
   if Histories <> nil then
   begin
@@ -156,7 +208,7 @@ begin
   Result := AQuery.FilesKey;
 end;
 
-class function TAtlasIdeSearchSession.FilesCurrent: Boolean;
+function TAtlasIdeSearchSession.FilesCurrent: Boolean;
 begin
   Result := (Files.List <> nil) and FindLogic.SpansFiles(Last.Scope) and (Files.Key = FilesKey(Last));
 end;
@@ -173,7 +225,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSearchSession.IdentifierMode: string;
+function TAtlasIdeSearchSession.IdentifierMode: string;
 begin
   Result := IdentifierModeOf(Last);
 end;
@@ -195,7 +247,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSearchSession.FilesCounter(AId: TAtlasFindTextId): string;
+function TAtlasIdeSearchSession.FilesCounter(AId: TAtlasFindTextId): string;
 var
   mFiles: Integer;
 begin
@@ -213,6 +265,14 @@ begin
     Result.Scope := TAtlasSearchScope.UnitFile;
   end;
   Result.FileName := AFileName;
+end;
+
+procedure TAtlasIdeSearchSession.LimitSelectionTo(const AFileName: string);
+begin
+  if (FLast.Scope = TAtlasSearchScope.Selection) and not TPathKeys.Same(FLast.FileName, AFileName) then
+  begin
+    FLast.Scope := TAtlasSearchScope.UnitFile;
+  end;
 end;
 
 end.

@@ -23,19 +23,27 @@ uses
   System.Types,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog,
   Atlas.IDE.Base.Foundation.KeyBindings,
   Atlas.Plugin.Commands.Contract;
 
 type
+  /// <summary>Fenster, Taste und Palettenbefehle der Schnellschalter. Lesen und Umschalten selbst geht ohne Objekt
+  /// (Klassenmethoden); wer umschaltet, frischt ein laufendes Objekt mit Refresh auf.</summary>
   TAtlasIdeQuickToggles = class(TAtlasPopupFormHolder<TAtlasQuickToggleWindow>)
-  private class var
-    FInstance: TAtlasIdeQuickToggles;
   private
+    /// <summary>Marke für Taste, Fenster und Befehle; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
     FKey: IAtlasKeyBinding;
     FOnAnchor: TFunc<TPoint>;
-    /// <summary>Frischt die Zeilen im offenen Fenster auf.</summary>
-    procedure Refresh;
+    /// <summary>Show bzw. Refresh, solange das Objekt lebt; danach ohne Wirkung.</summary>
+    function ShowWhileAlive: TProc;
+    /// <summary>Siehe ShowWhileAlive.</summary>
+    function RefreshWhileAlive: TProc;
+    /// <summary>Palettenbefehl für den Schalter AKey; eigene Funktion, damit jeder Befehl seinen Schlüssel festhält.
+    /// </summary>
+    function SwitchCommand(const AKey: string): TProc;
     /// <summary>Schalter übernommen: Struktur der IDE abgleichen und neu zeichnen.</summary>
     class procedure Applied; static;
     /// <summary>Fragt, ob der Schalter AItem für die Sitzung oder dauerhaft gilt; False bei Abbruch.</summary>
@@ -47,10 +55,11 @@ type
     destructor Destroy; override;
     /// <summary>Schalter mit Zustand: gespeicherte Werte, atlas.json des aktiven Projekts, Sitzungswerte.</summary>
     class function Items: TArray<TAtlasQuickToggleItem>; static;
-    /// <summary>Schalter AKey umschalten (Palette, Menü Atlas); bei Projektwert mit Nachfrage.</summary>
-    class procedure Switch(const AKey: string); static;
-    /// <summary>Schaltet AItem um, für die Sitzung oder dauerhaft.</summary>
-    class procedure SwitchItem(const AItem: TAtlasQuickToggleItem); static;
+    /// <summary>Schalter AKey umschalten (Palette, Menü Atlas); bei Projektwert mit Nachfrage. True, wenn umgeschaltet
+    /// wurde.</summary>
+    class function Switch(const AKey: string): Boolean; static;
+    /// <summary>Schaltet AItem um, für die Sitzung oder dauerhaft; False nach Abbruch oder Schreibfehler.</summary>
+    class function SwitchItem(const AItem: TAtlasQuickToggleItem): Boolean; static;
     /// <summary>„Alles aus für diese Sitzung“ bzw. wieder an.</summary>
     class procedure ToggleAllOff; static;
     /// <summary>Wirksamer Zustand von AKey wie im Fenster (Sitzung, Projekt, gespeichert); ermittelt nur diesen
@@ -59,6 +68,8 @@ type
     /// <summary>Zustand von AKey in AItems (aus Items).</summary>
     class function Checked(const AItems: TArray<TAtlasQuickToggleItem>; const AKey: string): Boolean; overload;
       static;
+    /// <summary>Frischt die Zeilen im offenen Fenster auf; nach jedem Umschalten.</summary>
+    procedure Refresh;
     /// <summary>Tastenkürzel nach den Einstellungen (neu) belegen (#494).</summary>
     procedure Rebind;
     /// <summary>Fenster mit der linken unteren Ecke an AAnchor öffnen; offen: schließen.</summary>
@@ -103,33 +114,61 @@ const
 constructor TAtlasIdeQuickToggles.Create(AOwner: TComponent);
 var
   mBindings: IAtlasKeyBindings;
-  mShow: TProc;
 begin
   inherited Create(AOwner);
-  FInstance := Self;
+  FAlive := TAtlasRequestAlive.Create;
   // Taste über den Vertrag von Base (IAtlasKeyBindings); ohne ihn öffnet nur das Statusfeld die Schnellschalter.
   if TAtlasSettingsHost.First(IAtlasKeyBindings, mBindings) then
   begin
-    mShow :=
-      procedure
-      begin
-        Show;
-      end;
     FKey := mBindings.NewBinding('Atlas.QuickToggles', 'Atlas-Schnellschalter',
-      TAtlasGuard.Wrap(TAtlasFeature.Settings, mShow));
+      TAtlasGuard.Wrap(TAtlasFeature.Settings, ShowWhileAlive()));
   end;
   Rebind;
 end;
 
 destructor TAtlasIdeQuickToggles.Destroy;
 begin
-  if FInstance = Self then
+  if FAlive <> nil then
   begin
-    FInstance := nil;
+    FAlive.Kill;
   end;
   FKey := nil;
   FreeWindow;
   inherited;
+end;
+
+function TAtlasIdeQuickToggles.ShowWhileAlive: TProc;
+var
+  mOwner: TAtlasIdeQuickToggles;
+  mAlive: IAtlasRequestAlive;
+begin
+  mOwner := Self;
+  mAlive := FAlive;
+  Result :=
+    procedure
+    begin
+      if mAlive.Alive then
+      begin
+        mOwner.Show;
+      end;
+    end;
+end;
+
+function TAtlasIdeQuickToggles.RefreshWhileAlive: TProc;
+var
+  mOwner: TAtlasIdeQuickToggles;
+  mAlive: IAtlasRequestAlive;
+begin
+  mOwner := Self;
+  mAlive := FAlive;
+  Result :=
+    procedure
+    begin
+      if mAlive.Alive then
+      begin
+        mOwner.Refresh;
+      end;
+    end;
 end;
 
 procedure TAtlasIdeQuickToggles.Refresh;
@@ -149,10 +188,6 @@ begin
   if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
     TAtlasIdeEditorRefresh.InvalidateTop(mServices);
-  end;
-  if FInstance <> nil then
-  begin
-    FInstance.Refresh;
   end;
 end;
 
@@ -226,27 +261,28 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeQuickToggles.Switch(const AKey: string);
+class function TAtlasIdeQuickToggles.Switch(const AKey: string): Boolean;
 var
   mItem: TAtlasQuickToggleItem;
 begin
+  Result := False;
   for mItem in Items do
   begin
     if SameText(mItem.Toggle.Key, AKey) then
     begin
-      SwitchItem(mItem);
-      Exit;
+      Exit(SwitchItem(mItem));
     end;
   end;
 end;
 
-class procedure TAtlasIdeQuickToggles.SwitchItem(const AItem: TAtlasQuickToggleItem);
+class function TAtlasIdeQuickToggles.SwitchItem(const AItem: TAtlasQuickToggleItem): Boolean;
 var
   mTarget: TAtlasToggleTarget;
   mStored: TAtlasPluginSettings;
   mSession: TAtlasToggleSession;
   mJson: string;
 begin
+  Result := False;
   mTarget := TAtlasToggleTarget.Global;
   // Sitzungswert über einem Projektwert: ein weiterer Klick gilt wieder nur für die Sitzung.
   if AItem.Session then
@@ -279,6 +315,7 @@ begin
   end;
   TAtlasSettingsHost.SetSession(mSession);
   Applied;
+  Result := True;
 end;
 
 class procedure TAtlasIdeQuickToggles.ToggleAllOff;
@@ -322,6 +359,8 @@ begin
 end;
 
 procedure TAtlasIdeQuickToggles.Show(const AAnchor: TPoint);
+var
+  mRefresh: TProc;
 begin
   // Zweiter Aufruf schließt.
   if Window <> nil then
@@ -330,13 +369,18 @@ begin
     Exit;
   end;
   Hold(TAtlasQuickToggleWindow.CreateToggles(Application, TAtlasIdeStyle.Colors));
+  // Das Fenster gehört der Anwendung und kann länger leben als dieses Objekt (Nachfrage beim Umschalten).
+  mRefresh := RefreshWhileAlive();
   Window.OnToggle :=
     procedure(AItem: TAtlasQuickToggleItem)
     begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          SwitchItem(AItem);
+          if SwitchItem(AItem) then
+          begin
+            mRefresh();
+          end;
         end);
     end;
   // Symbol rechts: Tools › Optionen › Atlas an dieser Einstellung öffnen und markieren (#628).
@@ -356,6 +400,7 @@ begin
         procedure
         begin
           ToggleAllOff;
+          mRefresh();
         end);
     end;
   Window.SetItems(Items, TAtlasSettingsHost.Session.AllOff);
@@ -367,16 +412,23 @@ begin
   Show(TAtlasSettingsHost.PopupAnchor(FOnAnchor));
 end;
 
-/// <summary>Befehl für einen Schalter; eigene Funktion, damit jeder Befehl seinen Schlüssel festhält.</summary>
-function SwitchCommand(const AKey: string): TProc;
+function TAtlasIdeQuickToggles.SwitchCommand(const AKey: string): TProc;
+var
+  mKey: string;
+  mRefresh: TProc;
 begin
+  mKey := AKey;
+  mRefresh := RefreshWhileAlive();
   Result :=
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          TAtlasIdeQuickToggles.Switch(AKey);
+          if Switch(mKey) then
+          begin
+            mRefresh();
+          end;
         end);
     end;
 end;
@@ -384,13 +436,11 @@ end;
 procedure TAtlasIdeQuickToggles.RegisterCommands(const ARegistry: IAtlasCommandRegistry);
 var
   mToggle: TAtlasQuickToggle;
+  mRefresh: TProc;
 begin
+  mRefresh := RefreshWhileAlive();
   ARegistry.RegisterCommand('Atlas.QuickToggles',
-    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.QuickTogglePaletteOpen), '',
-    procedure
-    begin
-      Show;
-    end);
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.QuickTogglePaletteOpen), '', ShowWhileAlive());
   ARegistry.RegisterCommand('Atlas.QuickToggles.AllOff',
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.QuickTogglesAllOff),
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.QuickTogglePaletteHint),
@@ -400,6 +450,7 @@ begin
         procedure
         begin
           ToggleAllOff;
+          mRefresh();
         end);
     end);
   for mToggle in TAtlasSettingsHost.QuickToggles do

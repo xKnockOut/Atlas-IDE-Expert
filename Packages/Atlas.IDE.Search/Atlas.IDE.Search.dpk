@@ -59,6 +59,7 @@ contains
   Atlas.IDE.Search.UnitSearch.Hosting.Commands in 'Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Commands.pas',
   Atlas.IDE.Search.Find.Hosting.Settings in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Settings.pas',
   Atlas.IDE.Search.Find.Hosting.Texts in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Texts.pas',
+  Atlas.IDE.Search.Shell.SettingsSections in 'Source\Shell\Atlas.IDE.Search.Shell.SettingsSections.pas',
   Atlas.IDE.Search.Shell.Settings in 'Source\Shell\Atlas.IDE.Search.Shell.Settings.pas',
   Atlas.IDE.Search.Shell.Texts in 'Source\Shell\Atlas.IDE.Search.Shell.Texts.pas',
   Atlas.IDE.Search.Query.Hosting.Texts in 'Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Texts.pas',
@@ -126,6 +127,7 @@ contains
   Atlas.IDE.Search.Find.Hosting.VcsHistory in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.VcsHistory.pas',
   Atlas.IDE.Search.Find.Hosting.Stepping in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Stepping.pas',
   Atlas.IDE.Search.Find.Hosting.Replacing in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Replacing.pas',
+  Atlas.IDE.Search.Find.Hosting.Bars in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Bars.pas',
   Atlas.IDE.Search.Find.Hosting.Commands in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Commands.pas',
   Atlas.IDE.Search.Adapters.Module in 'Source\Adapters\Atlas.IDE.Search.Adapters.Module.pas',
   Atlas.IDE.Search.Shell.Activity in 'Source\Shell\Atlas.IDE.Search.Shell.Activity.pas',
@@ -139,6 +141,10 @@ contains
   Atlas.IDE.Search.Query.Hosting.Window in 'Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Window.pas',
   Atlas.IDE.Search.Query.Hosting.Service in 'Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Service.pas',
   Atlas.IDE.Search.Query.Providers.Model in 'Source\Features\Query\Providers\Atlas.IDE.Search.Query.Providers.Model.pas',
-  Atlas.IDE.Search.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Search.Shell.SettingsSection.pas';
+  Atlas.IDE.Search.Find.Hosting.SettingsSection in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsSection.pas',
+  Atlas.IDE.Search.Find.Hosting.SettingsTexts in 'Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsTexts.pas',
+  Atlas.IDE.Search.Query.Hosting.SettingsSection in 'Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.SettingsSection.pas',
+  Atlas.IDE.Search.UnitSearch.Hosting.SettingsSection in 'Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsSection.pas',
+  Atlas.IDE.Search.UnitSearch.Hosting.SettingsTexts in 'Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsTexts.pas';
 
 end.

@@ -17,7 +17,7 @@
 ///   oberste Zeile ändern oder die IDE nicht mehr aktiv ist; so bleibt es beim
 ///   Weitertippen nicht stehen.
 /// Dienste von Base (Symbol am Cursor, Sitzung, Meldungsansicht, aktueller Text einer Datei) reicht die Shell beim
-/// Install als TAtlasPeekServices herein.
+/// Anlegen als TAtlasPeekServices herein; ihr gehört das Objekt.
 /// Nur im Hauptthread; die Anfragen gehen mit den Zeitgrenzen der Sitzung.</remarks>
 unit Atlas.IDE.Base.Peek.Hosting.Commands;
 
@@ -26,7 +26,12 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Lsp.Session;
+  Vcl.ExtCtrls,
+  ToolsAPI,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Base.Peek.Hosting.Model,
+  Atlas.IDE.Base.Peek.Hosting.View;
 
 type
   /// <summary>Symbol am Cursor: Datei, Position und Name; False (mit Meldung) ohne Server oder Editor.</summary>
@@ -46,19 +51,36 @@ type
   end;
 
   TAtlasIdePeek = class
-  private class var
-    FState: TObject;
+  private
+    FServices: TAtlasPeekServices;
+    FWindow: TAtlasPeekWindow;
+    FKeys: TAtlasKeyClient;
+    FTimer: TTimer;
+    // Editor beim Öffnen: geändert = schließen.
+    FShownView: Pointer;
+    FShownCursor: TOTAEditPos;
+    FShownTop: Integer;
+    /// <summary>Takt: schließt das Fenster, sobald sich Ansicht, Cursor oder Bildlauf ändern.</summary>
+    procedure Watch(Sender: TObject);
+    /// <summary>Doppelklick bzw. Knopf im Fenster: gewählte Stelle öffnen.</summary>
+    procedure WindowOpen(Sender: TObject);
+    /// <summary>Schließt das Fenster und öffnet die gewählte Stelle.</summary>
+    procedure Open;
+    /// <summary>Zeigt AView unter der Cursorzeile; ohne Editor gibt sie AView frei.</summary>
+    procedure Show(AView: TAtlasPeekView);
+    /// <summary>Fragt den Server nach dem Symbol am Cursor und blendet das Ergebnis ein.</summary>
+    procedure Run(AMode: TAtlasPeekMode);
   public
-    /// <summary>Setzt die Dienste AServices und legt den Zustand an.</summary>
-    class procedure Install(const AServices: TAtlasPeekServices); static;
-    /// <summary>Schließt das Fenster, gibt den Zustand frei und vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
+    /// <summary>AServices gelten bis zur Freigabe.</summary>
+    constructor Create(const AServices: TAtlasPeekServices);
+    /// <summary>Schließt das Fenster und meldet die Tasten ab.</summary>
+    destructor Destroy; override;
     /// <summary>Blendet die Definition am Cursor ein.</summary>
-    class procedure PeekDefinition; static;
+    procedure PeekDefinition;
     /// <summary>Blendet die Referenzen am Cursor ein.</summary>
-    class procedure PeekReferences; static;
+    procedure PeekReferences;
     /// <summary>Schließt das Fenster, falls offen.</summary>
-    class procedure Close; static;
+    procedure Close;
   end;
 
 implementation
@@ -69,17 +91,12 @@ uses
   System.Math,
   System.Generics.Collections,
   Vcl.Controls,
-  Vcl.ExtCtrls,
   Vcl.Forms,
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Client,
-  Atlas.IDE.Base.Peek.Hosting.Model,
   Atlas.IDE.Base.Peek.Hosting.Plan,
   Atlas.IDE.Base.Peek.Hosting.Strings,
   Atlas.Vcl.Popup.Window,
-  Atlas.IDE.Base.Peek.Hosting.View,
-  Atlas.ToolsApi.Keys.Hook,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
@@ -98,47 +115,19 @@ const
   cSymbolTimeoutMs = 3000;
 
 type
-  TPeekState = class;
-
   TPeekKeys = class(TAtlasKeyClient)
   private
-    FOwner: TPeekState;
+    FOwner: TAtlasIdePeek;
   protected
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
     procedure HandleKey(AKey: Word; AShift: TShiftState); override;
   public
-    constructor Create(AOwner: TPeekState);
+    constructor Create(AOwner: TAtlasIdePeek);
   end;
-
-  TPeekState = class(TComponent)
-  private
-    FServices: TAtlasPeekServices;
-    FWindow: TAtlasPeekWindow;
-    FKeys: TPeekKeys;
-    FTimer: TTimer;
-    // Editor beim Öffnen: geändert = schließen.
-    FShownView: Pointer;
-    FShownCursor: TOTAEditPos;
-    FShownTop: Integer;
-    procedure Watch(Sender: TObject);
-    procedure WindowOpen(Sender: TObject);
-  public
-    /// <summary>AServices gelten, bis Uninstall den Zustand freigibt.</summary>
-    constructor Create(const AServices: TAtlasPeekServices); reintroduce;
-    destructor Destroy; override;
-    procedure Hide;
-    procedure Open;
-    procedure Show(AView: TAtlasPeekView);
-  end;
-
-function State: TPeekState;
-begin
-  Result := TPeekState(TAtlasIdePeek.FState);
-end;
 
 { TPeekKeys }
 
-constructor TPeekKeys.Create(AOwner: TPeekState);
+constructor TPeekKeys.Create(AOwner: TAtlasIdePeek);
 begin
   inherited Create(cKeyPriority);
   FOwner := AOwner;
@@ -166,7 +155,7 @@ begin
       TAtlasPeekKey.None:
         Exit;
       TAtlasPeekKey.Close:
-        FOwner.Hide;
+        FOwner.Close;
       TAtlasPeekKey.Open:
         FOwner.Open;
       TAtlasPeekKey.Previous:
@@ -192,34 +181,36 @@ begin
   end;
 end;
 
-{ TPeekState }
+{ TAtlasIdePeek }
 
-constructor TPeekState.Create(const AServices: TAtlasPeekServices);
+constructor TAtlasIdePeek.Create(const AServices: TAtlasPeekServices);
 begin
-  inherited Create(nil);
+  inherited Create;
   FServices := AServices;
-  FWindow := TAtlasPeekWindow.Create(Self);
+  FWindow := TAtlasPeekWindow.Create(nil);
   FWindow.GuardFeature := TAtlasFeature.Peek;
   FWindow.OnOpen := WindowOpen;
   FKeys := TPeekKeys.Create(Self);
-  FTimer := TTimer.Create(Self);
+  FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cWatchMs;
   FTimer.OnTimer := Watch;
 end;
 
-destructor TPeekState.Destroy;
+destructor TAtlasIdePeek.Destroy;
 begin
-  FTimer.Enabled := False;
-  if TAtlasKeyHook.Contains(FKeys) then
+  // Nil nur nach einer Ausnahme im Konstruktor.
+  if FTimer <> nil then
   begin
-    TAtlasKeyHook.Remove(FKeys);
+    Close;
   end;
   FKeys.Free;
+  FTimer.Free;
+  FWindow.Free;
   inherited Destroy;
 end;
 
-procedure TPeekState.Watch(Sender: TObject);
+procedure TAtlasIdePeek.Watch(Sender: TObject);
 var
   mView: IOTAEditView;
   mStale: Boolean;
@@ -227,7 +218,7 @@ begin
   try
     if not FWindow.IsShown then
     begin
-      Hide;
+      Close;
       Exit;
     end;
     mView := TAtlasEditorBuffer.TopView;
@@ -237,18 +228,18 @@ begin
       (mView.TopRow <> FShownTop);
     if mStale then
     begin
-      Hide;
+      Close;
     end;
   except
     on E: Exception do
     begin
-      Hide;
+      Close;
       TAtlasGuard.Report(TAtlasFeature.Peek, E);
     end;
   end;
 end;
 
-procedure TPeekState.WindowOpen(Sender: TObject);
+procedure TAtlasIdePeek.WindowOpen(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Peek,
     procedure
@@ -257,7 +248,7 @@ begin
     end);
 end;
 
-procedure TPeekState.Hide;
+procedure TAtlasIdePeek.Close;
 begin
   FTimer.Enabled := False;
   if TAtlasKeyHook.Contains(FKeys) then
@@ -267,7 +258,7 @@ begin
   FWindow.Dismiss;
 end;
 
-procedure TPeekState.Open;
+procedure TAtlasIdePeek.Open;
 var
   mPlace: TAtlasPeekPlace;
 begin
@@ -276,14 +267,14 @@ begin
     Exit;
   end;
   mPlace := FWindow.View.OpenPlace;
-  Hide;
+  Close;
   if mPlace.FileName <> '' then
   begin
     TAtlasIdeNavigation.GoToLocation(mPlace.FileName, mPlace.Line, mPlace.Character);
   end;
 end;
 
-procedure TPeekState.Show(AView: TAtlasPeekView);
+procedure TAtlasIdePeek.Show(AView: TAtlasPeekView);
 var
   mCaret, mEditor, mArea, mBounds: TRect;
   mEditorWindow: HWND;
@@ -543,26 +534,24 @@ begin
   end;
 end;
 
-procedure Run(AMode: TAtlasPeekMode);
+procedure TAtlasIdePeek.Run(AMode: TAtlasPeekMode);
 var
-  mOwner: TPeekState;
   mCurrent: TLspSession;
   mSpot: TPeekSpot;
   mTitle: string;
   mEntries: TArray<TAtlasPeekEntry>;
   mCursor: TCursor;
 begin
-  mOwner := State;
-  if (mOwner = nil) or not TAtlasSettings.Current.Peek then
+  if not TAtlasSettings.Current.Peek then
   begin
     Exit;
   end;
-  mOwner.Hide;
+  Close;
   mCurrent := nil;
-  if Assigned(mOwner.FServices.SymbolAt) and
-    mOwner.FServices.SymbolAt(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
+  if Assigned(FServices.SymbolAt) and
+    FServices.SymbolAt(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
   begin
-    mCurrent := mOwner.FServices.Session();
+    mCurrent := FServices.Session();
   end;
   if mCurrent = nil then
   begin
@@ -572,11 +561,11 @@ begin
   Screen.Cursor := crHourGlass;
   try
     try
-      mEntries := PeekEntries(mCurrent, AMode, mSpot, mOwner.FServices.CurrentText, mTitle);
+      mEntries := PeekEntries(mCurrent, AMode, mSpot, FServices.CurrentText, mTitle);
     except
       on E: ELspClientError do
       begin
-        mOwner.FServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.Failed, [E.Message]));
+        FServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.Failed, [E.Message]));
         Exit;
       end;
     end;
@@ -585,52 +574,22 @@ begin
   end;
   if Length(mEntries) = 0 then
   begin
-    SayNothingFound(mOwner.FServices.Say, AMode, mSpot.Name);
+    SayNothingFound(FServices.Say, AMode, mSpot.Name);
   end
   else
   begin
-    mOwner.Show(TAtlasPeekView.Create(mTitle, mEntries));
+    Show(TAtlasPeekView.Create(mTitle, mEntries));
   end;
 end;
 
-{ TAtlasIdePeek }
-
-class procedure TAtlasIdePeek.Install(const AServices: TAtlasPeekServices);
-begin
-  Uninstall;
-  FState := TPeekState.Create(AServices);
-end;
-
-class procedure TAtlasIdePeek.Uninstall;
-var
-  mOwner: TPeekState;
-begin
-  mOwner := State;
-  FState := nil;
-  if mOwner = nil then
-  begin
-    Exit;
-  end;
-  mOwner.Hide;
-  mOwner.Free;
-end;
-
-class procedure TAtlasIdePeek.PeekDefinition;
+procedure TAtlasIdePeek.PeekDefinition;
 begin
   Run(TAtlasPeekMode.Definition);
 end;
 
-class procedure TAtlasIdePeek.PeekReferences;
+procedure TAtlasIdePeek.PeekReferences;
 begin
   Run(TAtlasPeekMode.References);
-end;
-
-class procedure TAtlasIdePeek.Close;
-begin
-  if State <> nil then
-  begin
-    State.Hide;
-  end;
 end;
 
 end.

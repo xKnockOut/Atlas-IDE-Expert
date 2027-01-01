@@ -74,7 +74,7 @@ var
   mPage: TAtlasSettingsPage;
 begin
   mRegistration := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
-    TAtlasSettingsSectionFactory.Create(TAtlasSettingsSection) as IAtlasSettingsSectionProvider);
+    TAtlasSettingsSectionSource.Create(nil) as IAtlasSettingsSectionProvider);
   mRegistration.Revoke;
   TAtlasSettingsPage.Create(nil).Free;
   mHost := TForm.CreateNew(nil);
@@ -343,7 +343,7 @@ begin
     for mIndex := 0 to High(mRegistrations) do
     begin
       mRegistrations[mIndex] := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
-        TAtlasSettingsSectionFactory.Create(TAtlasSettingsSection) as IAtlasSettingsSectionProvider);
+        TAtlasSettingsSectionSource.Create(nil) as IAtlasSettingsSectionProvider);
     end;
   finally
     for mIndex := 0 to High(mRegistrations) do

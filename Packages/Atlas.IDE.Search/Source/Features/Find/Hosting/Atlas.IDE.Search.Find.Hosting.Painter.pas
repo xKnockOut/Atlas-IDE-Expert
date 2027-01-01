@@ -11,9 +11,11 @@ uses
   System.Types,
   Vcl.Controls,
   ToolsAPI.Editor,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Hosting.Session;
 
 type
+  /// <summary>Rahmen der Treffer im Editor.</summary>
   TAtlasIdeSearchPainter = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -22,6 +24,7 @@ type
       function AllowedLineStages: TPaintLineStages; override;
     end;
   private
+    FSession: TAtlasIdeSearchSession;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -45,8 +48,9 @@ type
     /// <summary>Zeichnet die Rahmen der Treffer der Zeile ALine in ARect, beschnitten auf den Codebereich.</summary>
     procedure DrawHits(ALine: Integer; const ARect: TRect; const AContext: INTACodeEditorPaintContext);
   public
-    /// <summary>Legt den Zeichner an und meldet ihn beim Code-Editor der IDE an.</summary>
-    constructor Create;
+    /// <summary>Zeichner für die letzte Suche von ASession, beim Code-Editor der IDE angemeldet.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession);
+    /// <summary>Meldet den Zeichner bei der IDE ab.</summary>
     destructor Destroy; override;
   end;
 
@@ -64,7 +68,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Search.Find.Hosting.Editor,
-  Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 { TAtlasIdeSearchPainter.TEvents }
@@ -81,11 +84,12 @@ end;
 
 { TAtlasIdeSearchPainter }
 
-constructor TAtlasIdeSearchPainter.Create;
+constructor TAtlasIdeSearchPainter.Create(ASession: TAtlasIdeSearchSession);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FSession := ASession;
   FIndex := -1;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
@@ -131,8 +135,7 @@ begin
   begin
     Exit;
   end;
-  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or not TAtlasIdeSearchSession.Highlight or
-    TAtlasIdeSearchSession.Last.IsEmpty then
+  if BeforeEvent or (Stage <> plsEndPaint) or (Context = nil) or not FSession.Highlight or FSession.Last.IsEmpty then
   begin
     Exit;
   end;
@@ -162,7 +165,7 @@ var
 begin
   FCheck := False;
   mView := AContext.EditView;
-  if (mView = nil) or (mView.Buffer = nil) or TAtlasIdeSearchSession.Last.IsEmpty then
+  if (mView = nil) or (mView.Buffer = nil) or FSession.Last.IsEmpty then
   begin
     FHits := nil;
     FKey := '';
@@ -180,11 +183,11 @@ var
   mQuery: TAtlasSearchQuery;
 begin
   mView := AContext.EditView;
-  mQuery := TAtlasIdeSearchSession.Last;
+  mQuery := FSession.Last;
   FLines := TTextLines.SplitLines(AText);
   // Bei Bereich Methode hängt die Hervorhebung am Cursor; der wandert, also gehört er zum Schlüssel. Sonst nicht:
   // Jede Cursorzeile suchte die ganze Unit neu (#1227).
-  mKey := AContext.FileName + #0 + IntToStr(TAtlasIdeSearchSession.Version) + #0 + AText;
+  mKey := AContext.FileName + #0 + IntToStr(FSession.Version) + #0 + AText;
   if mQuery.Scope = TAtlasSearchScope.Method then
   begin
     mKey := IntToStr(mView.CursorPos.Line) + #0 + mKey;

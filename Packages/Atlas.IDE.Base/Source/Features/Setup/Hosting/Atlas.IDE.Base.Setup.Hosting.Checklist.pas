@@ -39,21 +39,24 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Framework.Setup.Checklist,
   Atlas.IDE.Base.Setup.Hosting.Window,
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Base.Framework.Setup.Contract;
 
 type
+  /// <summary>Die laufende Prüfliste mit Zeilen im Statusfeld, Takt und Fenster; nach der Freigabe erreicht sie nichts
+  /// mehr.</summary>
   TAtlasIdeSetupChecklist = class
   public const
     /// <summary>Neu prüfen, solange das Fenster offen ist oder der Start entscheidet.</summary>
     cTickMs = 2000;
     /// <summary>Sonst nur für die Zeile im Statusfeld.</summary>
     cIdleTicks = 5;
-  private class var
-    FInstance: TAtlasIdeSetupChecklist;
   private
+    /// <summary>Marke für Statuszeilen und Fenster; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
     FRegistry: IAtlasStatusRegistry;
     FEnvironment: IAtlasSetupEnvironment;
     /// <summary>Tasten beim nächsten Snapshot neu lesen („Erneut prüfen“).</summary>
@@ -90,6 +93,12 @@ type
     procedure Fix(const AResult: TAtlasSetupResult);
     /// <summary>Kopiert den Bericht in die Zwischenablage.</summary>
     procedure CopyReport;
+    /// <summary>Klick auf die Zeile der Auflösungsgüte: Bericht je Unit.</summary>
+    procedure ShowResolution;
+    /// <summary>„Erneut prüfen“: liest auch die Tasten neu.</summary>
+    procedure Recheck;
+    /// <summary>Verbindet die Ereignisse des Fensters mit der Prüfliste; nach deren Freigabe ohne Wirkung.</summary>
+    procedure WireWindow(AWindow: TAtlasSetupWindow);
     /// <summary>Speichert, ob das Fenster beim Start erscheint.</summary>
     class procedure SaveShowAtStart(AValue: Boolean); static;
     /// <summary>Merkt, dass die Prüfliste gesehen wurde.</summary>
@@ -98,8 +107,6 @@ type
     procedure DecideAtStart;
     /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     function WindowVisible: Boolean;
-    /// <summary>Taste zum Ausprobieren der Vervollständigung als Text.</summary>
-    class function TryKey: string; static;
   public
     /// <summary>AEnvironment: Knöpfe in der IDE, ASnapshot: Zustand für die Prüfungen (beide aus
     /// Atlas.IDE.Base.Adapters.SetupEnvironment, von der Kompositionswurzel); AForgetKeys lässt es die Tasten neu
@@ -111,16 +118,14 @@ type
     procedure Start;
     /// <summary>Prüfliste zeigen und sofort neu prüfen (Menü, Palette, Statusfeld, Zustandskachel #754).</summary>
     procedure ShowWindow;
-    /// <summary>„Einrichtung prüfen…“ in der Befehlspalette.</summary>
-    class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
+    /// <summary>„Einrichtung prüfen…“ in der Befehlspalette; AShow zeigt die Prüfliste.</summary>
+    class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry; const AShow: TProc); static;
     /// <summary>Für die Zustandskachel (#754): grüne Punkte und alle; False vor der ersten Prüfung.</summary>
     function Progress(out ADone, ATotal: Integer): Boolean;
     /// <summary>Ergebnisse der letzten Prüfung.</summary>
     function Results: TArray<TAtlasSetupResult>;
     /// <summary>Text von „Bericht kopieren“.</summary>
     function Report: string;
-    /// <summary>Die laufende Prüfliste oder nil (abgesicherter Start minimal, entladen).</summary>
-    class function Instance: TAtlasIdeSetupChecklist; static;
   end;
 
 implementation
@@ -139,26 +144,38 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access;
 
+/// <summary>AAction, solange der Besitzer der Marke AAlive lebt; danach ohne Wirkung.</summary>
+function WhileAlive(const AAlive: IAtlasRequestAlive; const AAction: TProc): TProc;
+var
+  mAlive: IAtlasRequestAlive;
+  mAction: TProc;
+begin
+  mAlive := AAlive;
+  mAction := AAction;
+  Result :=
+    procedure
+    begin
+      if mAlive.Alive then
+      begin
+        mAction();
+      end;
+    end;
+end;
+
 { TAtlasIdeSetupChecklist }
 
 constructor TAtlasIdeSetupChecklist.Create(const ARegistry: IAtlasStatusRegistry;
   const AEnvironment: IAtlasSetupEnvironment; const ASnapshot: TAtlasSetupSnapshot; const AForgetKeys: TProc);
 begin
   inherited Create;
-  FInstance := Self;
+  FAlive := TAtlasRequestAlive.Create;
   FRegistry := ARegistry;
   FShownVersion := -1;
   FEnvironment := AEnvironment;
   FForgetKeys := AForgetKeys;
   FController := TAtlasSetupController.Create(FEnvironment, ASnapshot);
   FLine := TAtlasStatusLine.Create(FRegistry, TAtlasSetupChecklist.cStatusId, TAtlasSetupChecklist.cStatusOrder,
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.ShowWindow;
-      end;
-    end);
+    WhileAlive(FAlive, ShowWindow));
   FLineRef := FLine;
   CreateOptionalLines;
   FTimer := TTimer.Create(nil);
@@ -170,9 +187,9 @@ end;
 
 destructor TAtlasIdeSetupChecklist.Destroy;
 begin
-  if FInstance = Self then
+  if FAlive <> nil then
   begin
-    FInstance := nil;
+    FAlive.Kill;
   end;
   FreeAndNil(FTimer);
   FreeAndNil(FWindow);
@@ -245,23 +262,9 @@ end;
 procedure TAtlasIdeSetupChecklist.CreateOptionalLines;
 begin
   FGapsLine := TAtlasOptionalStatusLine.Create(FRegistry, TAtlasSetupChecklist.cGapsStatusId,
-    TAtlasSetupChecklist.cGapsStatusOrder,
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.ShowWindow;
-      end;
-    end);
+    TAtlasSetupChecklist.cGapsStatusOrder, WhileAlive(FAlive, ShowWindow));
   FResolutionLine := TAtlasOptionalStatusLine.Create(FRegistry, TAtlasSetupChecklist.cResolutionStatusId,
-    TAtlasSetupChecklist.cResolutionStatusOrder,
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.FController.ShowResolution;
-      end;
-    end);
+    TAtlasSetupChecklist.cResolutionStatusOrder, WhileAlive(FAlive, ShowResolution));
 end;
 
 procedure TAtlasIdeSetupChecklist.UpdateGapsLine;
@@ -409,52 +412,54 @@ begin
   end;
 end;
 
-/// <summary>Ereignisse des Fensters an die laufende Checkliste; nach dem Abbau erreichen sie nichts mehr.</summary>
-procedure WireWindow(AWindow: TAtlasSetupWindow);
+procedure TAtlasIdeSetupChecklist.ShowResolution;
 begin
+  FController.ShowResolution;
+end;
+
+procedure TAtlasIdeSetupChecklist.Recheck;
+begin
+  if Assigned(FForgetKeys) then
+  begin
+    FForgetKeys();
+  end;
+  Refresh;
+end;
+
+procedure TAtlasIdeSetupChecklist.WireWindow(AWindow: TAtlasSetupWindow);
+var
+  mOwner: TAtlasIdeSetupChecklist;
+  mAlive: IAtlasRequestAlive;
+  mCopy, mRecheck: TProc;
+begin
+  mOwner := Self;
+  mAlive := FAlive;
+  mCopy := WhileAlive(FAlive, CopyReport);
+  mRecheck := WhileAlive(FAlive, Recheck);
   AWindow.OnFix :=
     procedure(AResult: TAtlasSetupResult)
     begin
-      if TAtlasIdeSetupChecklist.FInstance <> nil then
+      if mAlive.Alive then
       begin
-        TAtlasIdeSetupChecklist.FInstance.Fix(AResult);
+        mOwner.Fix(AResult);
       end;
     end;
   AWindow.OnCopy :=
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Settings,
-        procedure
-        begin
-          if TAtlasIdeSetupChecklist.FInstance <> nil then
-          begin
-            TAtlasIdeSetupChecklist.FInstance.CopyReport;
-          end;
-        end);
+      TAtlasGuard.Run(TAtlasFeature.Settings, mCopy);
     end;
   AWindow.OnRecheck :=
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Settings,
-        procedure
-        begin
-          if TAtlasIdeSetupChecklist.FInstance = nil then
-          begin
-            Exit;
-          end;
-          if Assigned(TAtlasIdeSetupChecklist.FInstance.FForgetKeys) then
-          begin
-            TAtlasIdeSetupChecklist.FInstance.FForgetKeys();
-          end;
-          TAtlasIdeSetupChecklist.FInstance.Refresh;
-        end);
+      TAtlasGuard.Run(TAtlasFeature.Settings, mRecheck);
     end;
   AWindow.OnShowAtStart :=
     procedure(AValue: Boolean)
     begin
-      if TAtlasIdeSetupChecklist.FInstance <> nil then
+      if mAlive.Alive then
       begin
-        TAtlasIdeSetupChecklist.FInstance.SaveShowAtStart(AValue);
+        SaveShowAtStart(AValue);
       end;
     end;
 end;
@@ -464,7 +469,8 @@ begin
   Result := (FWindow <> nil) and FWindow.Visible;
 end;
 
-class function TAtlasIdeSetupChecklist.TryKey: string;
+/// <summary>Taste zum Ausprobieren der Vervollständigung als Text.</summary>
+function TryKey: string;
 var
   mSettings: TAtlasPluginSettings;
 begin
@@ -508,16 +514,10 @@ begin
   MarkSeen;
 end;
 
-class procedure TAtlasIdeSetupChecklist.RegisterCommands(const ARegistry: IAtlasCommandRegistry);
+class procedure TAtlasIdeSetupChecklist.RegisterCommands(const ARegistry: IAtlasCommandRegistry;
+  const AShow: TProc);
 begin
-  ARegistry.RegisterCommand(TAtlasSetupChecklist.cCommandId, TAtlasStrings.Text(TAtlasTextId.SetupMenu), '',
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.ShowWindow;
-      end;
-    end);
+  ARegistry.RegisterCommand(TAtlasSetupChecklist.cCommandId, TAtlasStrings.Text(TAtlasTextId.SetupMenu), '', AShow);
 end;
 
 function TAtlasIdeSetupChecklist.Progress(out ADone, ATotal: Integer): Boolean;
@@ -552,11 +552,6 @@ begin
     GetEnvironmentVariable('USERDOMAIN')];
   mInput.Lines := TAtlasSetupTexts.ReportLines(mResults_);
   Result := TAtlasSetupChecklist.Report(mInput);
-end;
-
-class function TAtlasIdeSetupChecklist.Instance: TAtlasIdeSetupChecklist;
-begin
-  Result := FInstance;
 end;
 
 end.

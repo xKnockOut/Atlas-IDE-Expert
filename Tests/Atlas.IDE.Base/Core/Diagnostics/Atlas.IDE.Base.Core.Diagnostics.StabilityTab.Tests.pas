@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Base.Core.Diagnostics.Stability,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.Vcl.Diagnostics.PluginFrame;
 
@@ -17,6 +18,8 @@ type
     FTab: TAtlasStabilityTab;
     FReads: Integer;
     FRecording: Boolean;
+    /// <summary>Antwort der letzten Leseanfrage.</summary>
+    FAnswer: TAtlasStabilityAnswer;
     /// <summary>Rahmen des Fensters.</summary>
     function Frame: TAtlasDiagnosticsFrame;
     /// <summary>Buch der Tests: Lesen liefert das Beispiel, Leeren einen leeren Stand.</summary>
@@ -40,6 +43,9 @@ type
     procedure VanishedHangIsReported;
     [Test]
     procedure FreedTabTakesItsCallbacksAway;
+    /// <summary>Eine Antwort, die erst nach dem Ende des Diagnosemodus kommt, ändert nichts mehr.</summary>
+    [Test]
+    procedure LateAnswerAfterTheTabIsIgnored;
   end;
 
 implementation
@@ -50,7 +56,6 @@ uses
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Diagnostics.StabilityModel,
   Atlas.Text.Stability.Contract,
-  Atlas.IDE.Base.Core.Diagnostics.Stability,
   Atlas.Vcl.Diagnostics.PluginParts,
   Atlas.Tests.StabilitySample;
 
@@ -80,6 +85,7 @@ procedure TAtlasStabilityTabTests.TearDown;
 begin
   FreeAndNil(FTab);
   FreeAndNil(FFrame);
+  FAnswer := nil;
 end;
 
 function TAtlasStabilityTabTests.Frame: TAtlasDiagnosticsFrame;
@@ -93,6 +99,7 @@ begin
     procedure(AAnswer: TAtlasStabilityAnswer)
     begin
       Inc(FReads);
+      FAnswer := AAnswer;
       AAnswer(TStabilitySample.Filled);
     end;
   Result.Clear :=
@@ -179,6 +186,15 @@ begin
   Assert.AreEqual(0, FReads);
   Assert.IsFalse(Assigned(FFrame.Stability.Actions.Clear) or Assigned(FFrame.Stability.Actions.ShowHang));
   Assert.AreEqual(Ord(TAtlasStabilityState.Loading), Ord(FFrame.Stability.Model.State));
+end;
+
+procedure TAtlasStabilityTabTests.LateAnswerAfterTheTabIsIgnored;
+begin
+  FFrame.SelectPage(TAtlasDiagnosticPage.Stability);
+  FFrame.Stability.Actions.Clear();
+  FreeAndNil(FTab);
+  FAnswer(TStabilitySample.Filled);
+  Assert.AreEqual(Ord(TAtlasStabilityState.Empty), Ord(FFrame.Stability.Model.State));
 end;
 
 initialization

@@ -20,73 +20,100 @@ unit Atlas.IDE.Search.Find.Hosting.Stepping;
 interface
 
 uses
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  ToolsAPI,
+  Atlas.IDE.Base.Foundation.MultiCarets,
+  Atlas.IDE.Search.Find.Hosting.Session,
+  Atlas.IDE.Search.Find.Hosting.MessageList,
+  Atlas.IDE.Search.Find.Hosting.Counter,
+  Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.VcsHistory;
 
 type
+  /// <summary>Suchen nach Änderungen der Leiste, F3, Liste und alle Treffer markieren.</summary>
   TAtlasIdeSearchSteps = class
+  private
+    FSession: TAtlasIdeSearchSession;
+    FMessages: TAtlasIdeSearchMessages;
+    FCounter: TAtlasIdeSearchCounter;
+    FAcross: TAtlasIdeSearchAcrossFiles;
+    FHistory: TAtlasIdeSearchVcsHistory;
+    /// <summary>Anderes Dokument im selben Fenster: neuer Ursprung am Cursor, Auswahl gilt nicht mehr.</summary>
+    procedure FollowDocument(const AView: IOTAEditView; const ALines: TArray<string>);
+    /// <summary>Ungültige Suche: nichts markiert, gezählt oder gesucht (der Fehler steht schon in der Leiste).
+    /// </summary>
+    procedure DropInvalid(const AQuery: TAtlasSearchQuery);
+    /// <summary>Ungültiger Ausdruck (#893), kein Wert (#2607) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext,
+    /// nichts markiert, gezählt oder gesucht. Der Ausdruck geht vor.</summary>
+    function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
+    /// <summary>Kein Bereich (Cursor außerhalb jeder Methode, keine Auswahl): nichts hervorheben, Hinweis im Zähler.
+    /// </summary>
+    procedure ShowNoArea(const AQuery: TAtlasSearchQuery);
+    /// <summary>Erster Treffer oder nächster ab der Stelle beim Öffnen (#1242, search.fromFirstHit); ohne Treffer
+    /// zurück an die Stelle beim Öffnen, ohne Markierung.</summary>
+    procedure JumpFromOrigin(const AView: IOTAEditView; const ALines: TArray<string>);
+    /// <summary>Mit AFollow: anderer Text einzeilig markiert als zuletzt gesucht, nach der Markierung suchen. Liefert
+    /// die Stelle, ab der F3 springt: vorwärts ab dem Ende der Markierung (dem Cursor), rückwärts ab ihrem Anfang.
+    /// </summary>
+    function FollowMarked(const AView: IOTAEditView; const ALines: TArray<string>; ABackward,
+      AFollow: Boolean): TAtlasSearchPos;
+    /// <summary>Bereich für F3; außerhalb jeder Routine die ganze Unit statt gar nichts. False: kein Bereich (Meldung).
+    /// </summary>
+    function StepArea(const AText: string; const ALines: TArray<string>; const AFrom: TAtlasSearchPos;
+      out AArea: TAtlasSearchArea): Boolean;
+    /// <summary>Springt zum nächsten bzw. vorigen Treffer in AArea ab AFrom; ohne Treffer eine Meldung.</summary>
+    procedure StepIn(const AView: IOTAEditView; const ALines: TArray<string>; const AArea: TAtlasSearchArea;
+      const AFrom: TAtlasSearchPos; ABackward: Boolean);
+    /// <summary>Schlüssel einer Liste in einer Datei: Suche, Optionen, Bereich und Text.</summary>
+    function ListKey(const AText: string): string;
+    /// <summary>Treffer in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
+    procedure ShowList(const AFileName, ATitle, AText: string; const AEntries: TArray<TAtlasSearchEntry>; ATabWidth,
+      ATotal: Integer);
+    /// <summary>Titel und Treffer von AQuery in AText (Bereich AQuery.Area) in den Reiter.</summary>
+    procedure ListArea(const AFileName, AText: string; const AQuery: TAtlasSearchQuery; ATabWidth: Integer);
+    /// <summary>Treffer der aktiven Datei listen; False, wenn dieselbe Suche im selben Text schon steht.</summary>
+    function ListUnit(const AView: IOTAEditView): Boolean;
+    /// <summary>„Alle markieren“ (#2284) nur bei Bereichen in der aktiven Datei; sonst aus, der Hinweis sagt warum.
+    /// </summary>
+    procedure ShowSelectAll(AScope: TAtlasSearchScope);
+    /// <summary>Treffer im Bereich der letzten Suche als Marken setzen; False mit Hinweis.</summary>
+    function PlaceAll(const AView: IOTAEditView; const ACarets: IAtlasMultiCarets): Boolean;
+    /// <summary>Mehrfachmarken für die letzte Suche: nur mit Suche, in der aktiven Datei und mit eingeschalteten
+    /// Marken; sonst False mit Hinweis.</summary>
+    function MarkableCarets(out ACarets: IAtlasMultiCarets): Boolean;
   public
+    /// <summary>Schritte für ASession; AAcross sucht über Dateien, AHistory im Verlauf.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+      ACounter: TAtlasIdeSearchCounter; AAcross: TAtlasIdeSearchAcrossFiles; AHistory: TAtlasIdeSearchVcsHistory);
     /// <summary>Suche der Leiste übernehmen; AJump: zum nächsten Treffer ab dem Ursprung springen.</summary>
-    class procedure Sync(AJump: Boolean); static;
+    procedure Sync(AJump: Boolean);
     /// <summary>F3/Umschalt+F3: False ohne letzte Atlas-Suche oder ohne Editor. AFollowMarked: Ein anderer
     /// einzeilig markierter Text wird der Suchtext (F3 im Editor); aus der Leiste False, dort gilt ihr Text.
     /// </summary>
-    class function TryNext(ABackward, AFollowMarked: Boolean): Boolean; static;
+    function TryNext(ABackward, AFollowMarked: Boolean): Boolean;
     /// <summary>Alle Treffer der Leiste in den Reiter „Atlas-Suche“.</summary>
-    class procedure List; static;
+    procedure List;
     /// <summary>Treffer von AQuery im Text AText der Datei AFileName in den Reiter schreiben (List; „Neu suchen“
     /// einer festgehaltenen Liste, #2292). Der Bereich gilt wie beim Suchen: Unit ganz, Methode um den Anfang des
     /// gemerkten Bereichs, Auswahl wie gemerkt.</summary>
-    class procedure ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
-      ATabWidth: Integer); static;
+    procedure ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery; ATabWidth: Integer);
     /// <summary>Alle Treffer der letzten Suche als Mehrfachmarken (#2284); aus der offenen Leiste mit ihrem Text.
     /// True, wenn Marken stehen (die Leiste kann schließen); sonst steht ein Hinweis da.</summary>
-    class function SelectAll: Boolean; static;
+    function SelectAll: Boolean;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  ToolsAPI,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Search.Find.Hosting.MessageList,
   Atlas.IDE.Search.Find.Hosting.Editor,
-  Atlas.IDE.Search.Find.Hosting.Session,
-  Atlas.IDE.Search.Find.Hosting.Counter,
-  Atlas.IDE.Search.Find.Hosting.AcrossFiles,
-  Atlas.IDE.Search.Find.Hosting.VcsHistory,
-  Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Search.Find.Hosting.Services;
-
-/// <summary>Anderes Dokument im selben Fenster: neuer Ursprung am Cursor, Auswahl gilt nicht mehr.</summary>
-procedure FollowDocument(const AView: IOTAEditView; const ALines: TArray<string>);
-begin
-  if TPathKeys.Same(TAtlasIdeSearchSession.FileName, AView.Buffer.FileName) then
-  begin
-    Exit;
-  end;
-  TAtlasIdeSearchSession.FileName := AView.Buffer.FileName;
-  TAtlasIdeSearchSession.Origin := TAtlasIdeSearchEditor.CursorOf(AView, ALines);
-  TAtlasIdeSearchSession.Selection := TAtlasSearchArea.Create(0, 0, 0, 0);
-end;
-
-/// <summary>Ungültige Suche: nichts markiert, gezählt oder gesucht (der Fehler steht schon in der Leiste).
-/// </summary>
-procedure DropInvalid(const AQuery: TAtlasSearchQuery);
-begin
-  TAtlasIdeSearchSession.Last := AQuery;
-  TAtlasIdeSearchSession.Highlight := False;
-  TAtlasIdeSearchAcrossFiles.Drop;
-  TAtlasIdeSearchVcsHistory.Drop;
-  TAtlasIdeSearchSession.Repaint;
-  TAtlasIdeSearchSession.Bar.SetCounter('', False);
-  TAtlasIdeSearchSession.Bar.ClearPreview;
-end;
 
 /// <summary>Ist AText ein Wert (#2607)? Sonst der Grund des Servers bzw. dass er nicht läuft.</summary>
 function ValueValid(const AText: string; out AError: string): Boolean;
@@ -112,164 +139,6 @@ begin
   end;
 end;
 
-/// <summary>Ungültiger Ausdruck (#893), kein Wert (#2607) oder ungültige Dateimaske (#2287): Feld rot, Fehlertext,
-/// nichts markiert, gezählt oder gesucht. Der Ausdruck geht vor.</summary>
-function RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
-var
-  mError: string;
-  mMasks: TAtlasFileMasks;
-  mMaskError: TAtlasFileMaskError;
-  mDetail: string;
-begin
-  Result := AQuery.Options.Value and not ValueValid(AQuery.Text, mError);
-  if Result then
-  begin
-    TAtlasIdeSearchSession.Bar.SetError(mError, True);
-    DropInvalid(AQuery);
-    Exit;
-  end;
-  Result := AQuery.Options.Regex and not FindLogic.RegexValid(AQuery.Text, mError);
-  if Result then
-  begin
-    TAtlasIdeSearchSession.Bar.SetError(mError, False);
-    DropInvalid(AQuery);
-    Exit;
-  end;
-  // FileMasks ist nur bei sichtbarem Feld gefüllt.
-  Result := (AQuery.FileMasks <> '') and not FindLogic.ParseMasks(AQuery.FileMasks, mMasks, mMaskError, mDetail);
-  if Result then
-  begin
-    TAtlasIdeSearchSession.Bar.SetMaskError(mMaskError, mDetail);
-    DropInvalid(AQuery);
-  end;
-end;
-
-/// <summary>Kein Bereich (Cursor außerhalb jeder Methode, keine Auswahl): nichts hervorheben, Hinweis im Zähler.
-/// </summary>
-procedure ShowNoArea(const AQuery: TAtlasSearchQuery);
-begin
-  TAtlasIdeSearchSession.Last := AQuery;
-  TAtlasIdeSearchSession.Last.Area := TAtlasSearchArea.Create(0, 0, 0, 0);
-  // Eine Suche im Verlauf überschriebe den Hinweis mit ihrem Zähler.
-  TAtlasIdeSearchVcsHistory.Follow;
-  TAtlasIdeSearchSession.Highlight := False;
-  TAtlasIdeSearchSession.Repaint;
-  if AQuery.Scope = TAtlasSearchScope.Method then
-  begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoMethod), False);
-  end
-  else
-  begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection), False);
-  end;
-end;
-
-/// <summary>Erster Treffer oder nächster ab der Stelle beim Öffnen (#1242, search.fromFirstHit); ohne Treffer
-/// zurück an die Stelle beim Öffnen, ohne Markierung.</summary>
-procedure JumpFromOrigin(const AView: IOTAEditView; const ALines: TArray<string>);
-var
-  mHits: TArray<TAtlasSearchHit>;
-  mIndex: Integer;
-begin
-  mHits := FindLogic.FindAll(ALines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options,
-    TAtlasIdeSearchSession.Last.Area);
-  mIndex := FindLogic.TypingTarget(mHits, TAtlasIdeSearchSession.Origin,
-    TAtlasFindSettings.Current.SearchFromFirstHit);
-  if mIndex < 0 then
-  begin
-    TAtlasIdeSearchEditor.PlaceCursor(AView, ALines, TAtlasIdeSearchSession.Origin);
-    Exit;
-  end;
-  TAtlasIdeSearchEditor.SelectHit(AView, ALines, mHits[mIndex]);
-end;
-
-/// <summary>Mit AFollow: anderer Text einzeilig markiert als zuletzt gesucht, nach der Markierung suchen. Liefert
-/// die Stelle, ab der F3 springt: vorwärts ab dem Ende der Markierung (dem Cursor), rückwärts ab ihrem Anfang.
-/// </summary>
-function FollowMarked(const AView: IOTAEditView; const ALines: TArray<string>;
-  ABackward, AFollow: Boolean): TAtlasSearchPos;
-var
-  mSelection: TAtlasSearchArea;
-  mHasSelection, mChanged: Boolean;
-  mMarked: string;
-begin
-  Result := TAtlasIdeSearchEditor.CursorOf(AView, ALines);
-  mHasSelection := TAtlasIdeSearchEditor.SelectionOf(AView, ALines, mSelection);
-  mMarked := TAtlasIdeSearchEditor.LineSelection(ALines, mSelection, mHasSelection);
-  if AFollow and (mMarked <> '') then
-  begin
-    TAtlasIdeSearchSession.Last := FindLogic.FollowSelection(TAtlasIdeSearchSession.Last, mMarked,
-      mChanged);
-    if mChanged then
-    begin
-      TAtlasIdeSearchSession.Last.FileName := AView.Buffer.FileName;
-      TAtlasIdeSearchSession.Repaint;
-    end;
-  end;
-  if ABackward and mHasSelection then
-  begin
-    Result := mSelection.Start;
-  end;
-end;
-
-/// <summary>Bereich für F3; außerhalb jeder Routine die ganze Unit statt gar nichts. False: kein Bereich (Meldung).
-/// </summary>
-function StepArea(const AText: string; const ALines: TArray<string>; const AFrom: TAtlasSearchPos;
-  out AArea: TAtlasSearchArea): Boolean;
-begin
-  Result := True;
-  if TAtlasIdeSearchEditor.AreaOf(AText, TAtlasIdeSearchSession.Last, AFrom, AArea) then
-  begin
-    Exit;
-  end;
-  if TAtlasIdeSearchSession.Last.Scope <> TAtlasSearchScope.Method then
-  begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection));
-    Exit(False);
-  end;
-  TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchOutsideMethod));
-  AArea := TAtlasSearchArea.Whole(ALines);
-end;
-
-procedure StepIn(const AView: IOTAEditView; const ALines: TArray<string>; const AArea: TAtlasSearchArea;
-  const AFrom: TAtlasSearchPos; ABackward: Boolean);
-var
-  mHits: TArray<TAtlasSearchHit>;
-  mIndex: Integer;
-  mWrapped: Boolean;
-begin
-  mHits := FindLogic.FindAll(ALines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options,
-    AArea);
-  if Length(mHits) = 0 then
-  begin
-    // Im Verlauf (#2289) ist das der übliche Fall: Gesucht wird, was es heute nicht mehr gibt.
-    if not FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope) then
-    begin
-      TAtlasIdeSearchSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
-        [TAtlasIdeSearchSession.Last.Text]));
-    end;
-    Exit;
-  end;
-  mIndex := FindLogic.NextHit(mHits, AFrom, ABackward, mWrapped);
-  if mWrapped then
-  begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWrapped));
-  end;
-  TAtlasIdeSearchEditor.SelectHit(AView, ALines, mHits[mIndex]);
-  TAtlasIdeSearchCounter.Update;
-end;
-
-/// <summary>Schlüssel einer Liste in einer Datei: Suche, Optionen, Bereich und Text.</summary>
-function ListKey(const AText: string): string;
-var
-  mLast: TAtlasSearchQuery;
-begin
-  mLast := TAtlasIdeSearchSession.Last;
-  Result := TAtlasIdeSearchSession.FileName + #0 + TAtlasIdeSearchSession.FilesKey(mLast) + #0 +
-    IntToStr(mLast.Area.Start.Line) + ':' + IntToStr(mLast.Area.Start.Character) + '-' +
-    IntToStr(mLast.Area.Stop.Line) + ':' + IntToStr(mLast.Area.Stop.Character) + #0 + AText;
-end;
-
 /// <summary>Zusatz zum Titel: Methode oder Auswahl.</summary>
 function ListPlace(const AText: string; const AQuery: TAtlasSearchQuery): string;
 var
@@ -293,24 +162,207 @@ begin
   end;
 end;
 
-/// <summary>Treffer in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine).</summary>
-procedure ShowList(const AFileName, ATitle, AText: string; const AEntries: TArray<TAtlasSearchEntry>;
-  ATabWidth, ATotal: Integer);
+{ TAtlasIdeSearchSteps }
+
+constructor TAtlasIdeSearchSteps.Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+  ACounter: TAtlasIdeSearchCounter; AAcross: TAtlasIdeSearchAcrossFiles; AHistory: TAtlasIdeSearchVcsHistory);
+begin
+  inherited Create;
+  FSession := ASession;
+  FMessages := AMessages;
+  FCounter := ACounter;
+  FAcross := AAcross;
+  FHistory := AHistory;
+end;
+
+procedure TAtlasIdeSearchSteps.FollowDocument(const AView: IOTAEditView; const ALines: TArray<string>);
+begin
+  if TPathKeys.Same(FSession.FileName, AView.Buffer.FileName) then
+  begin
+    Exit;
+  end;
+  FSession.FileName := AView.Buffer.FileName;
+  FSession.Origin := TAtlasIdeSearchEditor.CursorOf(AView, ALines);
+  FSession.Selection := TAtlasSearchArea.Create(0, 0, 0, 0);
+end;
+
+procedure TAtlasIdeSearchSteps.DropInvalid(const AQuery: TAtlasSearchQuery);
+begin
+  FSession.Last := AQuery;
+  FSession.Highlight := False;
+  FAcross.Drop;
+  FHistory.Drop;
+  FSession.Repaint;
+  FSession.Bar.SetCounter('', False);
+  FSession.Bar.ClearPreview;
+end;
+
+function TAtlasIdeSearchSteps.RejectInvalid(const AQuery: TAtlasSearchQuery): Boolean;
+var
+  mError: string;
+  mMasks: TAtlasFileMasks;
+  mMaskError: TAtlasFileMaskError;
+  mDetail: string;
+begin
+  Result := AQuery.Options.Value and not ValueValid(AQuery.Text, mError);
+  if Result then
+  begin
+    FSession.Bar.SetError(mError, True);
+    DropInvalid(AQuery);
+    Exit;
+  end;
+  Result := AQuery.Options.Regex and not FindLogic.RegexValid(AQuery.Text, mError);
+  if Result then
+  begin
+    FSession.Bar.SetError(mError, False);
+    DropInvalid(AQuery);
+    Exit;
+  end;
+  // FileMasks ist nur bei sichtbarem Feld gefüllt.
+  Result := (AQuery.FileMasks <> '') and not FindLogic.ParseMasks(AQuery.FileMasks, mMasks, mMaskError, mDetail);
+  if Result then
+  begin
+    FSession.Bar.SetMaskError(mMaskError, mDetail);
+    DropInvalid(AQuery);
+  end;
+end;
+
+procedure TAtlasIdeSearchSteps.ShowNoArea(const AQuery: TAtlasSearchQuery);
+var
+  mQuery: TAtlasSearchQuery;
+begin
+  mQuery := AQuery;
+  mQuery.Area := TAtlasSearchArea.Create(0, 0, 0, 0);
+  FSession.Last := mQuery;
+  // Eine Suche im Verlauf überschriebe den Hinweis mit ihrem Zähler.
+  FHistory.Follow;
+  FSession.Highlight := False;
+  FSession.Repaint;
+  if AQuery.Scope = TAtlasSearchScope.Method then
+  begin
+    FSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoMethod), False);
+  end
+  else
+  begin
+    FSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection), False);
+  end;
+end;
+
+procedure TAtlasIdeSearchSteps.JumpFromOrigin(const AView: IOTAEditView; const ALines: TArray<string>);
+var
+  mHits: TArray<TAtlasSearchHit>;
+  mIndex: Integer;
+begin
+  mHits := FindLogic.FindAll(ALines, FSession.Last.Text, FSession.Last.Options, FSession.Last.Area);
+  mIndex := FindLogic.TypingTarget(mHits, FSession.Origin, TAtlasFindSettings.Current.SearchFromFirstHit);
+  if mIndex < 0 then
+  begin
+    TAtlasIdeSearchEditor.PlaceCursor(AView, ALines, FSession.Origin);
+    Exit;
+  end;
+  TAtlasIdeSearchEditor.SelectHit(AView, ALines, mHits[mIndex]);
+end;
+
+function TAtlasIdeSearchSteps.FollowMarked(const AView: IOTAEditView; const ALines: TArray<string>; ABackward,
+  AFollow: Boolean): TAtlasSearchPos;
+var
+  mSelection: TAtlasSearchArea;
+  mHasSelection, mChanged: Boolean;
+  mMarked: string;
+  mQuery: TAtlasSearchQuery;
+begin
+  Result := TAtlasIdeSearchEditor.CursorOf(AView, ALines);
+  mHasSelection := TAtlasIdeSearchEditor.SelectionOf(AView, ALines, mSelection);
+  mMarked := TAtlasIdeSearchEditor.LineSelection(ALines, mSelection, mHasSelection);
+  if AFollow and (mMarked <> '') then
+  begin
+    mQuery := FindLogic.FollowSelection(FSession.Last, mMarked, mChanged);
+    if mChanged then
+    begin
+      mQuery.FileName := AView.Buffer.FileName;
+    end;
+    FSession.Last := mQuery;
+    if mChanged then
+    begin
+      FSession.Repaint;
+    end;
+  end;
+  if ABackward and mHasSelection then
+  begin
+    Result := mSelection.Start;
+  end;
+end;
+
+function TAtlasIdeSearchSteps.StepArea(const AText: string; const ALines: TArray<string>; const AFrom: TAtlasSearchPos;
+  out AArea: TAtlasSearchArea): Boolean;
+begin
+  Result := True;
+  if TAtlasIdeSearchEditor.AreaOf(AText, FSession.Last, AFrom, AArea) then
+  begin
+    Exit;
+  end;
+  if FSession.Last.Scope <> TAtlasSearchScope.Method then
+  begin
+    FSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoSelection));
+    Exit(False);
+  end;
+  FSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchOutsideMethod));
+  AArea := TAtlasSearchArea.Whole(ALines);
+end;
+
+procedure TAtlasIdeSearchSteps.StepIn(const AView: IOTAEditView; const ALines: TArray<string>;
+  const AArea: TAtlasSearchArea; const AFrom: TAtlasSearchPos; ABackward: Boolean);
+var
+  mHits: TArray<TAtlasSearchHit>;
+  mIndex: Integer;
+  mWrapped: Boolean;
+begin
+  mHits := FindLogic.FindAll(ALines, FSession.Last.Text, FSession.Last.Options, AArea);
+  if Length(mHits) = 0 then
+  begin
+    // Im Verlauf (#2289) ist das der übliche Fall: Gesucht wird, was es heute nicht mehr gibt.
+    if not FindVcsHistory.IsHistory(FSession.Last.Scope) then
+    begin
+      FSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing, [FSession.Last.Text]));
+    end;
+    Exit;
+  end;
+  mIndex := FindLogic.NextHit(mHits, AFrom, ABackward, mWrapped);
+  if mWrapped then
+  begin
+    FSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWrapped));
+  end;
+  TAtlasIdeSearchEditor.SelectHit(AView, ALines, mHits[mIndex]);
+  FCounter.Update;
+end;
+
+function TAtlasIdeSearchSteps.ListKey(const AText: string): string;
+var
+  mLast: TAtlasSearchQuery;
+begin
+  mLast := FSession.Last;
+  Result := FSession.FileName + #0 + TAtlasIdeSearchSession.FilesKey(mLast) + #0 +
+    IntToStr(mLast.Area.Start.Line) + ':' + IntToStr(mLast.Area.Start.Character) + '-' +
+    IntToStr(mLast.Area.Stop.Line) + ':' + IntToStr(mLast.Area.Stop.Character) + #0 + AText;
+end;
+
+procedure TAtlasIdeSearchSteps.ShowList(const AFileName, ATitle, AText: string;
+  const AEntries: TArray<TAtlasSearchEntry>; ATabWidth, ATotal: Integer);
 var
   mGroups: TArray<TAtlasSearchRoutineGroup>;
 begin
   if not TAtlasIdeSearchMessages.ByRoutine then
   begin
-    TAtlasIdeSearchMessages.Show(AFileName, ATitle, AEntries, ATotal);
+    FMessages.Show(AFileName, ATitle, AEntries, ATotal);
     Exit;
   end;
   mGroups := FindLogic.GroupRoutines(AText, AEntries, ATabWidth);
-  TAtlasIdeSearchMessages.Show(AFileName, TAtlasFindStrings.TitleWithRoutines(ATitle,
+  FMessages.Show(AFileName, TAtlasFindStrings.TitleWithRoutines(ATitle,
     FindLogic.RoutineCount(mGroups)), mGroups, ATotal);
 end;
 
-/// <summary>Titel und Treffer von AQuery in AText (Bereich AQuery.Area) in den Reiter.</summary>
-procedure ListArea(const AFileName, AText: string; const AQuery: TAtlasSearchQuery; ATabWidth: Integer);
+procedure TAtlasIdeSearchSteps.ListArea(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
+  ATabWidth: Integer);
 var
   mLines: TArray<string>;
   mHits: TArray<TAtlasSearchHit>;
@@ -323,46 +375,39 @@ begin
     AText, FindLogic.Entries(mLines, mHits, ATabWidth), ATabWidth, Length(mHits));
 end;
 
-/// <summary>Treffer der aktiven Datei listen; False, wenn dieselbe Suche im selben Text schon steht.</summary>
-function ListUnit(const AView: IOTAEditView): Boolean;
+function TAtlasIdeSearchSteps.ListUnit(const AView: IOTAEditView): Boolean;
 var
   mText, mKey: string;
 begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   // Dieselbe Suche im selben Text nicht erneut aufbauen (Enter springt auch nur weiter).
   mKey := ListKey(mText);
-  Result := mKey <> TAtlasIdeSearchSession.ListedKey;
+  Result := mKey <> FSession.ListedKey;
   if not Result then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.ListedKey := mKey;
-  ListArea(TAtlasIdeSearchSession.FileName, mText, TAtlasIdeSearchSession.Last,
-    TAtlasEditorBuffer.TabWidth(AView.Buffer));
+  FSession.ListedKey := mKey;
+  ListArea(FSession.FileName, mText, FSession.Last, TAtlasEditorBuffer.TabWidth(AView.Buffer));
 end;
 
-/// <summary>„Alle markieren“ (#2284) nur bei Bereichen in der aktiven Datei; sonst aus, der Hinweis sagt warum.
-/// </summary>
-procedure ShowSelectAll(AScope: TAtlasSearchScope);
+procedure TAtlasIdeSearchSteps.ShowSelectAll(AScope: TAtlasSearchScope);
 var
   mInFile: Boolean;
 begin
   mInFile := not FindLogic.SpansFiles(AScope);
-  TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Enabled := mInFile;
+  FSession.Bar.Parts.SelectAllButton.Enabled := mInFile;
   if mInFile then
   begin
-    TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Hint :=
-      TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllHint);
+    FSession.Bar.Parts.SelectAllButton.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllHint);
   end
   else
   begin
-    TAtlasIdeSearchSession.Bar.Parts.SelectAllButton.Hint :=
-      TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles);
+    FSession.Bar.Parts.SelectAllButton.Hint := TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles);
   end;
 end;
 
-/// <summary>Treffer im Bereich der letzten Suche als Marken setzen; False mit Hinweis.</summary>
-function PlaceAll(const AView: IOTAEditView; const ACarets: IAtlasMultiCarets): Boolean;
+function TAtlasIdeSearchSteps.PlaceAll(const AView: IOTAEditView; const ACarets: IAtlasMultiCarets): Boolean;
 var
   mText: string;
   mLines: TArray<string>;
@@ -384,49 +429,44 @@ begin
   begin
     Exit;
   end;
-  mHits := FindLogic.FindAll(mLines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options, mArea);
+  mHits := FindLogic.FindAll(mLines, FSession.Last.Text, FSession.Last.Options, mArea);
   case FindLogic.SelectAllSpans(mHits, mFrom, cAtlasSearchSelectAllLimit, mSpans) of
     TAtlasSelectAllCheck.NoHits:
-      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
-        [TAtlasIdeSearchSession.Last.Text]));
+      FSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing, [FSession.Last.Text]));
     TAtlasSelectAllCheck.TooMany:
-      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchSelectAllTooMany,
+      FSession.Tell(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchSelectAllTooMany,
         [Length(mHits), cAtlasSearchSelectAllLimit]));
   else
     Result := ACarets.Place(AView.Buffer.FileName, mSpans);
     if not Result then
     begin
-      TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFailed));
+      FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFailed));
     end;
   end;
 end;
 
-/// <summary>Mehrfachmarken für die letzte Suche: nur mit Suche, in der aktiven Datei und mit eingeschalteten Marken;
-/// sonst False mit Hinweis.</summary>
-function MarkableCarets(out ACarets: IAtlasMultiCarets): Boolean;
+function TAtlasIdeSearchSteps.MarkableCarets(out ACarets: IAtlasMultiCarets): Boolean;
 begin
   ACarets := nil;
   Result := False;
-  if TAtlasIdeSearchSession.Last.IsEmpty then
+  if FSession.Last.IsEmpty then
   begin
     Exit;
   end;
-  if FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) then
+  if FindLogic.SpansFiles(FSession.Last.Scope) then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles));
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllFiles));
     Exit;
   end;
   ACarets := FindMultiCarets;
   Result := (ACarets <> nil) and ACarets.Available;
   if not Result then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllOff));
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.SearchSelectAllOff));
   end;
 end;
 
-{ TAtlasIdeSearchSteps }
-
-class procedure TAtlasIdeSearchSteps.Sync(AJump: Boolean);
+procedure TAtlasIdeSearchSteps.Sync(AJump: Boolean);
 var
   mView: IOTAEditView;
   mText: string;
@@ -434,24 +474,23 @@ var
   mQuery: TAtlasSearchQuery;
   mArea: TAtlasSearchArea;
 begin
-  if (TAtlasIdeSearchSession.Bar = nil) or not TAtlasIdeSearchEditor.TopView(mView) then
+  if (FSession.Bar = nil) or not TAtlasIdeSearchEditor.TopView(mView) then
   begin
     Exit;
   end;
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mLines := TTextLines.SplitLines(mText);
   FollowDocument(mView, mLines);
-  mQuery := TAtlasIdeSearchSession.Bar.Query;
-  mQuery.FileName := TAtlasIdeSearchSession.FileName;
+  mQuery := FSession.Bar.Query;
+  mQuery.FileName := FSession.FileName;
   if RejectInvalid(mQuery) then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Bar.SetError('', False);
+  FSession.Bar.SetError('', False);
   // Eine Meldung wie „12 Ersetzungen in 3 Dateien“ gilt bis zur nächsten Suche.
-  TAtlasIdeSearchSession.Bar.SetNotice('');
-  if not FindLogic.AreaFor(mText, mQuery.Scope, TAtlasIdeSearchSession.Origin,
-    TAtlasIdeSearchSession.Selection, mQuery.Level, mArea) then
+  FSession.Bar.SetNotice('');
+  if not FindLogic.AreaFor(mText, mQuery.Scope, FSession.Origin, FSession.Selection, mQuery.Level, mArea) then
   begin
     ShowNoArea(mQuery);
     Exit;
@@ -459,11 +498,11 @@ begin
   // Gemerkt wird der Bereich beim Suchen (Auswahl; Methode als Rückfall außerhalb jeder Routine).
   mQuery.Area := mArea;
   ShowSelectAll(mQuery.Scope);
-  TAtlasIdeSearchSession.Last := mQuery;
+  FSession.Last := mQuery;
   // Eine andere Suche beendet die im Verlauf (#2289).
-  TAtlasIdeSearchVcsHistory.Follow;
-  TAtlasIdeSearchSession.Highlight := True;
-  TAtlasIdeSearchSession.Repaint;
+  FHistory.Follow;
+  FSession.Highlight := True;
+  FSession.Repaint;
   if AJump then
   begin
     JumpFromOrigin(mView, mLines);
@@ -471,18 +510,18 @@ begin
   // Über Dateien: nach einer Pause im Tippen im Hintergrund; sonst gilt eine frühere Suche nicht mehr.
   if FindLogic.SpansFiles(mQuery.Scope) then
   begin
-    TAtlasIdeSearchAcrossFiles.Schedule;
+    FAcross.Schedule;
   end
   else
   begin
-    TAtlasIdeSearchAcrossFiles.Drop;
+    FAcross.Drop;
   end;
   // Drop blendet „Abbrechen“ aus, auch wenn die Suche im Verlauf noch läuft.
-  TAtlasIdeSearchVcsHistory.ShowState(FindLogic.SpansFiles(mQuery.Scope));
-  TAtlasIdeSearchCounter.Update;
+  FHistory.ShowState(FindLogic.SpansFiles(mQuery.Scope));
+  FCounter.Update;
 end;
 
-class function TAtlasIdeSearchSteps.TryNext(ABackward, AFollowMarked: Boolean): Boolean;
+function TAtlasIdeSearchSteps.TryNext(ABackward, AFollowMarked: Boolean): Boolean;
 var
   mView: IOTAEditView;
   mText: string;
@@ -491,22 +530,17 @@ var
   mFrom: TAtlasSearchPos;
 begin
   Result := False;
-  if TAtlasIdeSearchSession.Last.IsEmpty or not TAtlasIdeSearchEditor.TopView(mView) then
+  if FSession.Last.IsEmpty or not TAtlasIdeSearchEditor.TopView(mView) then
   begin
     Exit;
   end;
   // Über Dateien (#893): mit den Ergebnissen der Suche im Hintergrund.
-  if FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) and
-    TAtlasFindSettings.Current.SearchMultiFile then
+  if FindLogic.SpansFiles(FSession.Last.Scope) and TAtlasFindSettings.Current.SearchMultiFile then
   begin
-    Exit(TAtlasIdeSearchAcrossFiles.Next(ABackward));
+    Exit(FAcross.Next(ABackward));
   end;
   // Auswahl gilt nur in der Datei, in der gesucht wurde; in anderen Dateien die ganze Unit.
-  if (TAtlasIdeSearchSession.Last.Scope = TAtlasSearchScope.Selection) and
-    not TPathKeys.Same(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
-  begin
-    TAtlasIdeSearchSession.Last.Scope := TAtlasSearchScope.UnitFile;
-  end;
+  FSession.LimitSelectionTo(mView.Buffer.FileName);
   mText := TAtlasEditorBuffer.Text(mView.Buffer);
   mLines := TTextLines.SplitLines(mText);
   mFrom := FollowMarked(mView, mLines, ABackward, AFollowMarked);
@@ -517,49 +551,48 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchSteps.List;
+procedure TAtlasIdeSearchSteps.List;
 var
   mView: IOTAEditView;
   mListed: Boolean;
 begin
-  if (TAtlasIdeSearchSession.Bar = nil) or not TAtlasSettings.Current.SearchResultsInMessages or
+  if (FSession.Bar = nil) or not TAtlasSettings.Current.SearchResultsInMessages or
     not TAtlasIdeSearchEditor.TopView(mView) then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.SaveHistories;
+  FSession.SaveHistories;
   Sync(False);
-  if TAtlasIdeSearchSession.Last.IsEmpty or TAtlasIdeSearchSession.Last.Area.IsEmpty or
-    TAtlasIdeSearchSession.Bar.HasError then
+  if FSession.Last.IsEmpty or FSession.Last.Area.IsEmpty or FSession.Bar.HasError then
   begin
     Exit;
   end;
   mListed := True;
-  if FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope) then
+  if FindVcsHistory.IsHistory(FSession.Last.Scope) then
   begin
-    mListed := TAtlasIdeSearchVcsHistory.List;
+    mListed := FHistory.List;
   end
   // Über Dateien (#893): die laufende bzw. fertige Suche auflisten, sonst eine neue beginnen.
-  else if not FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) then
+  else if not FindLogic.SpansFiles(FSession.Last.Scope) then
   begin
     mListed := ListUnit(mView);
   end
-  else if TAtlasIdeSearchSession.FilesCurrent then
+  else if FSession.FilesCurrent then
   begin
-    TAtlasIdeSearchAcrossFiles.List;
+    FAcross.List;
   end
   else
   begin
-    TAtlasIdeSearchAcrossFiles.Start(True, nil);
+    FAcross.Start(True, nil);
   end;
   // Das Meldungsfenster nimmt beim Zeigen den Fokus; zurück in die Leiste.
-  if mListed and (TAtlasIdeSearchSession.Bar <> nil) then
+  if mListed and (FSession.Bar <> nil) then
   begin
-    TAtlasIdeSearchSession.Bar.FocusText;
+    FSession.Bar.FocusText;
   end;
 end;
 
-class procedure TAtlasIdeSearchSteps.ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
+procedure TAtlasIdeSearchSteps.ListText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery;
   ATabWidth: Integer);
 var
   mQuery: TAtlasSearchQuery;
@@ -575,7 +608,7 @@ begin
   ListArea(AFileName, AText, mQuery, ATabWidth);
 end;
 
-class function TAtlasIdeSearchSteps.SelectAll: Boolean;
+function TAtlasIdeSearchSteps.SelectAll: Boolean;
 var
   mView: IOTAEditView;
   mCarets: IAtlasMultiCarets;
@@ -586,11 +619,11 @@ begin
     Exit;
   end;
   // Aus der Leiste gilt ihr Text (wie Enter), nicht eine Markierung im Editor.
-  if TAtlasIdeSearchSession.BarOpen then
+  if FSession.BarOpen then
   begin
-    TAtlasIdeSearchSession.SaveHistories;
+    FSession.SaveHistories;
     Sync(False);
-    if TAtlasIdeSearchSession.Bar.HasError then
+    if FSession.Bar.HasError then
     begin
       Exit;
     end;
@@ -600,11 +633,7 @@ begin
     Exit;
   end;
   // Auswahl gilt nur in der Datei, in der gesucht wurde (wie F3); in anderen Dateien die ganze Unit.
-  if (TAtlasIdeSearchSession.Last.Scope = TAtlasSearchScope.Selection) and
-    not TPathKeys.Same(TAtlasIdeSearchSession.Last.FileName, mView.Buffer.FileName) then
-  begin
-    TAtlasIdeSearchSession.Last.Scope := TAtlasSearchScope.UnitFile;
-  end;
+  FSession.LimitSelectionTo(mView.Buffer.FileName);
   Result := PlaceAll(mView, mCarets);
 end;
 

@@ -79,15 +79,6 @@ type
     function CreateSection: IAtlasSettingsSection;
   end;
 
-  /// <summary>Dialogklasse mit Regel-Editor; das Modul Prüfregeln stellt sie bereit (#1755), der Aufrufer fragt
-  /// laufende Module bei jedem Öffnen. Die Klasse erbt von TAtlasProjectSettingsDialog
-  /// (Atlas.Vcl.Options.FileDialog); Base prüft das und nimmt sonst seinen eigenen Dialog.</summary>
-  IAtlasSettingsDialogProvider = interface
-    /// <summary>Klasse des Dialogs für die Projektoptionen.</summary>
-    ['{8E3B6A15-4C72-4D9E-B1F8-2A7D05C6E934}']
-    function DialogClass: TComponentClass;
-  end;
-
 implementation
 
 end.

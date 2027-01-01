@@ -70,7 +70,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Commands.Hosting.MenuRules,
   Atlas.IDE.Base.Commands.Hosting.MenuContext,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Commands.Hosting.Services;
 
 /// <summary>Einträge der Module für APlace.</summary>
@@ -106,7 +105,7 @@ begin
   begin
     if Assigned(mCommand.Run) then
     begin
-      TAtlasIdeShortcutTips.Invoked(mId);
+      TAtlasCommandsServices.CommandInvoked(mId);
       TAtlasCommandScope.Run(TAtlasFeature.Menu, mCommand.Caption, mCommand.Run);
     end;
   end
@@ -131,7 +130,7 @@ begin
   if TAtlasCommandsServices.FindCommand(FViewIds[mIndex], mCommand) and
     Assigned(mCommand.Run) then
   begin
-    TAtlasIdeShortcutTips.Invoked(mCommand.Id);
+    TAtlasCommandsServices.CommandInvoked(mCommand.Id);
     TAtlasCommandScope.Run(TAtlasFeature.Menu, mCommand.Caption, mCommand.Run);
   end;
 end;

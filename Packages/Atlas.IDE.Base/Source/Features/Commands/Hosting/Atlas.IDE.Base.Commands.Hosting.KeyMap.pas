@@ -48,8 +48,6 @@ type
     cCommandId = 'Atlas.KeyOverview';
     /// <summary>Wartezeit nach dem Laden, bis die übrigen Packages ihre Tasten angemeldet haben.</summary>
     cStartDelayMs = 3000;
-  private class var
-    FInstance: TAtlasIdeKeyMap;
   private
     FWindow: TAtlasKeyMapWindow;
     FTimer: TTimer;
@@ -63,12 +61,10 @@ type
     procedure OpenKeyConflicts;
     /// <summary>Taste der Zeile AItem im Dialog wählen und speichern (#2938).</summary>
     procedure AssignKey(const AItem: TAtlasKeyItem);
+    /// <summary>„Zuweisen …“ des Fensters, geschützt.</summary>
+    function AssignAction: TAtlasKeyAssignEvent;
   public
-    /// <summary>Übersicht als einzige Instanz.</summary>
-    constructor Create;
     destructor Destroy; override;
-    /// <summary>Die laufende Übersicht oder nil.</summary>
-    class function Instance: TAtlasIdeKeyMap; static;
     /// <summary>Jede Atlas-Taste mit fremder Belegung für die Einrichtung (#625); Vorrang zählt nur, wenn Atlas
     /// die Taste auch wirklich hat.</summary>
     class function SetupKeys: TArray<TAtlasSetupKey>; static;
@@ -83,8 +79,9 @@ type
     /// <summary>Fenster zeigen, Suche leeren: alle Kürzel (Link „Alle Kürzel“ der Tastenkürzel-Tipps, #600).
     /// </summary>
     procedure ShowAll;
-    /// <summary>„Tastenkürzel-Übersicht…“ in der Befehlspalette, sichtbar nach keys.overview.</summary>
-    class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
+    /// <summary>„Tastenkürzel-Übersicht…“ in der Befehlspalette, sichtbar nach keys.overview. AShow zeigt das
+    /// Fenster; der Befehl kann länger leben als die Übersicht.</summary>
+    class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry; const AShow: TProc); static;
     /// <summary>Package geladen: nach cStartDelayMs einmal die eigenen Tasten prüfen (keys.startupCheck).</summary>
     procedure CheckAtStart;
     /// <summary>Eigene Tasten prüfen und neue Konflikte melden; offenes Fenster neu einlesen.</summary>
@@ -111,41 +108,21 @@ uses
   Atlas.IDE.Base.Commands.Hosting.KeyRows,
   Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
 
-type
-  /// <summary>Was ein Knopf des Fensters mit der laufenden Übersicht tut.</summary>
-  TKeyMapAction = reference to procedure(AMap: TAtlasIdeKeyMap);
-
-/// <summary>Knopf des Fensters: führt AAction geschützt aus, solange es die Übersicht noch gibt.</summary>
-function GuardedAction(const AAction: TKeyMapAction): TProc;
+/// <summary>Knopf des Fensters: führt AAction geschützt aus. Das Fenster gehört der Übersicht und endet mit ihr.
+/// </summary>
+function GuardedAction(const AAction: TProc): TProc;
 begin
   Result :=
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Settings,
-        procedure
-        begin
-          if TAtlasIdeKeyMap.Instance <> nil then
-          begin
-            AAction(TAtlasIdeKeyMap.Instance);
-          end;
-        end);
+      TAtlasGuard.Run(TAtlasFeature.Settings, AAction);
     end;
 end;
 
 { TAtlasIdeKeyMap }
 
-constructor TAtlasIdeKeyMap.Create;
-begin
-  inherited Create;
-  FInstance := Self;
-end;
-
 destructor TAtlasIdeKeyMap.Destroy;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
   FreeAndNil(FTimer);
   FreeAndNil(FWindow);
   inherited;
@@ -154,14 +131,7 @@ end;
 procedure TAtlasIdeKeyMap.TimerTick(Sender: TObject);
 begin
   FTimer.Enabled := False;
-  TAtlasGuard.Run(TAtlasFeature.Settings,
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.CheckNow;
-      end;
-    end);
+  TAtlasGuard.Run(TAtlasFeature.Settings, CheckNow);
 end;
 
 procedure TAtlasIdeKeyMap.Refresh;
@@ -301,11 +271,6 @@ begin
     end;
 end;
 
-class function TAtlasIdeKeyMap.Instance: TAtlasIdeKeyMap;
-begin
-  Result := FInstance;
-end;
-
 class function TAtlasIdeKeyMap.SetupKeys: TArray<TAtlasSetupKey>;
 var
   mItems: TArray<TAtlasKeyItem>;
@@ -374,8 +339,7 @@ begin
   ShowWindow('');
 end;
 
-/// <summary>„Zuweisen …“ des Fensters: geschützt, solange es die Übersicht noch gibt.</summary>
-function AssignAction: TAtlasKeyAssignEvent;
+function TAtlasIdeKeyMap.AssignAction: TAtlasKeyAssignEvent;
 begin
   Result :=
     procedure(const AItem: TAtlasKeyItem)
@@ -386,10 +350,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          if TAtlasIdeKeyMap.Instance <> nil then
-          begin
-            TAtlasIdeKeyMap.Instance.AssignKey(mItem);
-          end;
+          AssignKey(mItem);
         end);
     end;
 end;
@@ -404,21 +365,9 @@ begin
       FWindow.PopupMode := pmExplicit;
       FWindow.PopupParent := Application.MainForm;
     end;
-    FWindow.OnExport := GuardedAction(
-      procedure(AMap: TAtlasIdeKeyMap)
-      begin
-        AMap.ExportHtml;
-      end);
-    FWindow.OnSettings := GuardedAction(
-      procedure(AMap: TAtlasIdeKeyMap)
-      begin
-        AMap.OpenKeyConflicts;
-      end);
-    FWindow.OnRefresh := GuardedAction(
-      procedure(AMap: TAtlasIdeKeyMap)
-      begin
-        AMap.Refresh;
-      end);
+    FWindow.OnExport := GuardedAction(ExportHtml);
+    FWindow.OnSettings := GuardedAction(OpenKeyConflicts);
+    FWindow.OnRefresh := GuardedAction(Refresh);
     FWindow.OnAssign := AssignAction();
   end;
   Refresh;
@@ -439,26 +388,17 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeKeyMap.RegisterCommands(const ARegistry: IAtlasCommandRegistry);
+class procedure TAtlasIdeKeyMap.RegisterCommands(const ARegistry: IAtlasCommandRegistry; const AShow: TProc);
 var
-  mRun: TProc;
   mVisible: TFunc<Boolean>;
 begin
-  // Typisierte Variablen: Delphi wählt die Überladung mit anonymen Methoden sonst nicht (E2250).
-  mRun :=
-    procedure
-    begin
-      if FInstance <> nil then
-      begin
-        FInstance.ShowWindow;
-      end;
-    end;
+  // Typisierte Variable: Delphi wählt die Überladung mit anonymen Methoden sonst nicht (E2250).
   mVisible :=
     function: Boolean
     begin
       Result := TAtlasSettings.Current.KeyOverview;
     end;
-  ARegistry.RegisterCommand(cCommandId, TAtlasStrings.Text(TAtlasTextId.KeyMapMenu), '', mRun, mVisible);
+  ARegistry.RegisterCommand(cCommandId, TAtlasStrings.Text(TAtlasTextId.KeyMapMenu), '', AShow, mVisible);
 end;
 
 procedure TAtlasIdeKeyMap.CheckAtStart;

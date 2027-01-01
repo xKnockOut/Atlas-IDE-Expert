@@ -5,10 +5,15 @@
 /// und Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
 /// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
 /// Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
-/// Editor-Funktionen als Teil „EditorTools“ an (Atlas.IDE.Editor.Shell.Composition.EditorTools, #2935).</remarks>
+/// Editor-Funktionen als Teil „EditorTools“ an (Atlas.IDE.Editor.Shell.Composition.EditorTools, #2935).
+/// Einblenden, Gegenstück, Brotkrumen und Schnell öffnen gehören dieser Unit; Menü, Palette, Verträge und Aussehen
+/// erreichen sie über die Routinen hier, die ohne das laufende Teil nichts tun.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.EditorBars;
 
 interface
+
+uses
+  Atlas.Plugin.Commands.Palette;
 
 /// <summary>Teil „Commands“ anmelden: Verlauf, Leisten und Schnell öffnen in Startreihenfolge.
 /// </summary>
@@ -17,6 +22,26 @@ procedure StartCommands;
 procedure StopCommands;
 /// <summary>Ist der Teil „Commands“ angemeldet (zwischen StartCommands und StopCommands)?</summary>
 function CommandsStarted: Boolean;
+/// <summary>Fenster „Schnell öffnen“ (#503) zeigen.</summary>
+procedure ShowQuickOpen;
+/// <summary>Höchstens AMax zuletzt geöffnete Dateien, neueste zuerst (#2288).</summary>
+function RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
+/// <summary>AFileName aus dem Verlauf nehmen (#2288).</summary>
+procedure ForgetRecentFile(const AFileName: string);
+/// <summary>Definition am Cursor einblenden (#505).</summary>
+procedure PeekDefinition;
+/// <summary>Referenzen am Cursor einblenden (#505).</summary>
+procedure PeekReferences;
+/// <summary>Fokus auf das letzte Glied der Brotkrumen (#590).</summary>
+procedure FocusBreadcrumbs;
+/// <summary>Gegenstück im vordersten Editorfenster (#2564) ein- bzw. ausschalten.</summary>
+procedure ToggleCounterpart;
+/// <summary>Steht im vordersten Editorfenster ein Gegenstück?</summary>
+function CounterpartShown: Boolean;
+/// <summary>Farben des IDE-Themas in Brotkrumen und Gegenstück übernehmen.</summary>
+procedure EditorBarsThemeChanged;
+/// <summary>Einstellungen in Brotkrumen und Gegenstück übernehmen.</summary>
+procedure ApplyEditorBarSettings;
 
 implementation
 
@@ -45,6 +70,14 @@ uses
 var
   // Verlauf, Leisten und Schnell öffnen angemeldet.
   CommandsInstalled: Boolean;
+  // Definition und Referenzen einblenden (#505).
+  Peek: TAtlasIdePeek;
+  // Gegenstück neben dem Editor (#2564).
+  Counterpart: TAtlasIdeCounterpart;
+  // Brotkrumen (#590).
+  Breadcrumbs: TAtlasIdeBreadcrumbs;
+  // Schnell öffnen (#503).
+  QuickOpen: TAtlasIdeQuickOpen;
 
 /// <summary>Klick auf die Live-Prüfung (#1231); startet keinen Server.</summary>
 procedure Recheck;
@@ -176,16 +209,16 @@ begin
       Result := TAtlasMouseHistory.Route(AWindow, AForward);
     end);
   // Definition und Referenzen einblenden (#505).
-  TAtlasIdePeek.Install(PeekServices);
+  Peek := TAtlasIdePeek.Create(PeekServices);
   // Gegenstück neben dem Editor (#2564), Leisten auf Abruf je Editorfenster.
-  TAtlasIdeCounterpart.Install;
+  Counterpart := TAtlasIdeCounterpart.Create;
   // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.
   TAtlasIdeOutlineCache.Install(ActiveSession,
     function: Boolean
     begin
-      Result := TAtlasIdeBreadcrumbs.WantsInterfaces;
+      Result := (Breadcrumbs <> nil) and Breadcrumbs.WantsInterfaces;
     end);
-  TAtlasIdeBreadcrumbs.Install(CrumbMenuHooks, CrumbCardHooks);
+  Breadcrumbs := TAtlasIdeBreadcrumbs.Create(CrumbMenuHooks, CrumbCardHooks);
   StartStatusBar;
 end;
 
@@ -194,16 +227,16 @@ begin
   CommandsInstalled := True;
   InstallBars;
   // Schnell öffnen (#503): Dateiliste im Hintergrund, zuletzt geöffnete Dateien zählen.
-  TAtlasIdeQuickOpen.Install(ActiveSession);
+  QuickOpen := TAtlasIdeQuickOpen.Create(ActiveSession);
 end;
 
 procedure StopCommands;
 begin
-  TAtlasIdeQuickOpen.Uninstall;
-  TAtlasIdeCounterpart.Uninstall;
-  TAtlasIdePeek.Uninstall;
+  FreeAndNil(QuickOpen);
+  FreeAndNil(Counterpart);
+  FreeAndNil(Peek);
   TAtlasIdeStatusBar.Uninstall;
-  TAtlasIdeBreadcrumbs.Uninstall;
+  FreeAndNil(Breadcrumbs);
   TAtlasIdeOutlineCache.Uninstall;
   TAtlasIdeMouseButtons.Uninstall;
   TAtlasIdeNavHistory.Uninstall;
@@ -213,6 +246,92 @@ end;
 function CommandsStarted: Boolean;
 begin
   Result := CommandsInstalled;
+end;
+
+procedure ShowQuickOpen;
+begin
+  if QuickOpen <> nil then
+  begin
+    QuickOpen.Show;
+  end;
+end;
+
+function RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
+begin
+  Result := nil;
+  if QuickOpen <> nil then
+  begin
+    Result := QuickOpen.RecentFiles(AMax);
+  end;
+end;
+
+procedure ForgetRecentFile(const AFileName: string);
+begin
+  if QuickOpen <> nil then
+  begin
+    QuickOpen.ForgetRecent(AFileName);
+  end;
+end;
+
+procedure PeekDefinition;
+begin
+  if Peek <> nil then
+  begin
+    Peek.PeekDefinition;
+  end;
+end;
+
+procedure PeekReferences;
+begin
+  if Peek <> nil then
+  begin
+    Peek.PeekReferences;
+  end;
+end;
+
+procedure FocusBreadcrumbs;
+begin
+  if Breadcrumbs <> nil then
+  begin
+    Breadcrumbs.Focus;
+  end;
+end;
+
+procedure ToggleCounterpart;
+begin
+  if Counterpart <> nil then
+  begin
+    Counterpart.Toggle;
+  end;
+end;
+
+function CounterpartShown: Boolean;
+begin
+  Result := (Counterpart <> nil) and Counterpart.Shown;
+end;
+
+procedure EditorBarsThemeChanged;
+begin
+  if Breadcrumbs <> nil then
+  begin
+    Breadcrumbs.ThemeChanged;
+  end;
+  if Counterpart <> nil then
+  begin
+    Counterpart.ThemeChanged;
+  end;
+end;
+
+procedure ApplyEditorBarSettings;
+begin
+  if Breadcrumbs <> nil then
+  begin
+    Breadcrumbs.ApplySettings;
+  end;
+  if Counterpart <> nil then
+  begin
+    Counterpart.ApplySettings;
+  end;
 end;
 
 end.
