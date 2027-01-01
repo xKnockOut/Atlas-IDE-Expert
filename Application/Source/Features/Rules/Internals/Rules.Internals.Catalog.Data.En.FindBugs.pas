@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils FindBugs, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnFindBugs: array[0..1360] of string = (
+  cCatalogLinesEnFindBugs: array[0..1298] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Function result possibly not set",',
@@ -1031,127 +1031,6 @@ const
     '      "safeFix": false',
     '    },',
     '{',
-    '      "id": "create-without-assignment",',
-    '      "name": "Object created and lost at once",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "TStringList.Create; as a statement of its own: the object is created but stored nowhere and never freed (memory leak). Silent for components with an owner (first argument Self, O' +
-    'wner, AOwner, Application, or a TComponent descendant with an argument other than nil), threads (they free themselves with FreeOnTerminate), records, unknown classes with arguments and classes listed ' +
-    'in selfRegistering. High confidence. Quick fix: assign to a new local variable and wrap the following statements of the block in try/finally with Free.",',
-    '      "bad": "procedure TImport.Starten;\nbegin\n  TImportProtokoll.Create;\n  Laden;\nend;",',
-    '      "good": "procedure TImport.Starten;\nvar\n  ImportProtokoll: TImportProtokoll;\nbegin\n  ImportProtokoll := TImportProtokoll.Create;\n  try\n    Laden;\n  finally\n    ImportProtokoll.Free;\n  e' +
-    'nd;\nend;",',
-    '      "options": [',
-    '        {',
-    '          "name": "selfRegistering",',
-    '          "type": "string-list",',
-    '          "default": [],',
-    '          "description": "Classes that register themselves in their constructor, as patterns with * and ?; Create as a statement stays silent for them."',
-    '        }',
-    '      ],',
-    '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "multiple-create-in-try",',
-    '      "name": "Several objects before or inside one shared try … finally",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "Two or more local variables (also inline variables) receive T.Create(…) of a class without owner (same detection as local-object-not-freed) and one shared try … finally frees the' +
-    'm (Free, Destroy, DisposeOf, FreeAndNil). Form 1: the assignments stand before the try. If a later Create (or another statement in between) raises, the earlier object already exists but the try has no' +
-    't been entered yet: it leaks. Reported at the second and every further Create, naming the object at risk (\"If TFileStream.Create fails, mList is not freed.\"). Silent when all further constructors ca' +
-    'nnot fail and nothing stands in between: collections also with arguments (TList<T>, TObjectList<T>, TStringList, TDictionary<K,V>, TObjectDictionary<K,V>, TStack<T>, TQueue<T>, THashSet<T>, TThreadLis' +
-    't<T> and their TObject variants) and, without arguments, TObject, TMemoryStream, TBytesStream, TStringBuilder, TJSONObject, TJSONArray, TInterfaceList and TBits. Form 2: the assignments stand inside t' +
-    'he try and at least one variable is not set to nil before the try; if a Create fails, the finally frees an unassigned variable. Reported at its first release. Silent for nested try … finally per objec' +
-    't, interface variables, records, components with owner, fields and a single object. Such a leak only appears when the constructor really fails, so tests and leak checks rarely see it. High confidence.' +
-    ' Quick fix (safe): set all involved variables to nil before the try and move the Create calls into the try block (inline variables become var X: T := nil); the order of the releases stays.",',
-    '      "bad": "mList := TStringList.Create;\nmStream := TFileStream.Create(AFile, fmOpenRead);\ntry\n  mList.LoadFromStream(mStream);\nfinally\n  mStream.Free;\n  mList.Free;\nend;",',
-    '      "good": "mList := nil;\nmStream := nil;\ntry\n  mList := TStringList.Create;\n  mStream := TFileStream.Create(AFile, fmOpenRead);\n  mList.LoadFromStream(mStream);\nfinally\n  mStream.Free;\n  m' +
-    'List.Free;\nend;",',
-    '      "safeFix": true',
-    '    },',
-    '{',
-    '      "id": "anonymous-method-self-cycle",',
-    '      "name": "Anonymous method keeps its own frame alive",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "A local variable (also an inline variable) receives an anonymous method of the routine, and an anonymous method of the same routine captures that variable (also the anonymous met' +
-    'hod itself, for recursion). All anonymous methods of a routine share one frame object that holds the captured variables; through the variable the frame then references itself and is never released, to' +
-    'gether with everything it captured. Silent when the variable is set to nil in the routine. High confidence. No quick fix: build the method reference in a routine of its own (its frame then does not ho' +
-    'ld the variable) or set the variable to nil before the routine ends.",',
-    '      "bad": "var\n  Step: TProc;\nbegin\n  Step := procedure\n    begin\n    end;\n  TThread.Queue(nil,\n    procedure\n    begin\n      Step();\n    end);\nend;",',
-    '      "good": "function MakeStep: TProc;\nbegin\n  Result := procedure\n    begin\n    end;\nend;\n…\n  Step := MakeStep;\n  TThread.Queue(nil, Step);",',
-    '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "event-handler-not-unhooked",',
-    '      "name": "Event of a foreign object not unhooked",',
-    '      "category": "bug",',
-    '      "severity": "hint",',
-    '      "group": "find-bugs",',
-    '      "description": "A method assigns a method of its own class to an event OnXyz of a foreign object (Foreign.OnChange := Handler or Self.Handler), and neither Destroy, BeforeDestruction, Notificati' +
-    'on nor Release (teardown of a class with class methods) of the class resets that event. Foreign means a parameter of the method or a field that a method of the class takes over from a parameter (FFiel' +
-    'd := ASource), that the class never creates itself and that is not in the published part (components of the form file belong to the form). If the foreign object lives longer, it calls the method of a ' +
-    'released object. Silent for own events (OnChange := …), handlers that are not methods of the class and statements in with blocks or anonymous methods. Medium confidence. Quick fix for fields: insert i' +
-    'f Assigned(FField) then FField.OnXyz := nil; at the start of the destructor in the file.",',
-    '      "bad": "constructor TObserver.Create(ASource: TStringList);\nbegin\n  FSource := ASource;\n  FSource.OnChange := SourceChanged;\nend;",',
-    '      "good": "destructor TObserver.Destroy;\nbegin\n  if Assigned(FSource) then\n    FSource.OnChange := nil;\n  inherited;\nend;",',
-    '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "interface-object-mixed",',
-    '      "name": "Reference-counted object used as object and as interface",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "A local object variable of a class with reference counting (descendant of TInterfacedObject, and no class in the chain declares _AddRef or _Release itself) is passed on as an int' +
-    'erface and also released with Free, FreeAndNil, Destroy or DisposeOf: the last interface reference releases the object a second time. Or it is passed on only temporarily as an interface (X as IFoo or ' +
-    'IFoo(X) as an argument of a routine; a method of another object such as List.Add(X as IFoo) usually keeps the reference and counts like an interface variable) and then used again through the object va' +
-    'riable: when the temporary reference goes away, the counter drops to 0 and the object is already released. Passed on as interface means: assigned to an interface variable of the routine or to Result o' +
-    'f a function with an interface result, or converted with as or a cast to an interface. Silent when an interface variable keeps the object for the routine, and after the variable receives a new object.' +
-    ' Inline variables and implicit conversions to interface parameters are not checked. Medium confidence. No quick fix: keep the object in an interface variable only.",',
-    '      "bad": "Counter := TCounter.Create;\nUse(Counter as ICounter);\nCounter.Increment;",',
-    '      "good": "var Counter: ICounter := TCounter.Create;\nUse(Counter);\nCounter.Increment;",',
-    '      "safeFix": false',
-    '    },',
-    '{',
-    '      "id": "create-to-const-interface-param",',
-    '      "name": "New object passed directly to a const interface parameter",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "T.Create(...) of a class with reference counting (descendant of TInterfacedObject, and no class in the chain declares _AddRef or _Release itself) is passed directly as an argumen' +
-    't to a const parameter of an interface type. For const, Delphi does not increase the reference counter: the counter of the new object stays at 0, nobody releases it (a leak, or a release in the middle' +
-    ' of the call when the routine passes the interface on and drops it again). The called routine is resolved through the symbol index, also in other units, and its body must only read the parameter: when' +
-    ' it keeps the interface in a field or variable or passes it on (Bind(...), a constructor), the reference is counted there and nothing leaks. With overloads all candidates that can take that many argum' +
-    'ents must have such a parameter at that position. Silent for parameters without const or with var or out, for (T.Create as IFoo), for classes without reference counting (components, own _AddRef) and w' +
-    'hen the routine is not resolved for certain. Medium confidence. Safe quick fix: an interface variable before the statement (var mFoo: IFoo := T.Create;) and the argument replaced by it, offered for a ' +
-    'call or an assignment that is a statement of its own in a begin-end block; the object then lives until the end of the block.",',
-    '      "bad": "procedure CheckFile(const AFile: string; const AToken: ICheckToken);\n...\nCheckFile(mFile, TCheckToken.Create);",',
-    '      "good": "var mToken: ICheckToken := TCheckToken.Create;\nCheckFile(mFile, mToken);",',
-    '      "safeFix": true',
-    '    },',
-    '{',
-    '      "id": "create-result-discarded",',
-    '      "name": "Access to a new object that is never stored",',
-    '      "category": "bug",',
-    '      "severity": "warning",',
-    '      "group": "find-bugs",',
-    '      "description": "T.Create(...).Name (method, property or field access) of a class without owner: the object is created only for this one access and stored nowhere, so it is never released. For a ' +
-    'class with reference counting (descendant of TInterfacedObject) the object is held by no interface reference, the counter stays at 0 and the access is one through the class, not through an interface. ' +
-    'Reported only when the access certainly does not return the object itself: a procedure or a member of a value type (string, number, Boolean, record, enumeration), resolved through the symbol index. Si' +
-    'lent when the member returns a class or an interface (builder and fluent calls such as TStringBuilder.Create.Append(...) often return Self), when the member is overloaded or not found, for Free, Destr' +
-    'oy, DisposeOf and Release, for components with an owner, threads, records and classes whose ancestors are not known up to TObject. Distinct from create-without-assignment (T.Create as a statement of i' +
-    'ts own) and create-to-const-interface-param (the object is an argument of a const interface parameter): the statement here ends with the access, the object is the receiver. Medium confidence. Safe qui' +
-    'ck fix for a class with reference counting: (T.Create as IX).Name, when the class has exactly one interface that declares the member; no quick fix otherwise, because a local variable with try ... fina' +
-    'lly changes the flow.",',
-    '      "bad": "function RuleName: string;\nbegin\n  Result := TRule.Create.Descriptor.Name;\nend;",',
-    '      "good": "function RuleName: string;\nbegin\n  Result := (TRule.Create as IRule).Descriptor.Name;\nend;",',
-    '      "safeFix": true',
-    '    },',
-    '{',
     '      "id": "stream-wrapper-owns-nothing",',
     '      "name": "Reader or writer does not release the stream",',
     '      "category": "bug",',
@@ -1176,24 +1055,6 @@ const
     '        }',
     '      ],',
     '      "safeFix": true',
-    '    },',
-    '{',
-    '      "id": "interface-cycle-without-weak",',
-    '      "name": "Interfaces reference each other without [weak]",',
-    '      "category": "bug",',
-    '      "severity": "hint",',
-    '      "group": "find-bugs",',
-    '      "description": "Two classes of the file keep each other alive through interface fields: a field of class X points to an interface that class Y implements (directly, as TList<IFoo>, IList<IFoo>, ' +
-    'TArray<IFoo> or array of IFoo), and a field of Y points to an interface of X. Within one class (tree with a back reference) one side must be a list and the other a single field; single fields of the s' +
-    'ame class alone (linked list) stay silent. None of the fields may be [weak] or [unsafe]. Then neither object is released, because each one holds the counter of the other above 0. Reported at both fiel' +
-    'ds. Experimental: only in the profile strict or when switched on in rules. Classes in other units are not considered. Medium confidence. Quick fix: [weak] on the single field when the other side is a ' +
-    'list (the back reference of the child).",',
-    '      "bad": "TNode = class(TInterfacedObject, INode)\nprivate\n  FParent: INode;\n  FChildren: TList<INode>;\nend;",',
-    '      "good": "TNode = class(TInterfacedObject, INode)\nprivate\n  [weak] FParent: INode;\n  FChildren: TList<INode>;\nend;",',
-    '      "profiles": [',
-    '        "strict"',
-    '      ],',
-    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "message-handler-without-inherited",',
@@ -1384,6 +1245,48 @@ const
     '        }',
     '      ],',
     '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "money-as-float",',
+    '      "name": "Money amount as floating point",',
+    '      "category": "bug",',
+    '      "severity": "hint",',
+    '      "group": "find-bugs",',
+    '      "description": "Field, variable, parameter or property whose name denotes a money amount (option namePatterns) with type Double, Single, Extended or Real: binary floating point rounds cent amoun' +
+    'ts wrongly (0.1 + 0.2), Currency calculates them exactly. The last part of the name counts (GesamtPreis, Nettobetrag, FNetto, Preise; not NettoGewicht); rates, factors, quotas, shares (Steuersatz, Pri' +
+    'ceFactor) and checksums stay silent. Ambiguous words (Amount, Summe, Sum, Total: a quantity or sum of anything) only count with a money context in the type or routine: another money name, Currency or ' +
+    'words like Cent, Euro, Rabatt, Invoice, Payment, Kosten (Lighten(AColor, AAmount: Double) stays silent). Off by default and low confidence: it shows up once the rule is switched on and minConfidence i' +
+    's low. Quick fix when all names of the declaration are money amounts: type Currency, for parameters also in the header of the implementation, for fields and properties also the property or the field b' +
+    'ehind read and write; no fix when a getter or setter would have to change too. With checkRound the rule also reports Round with a money amount in the argument (banker''s rounding: 2.5 becomes 2).",',
+    '      "bad": "TPosition = record\n  Menge: Integer;\n  Preis: Double;\nend;",',
+    '      "good": "TPosition = record\n  Menge: Integer;\n  Preis: Currency;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "namePatterns",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "Betrag",',
+    '            "Preis",',
+    '            "Summe",',
+    '            "Netto",',
+    '            "Brutto",',
+    '            "Steuer",',
+    '            "Amount",',
+    '            "Price"',
+    '          ],',
+    '          "description": "Name parts that denote a money amount; plurals included."',
+    '        },',
+    '        {',
+    '          "name": "checkRound",',
+    '          "type": "boolean",',
+    '          "default": false,',
+    '          "description": "Also report Round on money amounts."',
+    '        }',
+    '      ],',
+    '      "safeFix": false,',
+    '      "profiles": [',
+    '        "strict"',
+    '      ]',
     '    },',
     '{',
     '      "id": "constant-condition",',
