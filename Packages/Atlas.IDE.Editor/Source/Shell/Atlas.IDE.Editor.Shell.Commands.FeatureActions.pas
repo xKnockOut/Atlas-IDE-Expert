@@ -12,12 +12,17 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Editor.Folds.Contract,
+  Atlas.IDE.Editor.Formatting.Contract,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Outline.Contract,
   Atlas.IDE.Editor.ExpressionType.Contract,
   Atlas.IDE.Editor.LineMove.Contract,
   Atlas.IDE.Editor.LinkedEditing.Contract,
+  Atlas.IDE.Editor.Navigation.Contract,
   Atlas.IDE.Editor.Refactoring.Contract.Commands,
+  Atlas.IDE.Editor.Selection.Contract,
+  Atlas.IDE.Editor.SlashCommands.Contract,
+  Atlas.IDE.Editor.TestUnitLens.Contract,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.Typing.Contract.Actions,
   Atlas.IDE.Editor.TextUndo.Contract,
@@ -32,6 +37,11 @@ type
     FBlockFolds: TAtlasBlockFoldActions;
     FHide: TAtlasHideActions;
     FOutline: TAtlasOutlineActions;
+    FNavigation: TAtlasNavigationActions;
+    FSelection: TAtlasSelectionActions;
+    FFormatting: TAtlasFormattingActions;
+    FSlashCommands: TAtlasSlashCommandActions;
+    FTestUnits: TAtlasTestUnitActions;
     FExpressionType: TAtlasExpressionTypeActions;
     FLineMove: TAtlasLineMoveActions;
     FLinkedEditing: TAtlasLinkedEditingActions;
@@ -57,6 +67,17 @@ type
     class property Hide: TAtlasHideActions read FHide write FHide;
     /// <summary>Gliederungsfenster (#537).</summary>
     class property Outline: TAtlasOutlineActions read FOutline write FOutline;
+    /// <summary>Sprünge: Typdefinition, Deklaration ⇄ Implementierung, Gegenstück, nächster Befund; dazu der
+    /// qualifizierte Name (#128).</summary>
+    class property Navigation: TAtlasNavigationActions read FNavigation write FNavigation;
+    /// <summary>Auswahl erweitern und verkleinern (#399), F3 mit Markierung.</summary>
+    class property Selection: TAtlasSelectionActions read FSelection write FSelection;
+    /// <summary>Formatieren (#43).</summary>
+    class property Formatting: TAtlasFormattingActions read FFormatting write FFormatting;
+    /// <summary>Schnellbefehle mit „/“ und ///-Gerüste (#293, #88).</summary>
+    class property SlashCommands: TAtlasSlashCommandActions read FSlashCommands write FSlashCommands;
+    /// <summary>Wechsel zwischen Unit und Testunit (#189).</summary>
+    class property TestUnits: TAtlasTestUnitActions read FTestUnits write FTestUnits;
     /// <summary>Typ des Ausdrucks (#689).</summary>
     class property ExpressionType: TAtlasExpressionTypeActions read FExpressionType write FExpressionType;
     /// <summary>Zeilen verschieben und duplizieren (#634).</summary>

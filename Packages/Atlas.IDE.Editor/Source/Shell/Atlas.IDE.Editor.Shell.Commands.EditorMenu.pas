@@ -163,7 +163,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.GoToTypeDefinition;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.TypeDefinition);
     end);
   AMenu.Add('Atlas.ToggleMethod', TAtlasStrings.Text(TAtlasTextId.EditorMethodToggle),
     function: Integer
@@ -176,7 +176,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.ToggleMethod;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.ToggleMethod);
     end);
   AddRegions(AMenu);
   AddSections(AMenu);
@@ -253,7 +253,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.SwitchTestUnit;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.TestUnits.Switch);
     end);
 end;
 
@@ -267,7 +267,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.ExpandSelection;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Expand);
     end);
   AMenu.Add('Atlas.ShrinkSelection', TAtlasStrings.Text(TAtlasTextId.EditorShrink),
     function: Integer
@@ -276,7 +276,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.ShrinkSelection;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Shrink);
     end);
   AMenu.Add('-', nil, nil);
   // Formatieren (#43); aus = ohne Kürzel, der Aufruf meldet, dass es abgeschaltet ist.
@@ -291,7 +291,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.FormatCode;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
     end);
   // Einfügen als Delphi-Typen (#2558): JSON oder Tabelle aus der Zwischenablage.
   AMenu.AddGuarded(TAtlasFeature.EditorCommands, 'Atlas.PasteAs', TAtlasStrings.Text(TAtlasTextId.PasteAsCommand),
@@ -320,12 +320,12 @@ begin
   AMenu.Add('Atlas.CopyQualifiedName', TAtlasStrings.Text(TAtlasTextId.EditorCopyQualified), nil,
     procedure
     begin
-      TAtlasEditorActionCommands.CopyQualifiedName(False);
+      TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(False);
     end);
   AMenu.Add('Atlas.CopyQualifiedNameParams', TAtlasStrings.Text(TAtlasTextId.EditorCopyQualifiedParams), nil,
     procedure
     begin
-      TAtlasEditorActionCommands.CopyQualifiedName(True);
+      TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(True);
     end);
   // Atlas-Änderungen über mehrere Dateien (#721).
   AMenu.Add('-', nil, nil);
@@ -397,7 +397,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.StepProblem(True);
+      TAtlasEditorFeatureActions.Navigation.RunStepProblem(True);
     end);
   AMenu.Add('Atlas.PreviousProblem', TAtlasStrings.Text(TAtlasTextId.ProblemPreviousCommand),
     function: Integer
@@ -406,7 +406,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.StepProblem(False);
+      TAtlasEditorFeatureActions.Navigation.RunStepProblem(False);
     end);
   // Datei jetzt prüfen (#1744): nur mit Prüfregeln.
   AMenu.AddWhen(TAtlasFeature.Problems, 'Atlas.CheckFile',

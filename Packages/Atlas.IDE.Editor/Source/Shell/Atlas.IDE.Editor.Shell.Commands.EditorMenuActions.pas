@@ -65,14 +65,21 @@ procedure EditorCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
     TAtlasEditorMenuCommand.CodeActions: TAtlasIdeEditorCommands.CodeActions;
-    TAtlasEditorMenuCommand.ExpandSelection: TAtlasIdeEditorCommands.ExpandSelection;
-    TAtlasEditorMenuCommand.ShrinkSelection: TAtlasIdeEditorCommands.ShrinkSelection;
-    TAtlasEditorMenuCommand.TypeDefinition: TAtlasIdeEditorCommands.GoToTypeDefinition;
-    TAtlasEditorMenuCommand.CopyQualified: TAtlasIdeEditorCommands.CopyQualifiedName(False);
-    TAtlasEditorMenuCommand.MethodToggle: TAtlasIdeEditorCommands.ToggleMethod;
-    TAtlasEditorMenuCommand.TestUnit: TAtlasIdeEditorCommands.SwitchTestUnit;
+    TAtlasEditorMenuCommand.ExpandSelection:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Expand);
+    TAtlasEditorMenuCommand.ShrinkSelection:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Shrink);
+    TAtlasEditorMenuCommand.TypeDefinition:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.TypeDefinition);
+    TAtlasEditorMenuCommand.CopyQualified:
+      TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(False);
+    TAtlasEditorMenuCommand.MethodToggle:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.ToggleMethod);
+    TAtlasEditorMenuCommand.TestUnit:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.TestUnits.Switch);
     TAtlasEditorMenuCommand.Generate: TAtlasEditorMenuState.ShowGenerate;
-    TAtlasEditorMenuCommand.Format: TAtlasIdeEditorCommands.FormatCode;
+    TAtlasEditorMenuCommand.Format:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
     TAtlasEditorMenuCommand.MethodOrder:
       TAtlasGuard.Run(TAtlasFeature.MethodPlacement, TAtlasEditorFeatureActions.ArrangeMethods);
     TAtlasEditorMenuCommand.CollapseRegions .. TAtlasEditorMenuCommand.UnfoldBlocks:
@@ -82,7 +89,7 @@ begin
           FoldCommand(ACommand);
         end);
   else
-    TAtlasIdeEditorCommands.CopyQualifiedName(True);
+    TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(True);
   end;
 end;
 

@@ -56,6 +56,8 @@ type
     class function Ordered(const AText: string; const AEdits: TArray<TLspTextEdit>): TArray<TLspTextRange>; static;
     /// <summary>AText mit allen Änderungen.</summary>
     class function Apply(const AText: string; const AEdits: TArray<TLspTextEdit>): string; static;
+    /// <summary>Änderungen AEdits an der einen Datei AFileName.</summary>
+    class function ForFile(const AFileName: string; const AEdits: TArray<TLspTextEdit>): TLspWorkspaceEdit; static;
     /// <summary>Kleinste Änderung einer Datei, die ihren Text AOld in ANew überführt (ein Bereich); bei gleichen Texten
     /// ein leerer Bereich am Textende.</summary>
     class function Between(const AFileName, AOld, ANew: string): TLspWorkspaceEdit; static;
@@ -371,6 +373,14 @@ begin
   end;
 end;
 
+class function TLspEdits.ForFile(const AFileName: string; const AEdits: TArray<TLspTextEdit>): TLspWorkspaceEdit;
+begin
+  Result := Default(TLspWorkspaceEdit);
+  Result.Files := [Default(TLspFileEdits)];
+  Result.Files[0].FileName := AFileName;
+  Result.Files[0].Edits := AEdits;
+end;
+
 class function TLspEdits.Between(const AFileName, AOld, ANew: string): TLspWorkspaceEdit;
 var
   mChange: TLspTextChange;
@@ -380,10 +390,7 @@ begin
   mTextEdit.StartPos := mChange.StartPos;
   mTextEdit.EndPos := mChange.EndPos;
   mTextEdit.NewText := mChange.Text;
-  Result := Default(TLspWorkspaceEdit);
-  Result.Files := [Default(TLspFileEdits)];
-  Result.Files[0].FileName := AFileName;
-  Result.Files[0].Edits := [mTextEdit];
+  Result := ForFile(AFileName, TArray<TLspTextEdit>.Create(mTextEdit));
 end;
 
 class function TLspEdits.WithoutProject(const AEdit: TLspWorkspaceEdit; const AProject: string): TLspWorkspaceEdit;

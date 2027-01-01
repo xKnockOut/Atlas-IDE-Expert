@@ -50,12 +50,12 @@ end;
 
 procedure JumpToMatch;
 begin
-  TAtlasIdeEditorCommands.JumpToMatch(False);
+  TAtlasEditorFeatureActions.Navigation.RunJumpToMatch(False);
 end;
 
 procedure SelectToMatch;
 begin
-  TAtlasIdeEditorCommands.JumpToMatch(True);
+  TAtlasEditorFeatureActions.Navigation.RunJumpToMatch(True);
 end;
 
 function ChangesVisible: Boolean;
@@ -125,7 +125,7 @@ end;
 
 procedure FormatCode;
 begin
-  TAtlasIdeEditorCommands.FormatCode;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
 end;
 
 function ToggleBlockCommentVisible: Boolean;

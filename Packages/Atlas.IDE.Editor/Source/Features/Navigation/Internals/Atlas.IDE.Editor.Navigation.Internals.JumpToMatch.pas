@@ -18,7 +18,7 @@
 /// dann gibt es keinen Sprung, ebenso für Teile ohne Gegenstück.
 /// Der Cursor gehört zu einem Wort, wenn er darin oder direkt dahinter steht.
 /// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.</remarks>
-unit Atlas.IDE.Editor.Core.JumpToMatch;
+unit Atlas.IDE.Editor.Navigation.Internals.JumpToMatch;
 
 interface
 

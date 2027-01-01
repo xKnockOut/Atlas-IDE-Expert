@@ -9,7 +9,7 @@
 ///   gibt es keinen, bleibt eine leere Auswahl an ihrem Anfang.
 /// Die Kette wird am Anker geholt (der Cursor beim ersten Erweitern), solange
 /// die Auswahl ihn enthält; so führt Verkleinern zum Ausgangspunkt zurück.</remarks>
-unit Atlas.IDE.Editor.Core.SelectionSteps;
+unit Atlas.IDE.Editor.Selection.Internals.Steps;
 
 interface
 

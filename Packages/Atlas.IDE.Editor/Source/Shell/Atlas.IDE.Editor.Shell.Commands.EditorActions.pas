@@ -17,14 +17,14 @@ uses
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Editor.Shell.Commands.EditorServer;
+  Atlas.IDE.Editor.Shell.Commands.EditorContext;
 
 type
   /// <summary>Abschluss einer Frage nach Code-Aktionen im Hauptthread; nur bei unverändertem Text.</summary>
   TAtlasActionsAnswer = reference to procedure(const AFound: TArray<TLspCodeAction>);
 
   /// <summary>Code-Aktionen im Editor.</summary>
-  TAtlasEditorActionCommands = class(TAtlasEditorServerCommands)
+  TAtlasEditorActionCommands = class(TAtlasEditorCommandContext)
   protected class var
     /// <summary>Anfrage der Code-Aktionen; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
     FActionRequest: TAtlasBackgroundRequest;
@@ -61,6 +61,8 @@ type
     /// „Entfernen“ aus dem Tooltip eines uses-Eintrags (#621). Ohne solche Aktion eine Zeile in der
     /// Meldungsansicht.</summary>
     class procedure ApplyTagged(const ARange: TLspRange; const ATag: string); static;
+    /// <summary>„Sicher löschen“ für das Symbol am Cursor (#716, Alt+Entf).</summary>
+    class procedure SafeDelete; static;
   end;
 
 implementation
@@ -455,6 +457,20 @@ begin
         Say(TAtlasEditorStrings.Text(TAtlasEditorTextId.ActionTagMissing));
       end;
     end);
+end;
+
+class procedure TAtlasEditorActionCommands.SafeDelete;
+var
+  mView: IOTAEditView;
+  mFileName: string;
+  mLines: TArray<string>;
+  mSelection: TLspRange;
+begin
+  if not Current(mView, mFileName, mLines, mSelection) then
+  begin
+    Exit;
+  end;
+  Refactorings.SafeDeleteAt(mFileName, mSelection.StartPos.Line, mSelection.StartPos.Character);
 end;
 
 end.

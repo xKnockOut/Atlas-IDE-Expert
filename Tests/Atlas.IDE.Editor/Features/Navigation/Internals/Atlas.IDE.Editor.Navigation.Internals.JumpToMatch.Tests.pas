@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Core.JumpToMatch.Tests;
+﻿unit Atlas.IDE.Editor.Navigation.Internals.JumpToMatch.Tests;
 
 // Sprung zum Gegenstück (#635): jedes Paar (begin/end, case/end, class/
 // record/end, try/finally/except/end reihum, repeat/until, Klammern,
@@ -40,7 +40,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Editor.Core.JumpToMatch;
+  Atlas.IDE.Editor.Navigation.Internals.JumpToMatch;
 
 function Jump(const AText: string; ALine, ACharacter: Integer): string;
 var

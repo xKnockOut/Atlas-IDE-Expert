@@ -1,11 +1,9 @@
-﻿/// <summary>Gemeinsamer Stand der Editorbefehle: Sitzung, Meldungszeile, Ansicht und Umrechnung der
-/// Positionen.</summary>
+﻿/// <summary>Gemeinsamer Stand der Editorbefehle: Sitzung, Meldungszeile und Ansicht.</summary>
 /// <remarks>
 /// Gemeinsamer Stand der Editorbefehle (#399), Vorfahr von TAtlasIdeEditorCommands
 /// (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Sitzung und Meldungszeile aus
-/// Install, die von der Composition gesetzten Rückrufe und die Hilfen für die
-/// obere Editoransicht (Text an den Server abgleichen, Positionen umrechnen,
-/// markieren).</remarks>
+/// Install, die von der Composition gesetzten Rückrufe und die obere Editoransicht
+/// (Text an den Server abgleichen).</remarks>
 unit Atlas.IDE.Editor.Shell.Commands.EditorContext;
 
 interface
@@ -18,7 +16,6 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Problems.Contract,
   Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
@@ -26,9 +23,6 @@ type
   /// Puffer.</summary>
   TAtlasPlaceholdersProc = reference to procedure(const AView: IOTAEditView; const ABefore: string;
     AOffset: Integer; const AExpansion: TAtlasSnippetExpansion);
-
-  /// <summary>Befunde einer Datei (#509).</summary>
-  TAtlasProblemsOfFunc = reference to function(const AFileName: string): TArray<TAtlasProblem>;
 
   /// <summary>Stand und Hilfen der Editorbefehle.</summary>
   TAtlasEditorCommandContext = class
@@ -38,13 +32,6 @@ type
   protected class var
     /// <summary>Sitzung, Meldungszeile und obere Ansicht aus Install.</summary>
     FView: TAtlasEditorCommandView;
-    /// <summary>Letzter Auslöser eines Schnellbefehls; gegen wiederholtes Fragen an derselben Stelle.</summary>
-    FLastSlash: string;
-    /// <summary>Cursor beim ersten Erweitern der Auswahl.</summary>
-    FAnchorFile: string;
-    FAnchor: TLspTextPosition;
-    FProblemsOf: TAtlasProblemsOfFunc;
-    FStepList: TFunc<Boolean, Boolean>;
     FOnPlaceholders: TAtlasPlaceholdersProc;
     FOnSignatureHelp: TProc;
     FOnUnitRelations: TProc;
@@ -64,24 +51,8 @@ type
     /// Marke mitwandert (#1818, #3745); False, wenn die Zeile gelöscht wurde.</summary>
     class function CurrentRange(const AFileName: string; const ARange: TLspRange;
       out ACurrent: TLspRange): Boolean; static;
-    /// <summary>Oberste Editoransicht mit Schreibmarke, ohne Server; False ohne Editor.</summary>
-    class function Caret(out ACaret: TAtlasEditorCaret): Boolean; static;
-    /// <summary>Position APosition des Servers in ALines als Position des Editors (1-basiert, Tabs zu ATabWidth
-    /// aufgelöst).</summary>
-    class function EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition;
-      ATabWidth: Integer): TOTAEditPos; static;
-    /// <summary>ARange in AView markieren; der Cursor steht danach am Ende.</summary>
-    class procedure Select(const AView: IOTAEditView; const ALines: TArray<string>; const ARange: TLspRange); static;
-    /// <summary>Schreibmarke auf APosition setzen und zeigen.</summary>
-    class procedure MoveCaret(const ACaret: TAtlasEditorCaret; const APosition: TLspTextPosition); static;
   public
-    /// <summary>Befunde einer Datei für StepProblem; setzt die Composition, nil = keine.</summary>
-    class property OnProblemsOf: TAtlasProblemsOfFunc read FProblemsOf write FProblemsOf;
-    /// <summary>Bei sichtbarem Fenster „Atlas-Prüfung“ (#909) geht StepProblem durch dessen gefilterte Liste;
-    /// True = erledigt. Setzt die Composition, nil = nur die Datei.</summary>
-    class property OnStepList: TFunc<Boolean, Boolean> read FStepList write FStepList;
-    /// <summary>Platzhalter-Modus für ///-Gerüste (#88); setzt die Composition, nil = nur der Cursor in die
-    /// Zusammenfassung.</summary>
+    /// <summary>Platzhalter-Modus nach „Überladung anlegen“; setzt die Composition, nil = ohne.</summary>
     class property OnPlaceholders: TAtlasPlaceholdersProc read FOnPlaceholders write FOnPlaceholders;
     /// <summary>Parameter-Hint an der Schreibmarke öffnen (atlas.showSignatureHelp, #1007); setzt die Composition,
     /// nil = nur der Sprung.</summary>
@@ -180,29 +151,6 @@ class function TAtlasEditorCommandContext.Current(out AView: IOTAEditView; out A
   out ALines: TArray<string>; out ASelection: TLspRange): Boolean;
 begin
   Result := FView.Current(AView, AFileName, ALines, ASelection);
-end;
-
-class function TAtlasEditorCommandContext.Caret(out ACaret: TAtlasEditorCaret): Boolean;
-begin
-  Result := TAtlasEditorCommandView.Caret(ACaret);
-end;
-
-class function TAtlasEditorCommandContext.EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition;
-  ATabWidth: Integer): TOTAEditPos;
-begin
-  Result := TAtlasEditorCommandView.EditPos(ALines, APosition, ATabWidth);
-end;
-
-class procedure TAtlasEditorCommandContext.Select(const AView: IOTAEditView; const ALines: TArray<string>;
-  const ARange: TLspRange);
-begin
-  TAtlasEditorCommandView.Select(AView, ALines, ARange);
-end;
-
-class procedure TAtlasEditorCommandContext.MoveCaret(const ACaret: TAtlasEditorCaret;
-  const APosition: TLspTextPosition);
-begin
-  TAtlasEditorCommandView.MoveCaret(ACaret, APosition);
 end;
 
 end.

@@ -167,13 +167,6 @@ begin
   Result := TAtlasIdeReassigned.Installed;
 end;
 
-/// <summary>„Nächster Befund“ geht durch die gefilterte Liste des Fensters „Atlas-Prüfung“, wenn es sichtbar ist.
-/// </summary>
-function StepWindow(AForward: Boolean): Boolean;
-begin
-  Result := TAtlasProblemsCommands.StepWindow(AForward);
-end;
-
 /// <summary>Befehle der Rekursionssymbole (#623) nebenläufig an den laufenden Server: Antwort als JSON im
 /// Hauptthread, solange AScope offen ist; ohne Server sofort nil. Den Wert gibt die Antwort nach ADone frei.
 /// </summary>
@@ -221,7 +214,6 @@ begin
   Provide(AScope, IAtlasGutterLayer,
     TAtlasIdeRecursionGutter.Create(TAtlasIdeHost.RunningSession, RecursionCommands(AScope)) as IAtlasGutterLayer);
   Provide(AScope, IAtlasProblemFixes, TAtlasProblemFixesAdapter.Create(ApplyTagged) as IAtlasProblemFixes);
-  TAtlasIdeEditorCommands.OnStepList := StepWindow;
   // In dieser Reihenfolge hinter den Teilen von Base; Abbau rückwärts.
   Provide(AScope, IAtlasFeaturePart, TAtlasFeaturePart.When('Hide', HideWanted, EditorHidingStarted,
     HideStarter(AScope), StopEditorHiding));
@@ -244,7 +236,6 @@ begin
     GRegistrations[mIndex].Revoke;
   end;
   GRegistrations := nil;
-  TAtlasIdeEditorCommands.OnStepList := nil;
 end;
 
 end.

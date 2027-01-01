@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Core.SelectionSearch.Tests;
+﻿unit Atlas.IDE.Editor.Selection.Internals.Search.Tests;
 
 // Tests für die Suche nach der Markierung (F3, Umschalt+F3).
 
@@ -21,7 +21,7 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Core.SelectionSearch;
+  Atlas.IDE.Editor.Selection.Internals.Search;
 
 { TAtlasSelectionSearchTests }
 
