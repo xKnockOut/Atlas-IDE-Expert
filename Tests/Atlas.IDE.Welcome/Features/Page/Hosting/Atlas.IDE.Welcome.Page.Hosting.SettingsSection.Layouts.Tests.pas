@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.Layouts.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts.Tests;
 
 // Layoutwechsel im Optionsdialog mit eigenen Kacheln (#3807): Danach steht in den Einstellungen dasselbe wie nach
 // dem Wechsel auf der Willkommensseite (TAtlasWelcomeCustomizing). Der Abschnitt steht auf der Attrappe der
@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Vcl.Forms,
   Atlas.Plugin.Settings.Contract.SectionHost,
-  Atlas.IDE.Welcome.Shell.SettingsSection,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.StoreIo;
 
@@ -51,8 +51,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection.OwnTiles,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Tests.SettingsValues,
@@ -118,7 +118,7 @@ begin
     TAtlasWelcomeSettings.From(FSettings).WelcomePageColumns);
   FValues.WriteString(TAtlasWelcomeSettingsOwnTiles.cItemsKey,
     TAtlasWelcomeSettings.From(FSettings).WelcomePageWidgetsItems);
-  FSection := TAtlasWelcomeSettingsSection.Create;
+  FSection := TAtlasWelcomeSettingsSection.Create(TAtlasWelcomeCustomizing.SettingsRules);
   FSection.OwnTiles.OnReadTeam :=
     function: string
     begin

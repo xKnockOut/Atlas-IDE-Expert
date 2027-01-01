@@ -9,23 +9,17 @@
 /// - Ist der gelesene Text kein JSON-Array (Handbearbeitung), gibt es keine persönlichen Zeilen und keine neuen: Sie
 ///   zu speichern, ginge nur auf Kosten der bisherigen.
 /// - Höchstens TAtlasOwnTiles.cMaxTiles persönliche Kacheln; so viele zeigt die Seite.</remarks>
-unit Atlas.IDE.Welcome.Core.OwnTileTable;
-
-{$SCOPEDENUMS ON}
+unit Atlas.IDE.Welcome.Page.Providers.OwnTileTable;
 
 interface
 
 uses
-  Atlas.Plugin.OwnTiles.Contract;
+  Atlas.Plugin.OwnTiles.Contract,
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage;
 
 type
-  /// <summary>Was die Tabelle gerade einschränkt: nichts, gespeicherte Kacheln nicht lesbar (kein JSON-Array), mehr
-  /// eingeschaltete Kacheln als die Seite zeigt, keine weitere persönliche Kachel möglich, gewählte Kachel aus der
-  /// .atlas.</summary>
-  TAtlasOwnTileNote = (None, Unreadable, TooManyShown, Full, Team);
-
   /// <summary>Zeilen der Tabelle, Auswahl und Änderungen.</summary>
-  TAtlasOwnTileTable = class
+  TAtlasOwnTileTable = class(TInterfacedObject, IAtlasOwnTileTable)
   private
     FPersonal: TArray<TAtlasOwnTile>;
     FTeam: TArray<TAtlasOwnTile>;
@@ -37,62 +31,52 @@ type
     /// <summary>FStored ist kein JSON-Array.</summary>
     FUnreadable: Boolean;
     FSelected: Integer;
-    /// <summary>Lesezugriff von PersonalJson: ohne Änderung der gelesene Text.</summary>
-    function GetPersonalJson: string;
-    /// <summary>Lesezugriff von Rows.</summary>
-    function GetRows: TArray<TAtlasOwnTile>;
-    /// <summary>Schreibzugriff von Selected: begrenzt auf die vorhandenen Zeilen, mit Zeilen nie ohne Auswahl.
-    /// </summary>
-    procedure SetSelected(AValue: Integer);
     /// <summary>ATile an Stelle AIndex der persönlichen Kacheln einfügen und wählen.</summary>
     procedure InsertAt(AIndex: Integer; const ATile: TAtlasOwnTile);
     /// <summary>Gewählte Zeile; False ohne Auswahl.</summary>
     function TrySelected(out ATile: TAtlasOwnTile): Boolean;
   public
-    /// <summary>Zeilen aus den JSON-Texten APersonal (Einstellungen) und ATeam (.atlas) und der Liste AHidden der
-    /// ausgeblendeten Kacheln der .atlas; gewählt ist danach die erste Zeile.</summary>
+    { IAtlasOwnTileTable }
+    /// <inheritdoc/>
+    function GetRows: TArray<TAtlasOwnTile>;
+    /// <inheritdoc/>
+    function GetSelected: Integer;
+    /// <inheritdoc/>
+    procedure SetSelected(AValue: Integer);
+    /// <inheritdoc/>
+    function GetPersonalJson: string;
+    /// <inheritdoc/>
+    function GetHidden: string;
+    /// <inheritdoc/>
     procedure Load(const APersonal, ATeam, AHidden: string);
-    /// <summary>Vorgabe für eine neue persönliche Kachel; in der Tabelle steht sie erst nach Add.</summary>
-    class function NewTile(AKind: TAtlasOwnTileKind; const ATitle: string): TAtlasOwnTile; static;
-    /// <summary>ATile hinter die persönlichen Kacheln stellen und wählen; False, wenn keine mehr hineinpasst.
-    /// </summary>
+    /// <inheritdoc/>
+    function NewTile(AKind: TAtlasOwnTileKind; const ATitle: string): TAtlasOwnTile;
+    /// <inheritdoc/>
     function Add(const ATile: TAtlasOwnTile): Boolean;
-    /// <summary>Persönliche Kopie der gewählten Zeile mit dem Titel ATitle: hinter dem Original, bei einer Kachel
-    /// der .atlas hinter den persönlichen. False ohne Auswahl oder wenn keine mehr hineinpasst.</summary>
+    /// <inheritdoc/>
     function Duplicate(const ATitle: string): Boolean;
-    /// <summary>Angaben der gewählten persönlichen Kachel durch ATile ersetzen; Kennung und Herkunft bleiben.
-    /// </summary>
+    /// <inheritdoc/>
     procedure Replace(const ATile: TAtlasOwnTile);
-    /// <summary>Gewählte persönliche Kachel entfernen; gewählt ist danach die nächste Zeile.</summary>
+    /// <inheritdoc/>
     procedure Remove;
-    /// <summary>Gewählte persönliche Kachel um ADelta Zeilen verschieben (-1 nach oben, 1 nach unten).</summary>
+    /// <inheritdoc/>
     procedure MoveBy(ADelta: Integer);
-    /// <summary>Geht MoveBy(ADelta)?</summary>
+    /// <inheritdoc/>
     function CanMove(ADelta: Integer): Boolean;
-    /// <summary>Passt noch eine persönliche Kachel hinein, und lässt sich der gespeicherte Text ergänzen?</summary>
+    /// <inheritdoc/>
     function CanAdd: Boolean;
-    /// <summary>Ist die gewählte Zeile persönlich, also änderbar?</summary>
+    /// <inheritdoc/>
     function Editable: Boolean;
-    /// <summary>Zeigt die Seite Zeile AIndex, soweit es an ihr liegt (ohne die Höchstzahl)?</summary>
+    /// <inheritdoc/>
     function IsShown(AIndex: Integer): Boolean;
-    /// <summary>Zeile AIndex zeigen oder nicht. Eine in der .atlas abgeschaltete Kachel bleibt aus.</summary>
+    /// <inheritdoc/>
     procedure Show(AIndex: Integer; AShow: Boolean);
-    /// <summary>Ist die Kachel mit der Kennung AId auf der Seite eingeblendet? Wie TAtlasOwnTileSettings.IsOn: True
-    /// auch für unbekannte; eine der .atlas zählt nach der Liste Hidden, auch wenn die Datei sie abschaltet.</summary>
+    /// <inheritdoc/>
     function IsTileOn(const AId: string): Boolean;
-    /// <summary>Kachel AId ein- oder ausblenden, wie TAtlasOwnTileSettings.WithShown. Eine der .atlas muss dazu nicht
-    /// in der Tabelle stehen: Layouts gelten für alle Projekte.</summary>
+    /// <inheritdoc/>
     procedure SwitchTile(const AId: string; AOn: Boolean);
-    /// <summary>Was die Tabelle gerade einschränkt; das Wichtigere zuerst.</summary>
+    /// <inheritdoc/>
     function Note: TAtlasOwnTileNote;
-    /// <summary>Alle Zeilen, die persönlichen zuerst.</summary>
-    property Rows: TArray<TAtlasOwnTile> read GetRows;
-    /// <summary>Gewählte Zeile, -1 ohne Zeilen.</summary>
-    property Selected: Integer read FSelected write SetSelected;
-    /// <summary>Persönliche Kacheln für die Einstellungen.</summary>
-    property PersonalJson: string read GetPersonalJson;
-    /// <summary>Ausgeblendete Kacheln der .atlas für die Einstellungen.</summary>
-    property Hidden: string read FHidden;
   end;
 
 implementation
@@ -116,7 +100,7 @@ begin
   SetSelected(0);
 end;
 
-class function TAtlasOwnTileTable.NewTile(AKind: TAtlasOwnTileKind; const ATitle: string): TAtlasOwnTile;
+function TAtlasOwnTileTable.NewTile(AKind: TAtlasOwnTileKind; const ATitle: string): TAtlasOwnTile;
 begin
   Result := Default(TAtlasOwnTile);
   Result.Id := TAtlasOwnTiles.NewId;
@@ -140,6 +124,16 @@ begin
   begin
     Result := TAtlasOwnTiles.Rewrite(FStored, FPersonal);
   end;
+end;
+
+function TAtlasOwnTileTable.GetHidden: string;
+begin
+  Result := FHidden;
+end;
+
+function TAtlasOwnTileTable.GetSelected: Integer;
+begin
+  Result := FSelected;
 end;
 
 procedure TAtlasOwnTileTable.SetSelected(AValue: Integer);

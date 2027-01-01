@@ -1,8 +1,7 @@
 ﻿/// <summary>Neuer Abschnitt „Willkommensseite“ für eine Optionsseite, verbunden mit Base und den Kacheln.</summary>
 /// <remarks>
-/// Abschnitt „Willkommensseite“ im Optionsdialog, IDE-Teil des Moduls Willkommensseite (#1456). Den Anbieter
-/// (Atlas.IDE.Welcome.Adapters.SettingsSection) meldet die Composition an; er holt hier je Optionsseite einen Inhalt
-/// mit den Haken dazu:
+/// Abschnitt „Willkommensseite“ im Optionsdialog, IDE-Teil des Moduls Willkommensseite (#1456). Die Composition
+/// meldet ihn an (TAtlasSettingsSectionAdapter); je Optionsseite entsteht hier ein Abschnitt mit Regeln und Haken:
 /// - „Zählung zurücksetzen“ leert die Befehlsnutzung von Base (IAtlasCommandUsage, meldet das selbst an alle
 ///   Hörer),
 /// - „Gesperrte Tipps wieder zeigen“ hebt die Sperren von „Atlas entdecken“ (#757) auf und speichert sie sofort (Haken
@@ -16,13 +15,13 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Shell.SettingsSection;
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection;
 
 type
   /// <summary>Baut den Inhalt des Abschnitts mit allen Haken.</summary>
   TAtlasWelcomeSettingsBuild = class
   public
-    /// <summary>Neuer Abschnitt; gehört dem Aufrufer. AUnblockTips hebt die Sperren von „Atlas entdecken“
+    /// <summary>Neuer Abschnitt für eine Optionsseite. AUnblockTips hebt die Sperren von „Atlas entdecken“
     /// auf.</summary>
     class function NewSection(const AUnblockTips: TProc): TAtlasWelcomeSettingsSection; static;
   end;
@@ -37,6 +36,7 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Base.Core.Modules.BaseServices,
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
   Atlas.IDE.Welcome.Shell.OwnTileEditing,
   Atlas.Plugin.OwnTiles.Contract;
 
@@ -98,7 +98,7 @@ class function TAtlasWelcomeSettingsBuild.NewSection(const AUnblockTips: TProc):
 var
   mUnblock: TProc;
 begin
-  Result := TAtlasWelcomeSettingsSection.Create;
+  Result := TAtlasWelcomeSettingsSection.Create(TAtlasWelcomeCustomizing.SettingsRules);
   mUnblock := AUnblockTips;
   Result.OwnTiles.OnReadTeam :=
     function: string
