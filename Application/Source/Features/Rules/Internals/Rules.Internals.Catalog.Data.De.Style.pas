@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeStyle: array[0..612] of string = (
+  cCatalogLinesDeStyle: array[0..597] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Ungenutzte lokale Variable",',
@@ -706,27 +706,6 @@ const
     'n einer anderen Routine (Felder) und im anderen Zweig von {$IFDEF} bleiben still. Konfidenz hoch. Schnellkorrektur, wenn die Variable eine lokale TDateTime ist (auch var Start := Now) und nur für Mill' +
     'iSecondsBetween, SecondsBetween oder MinutesBetween mit Now dient: TStopwatch.StartNew und ElapsedMilliseconds (div 1000 bzw. div 60000), die Variable heißt danach Uhr, wenn der Name frei ist, System.' +
     'Diagnostics kommt ins uses."',
-    '    },',
-    '{',
-    '      "id": "money-as-float",',
-    '      "name": "Geldbetrag als Gleitkommazahl",',
-    '      "description": "Feld, Variable, Parameter oder Property, deren Name einen Geldbetrag bezeichnet (Option namePatterns), mit dem Typ Double, Single, Extended oder Real: Binäres Gleitkomma rundet C' +
-    'ent-Beträge falsch (0.1 + 0.2), Currency rechnet sie exakt. Maßgeblich ist der letzte Namensteil (GesamtPreis, Nettobetrag, FNetto, Preise; nicht NettoGewicht); Sätze, Faktoren, Quoten, Anteile (Steue' +
-    'rsatz, PriceFactor) und Prüfsummen bleiben still. Mehrdeutige Wörter (Amount, Summe, Sum, Total: Menge bzw. Summe von irgendetwas) zählen nur mit Geldbezug in Typ bzw. Routine: ein anderer Geldname, C' +
-    'urrency oder Wörter wie Cent, Euro, Rabatt, Rechnung, Zahlung, Kosten (Lighten(AColor, AAmount: Double) bleibt still). Standard aus und niedrige Konfidenz: Treffer erscheinen, wenn die Regel eingescha' +
-    'ltet und minConfidence low ist. Schnellkorrektur, wenn alle Namen der Deklaration Geldbeträge sind: Typ Currency, bei Parametern auch im Kopf der Implementierung, bei Feldern und Properties auch die P' +
-    'roperty bzw. das Feld hinter read und write; keine Korrektur, wenn ein Getter oder Setter mitwandern müsste. Mit checkRound meldet die Regel zusätzlich Round mit einem Geldbetrag im Argument (Banker''s' +
-    ' Rounding: 2,5 wird 2).",',
-    '      "options": [',
-    '        {',
-    '          "name": "namePatterns",',
-    '          "description": "Namensteile, die einen Geldbetrag bezeichnen; Mehrzahl eingeschlossen."',
-    '        },',
-    '        {',
-    '          "name": "checkRound",',
-    '          "description": "Zusätzlich Round auf Geldbeträgen melden."',
-    '        }',
-    '      ]',
     '    },',
     '{',
     '      "id": "string-if-chain",',

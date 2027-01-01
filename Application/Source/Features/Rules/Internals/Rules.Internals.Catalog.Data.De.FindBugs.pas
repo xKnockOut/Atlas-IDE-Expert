@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils FindBugs, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeFindBugs: array[0..632] of string = (
+  cCatalogLinesDeFindBugs: array[0..601] of string = (
     '{',
     '      "id": "result-not-set",',
     '      "name": "Funktionsergebnis eventuell nicht gesetzt",',
@@ -570,83 +570,6 @@ const
     ' eigene Anweisung in einem Block steht."',
     '    },',
     '{',
-    '      "id": "create-without-assignment",',
-    '      "name": "Objekt erzeugt und sofort verloren",',
-    '      "description": "TStringList.Create; als eigene Anweisung: Das Objekt wird erzeugt, aber nirgends gespeichert und nie freigegeben (Speicherleck). Still bleiben Komponenten mit Owner (erstes Argum' +
-    'ent Self, Owner, AOwner, Application oder ein Nachfahr von TComponent mit einem Argument ungleich nil), Threads (geben sich mit FreeOnTerminate selbst frei), Records, unbekannte Klassen mit Argumenten' +
-    ' und Klassen aus selfRegistering. Sicherheit hoch. Korrektur: Zuweisung an eine neue lokale Variable, die folgenden Anweisungen des Blocks in try/finally mit Free.",',
-    '      "options": [',
-    '        {',
-    '          "name": "selfRegistering",',
-    '          "description": "Klassen, die sich im Konstruktor selbst registrieren, als Muster mit * und ?; Create als Anweisung bleibt für sie still."',
-    '        }',
-    '      ]',
-    '    },',
-    '{',
-    '      "id": "multiple-create-in-try",',
-    '      "name": "Mehrere Objekte vor bzw. in einem gemeinsamen try … finally",',
-    '      "description": "Zwei oder mehr lokale Variablen (auch Inline-Variablen) erhalten T.Create(…) einer Klasse ohne Owner (gleiche Erkennung wie local-object-not-freed), und ein gemeinsames try … fin' +
-    'ally gibt sie frei (Free, Destroy, DisposeOf, FreeAndNil). Form 1: Die Zuweisungen stehen vor dem try. Scheitert ein späteres Create (oder eine Anweisung dazwischen), ist das frühere Objekt schon da, ' +
-    'das try aber noch nicht betreten: Es leckt. Gemeldet am zweiten und jedem weiteren Create mit dem gefährdeten Objekt („Scheitert TFileStream.Create, wird mList nicht freigegeben.“). Still, wenn alle w' +
-    'eiteren Konstruktoren nicht scheitern können und nichts dazwischen steht: Sammlungen auch mit Argumenten (TList<T>, TObjectList<T>, TStringList, TDictionary<K,V>, TObjectDictionary<K,V>, TStack<T>, TQ' +
-    'ueue<T>, THashSet<T>, TThreadList<T> und ihre TObject-Fassungen) sowie ohne Argumente TObject, TMemoryStream, TBytesStream, TStringBuilder, TJSONObject, TJSONArray, TInterfaceList und TBits. Form 2: D' +
-    'ie Zuweisungen stehen im try, und mindestens eine Variable ist vor dem try nicht auf nil gesetzt; scheitert ein Create, gibt das finally eine nicht gesetzte Variable frei. Gemeldet an ihrer ersten Fre' +
-    'igabe. Still bei verschachtelten try … finally je Objekt, Interface-Variablen, Records, Komponenten mit Owner, Feldern und einem einzigen Objekt. Ein solches Leck zeigt sich nur, wenn der Konstruktor ' +
-    'wirklich scheitert, also selten in Tests und Leckprüfung. Konfidenz hoch. Korrektur (sicher): alle beteiligten Variablen vor dem try auf nil setzen und die Create in den try-Block verschieben (Inline-' +
-    'Variablen werden zu var X: T := nil); die Reihenfolge der Freigaben bleibt."',
-    '    },',
-    '{',
-    '      "id": "anonymous-method-self-cycle",',
-    '      "name": "Anonyme Methode hält ihren eigenen Rahmen fest",',
-    '      "description": "Eine lokale Variable (auch Inline-Variable) erhält eine anonyme Methode der Routine, und eine anonyme Methode derselben Routine fängt diese Variable ein (auch die anonyme Methode' +
-    ' selbst, bei Rekursion). Alle anonymen Methoden einer Routine teilen einen Rahmen, der die eingefangenen Variablen hält; über die Variable verweist der Rahmen dann auf sich selbst und wird nie freigeg' +
-    'eben, samt allem, was er eingefangen hat. Still, wenn die Variable in der Routine auf nil gesetzt wird. Konfidenz hoch. Keine Schnellkorrektur: die Methodenreferenz in einer eigenen Routine bauen (der' +
-    'en Rahmen hält die Variable nicht) oder die Variable vor dem Ende der Routine auf nil setzen."',
-    '    },',
-    '{',
-    '      "id": "event-handler-not-unhooked",',
-    '      "name": "Ereignis eines fremden Objekts nicht zurückgesetzt",',
-    '      "description": "Eine Methode weist eine Methode der eigenen Klasse einem Ereignis OnXyz eines fremden Objekts zu (Fremd.OnChange := Handler oder Self.Handler), und weder Destroy, BeforeDestructi' +
-    'on, Notification noch Release (Abmelden einer Klasse mit Klassenmethoden) der Klasse setzen dieses Ereignis zurück. Fremd heißt: Parameter der Methode oder Feld, das eine Methode der Klasse aus einem ' +
-    'Parameter übernimmt (FFeld := AQuelle), das die Klasse nie selbst erzeugt und das nicht im published-Teil steht (Komponenten der Formulardatei gehören dem Formular). Lebt das fremde Objekt länger, ruf' +
-    't es die Methode eines freigegebenen Objekts auf. Still bei eigenen Ereignissen (OnChange := …), Handlern, die keine Methoden der Klasse sind, und Anweisungen in with-Blöcken oder anonymen Methoden. K' +
-    'onfidenz mittel. Schnellkorrektur bei Feldern: if Assigned(FFeld) then FFeld.OnXyz := nil; am Anfang des Destruktors der Datei einfügen."',
-    '    },',
-    '{',
-    '      "id": "interface-object-mixed",',
-    '      "name": "Objekt mit Referenzzählung als Objekt und als Interface benutzt",',
-    '      "description": "Eine lokale Objektvariable einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject, keine Klasse der Kette deklariert _AddRef oder _Release selbst) wird als Interface w' +
-    'eitergegeben und zusätzlich mit Free, FreeAndNil, Destroy oder DisposeOf freigegeben: Der letzte Interface-Verweis gibt das Objekt ein zweites Mal frei. Oder sie wird nur vorübergehend als Interface w' +
-    'eitergegeben (X as IFoo oder IFoo(X) als Argument einer Routine; eine Methode eines anderen Objekts wie Liste.Add(X as IFoo) behält den Verweis meist und zählt wie eine Interface-Variable) und danach ' +
-    'wieder über die Objektvariable benutzt: Fällt der vorübergehende Verweis weg, sinkt der Zähler auf 0, und das Objekt ist schon freigegeben. Als Interface weitergegeben heißt: einer Interface-Variablen' +
-    ' der Routine oder Result einer Funktion mit Interface-Ergebnis zugewiesen, oder mit as bzw. einer Typumwandlung zu einem Interface gemacht. Still, wenn eine Interface-Variable das Objekt für die Routi' +
-    'ne hält, und nachdem die Variable ein neues Objekt erhalten hat. Inline-Variablen und stille Umwandlungen an Interface-Parameter prüft die Regel nicht. Konfidenz mittel. Keine Schnellkorrektur: das Ob' +
-    'jekt nur in einer Interface-Variablen halten."',
-    '    },',
-    '{',
-    '      "id": "create-to-const-interface-param",',
-    '      "name": "Neues Objekt direkt an einen const-Interface-Parameter",',
-    '      "description": "T.Create(...) einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject, keine Klasse der Kette deklariert _AddRef oder _Release selbst) wird direkt als Argument an einen' +
-    ' const-Parameter mit Interface-Typ übergeben. Bei const erhöht Delphi den Referenzzähler nicht: Der Zähler des neuen Objekts bleibt bei 0, niemand gibt es frei (ein Leck, oder eine Freigabe mitten im ' +
-    'Aufruf, wenn die Routine das Interface weiterreicht und wieder loslässt). Die gerufene Routine wird über den Symbolindex aufgelöst, auch in anderen Units, und ihr Rumpf darf den Parameter nur lesen: H' +
-    'ält sie das Interface in einem Feld oder einer Variablen oder gibt sie es weiter (Bind(...), Konstruktor), zählt die Referenz dort und nichts geht verloren. Bei Überladungen müssen alle Kandidaten, di' +
-    'e so viele Argumente nehmen können, an dieser Stelle einen solchen Parameter haben. Still bei Parametern ohne const oder mit var bzw. out, bei (T.Create as IFoo), bei Klassen ohne Referenzzählung (Kom' +
-    'ponenten, eigenes _AddRef) und wenn die Routine nicht sicher aufgelöst ist. Konfidenz mittel. Sichere Schnellkorrektur: eine Interface-Variable vor der Anweisung (var mFoo: IFoo := T.Create;) und das ' +
-    'Argument durch sie ersetzt, angeboten für einen Aufruf oder eine Zuweisung als eigene Anweisung in einem begin-end-Block; das Objekt lebt dann bis zum Ende des Blocks."',
-    '    },',
-    '{',
-    '      "id": "create-result-discarded",',
-    '      "name": "Zugriff auf ein neues Objekt, das nirgends gespeichert wird",',
-    '      "description": "T.Create(...).Name (Zugriff auf Methode, Eigenschaft oder Feld) einer Klasse ohne Owner: Das Objekt wird nur für diesen einen Zugriff angelegt und nirgends gespeichert, also nie ' +
-    'freigegeben. Bei einer Klasse mit Referenzzählung (Nachfahre von TInterfacedObject) hängt es an keiner Interface-Referenz, der Zähler bleibt bei 0, und der Zugriff läuft über die Klasse, nicht über ei' +
-    'n Interface. Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt: eine Prozedur oder ein Mitglied mit Werttyp (string, Zahl, Boolean, Record, Aufzählung), aufgelöst über den ' +
-    'Symbolindex. Still, wenn das Mitglied eine Klasse oder ein Interface liefert (Builder- und fluente Aufrufe wie TStringBuilder.Create.Append(...) liefern oft Self), wenn es überladen ist oder nicht gef' +
-    'unden wird, bei Free, Destroy, DisposeOf und Release, bei Komponenten mit Owner, Threads, Records und Klassen, deren Vorfahren nicht bis TObject bekannt sind. Abgegrenzt von create-without-assignment ' +
-    '(T.Create als eigene Anweisung) und create-to-const-interface-param (das Objekt ist Argument eines const-Interface-Parameters): Hier endet die Anweisung mit dem Zugriff, das Objekt ist der Empfänger. ' +
-    'Konfidenz mittel. Sichere Schnellkorrektur bei einer Klasse mit Referenzzählung: (T.Create as IX).Name, wenn die Klasse genau ein Interface hat, das den Namen deklariert; sonst keine Schnellkorrektur,' +
-    ' denn eine lokale Variable mit try ... finally ändert den Ablauf."',
-    '    },',
-    '{',
     '      "id": "stream-wrapper-owns-nothing",',
     '      "name": "Leser oder Schreiber gibt den Strom nicht frei",',
     '      "description": "TStreamReader, TStreamWriter, TBinaryReader und TBinaryWriter (und die Klassen der Option wrapperClasses) geben den übergebenen Strom nur frei, wenn der Besitz ausdrücklich verla' +
@@ -663,15 +586,6 @@ const
     '          "description": "Weitere Klassen, deren Create einen Strom als erstes Argument nimmt und ihn nur auf Wunsch freigibt (wie TStreamReader), als Klassenname. Gemeldet ohne Korrektur."',
     '        }',
     '      ]',
-    '    },',
-    '{',
-    '      "id": "interface-cycle-without-weak",',
-    '      "name": "Interfaces halten sich gegenseitig ohne [weak]",',
-    '      "description": "Zwei Klassen der Datei halten sich über Interface-Felder gegenseitig fest: Ein Feld der Klasse X zeigt auf ein Interface, das die Klasse Y implementiert (direkt, als TList<IFoo>,' +
-    ' IList<IFoo>, TArray<IFoo> oder array of IFoo), und ein Feld von Y auf ein Interface von X. Innerhalb einer Klasse (Baum mit Rückverweis) muss eine Seite eine Liste und die andere ein einzelnes Feld s' +
-    'ein; einzelne Felder derselben Klasse allein (verkettete Liste) bleiben still. Keines der Felder darf [weak] oder [unsafe] sein. Dann wird keines der Objekte freigegeben, weil jedes den Zähler des and' +
-    'eren über 0 hält. Gemeldet an beiden Feldern. Experimentell: nur im Profil strict oder wenn in rules eingeschaltet. Klassen anderer Units bleiben außen vor. Konfidenz mittel. Schnellkorrektur: [weak] ' +
-    'am einzelnen Feld, wenn die andere Seite eine Liste ist (Rückverweis des Kinds)."',
     '    },',
     '{',
     '      "id": "message-handler-without-inherited",',
@@ -780,6 +694,27 @@ const
     '        {',
     '          "name": "ignoreSymbols",',
     '          "description": "Symbole, deren Zweige nicht geprüft werden: Ein Zweig, dessen Bedingung eines davon nennt, wird übergangen. Ersetzt die Vorgabe; eine leere Liste prüft jeden Zweig."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "money-as-float",',
+    '      "name": "Geldbetrag als Gleitkommazahl",',
+    '      "description": "Feld, Variable, Parameter oder Property, deren Name einen Geldbetrag bezeichnet (Option namePatterns), mit dem Typ Double, Single, Extended oder Real: Binäres Gleitkomma rundet C' +
+    'ent-Beträge falsch (0.1 + 0.2), Currency rechnet sie exakt. Maßgeblich ist der letzte Namensteil (GesamtPreis, Nettobetrag, FNetto, Preise; nicht NettoGewicht); Sätze, Faktoren, Quoten, Anteile (Steue' +
+    'rsatz, PriceFactor) und Prüfsummen bleiben still. Mehrdeutige Wörter (Amount, Summe, Sum, Total: Menge bzw. Summe von irgendetwas) zählen nur mit Geldbezug in Typ bzw. Routine: ein anderer Geldname, C' +
+    'urrency oder Wörter wie Cent, Euro, Rabatt, Rechnung, Zahlung, Kosten (Lighten(AColor, AAmount: Double) bleibt still). Standard aus und niedrige Konfidenz: Treffer erscheinen, wenn die Regel eingescha' +
+    'ltet und minConfidence low ist. Schnellkorrektur, wenn alle Namen der Deklaration Geldbeträge sind: Typ Currency, bei Parametern auch im Kopf der Implementierung, bei Feldern und Properties auch die P' +
+    'roperty bzw. das Feld hinter read und write; keine Korrektur, wenn ein Getter oder Setter mitwandern müsste. Mit checkRound meldet die Regel zusätzlich Round mit einem Geldbetrag im Argument (Banker''s' +
+    ' Rounding: 2,5 wird 2).",',
+    '      "options": [',
+    '        {',
+    '          "name": "namePatterns",',
+    '          "description": "Namensteile, die einen Geldbetrag bezeichnen; Mehrzahl eingeschlossen."',
+    '        },',
+    '        {',
+    '          "name": "checkRound",',
+    '          "description": "Zusätzlich Round auf Geldbeträgen melden."',
     '        }',
     '      ]',
     '    },',

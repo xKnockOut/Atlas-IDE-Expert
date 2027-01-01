@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.Assistants.Access.Contract.DebugBar,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -18,6 +19,8 @@ type
     FHost: TAtlasEditorBarHost;
     FSource: IAtlasDebugBarSource;
     FBanner: TFunc<Boolean>;
+    /// <summary>Gilt bis zur Freigabe; eingereihte Klicks prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Neue Leiste mit Farben, Stand und Knöpfen der Quelle anlegen.</summary>
     function CreateBar: TControl;
     /// <summary>Knopf AButton gedrückt: an die Quelle melden, eingereiht nach dem Klick.</summary>
@@ -43,15 +46,12 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
 
-var
-  /// <summary>Die lebende Leiste; eingereihte Klicks prüfen, ob es sie noch gibt.</summary>
-  GCurrent: TAtlasIdeAssistantDebugBar;
-
 { TAtlasIdeAssistantDebugBar }
 
 constructor TAtlasIdeAssistantDebugBar.Create(const ASource: IAtlasDebugBarSource; const ABanner: TFunc<Boolean>);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FSource := ASource;
   FBanner := ABanner;
   FHost := TAtlasEditorBarHost.Create('KI-Debuggen', TAtlasFeature.Debugger,
@@ -61,15 +61,11 @@ begin
     end, nil);
   FHost.Placement.DockTop;
   FHost.Placement.ShowIn := TAtlasEditorBarView.Code;
-  GCurrent := Self;
 end;
 
 destructor TAtlasIdeAssistantDebugBar.Destroy;
 begin
-  if GCurrent = Self then
-  begin
-    GCurrent := nil;
-  end;
+  FAlive.Kill;
   FreeAndNil(FHost);
   FSource := nil;
   FBanner := nil;
@@ -100,16 +96,16 @@ end;
 
 procedure TAtlasIdeAssistantDebugBar.Clicked(AButton: TAtlasAssistantDebugButton);
 var
-  mOwner: TAtlasIdeAssistantDebugBar;
+  mAlive: IAtlasRequestAlive;
 begin
   // Eingereiht: Der Klick kann die Leiste entfernen (Übernehmen), sie steht aber noch in ihrem MouseUp.
-  mOwner := Self;
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
     procedure
     begin
-      if GCurrent = mOwner then
+      if mAlive.Alive then
       begin
-        mOwner.FSource.Press(AButton);
+        FSource.Press(AButton);
       end;
     end);
 end;
