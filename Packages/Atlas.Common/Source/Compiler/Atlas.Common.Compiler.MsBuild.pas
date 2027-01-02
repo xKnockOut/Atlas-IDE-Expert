@@ -268,6 +268,7 @@ begin
   // Als Argument kommt der Pfad auch mit Umlauten an.
   Result.Arguments := ['/d', '/c', '.\' + cScriptName, mRoot + 'bin\rsvars.bat'];
   Result.WorkingDir := AFolder;
+  Result.ConsoleOutput := True;
   Result.WholeTree := True;
   Result.LowPriority := True;
 end;

@@ -48,6 +48,19 @@ type
     procedure WithoutProjectNothingCounts;
     [Test]
     procedure OrderOfFoldersDoesNotCount;
+    /// <summary>Suchpfade und Units einer .dproj führen zu Bibliotheken, auch ohne Arbeitsbereich (#4338).</summary>
+    [Test]
+    procedure FollowsLibrariesOfProject;
+    /// <summary>Die Map-Datei neben der exe zählt mit Inhalt und damit, welche Quelldateien jünger sind (#4338).
+    /// </summary>
+    [Test]
+    procedure FollowsMapBesideProgram;
+    /// <summary>Auch eine jüngere .dpr macht die Map-Datei ungültig, bei gleichem Inhalt.</summary>
+    [Test]
+    procedure NewerMainSourceOutdatesMap;
+    /// <summary>Eine .dproj, die sich nicht auswerten lässt, stört den Stand der übrigen nicht.</summary>
+    [Test]
+    procedure BrokenProjectDoesNotCount;
   end;
 
 implementation
@@ -55,6 +68,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.Generics.Collections,
   Atlas.Tests.TempFolder,
   Core.FindingsCache.Libraries,
   Core.FindingsCache.Stamps;
@@ -209,6 +223,85 @@ begin
   Put('Zwei/LICENSE', 'Alt');
   Assert.AreEqual(LinesOf(Path('Eigen'), [Path('Lib'), Path('Zwei')]),
     LinesOf(Path('Eigen'), [Path('Zwei'), Path('Lib')]));
+end;
+
+/// <summary>Stand für das eigene Projekt AOwn mit der Projektdatei AProjectFile und der Quelldatei ASource.</summary>
+function LinesOfProject(const AOwn, AProjectFile, ASource: string): string;
+var
+  mStamps: ICoreContentStamps;
+  mLibraries: TCoreFindingsLibraries;
+begin
+  mStamps := TCoreContentStamps.Create('');
+  mLibraries := TCoreFindingsLibraries.Create(mStamps);
+  try
+    mLibraries.AddOwnFolder(AOwn);
+    mLibraries.AddProject(AProjectFile);
+    mLibraries.AddVariables([TPair<string, string>.Create('AUSGABE', 'Aus')]);
+    mLibraries.AddSource(ASource);
+    Result := string.Join(sLineBreak, mLibraries.Lines);
+  finally
+    mLibraries.Free;
+  end;
+end;
+
+/// <summary>.dproj mit den Eigenschaften ASettings und der Unit AUnit.</summary>
+function ProjectText(const ASettings, AUnit: string): string;
+begin
+  Result := '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>App.dpr</MainSource>' + ASettings + '</PropertyGroup><ItemGroup><DCCReference Include="' + AUnit +
+    '"/></ItemGroup></Project>';
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsLibrariesOfProject;
+var
+  mLines: string;
+begin
+  Put('Eigen/App/App.dproj', ProjectText('<DCC_UnitSearchPath>..\..\Lib\Source</DCC_UnitSearchPath>',
+    '..\..\Zwei\Source\Bar.pas'));
+  Put('Lib/LICENSE', 'Alt');
+  Put('Zwei/LICENSE', 'Alt');
+  mLines := LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), '');
+  Assert.Contains(mLines, Path('Lib') + '|LICENSE|');
+  Assert.Contains(mLines, Path('Zwei') + '|LICENSE|');
+end;
+
+procedure TCoreFindingsLibrariesTests.FollowsMapBesideProgram;
+var
+  mBefore, mAfter: string;
+begin
+  Put('Eigen/App/App.dproj', ProjectText('<DCC_ExeOutput>..\$(AUSGABE)</DCC_ExeOutput>', 'U.pas'));
+  Put('Eigen/App/U.pas', '');
+  Assert.AreEqual('', LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), Path('Eigen/App/U.pas')));
+  Put('Eigen/Aus/App.map', 'Alt');
+  mBefore := LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), Path('Eigen/App/U.pas'));
+  Assert.Contains(mBefore, Path('Eigen/Aus/App.map'));
+  Put('Eigen/Aus/App.map', 'Neu');
+  mAfter := LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), Path('Eigen/App/U.pas'));
+  Assert.AreNotEqual(mBefore, mAfter, 'Inhalt');
+  TFile.SetLastWriteTime(Path('Eigen/Aus/App.map'), Now - 1);
+  Assert.AreNotEqual(mAfter, LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), Path('Eigen/App/U.pas')),
+    'älter als eine Quelldatei');
+end;
+
+procedure TCoreFindingsLibrariesTests.NewerMainSourceOutdatesMap;
+var
+  mBefore: string;
+begin
+  Put('Eigen/App/App.dproj', ProjectText('<MainSource>App.dpr</MainSource>', 'U.pas'));
+  Put('Eigen/App/App.dpr', 'program App;');
+  Put('Eigen/App/App.map', 'Alt');
+  TFile.SetLastWriteTime(Path('Eigen/App/App.dpr'), Now - 1);
+  mBefore := LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), '');
+  Assert.Contains(mBefore, Path('Eigen/App/App.map'));
+  TFile.SetLastWriteTime(Path('Eigen/App/App.dpr'), Now + 1);
+  Assert.AreNotEqual(mBefore, LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), ''));
+end;
+
+procedure TCoreFindingsLibrariesTests.BrokenProjectDoesNotCount;
+begin
+  Put('Eigen/App/App.dproj', '<Project>');
+  Assert.AreEqual('', LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), ''));
+  Assert.AreEqual('', LinesOfProject(Path('Eigen'), Path('Eigen/App/Fehlt.dproj'), ''));
 end;
 
 initialization

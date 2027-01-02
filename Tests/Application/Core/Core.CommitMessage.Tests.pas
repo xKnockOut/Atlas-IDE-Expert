@@ -99,6 +99,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.Common.Configuration.Contract,
   Atlas.VersionControl.Repository.Contract,
   Core.CommitMessage,
@@ -192,7 +193,7 @@ function TCoreCommitMessageTests.CommitSvnUnits: Boolean;
 var
   mSvn: string;
 begin
-  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  mSvn := TNeededVcsTools.Svn('Core.CommitMessage.Tests');
   Result := SvnAdminOf(mSvn) <> '';
   if not Result then
   begin
@@ -229,7 +230,7 @@ var
   mGit: string;
   mRunner: IAtlasVcsRunner;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.CommitMessage.Tests');
   Result := mGit <> '';
   if not Result then
   begin
@@ -473,7 +474,7 @@ procedure TCoreCommitMessageTests.FirstCommitListsNewUnits;
 var
   mGit: string;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.CommitMessage.Tests');
   if mGit = '' then
   begin
     Exit;

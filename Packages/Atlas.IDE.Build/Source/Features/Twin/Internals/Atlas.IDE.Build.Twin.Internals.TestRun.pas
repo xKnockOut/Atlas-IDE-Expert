@@ -45,8 +45,8 @@ const
 function RunError(AOutcome: TAtlasVcsOutcome; const AProgram: string): string;
 begin
   case AOutcome of
-    // Failed heißt auch: Es lief zu Ende, schrieb aber mehr auf die Konsole, als der Prozessläufer aufhebt. Der
-    // Zwilling braucht nur den Bericht; ohne ihn nennt ReadReport den Grund.
+    // Der Zwilling braucht nur den Bericht, der Läufer verwirft die Ausgabe. Bei Failed liegt er womöglich trotzdem
+    // vor; ohne ihn nennt ReadReport den Grund.
     TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed:
       Result := '';
     TAtlasVcsOutcome.TimedOut:

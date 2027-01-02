@@ -282,4 +282,7 @@ begin
   Result := mResult;
 end;
 
+initialization
+  TAtlasTextTables.Add('Lsp.Adapters.LeakCandidates', cTexts);
+
 end.

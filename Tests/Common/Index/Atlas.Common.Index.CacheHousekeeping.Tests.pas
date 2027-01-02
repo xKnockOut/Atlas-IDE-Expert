@@ -58,6 +58,10 @@ type
     /// nach Größe und Alter lässt ihn stehen (#4020).</summary>
     [Test]
     procedure ClearRemovesLibraryNames;
+    /// <summary>#4338: Ein Aufräumgang fragt einen von einem anderen Prozess gesperrten Cache nur einmal; in einem
+    /// neuen Gang gilt die Sperre von dann.</summary>
+    [Test]
+    procedure HousekeepingAsksLockedCacheOnce;
     [Test]
     procedure CleanupKeepsOwnCache;
     [Test]
@@ -401,6 +405,31 @@ begin
   Assert.AreEqual(2, TIndexCacheDirectory.Clear(FRoot));
   Assert.IsFalse(FileExists(mOther));
   Assert.IsFalse(FileExists(mCurrent));
+end;
+
+procedure TIndexCacheDirectoryTests.HousekeepingAsksLockedCacheOnce;
+var
+  mLocks: TIndexCacheLocks;
+  mForeign: TStream;
+  mLocked, mFree: string;
+begin
+  mLocked := CreateCache('index-11111111.json');
+  mFree := CreateCache('index-22222222.json');
+  // Am Verzeichnis der eigenen Sperren vorbei geöffnet wie von einem anderen Prozess.
+  mForeign := TFileStream.Create(mLocked + TIndexCacheDirectory.cLockExtension, fmCreate or fmShareExclusive);
+  mLocks := TIndexCacheLocks.Create;
+  try
+    Assert.AreEqual(1, TIndexCacheDirectory.RemoveOrphans(FRoot, nil, mLocks), 'nur der freie');
+    Assert.IsFalse(FileExists(mFree), 'freier Cache');
+    // Jetzt frei: Der laufende Gang hat ihn schon gefragt und lässt ihn stehen.
+    FreeAndNil(mForeign);
+    Assert.AreEqual(0, TIndexCacheDirectory.Cleanup(FRoot, 0, nil, mLocks), 'derselbe Gang');
+    Assert.AreEqual(0, TIndexCacheDirectory.RemoveOrphans(FRoot, nil, mLocks), 'derselbe Gang');
+    Assert.AreEqual(1, TIndexCacheDirectory.Cleanup(FRoot, 0, nil), 'neuer Gang');
+  finally
+    mLocks.Free;
+    mForeign.Free;
+  end;
 end;
 
 procedure TIndexCacheDirectoryTests.CleanupKeepsOwnCache;

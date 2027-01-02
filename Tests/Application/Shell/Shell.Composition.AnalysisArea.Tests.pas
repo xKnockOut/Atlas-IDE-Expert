@@ -46,6 +46,9 @@ type
     /// fragt die Versionsverwaltung; außerhalb einer Arbeitskopie steht der Grund in der Antwort (#3921).</summary>
     [Test]
     procedure CoChangeUsesTheProjectOfTheGroup;
+    /// <summary>Optionen einer Prüfregel kommen aus der atlas.json des gefragten Projekts (#4320).</summary>
+    [Test]
+    procedure RuleOptionsUseTheProjectOfTheGroup;
     /// <summary>Projektgruppe: Pflichtdateien (deployment.required) kommen aus der atlas.json des gefragten Projekts.
     /// </summary>
     [Test]
@@ -79,6 +82,7 @@ uses
   Lsp.Adapters.CoChange,
   Lsp.Adapters.Commands,
   Lsp.Adapters.LoadedLibraries,
+  Lsp.Adapters.RuleOptions,
   Shell.Composition.Platform;
 
 const
@@ -229,8 +233,20 @@ begin
   mSecond := AddWorkspace('Zwei', '{"coChange": [{"when": "README.md", "then": ["README_DE.md"]}]}');
   Assert.AreEqual('{"files":[]}', Ask(TLspCoChange.cCommand, TJSONObject.Create.AddPair('project', mFirst)),
     'ohne Regeln keine Frage');
-  Assert.Contains(Ask(TLspCoChange.cCommand, TJSONObject.Create.AddPair('project', mSecond)), '"note"',
+  Assert.Contains(Ask(TLspCoChange.cCommand, TJSONObject.Create.AddPair('project', mSecond)), '"rules":true,"note"',
     'mit Regeln steht der Grund da');
+end;
+
+procedure TShellAnalysisAreaTests.RuleOptionsUseTheProjectOfTheGroup;
+var
+  mFirst, mSecond: string;
+begin
+  mFirst := AddWorkspace('Eins', '{}');
+  mSecond := AddWorkspace('Zwei', '{"rules": {"release-build-events": {"ignore": ["PostBuildEvent"]}}}');
+  Assert.AreEqual('{"options":{}}', Ask(TLspRuleOptions.cCommand, TJSONObject.Create.AddPair('project',
+    mFirst).AddPair('rule', 'release-build-events')));
+  Assert.Contains(Ask(TLspRuleOptions.cCommand, TJSONObject.Create.AddPair('project', mSecond).AddPair('rule',
+    'release-build-events')), '"ignore":["PostBuildEvent"]');
 end;
 
 procedure TShellAnalysisAreaTests.RequiredFilesUseTheProjectOfTheGroup;

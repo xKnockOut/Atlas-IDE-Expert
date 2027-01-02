@@ -29,6 +29,9 @@ type
     /// <summary>Liefert nur eine Seite einen Befehl, gilt er für Anzeige und Prüfung.</summary>
     [Test]
     procedure EitherSideFillsTheGap;
+    /// <summary>In atlas.json ausgenommene Ereignisse stehen ohne Befund da, wie im Release-Wächter (#4320).</summary>
+    [Test]
+    procedure IgnoredEventHasNoFindings;
   end;
 
 implementation
@@ -138,6 +141,15 @@ begin
   mRows := Page.Rows(mInput);
   Assert.AreEqual('PostBuildEvent=' + cResolved + ';', Text(mRows));
   Assert.IsTrue(mRows[0].Event.IgnoresExitCode, 'Bei Fehler abbrechen wie in der IDE');
+end;
+
+procedure TAtlasBuildEventsPageTests.IgnoredEventHasNoFindings;
+var
+  mInput: TAtlasBuildEventsInput;
+begin
+  mInput := Input([TAtlasReleaseBuildEvent.New(cPostBuild, cUnsafeCopy, '')]);
+  mInput.Rule.Ignore := TArray<string>.Create('Release|Win64|PostBuildEvent');
+  Assert.AreEqual('PostBuildEvent=' + cUnsafeCopy + ';', Text(Page.Rows(mInput)));
 end;
 
 procedure TAtlasBuildEventsPageTests.EitherSideFillsTheGap;

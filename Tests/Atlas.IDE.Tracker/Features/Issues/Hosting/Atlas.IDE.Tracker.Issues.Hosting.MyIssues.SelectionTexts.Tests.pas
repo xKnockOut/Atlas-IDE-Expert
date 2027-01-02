@@ -31,6 +31,16 @@ type
     /// <summary>Kopf des Dialogs: Filter vor Abfrage, bei mehreren Trackern keine.</summary>
     [Test]
     procedure SourceNamesTheQuery;
+    /// <summary>Einzahl und Mehrzahl der ausgewählten Issues.</summary>
+    [Test]
+    procedure CountHasSingularAndPlural;
+    /// <summary>Eine gesperrte Zeile nennt den Grund: Tracker ohne Befehle oder ein anderer als der gewählte.</summary>
+    [Test]
+    procedure LockedRowNamesTheReason;
+    /// <summary>Weniger als hundert geholte Treffer sind alle; ein einzelnes verborgenes Issue steht in der
+    /// Einzahl.</summary>
+    [Test]
+    procedure FooterCountsWhatIsHidden;
     /// <summary>Jeder Text ist in beiden Sprachen da.</summary>
     [Test]
     procedure EveryTextInBothLanguages;
@@ -117,6 +127,56 @@ begin
   mView.Filter := '';
   mView.Together.Active := True;
   Assert.AreEqual('', TAtlasIssuesPickStrings.SourceOf(mView));
+end;
+
+procedure TAtlasIssuesPickStringsTests.CountHasSingularAndPlural;
+begin
+  Assert.AreEqual('1 Issue ausgewählt', TAtlasIssuesPickStrings.CountText(1));
+  Assert.AreEqual('3 Issues ausgewählt', TAtlasIssuesPickStrings.CountText(3));
+  Assert.AreEqual('0 Issues ausgewählt', TAtlasIssuesPickStrings.CountText(0));
+end;
+
+procedure TAtlasIssuesPickStringsTests.LockedRowNamesTheReason;
+var
+  mSelection: TAtlasIssuesSelection;
+begin
+  mSelection := TAtlasIssuesSelection.Create;
+  try
+    mSelection.Show('x', TArray<TAtlasPickRow>.Create(TAtlasPickRow.Create('y', 'P', 'ATL-0', ''),
+      TAtlasPickRow.Create('g', 'Q', '#1', ''), TAtlasPickRow.Create('', 'R', '#2', '')));
+    mSelection.Start;
+    Assert.AreEqual('', TAtlasIssuesPickStrings.LockText(mSelection, 1), 'noch kein Tracker gewählt');
+    Assert.AreEqual('Bei diesem Tracker kann Atlas keine Befehle ausführen.',
+      TAtlasIssuesPickStrings.LockText(mSelection, 2));
+    mSelection.Toggle(0);
+    Assert.AreEqual('', TAtlasIssuesPickStrings.LockText(mSelection, 0));
+    Assert.AreEqual('Gehört zu einem anderen Tracker als die Auswahl.',
+      TAtlasIssuesPickStrings.LockText(mSelection, 1));
+  finally
+    mSelection.Free;
+  end;
+end;
+
+procedure TAtlasIssuesPickStringsTests.FooterCountsWhatIsHidden;
+var
+  mSelection: TAtlasIssuesSelection;
+  mRow: TAtlasPickRow;
+begin
+  mSelection := TAtlasIssuesSelection.Create;
+  try
+    mRow := TAtlasPickRow.Create('y', 'P', 'ATL-0', '');
+    mSelection.Show('x', TArray<TAtlasPickRow>.Create(mRow));
+    mSelection.Start;
+    mSelection.TakeAll(mSelection.AskAll, TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-0', ''),
+      TAtlasBulkIssue.Create('ATL-1', '')), '');
+    Assert.AreEqual('Die Kachel zeigt die ersten Treffer; ausgewählt sind alle 2.',
+      TAtlasIssuesPickStrings.FooterText(mSelection));
+    mSelection.Toggle(0);
+    Assert.AreEqual('1 ausgewähltes Issue steht nicht in dieser Liste.',
+      TAtlasIssuesPickStrings.FooterText(mSelection));
+  finally
+    mSelection.Free;
+  end;
 end;
 
 procedure TAtlasIssuesPickStringsTests.EveryTextInBothLanguages;

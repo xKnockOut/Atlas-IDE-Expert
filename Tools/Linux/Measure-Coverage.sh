@@ -85,11 +85,17 @@ mkdir -p "$mOutDir" "$(dirname "$LOCK")"
 OUTDIR="$(cd "$mOutDir" && pwd)"
 
 # Sperre: Der Deskriptor bleibt bis zum Ende offen, auch in Kindprozessen; so gilt sie für den ganzen Lauf.
-exec 9>"$LOCK"
-if ! flock -n 9; then
-  log "Eine Messung läuft bereits (Sperre $LOCK)"
-  exit 5
+# Mit --background erbt das abgelöste Skript die Sperre (ATLAS_MEASURE_LOCKED); ohne Lücke, in der die Messung als
+# abgebrochen gälte oder eine andere begänne.
+if [ "${ATLAS_MEASURE_LOCKED:-}" != 1 ]; then
+  exec 9>"$LOCK"
+  # Kurz warten: Die Frage nach der Sperre (Core.CoverageMeasure) hält sie selbst für einen Augenblick.
+  if ! flock -w 1 9; then
+    log "Eine Messung läuft bereits (Sperre $LOCK)"
+    exit 5
+  fi
 fi
+unset ATLAS_MEASURE_LOCKED
 
 # Testliste der Teilmessung; mit --area aus Tests-For.py. Dort gelten auch Units und Pfade; im Bericht stehen aber nur
 # Bereiche, deshalb vorher deren Namen prüfen und in ihre Schreibung bringen.
@@ -124,7 +130,6 @@ if [ "$mBackground" = 1 ]; then
     [ -z "$mList" ] || printf 'list=%s\n' "$mList"
     printf 'tests=%s\ntimeout=%s\nstarted=%s\n' "$mCount" "$mTimeout" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } | grep -v '^area=$' > "$OUTDIR/measure.info"
-  # Das Kind übernimmt die Sperre, sobald dieser Prozess sie freigibt (exec 9>&-).
   mChildArgs=()
   for mArea in "${mAreas[@]}"; do
     mChildArgs+=(--area "$mArea")
@@ -132,16 +137,15 @@ if [ "$mBackground" = 1 ]; then
   [ -z "$mList" ] || mChildArgs+=(--list "$mTests")
   [ -z "$mTimeout" ] || mChildArgs+=(--timeout "$mTimeout")
   mChildArgs+=("$OUTDIR")
-  exec 9>&-
   # Geerbte Deskriptoren schließen (etwa die Pipes des aufrufenden Servers, die FPC nicht schließt): Hielte die
-  # Messung sie offen, wartete der Aufrufer bis zu ihrem Ende. 255 ist das Skript selbst, das bash noch liest.
+  # Messung sie offen, wartete der Aufrufer bis zu ihrem Ende. 9 ist die Sperre, 255 ist das Skript selbst, das bash noch liest.
   for mFd in /proc/$$/fd/*; do
     mFd="${mFd##*/}"
-    if [ "$mFd" -gt 2 ] && [ "$mFd" -ne 255 ]; then
+    if [ "$mFd" -gt 2 ] && [ "$mFd" -ne 9 ] && [ "$mFd" -ne 255 ]; then
       eval "exec $mFd>&-" 2>/dev/null || true
     fi
   done
-  setsid bash -c '"$@"; echo $? > "$0/measure.exit"' "$OUTDIR" "${BASH_SOURCE[0]}" "${mChildArgs[@]}" \
+  ATLAS_MEASURE_LOCKED=1 setsid bash -c '"$@"; echo $? > "$0/measure.exit"' "$OUTDIR" "${BASH_SOURCE[0]}" "${mChildArgs[@]}" \
     > "$OUTDIR/measure.log" 2>&1 < /dev/null &
   echo $! > "$OUTDIR/measure.pid"
   echo "$!"

@@ -89,4 +89,7 @@ begin
   Result := mAnswer;
 end;
 
+initialization
+  TAtlasTextTables.Add('Lsp.Adapters.Ownership', cTexts);
+
 end.

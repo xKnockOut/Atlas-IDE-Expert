@@ -1,8 +1,11 @@
 ﻿/// <summary>Führt ein DUnitX-Testprogramm aus und liest sein Ergebnis.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: Lauf eines DUnitX-Testprogramms, gemeinsam für run_tests (#69) und die Suche nach der Ursache
-/// eines roten Tests, die je Stand baut und testet (#3932, Mcp.Internals.TestStates): Testprojekt unter dem Arbeitsordner, Ziel
-/// aus der Projektdatei (Konfiguration, Plattform, EXE) und der Lauf mit XML-Bericht, Zeitlimit und Abbruch.</remarks>
+/// eines roten Tests, die je Stand baut und testet (#3932, Mcp.Internals.TestStates): Testprojekt unter dem
+/// Arbeitsordner, Ziel aus der Projektdatei (Konfiguration, Plattform, EXE) und der Lauf mit XML-Bericht, Zeitlimit und
+/// Abbruch.
+/// Ein Testlauf startet ein Programm: Ein Projekt außerhalb des Arbeitsordners gilt deshalb nicht, auch nicht in den
+/// Bibliothekspfaden, in denen die Werkzeuge lesen dürfen (#4339).</remarks>
 unit Mcp.Internals.TestRuns;
 
 interface
@@ -12,6 +15,7 @@ uses
   Atlas.Common.Process.LimitedRun,
   Atlas.Common.Projects.Contract,
   Atlas.Text.TestResults,
+  Mcp.Internals.Paths,
   Mcp.Internals.TestTools,
   Atlas.Common.Documents.Contract;
 
@@ -40,8 +44,10 @@ type
   TMcpTestRuns = class
   public
     /// <summary>Testprojekt zu AWanted: Pfad (relativ zu ARoot) oder Name; '' = das einzige DUnitX-Projekt unter
-    /// ARoot. EMcpToolError, wenn keins passt.</summary>
-    class function ProjectOf(const ARoot, AWanted: string; const AEncodings: IFileEncodings): string; static;
+    /// ARoot. AGuard: Pfadwächter des Arbeitsordners, prüft einen genannten Pfad. EMcpToolError, wenn keins passt, der
+    /// Pfad außerhalb liegt oder das Projekt kein DUnitX-Testprojekt ist.</summary>
+    class function ProjectOf(AGuard: TMcpPathGuard; const ARoot, AWanted: string;
+      const AEncodings: IFileEncodings): string; static;
     /// <summary>Ziel des Testlaufs: Projekt, Plattform aus dem Projekt (#14), Konfiguration und Test-EXE;
     /// AConfiguration und APlatform '' = Vorgaben der Projektdatei. EMcpToolError, wenn die Projektdatei nicht
     /// lesbar oder die Plattform nicht aktiviert ist.</summary>
@@ -70,34 +76,69 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte der Unit.</summary>
-  TMcpTestRunsText = (ProjectUnreadable);
+  TMcpTestRunsText = (ProjectUnreadable, ProjectOutside, NoTestProject);
 {$SCOPEDENUMS OFF}
 
 const
   /// <summary>Texte in beiden Sprachen.</summary>
   cTexts: array[TMcpTestRunsText] of TAtlasText = (
-    (De: 'Projektdatei nicht lesbar: %s'; En: 'Project file not readable: %s'));
+    (De: 'Projektdatei nicht lesbar: %s'; En: 'Project file not readable: %s'),
+    (De: 'Das Testprojekt %s liegt nicht im Arbeitsordner %s; Tests laufen nur von dort';
+    En: 'The test project %s is not in the working folder %s; tests run only from there'),
+    (De: '%s ist kein DUnitX-Testprojekt: Die Hauptdatei muss lesbar sein und DUnitX.TestFramework verwenden';
+    En: '%s is not a DUnitX test project: the main file must be readable and use DUnitX.TestFramework'));
 
-class function TMcpTestRuns.ProjectOf(const ARoot, AWanted: string; const AEncodings: IFileEncodings): string;
-var
-  mWanted, mReason: string;
+/// <summary>Voller Name zum genannten Pfad AWanted (relativ zu ARoot); EMcpToolError, wenn er oder sein Ziel nicht im
+/// Arbeitsordner von AGuard liegt.</summary>
+function CheckedPath(AGuard: TMcpPathGuard; const ARoot, AWanted: string): string;
 begin
-  mWanted := AWanted;
-  if ((Pos('\', mWanted) > 0) or (Pos('/', mWanted) > 0)) and not TPath.IsPathRooted(mWanted) then
+  // Resolve lehnt ab, was die Werkzeuge nicht einmal lesen dürfen; die Bibliothekspfade erlaubt es.
+  if not TMcpPathGuard.IsInside(AGuard.Root, AGuard.Resolve(AWanted)) then
   begin
-    mWanted := TPath.GetFullPath(TPath.Combine(ARoot, mWanted));
+    raise EMcpToolError.Create(cTexts[TMcpTestRunsText.ProjectOutside].Fmt([AWanted, AGuard.Root]));
   end;
-  if (mWanted <> '') and TPath.IsPathRooted(mWanted) and FileExists(mWanted) then
+  Result := AWanted;
+  if not TPath.IsPathRooted(AWanted) then
   begin
-    Exit(mWanted);
+    Result := TPath.Combine(ARoot, AWanted);
   end;
-  if not TMcpTestTools.PickProject(TTestProjects.FilesUnder(ARoot), mWanted,
+  Result := TPath.GetFullPath(Result);
+end;
+
+/// <summary>Projekt unter ARoot mit dem Namen oder vollen Pfad AWanted; '' = das einzige DUnitX-Projekt.
+/// EMcpToolError, wenn keins passt.</summary>
+function ProjectUnder(const ARoot, AWanted: string; const AEncodings: IFileEncodings): string;
+var
+  mReason: string;
+begin
+  if not TMcpTestTools.PickProject(TTestProjects.FilesUnder(ARoot), AWanted,
     function(AFileName: string): Boolean
     begin
       Result := TTestProjects.IsTestProject(AFileName, AEncodings);
     end, Result, mReason) then
   begin
     raise EMcpToolError.Create(mReason);
+  end;
+end;
+
+class function TMcpTestRuns.ProjectOf(AGuard: TMcpPathGuard; const ARoot, AWanted: string;
+  const AEncodings: IFileEncodings): string;
+var
+  mWanted: string;
+begin
+  mWanted := AWanted;
+  if (Pos('\', mWanted) > 0) or (Pos('/', mWanted) > 0) or TPath.IsPathRooted(mWanted) then
+  begin
+    mWanted := CheckedPath(AGuard, ARoot, mWanted);
+  end;
+  Result := mWanted;
+  if (mWanted = '') or not TPath.IsPathRooted(mWanted) or not FileExists(mWanted) then
+  begin
+    Result := ProjectUnder(ARoot, mWanted, AEncodings);
+  end;
+  if not TTestProjects.IsTestProject(Result, AEncodings) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpTestRunsText.NoTestProject].Fmt([Result]));
   end;
 end;
 

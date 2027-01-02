@@ -153,6 +153,10 @@ type
     /// </summary>
     [Test]
     procedure CutBodyIsNotCached;
+    /// <summary>Ist die Anfrage abgebrochen, endet der Lauf wie an der Zeitgrenze, auch mitten im Rumpf, und der
+    /// angefangene Rumpf bleibt aus dem Zwischenspeicher.</summary>
+    [Test]
+    procedure CancelledRequestStopsRun;
   end;
 
   /// <summary>Zugriffe außerhalb von Aufrufzielen: Eigenschaften, Funktionen ohne Klammern und Routinen als Wert. Jeder
@@ -1281,10 +1285,10 @@ begin
   Result := VirtualCallsText(2).Replace('begin'#10'  M0;', 'begin'#10'  Sleep(1);'#10'  M0;');
 end;
 
-/// <summary>Wirkungen von TBasis.Alles aus LimitText mit der Uhr AClock (nil = Stoppuhr) und dem Speicher ACache.
-/// </summary>
-function LimitedEffects(const AIndex: ISymbolIndex; const AClock: TEffectClock; ACache: TEffectCache):
-  TRoutineEffects;
+/// <summary>Wirkungen von TBasis.Alles aus LimitText mit der Uhr AClock (nil = Stoppuhr), dem Abbruch ACancelled (nil =
+/// keiner) und dem Speicher ACache.</summary>
+function StoppableEffects(const AIndex: ISymbolIndex; const AClock: TEffectClock; const ACancelled: TFunc<Boolean>;
+  ACache: TEffectCache): TRoutineEffects;
 var
   mResolver: TNameResolver;
   mSource: TEffectSource;
@@ -1294,10 +1298,32 @@ begin
     mSource := TEffectSource.Create(mResolver, AIndex, TTestSource.Reader(cCaseFile, LimitText), ACache,
       TEffectAnalysis.cDefaultDepth);
     mSource.Clock := AClock;
+    mSource.Cancelled := ACancelled;
     Result := TEffectAnalysis.Collect(mSource, SymbolAt(AIndex, LimitText, 'procedure TBasis.Alles'));
   finally
     mResolver.Free;
   end;
+end;
+
+/// <summary>Wie StoppableEffects ohne Abbruch.</summary>
+function LimitedEffects(const AIndex: ISymbolIndex; const AClock: TEffectClock; ACache: TEffectCache):
+  TRoutineEffects;
+begin
+  Result := StoppableEffects(AIndex, AClock, nil, ACache);
+end;
+
+/// <summary>Abbruch nach ACalls Fragen.</summary>
+function CancelAfter(ACalls: Integer): TFunc<Boolean>;
+var
+  mAsked: Integer;
+begin
+  mAsked := 0;
+  Result :=
+    function: Boolean
+    begin
+      Inc(mAsked);
+      Result := mAsked > ACalls;
+    end;
 end;
 
 procedure TEffectTargetTests.TimeLimitStopsWithinBody;
@@ -1363,6 +1389,27 @@ begin
     Assert.AreEqual(0, Integer(mCache.Count));
     Assert.AreEqual('blockiert (Warten: Sleep) · kein VCL', LimitedEffects(mIndex, nil, mCache).Summary);
     Assert.IsTrue(mCache.Count > 0);
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TEffectTargetTests.CancelledRequestStopsRun;
+var
+  mCache: TEffectCache;
+  mIndex: ISymbolIndex;
+  mEffects: TRoutineEffects;
+begin
+  mIndex := TSymbolIndex.Create;
+  FillCase(mIndex, LimitText);
+  mCache := TEffectCache.Create;
+  try
+    mEffects := StoppableEffects(mIndex, nil, CancelAfter(0), mCache);
+    Assert.IsTrue(mEffects.Truncated, 'vor dem ersten Rumpf');
+    Assert.AreEqual(0, Integer(Length(mEffects.Sites)));
+    Assert.AreEqual('blockiert (Warten: Sleep) · unvollständig',
+      StoppableEffects(mIndex, nil, CancelAfter(2), mCache).Summary, 'mitten im Rumpf');
+    Assert.AreEqual(0, Integer(mCache.Count));
   finally
     mCache.Free;
   end;

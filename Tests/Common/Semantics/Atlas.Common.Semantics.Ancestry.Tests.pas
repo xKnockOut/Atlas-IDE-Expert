@@ -17,6 +17,10 @@ type
     /// keiner verwendete Unit uD eine Klasse gleichen Namens hat.</summary>
     [Test]
     procedure IndirectAncestorIsSeenFromItsUnit;
+    /// <summary>#4338: Auch FindMember sucht das Feld am Vorfahren, den uB meint, nicht an der gleichnamigen Klasse aus
+    /// uD.</summary>
+    [Test]
+    procedure MemberOfIndirectAncestorIsSeenFromItsUnit;
     /// <summary>Hat uB selbst eine Klasse TBasis, gilt für ihre Nachfahren diese, nicht die gleichnamige aus einer von
     /// uB verwendeten Unit.</summary>
     [Test]
@@ -113,6 +117,29 @@ begin
   try
     Assert.IsTrue(mAncestry.DescendsFrom('TPlus', 'TInterfacedObject'), 'Vorfahr');
     Assert.IsTrue(mAncestry.IsReferenceCounted('TPlus'), 'Referenzzählung');
+  finally
+    mAncestry.Free;
+  end;
+end;
+
+procedure TInheritanceAncestryTests.MemberOfIndirectAncestorIsSeenFromItsUnit;
+var
+  mIndex: ISymbolIndex;
+  mAncestry: TAncestry;
+  mMember: TIndexSymbol;
+  mUnresolved, mUnitName: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UnitOf('uD', '', 'type TBasis = class(TFremd)'#10'public'#10'FWert: string;'#10'end;'));
+  mIndex.AddUnit(UnitOf('uA', '', 'type TBasis = class'#10'public'#10'FWert: Integer;'#10'end;'));
+  mIndex.AddUnit(UnitOf('uB', 'uses uA;', 'type TPlus = class(TBasis) end;'));
+  mAncestry := TAncestry.Create(mIndex, UnitOf('uC', 'uses uB, uD;', ''));
+  try
+    Assert.IsTrue(mAncestry.FindMember('TPlus', 'FWert', mMember, mUnresolved, mUnitName));
+    Assert.AreEqual('uA', mUnitName);
+    Assert.AreEqual('Integer', mMember.TypeName);
+    Assert.IsFalse(mAncestry.FindMember('TPlus', 'FAnders', mMember, mUnresolved));
+    Assert.AreEqual('', mUnresolved, 'Kette über uA.TBasis reicht bis TObject');
   finally
     mAncestry.Free;
   end;

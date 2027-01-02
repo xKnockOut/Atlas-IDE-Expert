@@ -189,11 +189,16 @@ begin
     end);
 end;
 
-/// <summary>Feldleiste (#2434) und Reiter „Verlauf“ (#2451) des Fensters „Atlas-Issue“: Texte der Ansicht und Meldungen
-/// der Logik.</summary>
+/// <summary>Feldleiste (#2434), Reiter „Verlauf“ (#2451) und Reaktionen des Fensters „Atlas-Issue“: Texte der Ansicht
+/// und Meldungen der Logik.</summary>
 function FieldAndHistoryTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 4);
+  SetLength(Result, 5);
+  Result[4] := TextTable('Reactions', Ord(High(TAtlasIssueReactionTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasIssueReactionStrings.Text(TAtlasIssueReactionTextId(AIndex));
+    end);
   Result[0] := TextTable('FieldsBar', Ord(High(TAtlasFieldsBarTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -237,7 +242,9 @@ begin
     TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintDaysLeft, [5]),
     TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeTestsFailed, [2]),
     TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateComment, ['#7']),
-    TAtlasVersionStrings.Fmt(TAtlasVersionTextId.MoveTitle, ['v2'])));
+    TAtlasVersionStrings.Fmt(TAtlasVersionTextId.MoveTitle, ['v2']),
+    TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Sent, ['yt.firma.de', '#Unresolved']),
+    TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesFailed, ['HTTP 500'])));
 end;
 
 { TAtlasTrackerStringsTests }
@@ -285,11 +292,13 @@ begin
     TAtlasStrings.Language := TAtlasLanguage.German;
     Assert.AreEqual('git ist nicht installiert.|Offen (3)|4 offen|ATL-1 beenden|1h auf ATL-1 buchen?|' +
       'Formular im Designer: Main.dfm|Arbeitskopien vorschlagen – App|Meine Issues · App|noch 5 Tage|' +
-      '2 fehlgeschlagen|Duplikat von #7.|Offene Issues von v2 verschieben', FormattedTexts);
+      '2 fehlgeschlagen|Duplikat von #7.|Offene Issues von v2 verschieben|' +
+      'Gesendet an yt.firma.de: #Unresolved|Werte nicht geladen: HTTP 500', FormattedTexts);
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('git is not installed.|Offen (3)|4 open|End ATL-1|Log 1h on ATL-1?|' +
       'Form in designer: Main.dfm|Suggest working copies – App|My issues · App|5 days left|2 failed|' +
-      'Duplicate of #7.|Move open issues of v2', FormattedTexts);
+      'Duplicate of #7.|Move open issues of v2|' +
+      'Sent to yt.firma.de: #Unresolved|Values not loaded: HTTP 500', FormattedTexts);
   finally
     TAtlasStrings.Language := mSaved;
   end;

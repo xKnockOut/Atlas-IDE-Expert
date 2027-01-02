@@ -127,6 +127,7 @@ Atlas.Common.Semantics.UsesUsage.Tests
 Atlas.Common.Testing.AffectedTests.Tests
 # Atlas.Core.Documentation
 Atlas.Plugin.Documentation.Tests
+Atlas.Plugin.Documentation.Typeset.Layout.Tests
 # Atlas.Core.Editor
 Atlas.IDE.Editor.Selection.Internals.Search.Tests
 Atlas.IDE.Editor.Selection.Internals.Steps.Tests
@@ -1956,6 +1957,9 @@ Atlas.IDE.Assistants.Instructions.Internals.Protocol.Tests
 Atlas.IDE.Assistants.Ai.Internals.Anthropic.Tests
 Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible.Tests
 Atlas.IDE.Assistants.Ai.Internals.Ghost.Tests
+Atlas.IDE.Assistants.Ai.Internals.DailyCount.Tests
+Atlas.IDE.Assistants.Ai.Internals.Errors.Tests
+Atlas.IDE.Assistants.Ai.Internals.Probe.Tests
 Atlas.IDE.Assistants.Access.Internals.DebugInbox.Tests
 Atlas.IDE.Assistants.Access.Internals.DebugGate.Tests
 Atlas.IDE.Assistants.Access.Internals.Activity.Tests
@@ -2467,6 +2471,7 @@ Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Settings.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.IDE.Rules.Settings.Hosting.Texts.Tests
+Atlas.IDE.Rules.RuleEditor.Hosting.Texts.Tests
 Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.Vcl.Options.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
@@ -2961,6 +2966,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
@@ -3182,6 +3188,7 @@ Rules.Providers.MinimalCase.Tests
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
 Atlas.Tests.StringAsserts.Tests
+Atlas.Tests.VcsTools.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
 Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests
@@ -3248,6 +3255,12 @@ Atlas.IDE.Bookmarks.Marks.Internals.Store.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Lists.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.TourService.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Tours.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Access.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Groups.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.GroupService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.PlaceService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.QuickService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Service.Tests
 Atlas.IDE.Build.StartProfiles.Providers.Coordinator.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Flow.Tests
@@ -3456,6 +3469,7 @@ Lsp.Adapters.TextDocumentSync.Tests
 Lsp.Adapters.Todos.Tests
 Lsp.Adapters.VersionCompare.Tests
 Lsp.Adapters.CoChange.Tests
+Lsp.Adapters.RuleOptions.Tests
 Lsp.Adapters.CommitMessage.Tests
 Lsp.Adapters.WorkspaceFolders.Tests
 Lsp.Providers.Profiler.Tests

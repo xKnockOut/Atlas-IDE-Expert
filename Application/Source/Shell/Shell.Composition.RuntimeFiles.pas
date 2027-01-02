@@ -120,4 +120,7 @@ begin
     ALogger, DoneLine);
 end;
 
+initialization
+  TAtlasTextTables.Add('Shell.Composition.RuntimeFiles', cTexts);
+
 end.

@@ -8,15 +8,12 @@
 ///   Prozess) oder, wo es ihn nicht gibt (Starter, Community), die zweite IDE im eigenen Registry-Profil wie
 ///   Tools/Build-Ide.ps1, wenn die Einstellung sie erlaubt; sonst keiner, mit dem Grund des Compilers.
 ///   ChooseWished nimmt den Wunsch aus build.twin.way (auto, compiler, ide) dazu und nennt im Grund den Ausweg.
-/// - ParseTargets/ParseTrigger lesen build.twin.targets (z. B. "Win64/Debug") und build.twin.trigger
-///   (manual, commit, idle).
 /// - TTwinPlan ordnet die Schritte: je Ziel die Projekte in der Reihenfolge der .groupproj, danach das
 ///   Testprojekt (mit dem ersten Ziel). Fehlschlag eines Projekts: Projekte, die davon abhängen, werden
 ///   übersprungen (ohne Abhängigkeitsauskunft: alle späteren Projekte desselben Ziels; das Testprojekt hängt von
 ///   allen ab). Ergebnis je Schritt nach der 0/0/0-Regel (Fehler, Warnungen, Hinweise) und Tests bestanden/gesamt.
-/// - TTwinCoordinator entscheidet bei einem Auslöser: gleicher Stand wie der laufende oder letzte Lauf → nichts
-///   tun; anderer Stand während eines Laufs → abbrechen und neu starten; sonst starten. Der Stand
-///   (TTwinSnapshot.Key) besteht aus dem Commit und den Prüfsummen der geänderten Dateien.
+/// Ziele und Auslöser (build.twin.targets, build.twin.trigger) liest das Plugin selbst
+/// (Atlas.IDE.Build.Twin.Internals.ServerRun und …Internals.Auto).
 /// Abhängigkeiten zwischen Projekten kennt der Aufrufer (Requires der Packages); er reicht sie als Funktion.</remarks>
 unit Atlas.Common.Compiler.TwinPlan;
 
@@ -34,7 +31,6 @@ type
   /// <summary>Wunsch aus build.twin.way: nach dem Compiler der Installation, nur der Kommandozeilen-Compiler, nur die
   /// zweite IDE.</summary>
   TTwinWish = (Auto, Compiler, SecondIde);
-  TTwinTrigger = (Manual, Commit, Idle);
   TTwinStepState = (Pending, Running, Done, Skipped, Cancelled);
   /// <summary>Passed = 0/0/0; Findings = Warnungen oder Hinweise; Failed = Fehler oder Tests rot.</summary>
   TTwinVerdict = (Unknown, Passed, Findings, Failed);
@@ -117,30 +113,6 @@ type
     function Summary: TTwinSummary;
   end;
 
-  TTwinAction = (Ignore, Start, Restart);
-
-  TTwinCoordinator = class
-  private
-    FRunning: Boolean;
-    FKey: string;
-  public
-    /// <summary>Was ein Auslöser mit dem Stand AKey bewirkt; merkt sich den Stand, wenn ein Lauf beginnt.</summary>
-    function Trigger(const AKey: string): TTwinAction;
-    /// <summary>Der Lauf zum zuletzt gemerkten Stand ist beendet (erfolgreich oder nicht).</summary>
-    procedure Finished;
-    /// <summary>Wie Finished, aber der Lauf wurde abgebrochen: derselbe Stand darf wieder gestartet werden.</summary>
-    procedure Aborted;
-    /// <summary>True, solange ein Lauf zum gemerkten Stand läuft (zwischen Start durch Trigger und Finished bzw.
-    /// Aborted).</summary>
-    property Running: Boolean read FRunning;
-  end;
-
-  TTwinSnapshot = record
-    /// <summary>Stand der Arbeitskopie: AHead (Commit oder Revision) und je geänderter Datei "Pfad|Prüfsumme";
-    /// die Reihenfolge der Dateien spielt keine Rolle.</summary>
-    class function Key(const AHead: string; const AChanged: TArray<string>): string; static;
-  end;
-
   TTwinWays = class
   public
     /// <summary>Weg zum Bauen: dcc, wo ABackend ihn erlaubt; sonst die zweite IDE, wenn die Installation keinen
@@ -156,12 +128,6 @@ type
     /// <summary>"auto" (auch leer), "compiler" oder "ide" ohne Groß-/Kleinschreibung; False bei anderem
     /// Text.</summary>
     class function TryParseWish(const AText: string; out AWish: TTwinWish): Boolean; static;
-    /// <summary>Einträge wie "Win64/Debug" (Plattform/Konfiguration); ungültige und doppelte entfallen.</summary>
-    class function ParseTargets(const AEntries: TArray<string>): TArray<TTwinTarget>; static;
-    /// <summary>manual, commit oder idle (ohne Groß-/Kleinschreibung); sonst manual.</summary>
-    class function ParseTrigger(const AText: string): TTwinTrigger; static;
-    /// <summary>Schlüssel des Auslösers für Protokoll und Einstellungen: "manual", "commit" oder "idle".</summary>
-    class function TriggerText(ATrigger: TTwinTrigger): string; static;
     /// <summary>Urteil nach der 0/0/0-Regel.</summary>
     class function VerdictOf(AErrors, AWarnings, AHints: Integer): TTwinVerdict; static;
   end;
@@ -170,7 +136,6 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults,
   Atlas.Common.Localization.Texts;
 
 type
@@ -286,69 +251,6 @@ begin
     begin
       AWish := mWish;
       Result := True;
-    end;
-  end;
-end;
-
-class function TTwinWays.ParseTargets(const AEntries: TArray<string>): TArray<TTwinTarget>;
-var
-  mEntry, mText: string;
-  mParts: TArray<string>;
-  mTarget: TTwinTarget;
-  mSeen: THashSet<string>;
-begin
-  Result := nil;
-  mSeen := THashSet<string>.Create;
-  try
-    for mEntry in AEntries do
-    begin
-      mText := Trim(mEntry);
-      mParts := mText.Split(['/']);
-      if (Length(mParts) <> 2) or (Trim(mParts[0]) = '') or (Trim(mParts[1]) = '') then
-      begin
-        Continue;
-      end;
-      mTarget.Platform := Trim(mParts[0]);
-      mTarget.Configuration := Trim(mParts[1]);
-      // Add meldet False, wenn das Ziel schon dabei war.
-      if mSeen.Add(LowerCase(mTarget.Text)) then
-      begin
-        Result := Result + [mTarget];
-      end;
-    end;
-  finally
-    mSeen.Free;
-  end;
-end;
-
-class function TTwinWays.ParseTrigger(const AText: string): TTwinTrigger;
-begin
-  Result := TTwinTrigger.Manual;
-  if SameText(Trim(AText), 'commit') then
-  begin
-    Result := TTwinTrigger.Commit;
-  end
-  else if SameText(Trim(AText), 'idle') then
-  begin
-    Result := TTwinTrigger.Idle;
-  end;
-end;
-
-class function TTwinWays.TriggerText(ATrigger: TTwinTrigger): string;
-begin
-  Result := 'manual';
-  case ATrigger of
-    TTwinTrigger.Manual:
-    begin
-      Result := 'manual';
-    end;
-    TTwinTrigger.Commit:
-    begin
-      Result := 'commit';
-    end;
-    TTwinTrigger.Idle:
-    begin
-      Result := 'idle';
     end;
   end;
 end;
@@ -561,50 +463,6 @@ begin
     end;
   end;
   Result.Succeeded := Result.Complete and (Result.Failed = 0) and (Result.Skipped = 0);
-end;
-
-{ TTwinCoordinator }
-
-function TTwinCoordinator.Trigger(const AKey: string): TTwinAction;
-begin
-  Result := TTwinAction.Start;
-  if (AKey = FKey) and (FKey <> '') then
-  begin
-    // Derselbe Stand wie der laufende oder zuletzt fertige Lauf: nichts Neues zu bauen.
-    Exit(TTwinAction.Ignore);
-  end;
-  if FRunning then
-  begin
-    Result := TTwinAction.Restart;
-  end;
-  FKey := AKey;
-  FRunning := True;
-end;
-
-procedure TTwinCoordinator.Finished;
-begin
-  FRunning := False;
-end;
-
-procedure TTwinCoordinator.Aborted;
-begin
-  FRunning := False;
-  FKey := '';
-end;
-
-{ TTwinSnapshot }
-
-class function TTwinSnapshot.Key(const AHead: string; const AChanged: TArray<string>): string;
-var
-  mSorted: TArray<string>;
-begin
-  mSorted := Copy(AChanged);
-  TArray.Sort<string>(mSorted, TComparer<string>.Construct(
-    function(const ALeft, ARight: string): Integer
-    begin
-      Result := CompareStr(ALeft, ARight);
-    end));
-  Result := AHead + '|' + string.Join(#10, mSorted);
 end;
 
 initialization

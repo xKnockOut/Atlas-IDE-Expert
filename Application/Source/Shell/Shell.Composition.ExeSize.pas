@@ -76,4 +76,7 @@ begin
     DoneLine);
 end;
 
+initialization
+  TAtlasTextTables.Add('Shell.Composition.ExeSize', cTexts);
+
 end.

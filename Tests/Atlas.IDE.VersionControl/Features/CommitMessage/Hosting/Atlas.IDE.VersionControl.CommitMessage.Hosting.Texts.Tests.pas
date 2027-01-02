@@ -19,6 +19,9 @@ type
     /// <summary>Ein Wechsel der Sprache in Base gilt sofort.</summary>
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Werte stehen in der Sprache der Oberfläche an ihrer Stelle im Satz.</summary>
+    [Test]
+    procedure PlaceholdersTakeTheirValues;
   end;
 
 implementation
@@ -74,6 +77,23 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasCommitMessageTextsTests.PlaceholdersTakeTheirValues;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Der KI-Anbieter meldet: Zeitlimit',
+      TAtlasCommitMessageTexts.Fmt(TAtlasCommitMessageTextId.RefineFailed, ['Zeitlimit']));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('The AI provider reports: Zeitlimit',
+      TAtlasCommitMessageTexts.Fmt(TAtlasCommitMessageTextId.RefineFailed, ['Zeitlimit']));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

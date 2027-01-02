@@ -57,6 +57,7 @@ type
     FInlineVar: Boolean;
     FUnitFiles: TUnitFilesFunc;
     FLibraryNames: TLibraryNamesFunc;
+    FUnitUsable: TUnitUsableFunc;
     /// <summary>Setzt Tree und verwirft den gemerkten Index der eigenen Unit.</summary>
     procedure SetTree(AValue: TSyntaxTree);
     /// <summary>Setzt Resolver und verwirft den gemerkten Index der eigenen Unit.</summary>
@@ -121,6 +122,9 @@ type
     /// <summary>Namensindex der Bibliothek (#4020): Namen nicht eingebundener Units, erst bei den Import-Vorschlägen
     /// abgefragt; nil ohne.</summary>
     property LibraryNames: TLibraryNamesFunc read FLibraryNames write FLibraryNames;
+    /// <summary>Findet der Compiler eine Unit der Bibliothek (#4338)? Gefragt nur für Units, die sonst als Vorschlag
+    /// erschienen; nil = jede.</summary>
+    property UnitUsable: TUnitUsableFunc read FUnitUsable write FUnitUsable;
   end;
 
 /// <summary>Zeilen von AText ohne Zeilenende (getrennt an LF, ein CR davor fällt weg).</summary>

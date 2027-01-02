@@ -389,4 +389,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Pascal.LanguageFeatures', cNames);
+
 end.

@@ -93,6 +93,9 @@ type
     class function AsObject(AValue: TJSONValue): TJSONObject; static;
     /// <summary>Erstes Element von AArray, wenn es ein String ist; sonst (auch ohne Array) ''.</summary>
     class function FirstText(AArray: TJSONArray): string; static;
+    /// <summary>Erstes Element von AArray, wenn es ein Objekt ist (es gehört weiter AArray); sonst (auch ohne Array)
+    /// nil.</summary>
+    class function FirstObject(AArray: TJSONArray): TJSONObject; static;
     /// <summary>Der Wert AName in AObject; nil, wenn AObject nil ist oder den Namen nicht hat.</summary>
     class function Value(AObject: TJSONObject; const AName: string): TJSONValue; static;
     /// <summary>Zeichenkette AName, sonst ''. Eine Zahl liefert ihren Text (TJSONNumber erbt bis Delphi 12
@@ -421,6 +424,15 @@ begin
   if (AArray <> nil) and (AArray.Count > 0) and (AArray.Items[0] is TJSONString) then
   begin
     Result := AArray.Items[0].Value;
+  end;
+end;
+
+class function TJsonRead.FirstObject(AArray: TJSONArray): TJSONObject;
+begin
+  Result := nil;
+  if (AArray <> nil) and (AArray.Count > 0) then
+  begin
+    Result := AsObject(AArray.Items[0]);
   end;
 end;
 

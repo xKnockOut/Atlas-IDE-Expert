@@ -5,8 +5,10 @@
 /// zum Commit aufgelöst; danach sieht git nur noch dessen Hash. Sonst läse git einen Wert wie --output=Datei als
 /// Option und überschriebe die Datei, und ein Tippfehler sähe aus wie „nichts geändert“.
 /// Es zählt immer der Abzweig, nicht die Spitze eines Branchs: Commits, die der Zielbranch seitdem bekommen hat, sind
-/// keine eigenen Änderungen, und die CI vergleicht ebenso. Ohne since ist es der nächste Abzweig von der höchsten
-/// Version unter Prepare/v*, von main-merging oder von main; Pull Requests gehen meist nach Prepare.
+/// keine eigenen Änderungen, und die CI vergleicht ebenso. Ohne since ist es der nächste Abzweig von einem der
+/// Branches unter Prepare/v*, von main-merging oder von main; Pull Requests gehen meist nach Prepare. Die höchste
+/// Version zählt nur bei gleichem Abstand: Auf einem Branch von Prepare/v2.6.0 gälten sonst fremde Änderungen als
+/// eigene, sobald es Prepare/v2.7.0 gibt (#4353).
 ///   git rev-parse --verify --quiet --end-of-options &lt;Stand&gt;^{commit}   Commit des genannten Stands
 ///   git for-each-ref &lt;Integrationsbranches&gt;                            vorhandene Integrationsbranches
 ///   git rev-list --count &lt;Branch&gt;..HEAD                                eigene Commits gegenüber dem Branch
@@ -114,27 +116,29 @@ begin
   end;
 end;
 
-/// <summary>Erster Eintrag aus ARefs für den Branch ABranch im Namensraum ASpace, Prepare/v für die höchste Version;
-/// '' ohne.</summary>
-function FindRef(const ARefs: TArray<string>; const ASpace, ABranch: string): string;
+/// <summary>Ist ARef der Branch ABranch im Namensraum ASpace, bei Prepare/v eine seiner Versionen?</summary>
+function IsBranch(const ARef, ASpace, ABranch: string): Boolean;
+begin
+  Result := (ARef = ASpace + ABranch) or (ABranch.StartsWith(cPrepare) and ARef.StartsWith(ASpace + ABranch));
+end;
+
+/// <summary>Nennt ARefs den Branch ABranch schon, gleich in welchem Namensraum?</summary>
+function HasBranch(const ARefs: TArray<string>; const ABranch: string): Boolean;
 var
   mRef: string;
 begin
-  Result := '';
+  Result := False;
   for mRef in ARefs do
   begin
-    if (Result = '') and ((mRef = ASpace + ABranch) or
-      (ABranch.StartsWith(cPrepare) and mRef.StartsWith(ASpace + ABranch))) then
-    begin
-      Result := mRef;
-    end;
+    Result := Result or (BranchName(mRef) = ABranch);
   end;
 end;
 
-/// <summary>Vorhandene Integrationsbranches nach Vorrang, je Name höchstens einer.</summary>
+/// <summary>Vorhandene Integrationsbranches nach Vorrang, je Name höchstens einer; von Prepare alle Versionen, die
+/// höchste zuerst.</summary>
 function IntegrationRefs(const AGit: TGitCall; const ARoot: string): TArray<string>;
 var
-  mBranch, mRef, mOutput: string;
+  mBranch, mSpace, mRef, mOutput: string;
   mRefs: TArray<string>;
 begin
   Result := nil;
@@ -148,14 +152,15 @@ begin
   mRefs := mOutput.Replace(#13, '').Split([#10], TStringSplitOptions.ExcludeEmpty);
   for mBranch in cBranches do
   begin
-    mRef := FindRef(mRefs, cRemote, mBranch);
-    if mRef = '' then
+    for mSpace in [cRemote, cLocal] do
     begin
-      mRef := FindRef(mRefs, cLocal, mBranch);
-    end;
-    if mRef <> '' then
-    begin
-      Result := Result + [mRef];
+      for mRef in mRefs do
+      begin
+        if IsBranch(mRef, mSpace, mBranch) and not HasBranch(Result, BranchName(mRef)) then
+        begin
+          Result := Result + [mRef];
+        end;
+      end;
     end;
   end;
 end;

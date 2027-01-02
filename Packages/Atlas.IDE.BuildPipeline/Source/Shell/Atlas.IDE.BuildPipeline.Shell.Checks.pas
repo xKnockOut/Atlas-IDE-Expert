@@ -66,7 +66,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.GateOverride,
   Atlas.IDE.BuildPipeline.Shell.ReleaseSummary,
-  Atlas.IDE.BuildPipeline.Shell.ReleaseVersion,
+  Atlas.IDE.BuildPipeline.Shell.ReleaseOptions,
   Atlas.IDE.BuildPipeline.Shell.Sbom,
   Atlas.IDE.BuildPipeline.Shell.Settings;
 
@@ -149,8 +149,7 @@ begin
   begin
     AOptions.LastVersion := TAtlasPipelineReleaseSummary.LastVersion(AFolder, AOptions.Project, AConfiguration,
       APlatform);
-    TAtlasPipelineReleaseVersion.Apply(AProject.FileName, AOptions);
-    TAtlasPipelineSbom.Apply(AOptions);
+    TAtlasPipelineReleaseOptions.Complete(AProject.FileName, AOptions);
   end;
 end;
 

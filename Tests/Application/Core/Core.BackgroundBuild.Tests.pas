@@ -769,6 +769,7 @@ begin
   GScene.ScriptExit := 64;
   Run;
   Assert.Contains(FReport.Error, '64');
+  Assert.IsTrue(GScene.Last.ConsoleOutput, 'PowerShell schreibt in der Codepage der Konsole');
 end;
 
 procedure TCoreBackgroundBuildTests.WithoutPowerShellNamesIt;

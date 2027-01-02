@@ -31,6 +31,10 @@ type
     /// <summary>name-status und nicht versionierte Dateien.</summary>
     [Test]
     procedure ParsesGitOutput;
+    /// <summary>Alte Fassungen aus einem Aufruf von git diff (#4322): ohne BOM, auch mit Zeilen, die wie ein Kopf
+    /// aussehen; binäre Dateien fehlen.</summary>
+    [Test]
+    procedure ReadsOldTextsFromDiff;
     /// <summary>uses-Klauseln ohne Kommentare und Pfade; nur geänderte Einträge zählen.</summary>
     [Test]
     procedure ComparesUsesClauses;
@@ -151,6 +155,22 @@ begin
   Assert.AreEqual(2, Integer(Length(mScope.Packages)));
   Assert.AreEqual('Atlas.IDE.Base', mScope.Packages[0]);
   Assert.AreEqual('Atlas.IDE.Editor', mScope.Packages[1]);
+end;
+
+procedure TCheckCiPlanTests.ReadsOldTextsFromDiff;
+var
+  mTexts: TArray<TCheckCiOldText>;
+begin
+  mTexts := TCheckCiPlan.OldTexts('diff --git a/A.pas b/A.pas'#10'index 1..2 100644'#10'--- a/A.pas'#10'+++ b/A.pas'#10 +
+    '@@ -1,4 +1,3 @@'#10' '#$FEFF'unit A;'#10'--- a/uses Alt;'#10'-uses B;'#10'+uses C;'#10''#10 +
+    'diff --git a/X.pas b/X.pas'#10'Binary files a/X.pas and b/X.pas differ'#10 +
+    'diff --git a/Mit Leer.pas b/Mit Leer.pas'#10'--- a/Mit Leer.pas'#9#10'+++ b/Mit Leer.pas'#9#10 +
+    '@@ -1 +1 @@'#10'-alt'#10'\ No newline at end of file'#10'+neu'#10);
+  Assert.AreEqual(2, Integer(Length(mTexts)));
+  Assert.AreEqual('A.pas', mTexts[0].Path);
+  Assert.AreEqual('unit A;'#10'-- a/uses Alt;'#10'uses B;'#10#10, mTexts[0].Text);
+  Assert.AreEqual('Mit Leer.pas', mTexts[1].Path);
+  Assert.AreEqual('alt'#10, mTexts[1].Text);
 end;
 
 procedure TCheckCiPlanTests.ParsesGitOutput;
@@ -281,11 +301,8 @@ var
   mEntry: TCheckCiTableEntry;
 begin
   mRoot := RepositoryRoot;
-  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
-  if mRoot = '' then
-  begin
-    Exit;
-  end;
+  // Alle Bauwege laufen im Repository: Ohne es prüfte der Test still nichts (#4340).
+  Assert.AreNotEqual('', mRoot, 'Repository über dem Programm nicht gefunden');
   mTable := TCheckCiPlan.ParseTable(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cTableFile.Replace('/', PathDelim)), TEncoding.UTF8));
   Assert.IsTrue(Length(mTable.Entries) > 5);
@@ -342,11 +359,8 @@ var
   mTable: TTextGeneratedTable;
 begin
   mRoot := RepositoryRoot;
-  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
-  if mRoot = '' then
-  begin
-    Exit;
-  end;
+  // Alle Bauwege laufen im Repository: Ohne es prüfte der Test still nichts (#4340).
+  Assert.AreNotEqual('', mRoot, 'Repository über dem Programm nicht gefunden');
   mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8));
   Assert.IsTrue(Length(mTable.Files) > 5);

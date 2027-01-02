@@ -88,7 +88,13 @@ function TAtlasBuildEventsPage.Rows(const AInput: TAtlasBuildEventsInput): TArra
 var
   mIndex: Integer;
   mChecked: TAtlasReleaseBuildEvent;
+  mScope: TAtlasBuildEventScope;
 begin
+  mScope.Project := AInput.Project;
+  mScope.Configuration := AInput.Configuration;
+  mScope.Other := AInput.OtherConfiguration;
+  mScope.Platform := AInput.Platform;
+  mScope.Rule := AInput.Rule;
   Result := nil;
   SetLength(Result, Length(AInput.Events));
   for mIndex := 0 to High(Result) do
@@ -100,8 +106,7 @@ begin
       Result[mIndex].Event := Shown(mChecked, AInput.IdeEvents[mIndex]);
       mChecked := Checked(mChecked, AInput.IdeEvents[mIndex]);
     end;
-    Result[mIndex].Findings := TAtlasReleaseBuildEvents.EventFindings(mChecked, AInput.Project, AInput.Configuration,
-      AInput.OtherConfiguration);
+    Result[mIndex].Findings := TAtlasReleaseBuildEvents.EventFindings(mChecked, mScope);
   end;
 end;
 

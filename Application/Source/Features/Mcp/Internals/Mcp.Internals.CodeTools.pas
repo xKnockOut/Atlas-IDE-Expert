@@ -171,6 +171,13 @@ type
     AffectedTests, Level, MoreFindings);
 
 const
+  cEdgeTexts: array[TImpactEdge] of TAtlasText = (
+    (De: 'Aufruf'; En: 'call'),
+    (De: 'Verweis'; En: 'reference'),
+    (De: 'Override'; En: 'override'),
+    (De: 'überschriebene Basismethode'; En: 'overridden base method'),
+    (De: 'Interface-Methode'; En: 'interface method'),
+    (De: 'Umsetzung'; En: 'implementation'));
   cTexts: array[TCodeToolsText] of TAtlasText = (
     (De: 'Hinweis: %d Symbole dieses Namens, ausgewertet wird %s in %s. Mit TTyp.Name genauer fassen.';
      En: 'Note: %d symbols of this name, %s in %s is evaluated. Narrow it down with TType.Name.'),
@@ -677,16 +684,8 @@ begin
 end;
 
 function ImpactEdgeText(AEdge: TImpactEdge): string;
-const
-  cTexts: array[TImpactEdge] of TAtlasText = (
-    (De: 'Aufruf'; En: 'call'),
-    (De: 'Verweis'; En: 'reference'),
-    (De: 'Override'; En: 'override'),
-    (De: 'überschriebene Basismethode'; En: 'overridden base method'),
-    (De: 'Interface-Methode'; En: 'interface method'),
-    (De: 'Umsetzung'; En: 'implementation'));
 begin
-  Result := cTexts[AEdge].Text;
+  Result := cEdgeTexts[AEdge].Text;
 end;
 
 procedure AddImpactPlace(ALines: TStrings; const AResult: TImpactResult; AIndex: Integer; const AIndent: string);
@@ -1092,5 +1091,6 @@ end;
 
 initialization
   TAtlasTextTables.Add('Mcp.Internals.CodeTools', cTexts);
+  TAtlasTextTables.Add('Mcp.Internals.CodeTools (cEdgeTexts)', cEdgeTexts);
 
 end.

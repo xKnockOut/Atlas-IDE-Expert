@@ -17,6 +17,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.History.Contract,
   Atlas.Common.Findings.Output,
+  Lsp.Adapters.CoChange,
   Lsp.Adapters.SignatureHelp,
   Lsp.Contract.Diagnostics,
   Atlas.Common.Semantics.Impact,
@@ -91,10 +92,12 @@ type
     function HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean;
     /// <summary>Zeitlimit einer Anfrage in ms.</summary>
     function RequestTimeoutMs: Cardinal;
-    /// <summary>Fehlende Begleitänderungen der nicht eingecheckten Änderungen zum Projekt AProjectFile (#3921);
-    /// False mit AReason, wenn die Versionsverwaltung keine Änderungen nennen kann.</summary>
-    function MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string):
-      Boolean;
+    /// <summary>Optionen der Regel ARuleId in den Einstellungen zu AProjectFile (#4320) als JSON-Objekt-Text; ''
+    /// ohne.</summary>
+    function RuleOptions(const AProjectFile, ARuleId: string): string;
+    /// <summary>Fehlende Begleitänderungen der nicht eingecheckten und der im Editor ungespeicherten Änderungen
+    /// AUnsaved zum Projekt AProjectFile (#3921, #4320).</summary>
+    function MissingCoChanges(const AProjectFile: string; const AUnsaved: TArray<string>): TLspCoChangeAnswer;
     /// <summary>Dienste für die Baselines.</summary>
     function BaselineServices: TShellBaselineServices;
     /// <summary>Dienste für die Prüfung der Änderungen.</summary>
@@ -129,6 +132,7 @@ uses
   Rules.Contract.CheckContext,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.History.CoChange,
   Adapters.VersionControl.SymbolHistory,
   Core.CoChange,
   Shell.Composition.Platform,
@@ -254,6 +258,7 @@ begin
   Result.HistorySource := HistoryVcs;
   Result.RequestTimeout := RequestTimeoutMs;
   Result.CoChange := MissingCoChanges;
+  Result.RuleOptions := RuleOptions;
   Result.Indexing :=
     function: Boolean
     begin
@@ -283,19 +288,28 @@ begin
   Result := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot).DeploymentRequired;
 end;
 
-function TShellAnalysisArea.MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
-  out AReason: string): Boolean;
+function TShellAnalysisArea.RuleOptions(const AProjectFile, ARuleId: string): string;
+var
+  mRoot: string;
+begin
+  Result := TRuleSetting.OptionsOf(FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot).Rules, ARuleId);
+end;
+
+function TShellAnalysisArea.MissingCoChanges(const AProjectFile: string;
+  const AUnsaved: TArray<string>): TLspCoChangeAnswer;
 var
   mSettings: TServerSettings;
   mRoot: string;
 begin
-  AFiles := nil;
-  AReason := '';
+  Result := Default(TLspCoChangeAnswer);
   mSettings := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot);
   // Ohne Arbeitsbereich gibt es keine atlas.json und damit keine Regeln.
-  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess(FCore.Workspaces.Encodings), mSettings,
-    mRoot, AFiles,
-    AReason);
+  Result.HasRules := (mRoot <> '') and TCoChange.HasRules(mSettings);
+  if Result.HasRules then
+  begin
+    TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess(FCore.Workspaces.Encodings), mSettings, mRoot, AUnsaved,
+      Result.Files, Result.Reason);
+  end;
 end;
 
 function TShellAnalysisArea.MeaningSynonyms(AUri: string): TArray<string>;

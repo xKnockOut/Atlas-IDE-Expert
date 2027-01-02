@@ -5,10 +5,12 @@ Aufruf am Ende eines Workflows (Job „melden“ in package-dependencies.yml und
 main-merging und Prepare/** (Branch aus GITHUB_REF_NAME), und nachts in module-boundaries-nightly.yml und coverage.yml,
 die den geprüften Branch und Commit als GITHUB_REF_NAME und GITHUB_SHA übergeben:
 
-    python3 Tools/CI/Melde-Integrationsstand.py --workflow "<Name>" --ergebnis success|failure|cancelled
+    python3 Tools/CI/Melde-Integrationsstand.py --workflow "<Name>" --ergebnis success|failure|cancelled [--zeitplan]
 
 Rot: Je Workflow und Branch ein offenes Issue mit Label „<Branch> rot“ (neu oder mit weiterem Kommentar) und ein Kommentar
 am Pull Request, dessen Merge den Stand erzeugt hat. Nach docs/Zusammenfuehren.md behebt ihn dieser Pull Request.
+Mit --zeitplan (Nachtläufe) nur das Issue: Seit dem letzten grünen Lauf sind meist mehrere Pull Requests gemergt, der
+letzte ist selten der Verursacher (#4322).
 Grün: Liegt der rote Stand vor dem grünen, wird das Issue mit Verweis auf den grünen Lauf geschlossen.
 
 Umgebung: GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_RUN_ID.
@@ -68,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--workflow', required=True)
     parser.add_argument('--ergebnis', required=True)
+    parser.add_argument('--zeitplan', action='store_true', help='Nachtlauf: keinen Pull Request nennen')
     args = parser.parse_args()
 
     repo = os.environ['GITHUB_REPOSITORY']
@@ -89,21 +92,28 @@ def main():
     if args.ergebnis != 'failure':
         return 0
 
-    pr = verursacher(repo, sha)
+    pr = None if args.zeitplan else verursacher(repo, sha)
     herkunft = f'#{pr["number"]} ({pr["title"]})' if pr else f'Commit {kurz}'
+    if args.zeitplan:
+        ursache = '- Ursache: ein Merge seit dem letzten grünen Nachtlauf'
+        behebung = f'Wer den Fehler findet, behebt ihn mit einem Folge-PR nach {BRANCH}.'
+    else:
+        ursache = f'- Zuletzt gemergt: {herkunft}'
+        behebung = ('Nach docs/Zusammenfuehren.md behebt das der zuletzt gemergte Pull Request '
+                    f'(Folge-PR nach {BRANCH}).')
     if issue:
-        kommentieren(repo, issue['number'], f'Weiterhin rot mit {kurz}, zuletzt gemergt: {herkunft}. Lauf: {lauf}')
+        zuletzt = '' if args.zeitplan else f', zuletzt gemergt: {herkunft}'
+        kommentieren(repo, issue['number'], f'Weiterhin rot mit {kurz}{zuletzt}. Lauf: {lauf}')
     else:
         gh('api', f'repos/{repo}/labels', '-f', f'name={LABEL}', '-f', 'color=b60205',
            '-f', f'description=Prüfung auf {BRANCH} gescheitert', check=False)
         text = '\n'.join([
             marke(args.workflow, sha),
             f'„{args.workflow}“ scheitert auf `{BRANCH}` mit {kurz}.', '',
-            f'- Zuletzt gemergt: {herkunft}',
+            ursache,
             f'- Lauf: {lauf}', '',
             f'Solange `{BRANCH}` rot ist, scheitert dieselbe Prüfung in jedem Pull Request, der den Fehler erbt. '
-            f'Nach docs/Zusammenfuehren.md behebt das der zuletzt gemergte Pull Request (Folge-PR nach {BRANCH}). '
-            f'Das Issue schließt sich, sobald der Workflow auf {BRANCH} wieder grün ist.'])
+            f'{behebung} Das Issue schließt sich, sobald der Workflow auf {BRANCH} wieder grün ist.'])
         gh('api', f'repos/{repo}/issues', '-f', f'title={BRANCH} rot: {args.workflow}', '-f', f'labels[]={LABEL}',
            '-F', 'body=@-', eingabe=text)
     if pr and not issue:

@@ -49,6 +49,7 @@ uses
   System.JSON,
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
+  Mcp.Internals.Paths,
   Mcp.Internals.Server,
   Mcp.Internals.Tools.Context,
   Mcp.Contract.BreakingCommit,
@@ -82,13 +83,17 @@ function Invoke(const ARoot: string; const AFake: TFakeBreakingCommits; const AA
   out AText: string): Boolean;
 var
   mServer: TMcpServer;
+  mGuard: TMcpPathGuard;
   mContext: TMcpToolContext;
   mArguments: TJSONObject;
 begin
+  mGuard := nil;
   mServer := TMcpServer.Create('Atlas', '0');
   try
+    mGuard := TMcpPathGuard.Create(ARoot);
     mContext := Default(TMcpToolContext);
     mContext.Server := mServer;
+    mContext.Guard := mGuard;
     mContext.Root := ARoot;
     mContext.Adapters.BreakingCommits := AFake;
     RegisterBreakingCommitTool(mContext);
@@ -100,6 +105,7 @@ begin
     end;
   finally
     mServer.Free;
+    mGuard.Free;
   end;
 end;
 

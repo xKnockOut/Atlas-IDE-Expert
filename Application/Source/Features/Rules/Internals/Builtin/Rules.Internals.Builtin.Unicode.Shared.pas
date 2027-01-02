@@ -102,4 +102,7 @@ begin
   ASize := 2;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Unicode.Shared', cTexts);
+
 end.

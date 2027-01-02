@@ -182,6 +182,12 @@ jobs:
       - name: Dateipfade nur über TPathKeys vergleichen (#4378)
         shell: pwsh
         run: ./Tools/Check-PathKeys.ps1
+      - name: Texttabellen angemeldet und in beiden Sprachen vollständig, Selbsttest
+        shell: pwsh
+        run: ./Tools/Check-TextTables.ps1 -SelfTest
+      - name: Texttabellen angemeldet und in beiden Sprachen vollständig (#4340)
+        shell: pwsh
+        run: ./Tools/Check-TextTables.ps1
       - name: Projektdateien für MSBuild lesbar, Selbsttest
         shell: pwsh
         run: ./Tools/Check-ProjectFiles.ps1 -SelfTest

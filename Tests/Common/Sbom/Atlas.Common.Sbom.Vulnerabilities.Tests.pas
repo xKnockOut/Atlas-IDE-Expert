@@ -101,6 +101,10 @@ type
     /// „geprüft“, kein Ausfall.</summary>
     [Test]
     procedure UnanswerablePurlIsNotChecked;
+    /// <summary>pkg:apk/alpine und pkg:julia ohne uuid (#4353) stehen als nicht geprüft da, nicht als „keine
+    /// Treffer“.</summary>
+    [Test]
+    procedure AlpineAndJuliaWithoutUuidAreNotChecked;
     /// <summary>pkg:github fragt nach dem Repository; ein Treffer zählt auch mit dem Tag v1.3.1.</summary>
     [Test]
     procedure RepositoryPurlIsAskedAsGit;
@@ -625,6 +629,21 @@ begin
     '(kein Beleg für Sicherheit)' + sLineBreak +
     'Geprüft: 1 von 3 Komponenten (0 ohne Paketkennung)' + sLineBreak +
     'Von OSV.dev nicht zu beantworten: 2', TSbomVulnerabilities.Text(mReport));
+end;
+
+procedure TSbomVulnerabilitiesTests.AlpineAndJuliaWithoutUuidAreNotChecked;
+var
+  mAlpine, mJulia: TSbomComponent;
+  mText: string;
+begin
+  mAlpine := Library_('openssl');
+  mAlpine.Purl := 'pkg:apk/alpine/openssl@3.1.0-r0?distro=alpine-3.18';
+  mJulia := Library_('HTTP');
+  mJulia.Purl := 'pkg:julia/HTTP@1.0.0';
+  mText := TSbomVulnerabilities.Text(Check([mAlpine, mJulia]));
+  Assert.AreEqual(0, Integer(FHttp.Bodies.Count));
+  Assert.Contains(mText, 'nicht geprüft (OSV.dev beantwortet keine Package-URLs der Art pkg:apk/alpine)');
+  Assert.Contains(mText, 'nicht geprüft (der Package-URL fehlt der Qualifier uuid)');
 end;
 
 procedure TSbomVulnerabilitiesTests.PatchVersionsAreFoundAtBitnami;

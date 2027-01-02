@@ -81,6 +81,8 @@ type
     // Framework des Projekts für die Vorschläge aus anderen Units (#3503); erst beim ersten Bedarf ermittelt.
     FFramework: TUnitFramework;
     FFrameworkKnown: Boolean;
+    /// <summary>Antworten von LibraryUnitUsable je Unit (klein).</summary>
+    FUsable: TDictionary<string, Boolean>;
   public
     /// <summary>Leerer Sammler; Anfrage und Kontext setzt die abgeleitete Klasse. Der Destruktor gibt die Listen
     /// frei.</summary>
@@ -97,6 +99,10 @@ type
       const AEdits: TArray<TTextEdit>): Boolean; overload; virtual; abstract;
     /// <summary>Passt die Unit AUnitName zum Framework des Projekts (keine FMX-Units im VCL-Projekt)?</summary>
     function UnitFits(const AUnitName: string): Boolean;
+    /// <summary>Findet der Compiler die Bibliotheks-Unit AUnitName (TCompletionRequest.UnitUsable)? Sonst wäre ihr
+    /// uses-Eintrag gleich ein Fehler. Die Frage kann Ordner durchsuchen: erst stellen, wenn der Eintrag sonst
+    /// erschiene.</summary>
+    function LibraryUnitUsable(const AUnitName: string): Boolean;
     /// <summary>Lässt der Vorfilter von SetAdmit ASymbol aus AUnitInfo zu? Ohne Vorfilter immer.</summary>
     function Admits(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;
     /// <summary>Units aus den uses der Datei; beim ersten Bedarf ermittelt (#490).</summary>
@@ -163,12 +169,14 @@ begin
   inherited Create;
   FBaseTypes := TDictionary<string, string>.Create;
   FSentNames := TDictionary<string, Boolean>.Create;
+  FUsable := TDictionary<string, Boolean>.Create;
   FList := TList<TScoredItem>.Create(TScoredItemComparer.Create);
 end;
 
 destructor TCompletionCollectorCore.Destroy;
 begin
   FList.Free;
+  FUsable.Free;
   FSentNames.Free;
   FBaseTypes.Free;
   inherited;
@@ -199,6 +207,22 @@ begin
     end;
   end;
   Result := TUnitFrameworks.Fits(AUnitName, FFramework);
+end;
+
+function TCompletionCollectorCore.LibraryUnitUsable(const AUnitName: string): Boolean;
+var
+  mKey: string;
+begin
+  if not Assigned(FRequest.UnitUsable) then
+  begin
+    Exit(True);
+  end;
+  mKey := LowerCase(AUnitName);
+  if not FUsable.TryGetValue(mKey, Result) then
+  begin
+    Result := FRequest.UnitUsable(AUnitName);
+    FUsable.Add(mKey, Result);
+  end;
 end;
 
 function TCompletionCollectorCore.Admits(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSymbol): Boolean;

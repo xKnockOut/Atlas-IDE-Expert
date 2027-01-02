@@ -6,10 +6,11 @@
 /// (CREATE_SUSPENDED), zuordnen und erst dann laufen lassen: So entkommt auch ein sofort startender Enkelprozess nicht.
 ///
 /// Ohne „beim Schließen beenden“ beendet nur Terminate die Prozesse; was nach dem letzten Handle noch läuft, läuft
-/// weiter.
+/// weiter. KeepOnClose stellt einen Job nachträglich so um: Endet der Hauptprozess von selbst, darf weiterlaufen, was
+/// er im Hintergrund gestartet hat; bis dahin nimmt ein unerwartetes Ende des eigenen Prozesses alle mit.
 ///
-/// Genutzt vom Prozessläufer des Servers (WholeTree, #3857), vom Monitor (#1900) und, ohne „beim Schließen beenden“,
-/// vom Prozessläufer der Versionsverwaltung.</remarks>
+/// Genutzt vom Prozessläufer des Servers (WholeTree, #3857), vom Monitor (#1900) und, mit KeepOnClose nach dem
+/// normalen Ende, vom Prozessläufer der Versionsverwaltung (#4337).</remarks>
 unit Atlas.WinBase.Process.Job;
 
 interface
@@ -33,6 +34,9 @@ type
     destructor Destroy; override;
     /// <summary>Nimmt AProcess auf; was er danach startet, gehört auch dazu. False, wenn das nicht geht.</summary>
     function Assign(AProcess: THandle): Boolean;
+    /// <summary>Hebt „beim Schließen beenden“ auf: Was noch im Job läuft, überlebt das Freigeben. False, wenn das nicht
+    /// geht; dann beendet das Freigeben es wie zuvor.</summary>
+    function KeepOnClose: Boolean;
     /// <summary>Beendet alle Prozesse des Jobs mit AExitCode; der Job bleibt offen. False, wenn das nicht geht. Darf
     /// aus einem anderen Thread kommen.</summary>
     function Terminate(AExitCode: Cardinal): Boolean;
@@ -89,6 +93,16 @@ function AssignToJob(AJob, AProcess: THandle): BOOL; stdcall;
 function TerminateJob(AJob: THandle; AExitCode: UINT): BOOL; stdcall;
   external kernel32 name 'TerminateJobObject';
 
+/// <summary>Setzt die Grenzen des Jobs AJob auf AFlags (JOB_OBJECT_LIMIT_…); 0 hebt alle auf.</summary>
+function SetLimitFlags(AJob: THandle; AFlags: DWORD): Boolean;
+var
+  mLimits: TJobExtendedLimits;
+begin
+  FillChar(mLimits, SizeOf(mLimits), 0);
+  mLimits.Basic.LimitFlags := AFlags;
+  Result := SetJobInformation(AJob, cJobExtendedLimitClass, @mLimits, SizeOf(mLimits));
+end;
+
 { TAtlasProcessJob }
 
 constructor TAtlasProcessJob.Create;
@@ -97,16 +111,12 @@ begin
 end;
 
 constructor TAtlasProcessJob.Create(AKillOnClose: Boolean);
-var
-  mLimits: TJobExtendedLimits;
 begin
   inherited Create;
   FHandle := CreateJob(nil, nil);
   if AKillOnClose and (FHandle <> 0) then
   begin
-    FillChar(mLimits, SizeOf(mLimits), 0);
-    mLimits.Basic.LimitFlags := cJobKillOnClose;
-    SetJobInformation(FHandle, cJobExtendedLimitClass, @mLimits, SizeOf(mLimits));
+    SetLimitFlags(FHandle, cJobKillOnClose);
   end;
 end;
 
@@ -122,6 +132,11 @@ end;
 function TAtlasProcessJob.Assign(AProcess: THandle): Boolean;
 begin
   Result := (FHandle <> 0) and AssignToJob(FHandle, AProcess);
+end;
+
+function TAtlasProcessJob.KeepOnClose: Boolean;
+begin
+  Result := (FHandle <> 0) and SetLimitFlags(FHandle, 0);
 end;
 
 function TAtlasProcessJob.Terminate(AExitCode: Cardinal): Boolean;

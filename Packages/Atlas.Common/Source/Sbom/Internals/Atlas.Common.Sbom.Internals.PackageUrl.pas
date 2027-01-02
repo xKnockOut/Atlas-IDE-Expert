@@ -6,7 +6,11 @@
 ///
 /// - Paketregister (pkg:nuget, pkg:npm …) gehen als Package-URL hinaus, ohne Unterpfad und Qualifier: Die sagen nichts
 ///   über die Schwachstellen und können Adressen im eigenen Netz enthalten (repository_url). Nur distro bleibt, davon
-///   hängt bei pkg:deb die Antwort ab.
+///   hängt bei pkg:deb die Antwort ab, und bei pkg:julia uuid: Ohne sie lehnt OSV.dev die Anfrage ab, sie wird dann
+///   nicht gefragt.
+/// - pkg:apk/alpine wird nicht gefragt (#4353): Auf die Package-URL mit Fassung antwortet OSV.dev immer leer, und im
+///   Ökosystem Alpine:v3.18 kennt es nur die Quellpakete. Zu libcrypto3 käme auch dort nichts, obwohl openssl betroffen
+///   ist; das sähe wie „keine Schwachstellen“ aus. Andere Distributionen mit apk (Wolfi, Chainguard) beantwortet es.
 /// - pkg:github, pkg:gitlab und pkg:bitbucket werden zur Abfrage des Git-Repositorys. Aus der Package-URL geht nicht
 ///   hervor, ob dessen Tags mit v beginnen; ein Treffer zählt deshalb mit beiden Schreibweisen. Eine Anfrage genügt:
 ///   OSV.dev vergleicht bei der Suche nur die Zahlen der Fassung.
@@ -30,6 +34,11 @@ type
     class function KindOf(const APurl: string): string; static;
     /// <summary>Host der Repositorys zur Art AKind (github.com); '' bei allen anderen Arten.</summary>
     class function RepositoryHost(const AKind: string): string; static;
+    /// <summary>Fehlt APurl die uuid, ohne die OSV.dev zu Paketen für Julia nicht antwortet?</summary>
+    class function LacksUuid(const APurl: string): Boolean; static;
+    /// <summary>Was OSV.dev an APurl nicht beantwortet: die Art wie KindOf, bei Alpine mit der Distribution
+    /// (pkg:apk/alpine), denn andere mit apk beantwortet es.</summary>
+    class function UnansweredKind(const APurl: string): string; static;
     /// <summary>Abfragen zu APurl; nil, wenn OSV.dev sie nicht beantworten kann.</summary>
     class function Lookups(const APurl: string): TArray<TSbomLookup>; static;
   end;
@@ -72,7 +81,14 @@ const
     'pkg:deb', 'pkg:dhi', 'pkg:gem', 'pkg:golang', 'pkg:gradle', 'pkg:hackage', 'pkg:hex', 'pkg:julia', 'pkg:maven',
     'pkg:npm', 'pkg:nuget', 'pkg:opam', 'pkg:pub', 'pkg:pypi', 'pkg:rpm', 'pkg:swift');
   cDistro = 'distro=';
+  cUuid = 'uuid=';
   cRepositoryUrl = 'repository_url=';
+  /// <summary>Art der Pakete für Julia; ohne uuid nicht zu beantworten.</summary>
+  cJulia = 'pkg:julia';
+  /// <summary>Art der Pakete mit apk und die Distribution, die OSV.dev so nicht beantwortet.</summary>
+  cApk = 'pkg:apk';
+  cAlpine = 'alpine/';
+  cAlpineKind = 'pkg:apk/alpine';
   cGitSuffix = '.git';
   /// <summary>Besitzer und Name; nur GitLab kennt weitere Ebenen (Untergruppen).</summary>
   cRepositoryLevels = 2;
@@ -247,6 +263,42 @@ begin
   end;
 end;
 
+/// <summary>AName (mit =) samt Wert aus AParts als einziger Qualifier einer Package-URL: ?distro=debian-11; '' ohne
+/// Wert.</summary>
+function OnlyQualifier(const AParts: TPurlParts; const AName: string): string;
+begin
+  Result := QualifierOf(AParts, AName);
+  if Result <> '' then
+  begin
+    Result := '?' + AName + Result;
+  end;
+end;
+
+/// <summary>Ist AParts ein Paket von Alpine?</summary>
+function IsAlpine(const AParts: TPurlParts): Boolean;
+begin
+  Result := (AParts.Kind = cApk) and StartsText(cAlpine, AParts.Path);
+end;
+
+/// <summary>Abfrage des Paketregisters zu APurl mit den Teilen AParts; nil, wenn OSV.dev sie nicht beantworten
+/// kann.</summary>
+function RegistryLookups(const APurl: string; const AParts: TPurlParts): TArray<TSbomLookup>;
+var
+  mQualifier: string;
+begin
+  Result := nil;
+  if TSbomPackageUrl.LacksUuid(APurl) or IsAlpine(AParts) then
+  begin
+    Exit;
+  end;
+  mQualifier := OnlyQualifier(AParts, cDistro);
+  if AParts.Kind = cJulia then
+  begin
+    mQualifier := OnlyQualifier(AParts, cUuid);
+  end;
+  Result := [TSbomLookup.PackageUrl(PathOf(APurl) + mQualifier)];
+end;
+
 { TSbomPackageUrl }
 
 class function TSbomPackageUrl.WithVersion(const APurl, AVersion: string): string;
@@ -292,10 +344,30 @@ begin
   end;
 end;
 
+class function TSbomPackageUrl.LacksUuid(const APurl: string): Boolean;
+var
+  mParts: TPurlParts;
+begin
+  mParts := PartsOf(APurl);
+  Result := (mParts.Kind = cJulia) and (QualifierOf(mParts, cUuid) = '');
+end;
+
+class function TSbomPackageUrl.UnansweredKind(const APurl: string): string;
+var
+  mParts: TPurlParts;
+begin
+  mParts := PartsOf(APurl);
+  Result := mParts.Kind;
+  if IsAlpine(mParts) then
+  begin
+    Result := cAlpineKind;
+  end;
+end;
+
 class function TSbomPackageUrl.Lookups(const APurl: string): TArray<TSbomLookup>;
 var
   mParts: TPurlParts;
-  mHost, mRepository, mVersion, mDistro: string;
+  mHost, mRepository, mVersion: string;
 begin
   Result := nil;
   mParts := PartsOf(APurl);
@@ -310,12 +382,7 @@ begin
   end
   else if MatchStr(mParts.Kind, cRegistryKinds) then
   begin
-    mDistro := QualifierOf(mParts, cDistro);
-    if mDistro <> '' then
-    begin
-      mDistro := '?' + cDistro + mDistro;
-    end;
-    Result := [TSbomLookup.PackageUrl(PathOf(APurl) + mDistro)];
+    Result := RegistryLookups(APurl, mParts);
   end;
 end;
 

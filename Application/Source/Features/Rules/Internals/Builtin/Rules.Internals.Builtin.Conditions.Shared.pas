@@ -422,4 +422,7 @@ begin
     (ANode.ChildCount > 0) and (ANode[0].Kind = TSyntaxKind.Identifier) and SameText(ANode[0].Name, 'Self');
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Conditions.Shared', cTexts);
+
 end.

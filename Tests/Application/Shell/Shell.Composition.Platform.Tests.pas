@@ -42,6 +42,9 @@ type
     /// </summary>
     [Test]
     procedure VcsRunnerReadsLargeOutputQuickly;
+    /// <summary>Der Prozess erbt nur stdin, stdout und stderr, auch mit einer Eingabe aus einer Datei (#4330).</summary>
+    [Test]
+    procedure VcsRunnerInheritsOnlyStandardStreams;
 {$ENDIF}
     /// <summary>Freier Port, Anfrage über einen echten Socket, Antwort zurück.</summary>
     [Test]
@@ -218,6 +221,22 @@ begin
     ['-c', 'yes atlas | head -c 60000000'], '', cLimitMs);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
   Assert.AreEqual(60000000, Integer(Length(mAnswer.Output)));
+end;
+
+procedure TShellPlatformAdaptersTests.VcsRunnerInheritsOnlyStandardStreams;
+const
+  // ls läuft als eigener Prozess: Sein Deskriptor für den Ordner steht nicht in der Liste der Shell.
+  cListDescriptors = 'ls /proc/$$/fd; exit 0';
+var
+  mRunner: IAtlasVcsRunner;
+  mAnswer: TAtlasVcsRunResult;
+begin
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  mAnswer := mRunner.Run('/bin/sh', ['-c', cListDescriptors], '', 10000);
+  Assert.AreEqual('0'#10'1'#10'2'#10, TEncoding.UTF8.GetString(mAnswer.Output));
+  mAnswer := (mRunner as IAtlasVcsInputRunner).RunWithInput('/bin/sh', ['-c', cListDescriptors + '; cat'],
+    TEncoding.UTF8.GetBytes('x'), '', 10000);
+  Assert.AreEqual('0'#10'1'#10'2'#10, TEncoding.UTF8.GetString(mAnswer.Output));
 end;
 {$ENDIF}
 

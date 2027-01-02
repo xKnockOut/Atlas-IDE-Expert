@@ -39,6 +39,10 @@ type
     /// <summary>Nach dem Symbolindex beginnt der Aufbau von selbst.</summary>
     [Test]
     procedure IndexFinishedBuildsWithoutRequest;
+    /// <summary>#4338: Nach einem weiteren Indexaufbau stehen die neuen Namen einer aktualisierten Unit gleichen Namens
+    /// im Namensindex.</summary>
+    [Test]
+    procedure IndexFinishedFollowsUpdatedUnits;
     /// <summary>Solange der Symbolindex lädt, startet auch eine Anfrage keinen Aufbau.</summary>
     [Test]
     procedure RequestBuildsOnlyAfterTheIndex;
@@ -175,6 +179,16 @@ begin
   FNames.WaitIdle;
   Assert.IsTrue(TFile.Exists(FWorkspace.CacheFile), 'aufgebaut und gespeichert');
   Assert.AreEqual('ShellExecute', FoundNames(cUri));
+end;
+
+procedure TCoreLibraryNameLoaderTests.IndexFinishedFollowsUpdatedUnits;
+begin
+  FNames.IndexFinished;
+  Assert.AreEqual('ShellExecute', FoundNames(cUri));
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Winapi.ShellAPI.pas'),
+    'unit Winapi.ShellAPI; interface procedure ShellExecute; procedure ShellNeu; implementation end.');
+  FNames.IndexFinished;
+  Assert.AreEqual('ShellExecute,ShellNeu', FoundNames(cUri));
 end;
 
 procedure TCoreLibraryNameLoaderTests.RequestBuildsOnlyAfterTheIndex;

@@ -85,12 +85,12 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.Generics.Collections,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.TestSupport,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.Providers.Svn,
   Atlas.VersionControl.Repository.Providers.Svn.Internals.CommitSplit,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 { TAtlasSvnCommitSplitTests }
@@ -108,7 +108,7 @@ end;
 procedure TAtlasSvnCommitSplitTests.Setup;
 begin
   FPlan := Default(TAtlasVcsSplitPlan);
-  FSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  FSvn := TNeededVcsTools.Svn('Atlas.VersionControl.Repository.Providers.Svn.Internals.CommitSplit.Tests');
   if SvnAdminOf(FSvn) = '' then
   begin
     FSvn := '';

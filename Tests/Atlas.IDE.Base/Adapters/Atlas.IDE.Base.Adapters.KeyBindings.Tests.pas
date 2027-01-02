@@ -17,6 +17,15 @@ type
     procedure ReleasesWithLastReference;
     [Test]
     procedure CommandShortCutsComeFromHook;
+    /// <summary>Die Taste wird mit Name, Anzeige und Aktion angelegt; ihre Aktion läuft über sie.</summary>
+    [Test]
+    procedure NewBindingKeepsItsAction;
+    /// <summary>Besitzer und Entscheidung gelten der gefragten Taste, mit Vorrang und Anlass.</summary>
+    [Test]
+    procedure ConflictQuestionsReachTheHooks;
+    /// <summary>Fremde Vervollständigungen werden bei jeder Frage neu erhoben.</summary>
+    [Test]
+    procedure ForeignCompletionsAreAskedEachTime;
   end;
 
 implementation
@@ -94,6 +103,93 @@ begin
   mBindings := TAtlasKeyBindings.Create(mHooks);
   mShortCuts := mBindings.CommandShortCuts();
   Assert.AreEqual('Strg+F', mShortCuts('F'));
+end;
+
+procedure TAtlasKeyBindingsTests.NewBindingKeepsItsAction;
+var
+  mHooks: TAtlasKeyBindingsHooks;
+  mBindings: IAtlasKeyBindings;
+  mBinding: IAtlasKeyBinding;
+  mNames: string;
+  mAction: TProc;
+  mRuns: Integer;
+begin
+  mHooks := Default(TAtlasKeyBindingsHooks);
+  mHooks.NewBinding :=
+    function(const AName, ADisplayName: string; const AAction: TProc): TAtlasKeyBindingParts
+    begin
+      mNames := AName + '|' + ADisplayName;
+      mAction := AAction;
+      Result := Default(TAtlasKeyBindingParts);
+    end;
+  mRuns := 0;
+  mBindings := TAtlasKeyBindings.Create(mHooks);
+  mBinding := mBindings.NewBinding('atlas.search', 'Suchen',
+    procedure
+    begin
+      Inc(mRuns);
+    end);
+  Assert.AreEqual('atlas.search|Suchen', mNames);
+  mAction();
+  Assert.AreEqual(1, mRuns);
+  mAction := nil;
+  mBinding := nil;
+end;
+
+procedure TAtlasKeyBindingsTests.ConflictQuestionsReachTheHooks;
+const
+  cOwned = 75;
+  cFree = 76;
+var
+  mHooks: TAtlasKeyBindingsHooks;
+  mBindings: IAtlasKeyBindings;
+  mWhat: string;
+begin
+  mHooks := Default(TAtlasKeyBindingsHooks);
+  mHooks.Owner :=
+    function(AShortCut: Word): string
+    begin
+      Result := '';
+      if AShortCut = cOwned then
+      begin
+        Result := 'Andere Erweiterung';
+      end;
+    end;
+  mHooks.Decide :=
+    function(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean
+    begin
+      mWhat := AWhat;
+      Result := APriority or (AShortCut <> cOwned);
+    end;
+  mBindings := TAtlasKeyBindings.Create(mHooks);
+  Assert.AreEqual('Andere Erweiterung', mBindings.Owner(cOwned));
+  Assert.AreEqual('', mBindings.Owner(cFree));
+  Assert.IsFalse(mBindings.Decide(cOwned, False, 'Suche'), 'fremde Taste ohne Vorrang');
+  Assert.AreEqual('Suche', mWhat);
+  Assert.IsTrue(mBindings.Decide(cOwned, True, 'Suche'), 'mit Vorrang');
+  Assert.IsTrue(mBindings.Decide(cFree, False, 'Suche'), 'freie Taste');
+end;
+
+procedure TAtlasKeyBindingsTests.ForeignCompletionsAreAskedEachTime;
+var
+  mHooks: TAtlasKeyBindingsHooks;
+  mBindings: IAtlasKeyBindings;
+  mLoaded: string;
+begin
+  mHooks := Default(TAtlasKeyBindingsHooks);
+  mHooks.ForeignCompletions :=
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create('Erste');
+      if mLoaded <> '' then
+      begin
+        Result := Result + TArray<string>.Create(mLoaded);
+      end;
+    end;
+  mBindings := TAtlasKeyBindings.Create(mHooks);
+  Assert.AreEqual('Erste', string.Join(',', mBindings.ForeignCompletions));
+  mLoaded := 'Zweite';
+  Assert.AreEqual('Erste,Zweite', string.Join(',', mBindings.ForeignCompletions), 'später geladen');
 end;
 
 initialization

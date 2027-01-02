@@ -24,6 +24,9 @@ type
     /// </summary>
     [Test]
     procedure EmitKeepsLineOfOtherEncoding;
+    /// <summary>Mit Ausweichkodierung (#4321): je Zeile UTF-8, sonst die Codepage der Konsole.</summary>
+    [Test]
+    procedure FallbackReadsConsoleCodePage;
   end;
 
 implementation
@@ -157,6 +160,27 @@ begin
     Assert.IsTrue(mLines.Values[0].StartsWith('F') and mLines.Values[0].EndsWith('r'), mLines.Values[0]);
   finally
     mLines.Free;
+  end;
+end;
+
+procedure TProcessRunsTests.FallbackReadsConsoleCodePage;
+var
+  mConsole: TEncoding;
+  mPending: TBytes;
+  mLines: TLines;
+begin
+  mConsole := TEncoding.GetEncoding(850);
+  mLines := TLines.Create;
+  try
+    // "für" in Codepage 850 (ü = $81), dann dasselbe in UTF-8 und als Rest ohne Zeilenende wieder in 850.
+    mPending := TBytes.Create($66, $81, $72, 13, 10) + TEncoding.UTF8.GetBytes('für'#10) +
+      TBytes.Create($67, $72, $6F, $E1);
+    TProcessOutputLines.EmitComplete(mPending, TEncoding.UTF8, LinesInto(mLines), mConsole);
+    TProcessOutputLines.Emit(mPending, 0, Length(mPending), TEncoding.UTF8, LinesInto(mLines), mConsole);
+    Assert.AreEqual('für|für|groß', string.Join('|', mLines.Values));
+  finally
+    mLines.Free;
+    mConsole.Free;
   end;
 end;
 

@@ -66,6 +66,7 @@ uses
   System.IOUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Tests.VcsTools,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Hotspots.Contract,
@@ -135,7 +136,7 @@ function TChangesCheckBench.StartRepository: Boolean;
 var
   mGit: string;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Atlas.Tests.ChangesCheckBench');
   Result := mGit <> '';
   if Result then
   begin

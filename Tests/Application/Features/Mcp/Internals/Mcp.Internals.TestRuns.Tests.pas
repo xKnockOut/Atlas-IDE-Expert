@@ -18,6 +18,11 @@ type
     FFolder: string;
     /// <summary>Voller Name der Datei AName im Ordner.</summary>
     function PathOf(const AName: string): string;
+    /// <summary>ProjectOf mit dem Arbeitsordner ARoot und seinem Pfadwächter; AExtraRoot: weiterer lesbarer Ordner wie
+    /// ein Bibliothekspfad, '' = keiner.</summary>
+    function ProjectIn(const ARoot, AWanted: string; const AExtraRoot: string = ''): string;
+    /// <summary>Erwartet EMcpToolError von ProjectIn; Ergebnis ist die Meldung.</summary>
+    function RefusalIn(const ARoot, AWanted: string; const AExtraRoot: string = ''): string;
   public
     /// <summary>Legt das Testprojekt an.</summary>
     [Setup]
@@ -28,6 +33,13 @@ type
     /// <summary>Das Testprojekt über Namen, relativen und vollen Pfad.</summary>
     [Test]
     procedure FindsProjectByNameAndPath;
+    /// <summary>Ein Testprojekt außerhalb des Arbeitsordners ist ein Fehler: mit vollem Pfad, über „..“ und auch in
+    /// einem Bibliothekspfad, in dem die Werkzeuge nur lesen.</summary>
+    [Test]
+    procedure ProjectOutsideIsRefused;
+    /// <summary>Ein Projekt ohne DUnitX ist ein Fehler, nach Pfad und nach Name.</summary>
+    [Test]
+    procedure ProjectWithoutDUnitXIsRefused;
     /// <summary>Ziel mit Konfiguration, Plattform und Pfad der Test-EXE.</summary>
     [Test]
     procedure TargetNamesExecutable;
@@ -54,6 +66,8 @@ uses
   Atlas.Tests.FakeTestProgram,
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
+  Mcp.Contract.Errors,
+  Mcp.Internals.Paths,
   Mcp.Internals.TestRuns,
   Mcp.Internals.TestTools;
 
@@ -73,12 +87,65 @@ begin
   Result := TPath.Combine(FFolder, AName.Replace('/', PathDelim));
 end;
 
+function TMcpTestRunsTests.ProjectIn(const ARoot, AWanted, AExtraRoot: string): string;
+var
+  mGuard: TMcpPathGuard;
+begin
+  mGuard := TMcpPathGuard.Create(ARoot,
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create(AExtraRoot);
+    end);
+  try
+    Result := TMcpTestRuns.ProjectOf(mGuard, ARoot, AWanted, nil);
+  finally
+    mGuard.Free;
+  end;
+end;
+
+function TMcpTestRunsTests.RefusalIn(const ARoot, AWanted, AExtraRoot: string): string;
+var
+  mProject: string;
+begin
+  Result := '';
+  try
+    mProject := ProjectIn(ARoot, AWanted, AExtraRoot);
+  except
+    on E: EMcpToolError do
+    begin
+      Result := E.Message;
+    end;
+  end;
+  Assert.IsNotEmpty(Result, 'angenommen: ' + mProject);
+end;
+
 procedure TMcpTestRunsTests.FindsProjectByNameAndPath;
 begin
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Pruefung', nil));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Tests/Pruefung.dproj', nil));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, PathOf('Tests/Pruefung.dproj'), nil));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, '', nil), 'das einzige Testprojekt');
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), ProjectIn(FFolder, 'Pruefung'));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), ProjectIn(FFolder, 'Tests/Pruefung.dproj'));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), ProjectIn(FFolder, PathOf('Tests/Pruefung.dproj')));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), ProjectIn(FFolder, ''), 'das einzige Testprojekt');
+end;
+
+procedure TMcpTestRunsTests.ProjectOutsideIsRefused;
+var
+  mRoot: string;
+begin
+  mRoot := PathOf('Arbeit');
+  ForceDirectories(mRoot);
+  Assert.Contains(RefusalIn(mRoot, PathOf('Tests/Pruefung.dproj')), 'Pruefung.dproj');
+  Assert.Contains(RefusalIn(mRoot, '../Tests/Pruefung.dproj'), 'Pruefung.dproj');
+  Assert.Contains(RefusalIn(mRoot, TPath.Combine(mRoot, '../Tests/Pruefung.dproj'.Replace('/', PathDelim))),
+    'Pruefung.dproj');
+  Assert.Contains(RefusalIn(mRoot, PathOf('Tests/Pruefung.dproj'), PathOf('Tests')), 'Pruefung.dproj',
+    'Bibliothekspfad');
+end;
+
+procedure TMcpTestRunsTests.ProjectWithoutDUnitXIsRefused;
+begin
+  TFile.WriteAllText(PathOf('Tests/Pruefung.dpr'), 'program Pruefung;'#13#10'begin'#13#10'end.'#13#10);
+  Assert.Contains(RefusalIn(FFolder, 'Tests/Pruefung.dproj'), 'DUnitX.TestFramework');
+  Assert.Contains(RefusalIn(FFolder, 'Pruefung'), 'DUnitX.TestFramework');
 end;
 
 procedure TMcpTestRunsTests.TargetNamesExecutable;

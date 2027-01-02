@@ -73,6 +73,10 @@ type
     /// </summary>
     [Test]
     procedure AsksForProjectFolders;
+    /// <summary>Läuft im Ordner der Liste schon ein Korpuslauf eines anderen Prozesses, startet keiner; der letzte
+    /// Bericht bleibt.</summary>
+    [Test]
+    procedure RunOfOtherProcessStartsNothing;
     /// <summary>Exit-Code 3: gescheitert mit den Meldungen des Laufs.</summary>
     [Test]
     procedure FailedRunShowsMessages;
@@ -96,6 +100,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Tests.Files,
+  Atlas.Text.Files,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Core.Linter.Corpus;
@@ -386,6 +391,28 @@ begin
   Assert.AreEqual('.atlas-corpus Eigen Indy ', AskedUntil('Indy'));
   FJob.WaitIdle;
   Assert.AreEqual(0, Integer(Length(FCalls)));
+end;
+
+procedure TLinterCorpusJobTests.RunOfOtherProcessStartsNothing;
+var
+  mLock: TStream;
+  mError, mReport, mText: string;
+  mFailed: Boolean;
+begin
+  mReport := TPath.Combine(FFolder, 'korpus.report.txt');
+  TFile.WriteAllText(mReport, cReport);
+  Assert.IsTrue(TTextFiles.OpenExclusive(TPath.Combine(FFolder, TLinterCorpus.cLockFile), True, mLock, mError) =
+    TTextExclusiveOpen.Opened, mError);
+  try
+    mText := FJob.Run(Start, mFailed);
+  finally
+    mLock.Free;
+  end;
+  FJob.WaitIdle;
+  Assert.IsTrue(mFailed, mText);
+  Assert.Contains(mText, FFolder);
+  Assert.AreEqual(0, Integer(Length(FCalls)));
+  Assert.IsTrue(TFile.Exists(mReport), 'letzter Bericht');
 end;
 
 procedure TLinterCorpusJobTests.FailedRunShowsMessages;

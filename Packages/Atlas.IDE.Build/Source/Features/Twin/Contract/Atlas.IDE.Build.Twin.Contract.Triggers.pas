@@ -35,7 +35,7 @@ type
     /// </summary>
     procedure Poll(const AFlow: IAtlasTwinFlow);
     /// <summary>Startet einen Lauf von AFlow auf Wunsch des Benutzers; False, wenn er nicht startet. Der Stand gilt
-    /// danach auch den Auslösern als gebaut.</summary>
+    /// danach auch den Auslösern als gebaut, außer die Vorbereitung des Laufs scheitert.</summary>
     function Start(const AFlow: IAtlasTwinFlow): Boolean;
   end;
 

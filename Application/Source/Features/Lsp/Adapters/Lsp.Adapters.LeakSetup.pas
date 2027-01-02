@@ -288,4 +288,7 @@ begin
   Result := mResult;
 end;
 
+initialization
+  TAtlasTextTables.Add('Lsp.Adapters.LeakSetup', cTexts);
+
 end.

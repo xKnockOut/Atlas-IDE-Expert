@@ -139,6 +139,9 @@ type
     /// <summary>Unit2 verwendet die veraltete Routine Alt aus Unit1, beide in AFolder; Programm und AProject daneben
     /// bzw. darüber mit den Einstellungen ASettings.</summary>
     procedure AddDeprecatedProject(const AFolder, ASettings: string);
+    /// <summary>Programm App im Ordner AProgram, dessen Unit1 die Unit Foo der Bibliothek ALibrary verwendet; die exe
+    /// entsteht in Aus. MIT ist nicht erlaubt.</summary>
+    procedure AddLibraryUser(const AProgram, ALibrary: string);
   public
     [Setup]
     procedure Setup;
@@ -168,6 +171,13 @@ type
     /// neu, auch wenn die Bibliothek über dem Ziel liegt.</summary>
     [Test]
     procedure ChangedLicenseFileRechecksLibraries;
+    /// <summary>Auch die Bibliothek eines Programms im geprüften Ordner, zu dem kein Arbeitsbereich gehört, zählt zum
+    /// Stand (#4338).</summary>
+    [Test]
+    procedure ChangedLicenseOfOtherProgramRechecksLibraries;
+    /// <summary>Die Map-Datei neben der exe sagt, welche Units gelinkt sind: Eine andere prüft neu (#4338).</summary>
+    [Test]
+    procedure ChangedMapFileRechecksLibraries;
     /// <summary>Die Prüfung einer einzelnen Datei, eines Unterordners oder mit anderem Profil lässt den Cache des
     /// Projekts stehen, und jede hat danach ihren eigenen.</summary>
     [Test]
@@ -877,23 +887,62 @@ begin
     'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE' + cNl + 'SOFTWARE.' + cNl;
 end;
 
-procedure TLinterFindingsCacheTargetTests.ChangedLicenseFileRechecksLibraries;
+procedure TLinterFindingsCacheTargetTests.AddLibraryUser(const AProgram, ALibrary: string);
 const
   cUser = 'unit Unit1;' + cNl + 'interface' + cNl + 'procedure Lauf;' + cNl + 'implementation' + cNl + 'uses' + cNl +
     '  Foo;' + cNl + 'procedure Lauf;' + cNl + 'begin' + cNl + '  FooLauf;' + cNl + 'end;' + cNl + 'end.' + cNl;
   cFoo = 'unit Foo;' + cNl + 'interface' + cNl + 'procedure FooLauf;' + cNl + 'implementation' + cNl +
     'procedure FooLauf;' + cNl + 'begin' + cNl + '  Inc(ExitCode);' + cNl + 'end;' + cNl + 'end.' + cNl;
+begin
+  Put('P/atlas.json', '{"sbom": {"licenses": {"deny": ["MIT"]}}}');
+  Put(AProgram + '/App.dproj', ProjectText('App.dpr', '<DCC_UnitSearchPath>' + Path(ALibrary + '/Source') +
+    '</DCC_UnitSearchPath><DCC_ExeOutput>' + Path('Aus') + '</DCC_ExeOutput>', ['Unit1.pas']));
+  Put(AProgram + '/App.dpr', ProgramText(['Unit1.pas']));
+  Put(AProgram + '/Unit1.pas', cUser);
+  Put(ALibrary + '/Source/Foo.pas', cFoo);
+end;
+
+procedure TLinterFindingsCacheTargetTests.ChangedLicenseOfOtherProgramRechecksLibraries;
+begin
+  AddLibraryUser('P/Eins', 'Vendor/Foo');
+  Put('P/atlas.json', '{"project": "Zwei/Zwei.dproj"}');
+  Put('P/Zwei/Zwei.dproj', ProjectText('Zwei.dpr', '', []));
+  Put('P/Zwei/Zwei.dpr', 'program Zwei;' + cNl + 'begin' + cNl + 'end.' + cNl);
+  Put('Vendor/Foo/LICENSE', 'Eigene Bedingungen.' + cNl);
+  Assert.Contains(Check('P', []), 'sbom-component-incomplete');
+  Assert.DoesNotContain(OutputText, 'MIT (LICENSE)');
+  Put('Vendor/Foo/LICENSE', MitText);
+  Assert.Contains(Check('P', []), 'MIT (LICENSE)');
+  AssertSameAsFresh('P');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ChangedMapFileRechecksLibraries;
+const
+  cMap = ' Detailed map of segments' + cNl + cNl +
+    ' 0001:00000000 00001000 C=CODE     S=.text    G=(none)   M=App      ACBP=A9' + cNl +
+    ' 0001:00001000 00000100 C=CODE     S=.text    G=(none)   M=Unit1    ACBP=A9' + cNl;
+  cMapFoo = ' 0001:00001100 00000100 C=CODE     S=.text    G=(none)   M=Foo      ACBP=A9' + cNl;
+begin
+  AddLibraryUser('P', 'Vendor/Foo');
+  Put('Vendor/Foo/LICENSE', MitText);
+  Put('Aus/App.map', cMap + cMapFoo);
+  Assert.Contains(Check('P/App.dproj', []), 'license-not-allowed');
+  Put('Aus/App.map', cMap);
+  Assert.DoesNotContain(Check('P/App.dproj', []), 'license-not-allowed');
+  AssertSameAsFresh('P/App.dproj');
+  // Eine Map, die älter ist als die Quellen, gilt nicht: Derselbe Inhalt mit neuer Zeit ändert das Ergebnis.
+  TFile.SetLastWriteTime(Path('Aus/App.map'), Now - 1);
+  Assert.Contains(Check('P/App.dproj', []), 'license-not-allowed');
+  AssertSameAsFresh('P/App.dproj');
+end;
+
+procedure TLinterFindingsCacheTargetTests.ChangedLicenseFileRechecksLibraries;
 var
   mFolder: string;
 begin
   for mFolder in TArray<string>.Create('P/Vendor/Foo', 'Vendor/Foo') do
   begin
-    Put('P/atlas.json', '{"sbom": {"licenses": {"deny": ["MIT"]}}}');
-    Put('P/App.dproj', ProjectText('App.dpr', '<DCC_UnitSearchPath>' + Path(mFolder + '/Source') +
-      '</DCC_UnitSearchPath>', ['Unit1.pas']));
-    Put('P/App.dpr', ProgramText(['Unit1.pas']));
-    Put('P/Unit1.pas', cUser);
-    Put(mFolder + '/Source/Foo.pas', cFoo);
+    AddLibraryUser('P', mFolder);
     Put(mFolder + '/LICENSE', 'Eigene Bedingungen.' + cNl);
     Assert.Contains(Check('P/App.dproj', []), 'sbom-component-incomplete', mFolder);
     Assert.DoesNotContain(OutputText, 'license-not-allowed', mFolder);

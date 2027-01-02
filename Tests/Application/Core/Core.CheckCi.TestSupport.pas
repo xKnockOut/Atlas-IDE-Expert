@@ -60,11 +60,11 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Shell.Composition.Platform,
   Core.CheckCi.Plan,
   Core.GitCall,
-  Core.VersionControlChanges,
   Core.VersionControl.TestSupport;
 
 { TCheckCiRepository }
@@ -72,7 +72,7 @@ uses
 constructor TCheckCiRepository.Create;
 begin
   inherited Create;
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  FGit := TNeededVcsTools.Git('Core.CheckCi.TestSupport');
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasCheckCiGit-' + TGUID.NewGuid.ToString.Substring(1, 8));
   TDirectory.CreateDirectory(FFolder);
   if not HasGit then

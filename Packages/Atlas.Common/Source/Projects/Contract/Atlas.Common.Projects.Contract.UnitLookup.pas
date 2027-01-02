@@ -53,6 +53,12 @@ type
     function ReadProject(out AFileName, AText: string): Boolean;
   end;
 
+  /// <summary>Findet der Compiler die Unit AUnitName von der bearbeiteten Datei aus? True auch ohne sichere Antwort;
+  /// False nur, wenn er sie sicher nicht findet, etwa bei Quelltext, der nur im Browsing-Pfad liegt (#4338).</summary>
+  TUnitUsableFunc = reference to function(const AUnitName: string): Boolean;
+  /// <summary>TUnitUsableFunc zum Dokument AUri; nil = unbekannt, jede Unit zählt als auffindbar.</summary>
+  TUnitUsableForFunc = reference to function(const AUri: string): TUnitUsableFunc;
+
   /// <summary>Unit aus dem Dateinamen in einem Ordner der Unit-Suche (#4019), ohne Parsen.</summary>
   TUnitFileEntry = record
     /// <summary>Name ohne Endung in der Schreibweise des Dateisystems.</summary>

@@ -4,9 +4,11 @@
 /// Befehl atlas.server.coChange (#3921): Die Prüfung vor dem Compile (build.gate) fragt, ob den nicht eingecheckten
 /// Änderungen Begleitänderungen nach coChange in atlas.json fehlen. Abgleich und Versionsverwaltung liegen beim Host
 /// (TLspCoChangeFunc); hier nur Anfrage und Antwort.
-/// Argument: [{"project": "&lt;Projektdatei&gt;"}]
+/// Argument: [{"project": "&lt;Projektdatei&gt;", "unsaved": ["&lt;im Editor geänderte, nicht gespeicherte
+/// Datei&gt;", …]}]; "unsaved" darf fehlen (#4320).
 /// Antwort: {"files": [{"file": "&lt;geänderte Datei&gt;", "diagnostics": [Diagnosen wie textDocument/diagnostic]}]},
-/// ohne Arbeitskopie leer mit dem Grund in "note", oder {"error": "…"} ohne Projektdatei.</remarks>
+/// "rules": true, wenn das Projekt Regeln hat (#4320), ohne Arbeitskopie leer mit dem Grund in "note", oder
+/// {"error": "…"} ohne Projektdatei.</remarks>
 unit Lsp.Adapters.CoChange;
 
 interface
@@ -17,10 +19,21 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
-  /// <summary>Befunde co-change-missing zur Projektdatei AProjectFile je geänderter Datei; False mit AReason, wenn die
-  /// Versionsverwaltung keine Änderungen nennen kann.</summary>
-  TLspCoChangeFunc = reference to function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>;
-    out AReason: string): Boolean;
+  /// <summary>Ergebnis des Abgleichs für ein Projekt.</summary>
+  TLspCoChangeAnswer = record
+    /// <summary>Hat das Projekt Regeln (coChange) und ist co-change-missing an? Sonst wurde nichts verglichen.
+    /// </summary>
+    HasRules: Boolean;
+    /// <summary>Befunde co-change-missing je geänderter Datei.</summary>
+    Files: TArray<TCheckedFile>;
+    /// <summary>Warum die Versionsverwaltung keine Änderungen nennen kann; '' wenn verglichen.</summary>
+    Reason: string;
+  end;
+
+  /// <summary>Fehlende Begleitänderungen zur Projektdatei AProjectFile; AUnsaved sind im Editor geänderte, nicht
+  /// gespeicherte Dateien.</summary>
+  TLspCoChangeFunc = reference to function(const AProjectFile: string;
+    const AUnsaved: TArray<string>): TLspCoChangeAnswer;
 
   /// <summary>Befehl atlas.server.coChange: fehlende Begleitänderungen zu einem Projekt.</summary>
   TLspCoChange = class(TInterfacedObject, IServerCommandFeature)
@@ -74,16 +87,6 @@ begin
   FCheck := ACheck;
 end;
 
-/// <summary>Projektdatei aus dem ersten Argument; '' ohne.</summary>
-function ProjectOf(const AArguments: TJSONArray): string;
-begin
-  Result := '';
-  if (AArguments <> nil) and (AArguments.Count > 0) then
-  begin
-    Result := TJsonRead.Text(TJsonRead.AsObject(AArguments.Items[0]), 'project');
-  end;
-end;
-
 /// <summary>Eine Datei mit ihren Befunden als Diagnosen.</summary>
 function FileJson(const AFile: TCheckedFile): TJSONObject;
 var
@@ -102,13 +105,14 @@ end;
 
 function TLspCoChange.Execute(const AArguments: TJSONArray): TJSONValue;
 var
-  mAnswer: TJSONObject;
-  mProject, mReason: string;
-  mFiles: TArray<TCheckedFile>;
+  mRequest, mAnswer: TJSONObject;
+  mProject: string;
+  mFound: TLspCoChangeAnswer;
   mFile: TCheckedFile;
   mItems: TJSONArray;
 begin
-  mProject := ProjectOf(AArguments);
+  mRequest := TJsonRead.FirstObject(AArguments);
+  mProject := TJsonRead.Text(mRequest, 'project');
   if mProject = '' then
   begin
     mAnswer := TJSONObject.Create;
@@ -116,22 +120,25 @@ begin
     TJsonBuild.AddText(mAnswer, 'error', cTexts[TLspCoChangeText.NoProject].Text);
     Exit;
   end;
-  mFiles := nil;
-  mReason := '';
-  if Assigned(FCheck) and not FCheck(mProject, mFiles, mReason) then
+  mFound := Default(TLspCoChangeAnswer);
+  if Assigned(FCheck) then
   begin
-    mFiles := nil;
+    mFound := FCheck(mProject, TJsonRead.Strings(mRequest, 'unsaved'));
   end;
   // Erst jetzt anlegen: Wirft der Abgleich, gibt es noch nichts freizugeben.
   mAnswer := TJSONObject.Create;
   Result := mAnswer;
   mItems := TJSONArray.Create;
-  for mFile in mFiles do
+  for mFile in mFound.Files do
   begin
     mItems.Add(FileJson(mFile));
   end;
   mAnswer.AddPair('files', mItems);
-  TJsonBuild.AddText(mAnswer, 'note', mReason);
+  if mFound.HasRules then
+  begin
+    TJsonBuild.AddFlag(mAnswer, 'rules', True);
+  end;
+  TJsonBuild.AddText(mAnswer, 'note', mFound.Reason);
 end;
 
 initialization

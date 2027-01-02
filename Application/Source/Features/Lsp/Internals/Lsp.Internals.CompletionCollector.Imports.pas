@@ -222,7 +222,9 @@ begin
       end;
       mUnitInfo := mScan.Names.Units[mEntry.UnitPos];
       mSymbol := mUnitInfo.Symbols[mEntry.SymbolPos];
-      if not mScan.Wants(mUnitInfo, mSymbol) then
+      // LibraryUnitUsable zuletzt: Nur für Units, die sonst erschienen, sucht es in den Ordnern des Compilers.
+      if not mScan.Wants(mUnitInfo, mSymbol) or
+        (mUnitInfo.Library_ and not ACollector.LibraryUnitUsable(mUnitInfo.UnitName)) then
       begin
         Continue;
       end;
@@ -354,8 +356,17 @@ begin
       Continue;
     end;
     mName := Names.Units[mEntry.UnitPos].Names[mEntry.NamePos];
-    if (not APrefixOnly or StartsText(Collector.Context.Prefix, mName.Name)) and Wants(mName) and
-      Add(Names.Units[mEntry.UnitPos], mName) then
+    if (APrefixOnly and not StartsText(Collector.Context.Prefix, mName.Name)) or not Wants(mName) then
+    begin
+      Continue;
+    end;
+    // Quelltext nur im Browsing-Pfad: Der Compiler fände die Unit nicht.
+    if not Collector.LibraryUnitUsable(Names.Units[mEntry.UnitPos].UnitName) then
+    begin
+      UnitState[mEntry.UnitPos] := 1;
+      Continue;
+    end;
+    if Add(Names.Units[mEntry.UnitPos], mName) then
     begin
       Inc(AAdded);
       if AAdded >= cCompletionMaxImportItems then
@@ -499,7 +510,8 @@ begin
       mUnit := ANames.Units[mEntry.UnitPos];
       mHelper := mUnit.Helpers[mEntry.HelperPos];
       mDepth := HelperDepth(mHelper.Target, ATypes);
-      if (mDepth < 0) or mProvided.Contains(mUnit.UnitName) or not ACollector.UnitFits(mUnit.UnitName) then
+      if (mDepth < 0) or mProvided.Contains(mUnit.UnitName) or not ACollector.UnitFits(mUnit.UnitName) or
+        not ACollector.LibraryUnitUsable(mUnit.UnitName) then
       begin
         Continue;
       end;

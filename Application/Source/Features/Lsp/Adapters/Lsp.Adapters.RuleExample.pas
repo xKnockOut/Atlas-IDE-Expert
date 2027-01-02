@@ -108,4 +108,7 @@ begin
   Result := mAnswer;
 end;
 
+initialization
+  TAtlasTextTables.Add('Lsp.Adapters.RuleExample', cTexts);
+
 end.

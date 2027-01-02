@@ -5,9 +5,10 @@
 /// einer Ausgabe (#2613, atlas.server.findOutputSource); dazu der Textwert einer Konstanten aus dem Index (#2642,
 /// atlas.server.constantValue, die Programmversion des Release-Wächters), die Bibliotheken, die ein Projekt zur
 /// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline), fehlende
-/// Begleitänderungen (#3921, atlas.server.coChange, die Prüfung vor dem Compile) und die Suche im Verlauf (#2289,
-/// atlas.server.searchHistory und atlas.server.historyChange). Die Komposition reicht Index, Quelltext, die eigenen
-/// Synonyme, die Pflichtdateien, den Abgleich der Begleitänderungen und die Versionsverwaltung herein.</remarks>
+/// Begleitänderungen (#3921, atlas.server.coChange, die Prüfung vor dem Compile), die Optionen einer Prüfregel (#4320,
+/// atlas.server.ruleOptions, der Release-Wächter) und die Suche im Verlauf (#2289, atlas.server.searchHistory und
+/// atlas.server.historyChange). Die Komposition reicht Index, Quelltext, die eigenen Synonyme, die Pflichtdateien, den
+/// Abgleich der Begleitänderungen, die Optionen der Regeln und die Versionsverwaltung herein.</remarks>
 unit Shell.Composition.SearchCommands;
 
 interface
@@ -18,6 +19,7 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
   Lsp.Adapters.CoChange,
+  Lsp.Adapters.RuleOptions,
   Lsp.Contract.Search;
 
 type
@@ -33,6 +35,8 @@ type
     RequiredFiles: TLspRequiredFiles;
     /// <summary>Fehlende Begleitänderungen zu einem Projekt (#3921).</summary>
     CoChange: TLspCoChangeFunc;
+    /// <summary>Optionen einer Prüfregel zu einem Projekt (#4320) als JSON-Objekt-Text.</summary>
+    RuleOptions: TLspRuleOptionsFunc;
     /// <summary>Versionsverwaltung zu einer Datei (#2289).</summary>
     HistorySource: TLspHistorySource;
     /// <summary>requestTimeoutMs in ms, für die Suche im Verlauf.</summary>
@@ -75,7 +79,8 @@ begin
     TLspConstantValue.Create(AServices.Index),
     TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles),
     TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout),
-    TLspCoChange.Create(AServices.CoChange));
+    TLspCoChange.Create(AServices.CoChange),
+    TLspRuleOptions.Create(AServices.RuleOptions));
 end;
 
 procedure TShellSearchCommands.RegisterCommands(ACommands: TLspCommands);

@@ -53,13 +53,16 @@ end;
 function TMcpServiceProvider.StatisticsJson: string;
 var
   mJson: TJSONObject;
+  mStatistics: TMcpStatistics;
 begin
   Result := '';
-  if FRuntime.Statistics = nil then
+  // Einmal lesen: Das Laden im Hintergrund kann mcp.statistics dazwischen abschalten.
+  mStatistics := FRuntime.Statistics;
+  if mStatistics = nil then
   begin
     Exit;
   end;
-  mJson := FRuntime.Statistics.Snapshot.ToJson;
+  mJson := mStatistics.Snapshot.ToJson;
   try
     Result := mJson.ToJSON([]);
   finally

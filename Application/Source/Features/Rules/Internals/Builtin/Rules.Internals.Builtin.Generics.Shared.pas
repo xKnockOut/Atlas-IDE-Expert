@@ -96,4 +96,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Generics.Shared', cTexts);
+
 end.

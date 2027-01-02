@@ -121,7 +121,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -135,4 +134,4 @@ jobs:
         run: |
           # Wie in module-boundaries-nightly.yml: Der Zeitplan läuft auf main, gemeint ist der gemessene Branch.
           GITHUB_REF_NAME="$BRANCH" GITHUB_SHA="$SHA" python3 Tools/CI/Melde-Integrationsstand.py \
-            --workflow "${{ github.workflow }}" --ergebnis "${{ needs.abdeckung.result }}"
+            --workflow "${{ github.workflow }}" --ergebnis "${{ needs.abdeckung.result }}" --zeitplan

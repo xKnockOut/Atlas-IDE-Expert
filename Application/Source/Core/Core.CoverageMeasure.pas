@@ -8,7 +8,9 @@
 /// das Skript mit --background und einer Zeitgrenze (--timeout) und kehrt sofort zurück. Den Stand liest es aus den
 /// Dateien des Skripts im Ausgabeordner: measure.pid (Prozess), measure.info (Anfrage), measure.exit (Exit-Code am
 /// Ende), measure.log (Protokoll). Läuft schon eine Messung, startet es keine zweite (Läufe schließen sich aus, das
-/// Skript sperrt zusätzlich mit flock und endet mit Exit-Code 5). Nach dem Ende nennt die Antwort den Exit-Code und die
+/// Skript sperrt mit flock und endet mit Exit-Code 5). Als laufend gilt eine Messung nur, solange sie diese Sperre
+/// hält: Nach einem harten Abbruch kann ein fremder Prozess die Nummer aus measure.pid haben (#4322), die Sperre gibt
+/// das Betriebssystem mit dem Prozess frei. Nach dem Ende nennt die Antwort den Exit-Code und die
 /// Abdeckung des Bereichs wie get_test_coverage, die aber nur, wenn der Lauf durchkam (Exit-Code 0 oder 4). Nach einer
 /// Testliste stehen alle Bereiche ohne Untergrenze da: Keiner ist vollständig gemessen.
 ///
@@ -38,6 +40,8 @@ type
     Run: TCoverageMeasureRunFunc;
     /// <summary>Läuft der Prozess APid noch?</summary>
     Running: TFunc<Cardinal, Boolean>;
+    /// <summary>Hält eine Messung die Sperrdatei (voller Pfad)?</summary>
+    Locked: TFunc<string, Boolean>;
     /// <summary>Vorgabe-Kodierungen für die gemessenen Quellen ohne BOM; nil = UTF-8.</summary>
     Encodings: IFileEncodings;
   end;
@@ -62,6 +66,8 @@ type
     cExitBusy = 5;
     cFolder = 'Output' + PathDelim + 'Linux64' + PathDelim + 'Coverage-Teil'; // german-ok: Ordnername wie im Skript
     cScript = 'Tools' + PathDelim + 'Linux' + PathDelim + 'Measure-Coverage.sh';
+    /// <summary>Sperrdatei, die Measure-Coverage.sh für die Dauer der Messung mit flock hält.</summary>
+    cLock = 'Output' + PathDelim + 'Linux64' + PathDelim + 'Measure-Coverage.lock';
   public
     /// <summary>Ausgabeordner der Teilmessung im Repository ARoot.</summary>
     class function FolderOf(const ARoot: string): string; static;
@@ -243,24 +249,34 @@ begin
   end;
 end;
 
-function ReadState(const AFolder: string; const ARunning: TFunc<Cardinal, Boolean>): TMeasureState;
+/// <summary>Läuft die Messung mit dem Prozess APid noch? Die Nummer allein genügt nicht, sie kann nach einem harten
+/// Abbruch wieder vergeben sein.</summary>
+function StillRunning(const AHost: TCoverageMeasureHost; const ARoot: string; APid: Cardinal): Boolean;
+begin
+  Result := Assigned(AHost.Running) and AHost.Running(APid) and Assigned(AHost.Locked) and
+    AHost.Locked(TPath.Combine(ARoot, TCoverageMeasure.cLock));
+end;
+
+function ReadState(const ARoot: string; const AHost: TCoverageMeasureHost): TMeasureState;
 var
+  mFolder: string;
   mPid: Int64;
 begin
+  mFolder := TCoverageMeasure.FolderOf(ARoot);
   Result := Default(TMeasureState);
-  Result.Folder := AFolder;
-  if not TryStrToInt64(FileText(TPath.Combine(AFolder, 'measure.pid')), mPid) then
+  Result.Folder := mFolder;
+  if not TryStrToInt64(FileText(TPath.Combine(mFolder, 'measure.pid')), mPid) then
   begin
     Exit;
   end;
   Result.Pid := Cardinal(mPid);
-  ReadInfo(TPath.Combine(AFolder, 'measure.info'), Result);
-  Result.Log := LogTail(TPath.Combine(AFolder, 'measure.log'));
-  if TryStrToInt(FileText(TPath.Combine(AFolder, 'measure.exit')), Result.ExitCode) then
+  ReadInfo(TPath.Combine(mFolder, 'measure.info'), Result);
+  Result.Log := LogTail(TPath.Combine(mFolder, 'measure.log'));
+  if TryStrToInt(FileText(TPath.Combine(mFolder, 'measure.exit')), Result.ExitCode) then
   begin
     Result.Kind := TMeasureStateKind.Done;
   end
-  else if Assigned(ARunning) and ARunning(Result.Pid) then
+  else if StillRunning(AHost, ARoot, Result.Pid) then
   begin
     Result.Kind := TMeasureStateKind.Running;
   end
@@ -493,6 +509,24 @@ begin
   end;
 end;
 
+/// <summary>Hält jemand die Sperrdatei ALock? Fragt mit demselben flock wie das Skript; es legte eine fehlende Datei
+/// an, deshalb zuerst der Blick danach.</summary>
+function LockHeld(const AProcess: IProcessRunner; const ALock: string): Boolean;
+var
+  mRequest: TProcessRequest;
+begin
+  Result := False;
+  if TFile.Exists(ALock) then
+  begin
+    mRequest := Default(TProcessRequest);
+    mRequest.Executable := 'flock';
+    mRequest.WorkingDir := ExtractFileDir(ALock);
+    mRequest.Arguments := ['--shared', '--nonblock', '--conflict-exit-code', IntToStr(TCoverageMeasure.cExitBusy),
+      ALock, 'true'];
+    Result := AProcess.Run(mRequest, nil) = TCoverageMeasure.cExitBusy;
+  end;
+end;
+
 { TCoverageMeasure }
 
 class function TCoverageMeasure.FolderOf(const ARoot: string): string;
@@ -521,6 +555,11 @@ begin
     function(APid: Cardinal): Boolean
     begin
       Result := TProcessInstances.Running(APid);
+    end;
+  Result.Locked :=
+    function(ALock: string): Boolean
+    begin
+      Result := LockHeld(AProcess, ALock);
     end;
 end;
 
@@ -555,7 +594,7 @@ var
   mExit: Integer;
 begin
   AFailed := False;
-  mState := ReadState(FolderOf(ARequest.Root), AHost.Running);
+  mState := ReadState(ARequest.Root, AHost);
   if ARequest.StatusOnly or (mState.Kind = TMeasureStateKind.Running) then
   begin
     Exit(Answer(mState, ARequest, AHost.Encodings));
@@ -587,7 +626,7 @@ begin
   finally
     mOutput.Free;
   end;
-  mState := ReadState(FolderOf(ARequest.Root), AHost.Running);
+  mState := ReadState(ARequest.Root, AHost);
   mState.Kind := TMeasureStateKind.Started;
   Result := Answer(mState, ARequest, AHost.Encodings);
 end;

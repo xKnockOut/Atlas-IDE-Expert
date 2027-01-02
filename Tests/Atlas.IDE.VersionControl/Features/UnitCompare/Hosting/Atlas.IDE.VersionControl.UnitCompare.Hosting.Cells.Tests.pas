@@ -83,6 +83,12 @@ type
     /// <summary>Ein weggefallenes Wort, das in keinem Eintrag steht, ist kein Leerraum.</summary>
     [Test]
     procedure EmptyTextNamesMoreThanSpace;
+    /// <summary>Fragt das System nach Anmeldung oder antwortet es nicht, nennt der Leertext es beim Namen.</summary>
+    [Test]
+    procedure EmptyTextNamesTheSystem;
+    /// <summary>Nur der letzte Commit und der Abzweigpunkt gelten der Unit im Editor.</summary>
+    [Test]
+    procedure OnlyOwnStandsFollowTheEditor;
   end;
 
 implementation
@@ -452,6 +458,31 @@ begin
   Assert.AreEqual('An Klassen und Methoden hat sich nichts geändert.', TAtlasUnitCompareCells.EmptyText(FView));
   FView.Reading.Units[0].OldText := 'b'#9#13#10;
   Assert.AreEqual('An der Unit hat sich nur Leerraum geändert.', TAtlasUnitCompareCells.EmptyText(FView));
+end;
+
+procedure TAtlasUnitCompareCellsTests.EmptyTextNamesTheSystem;
+begin
+  FView.Reading.Outcome := TAtlasVcsOutcome.LoginNeeded;
+  Assert.AreEqual('Git braucht eine Anmeldung am Server.', TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Reading.Kind := TAtlasVcsKind.Svn;
+  Assert.AreEqual('SVN braucht eine Anmeldung am Server.', TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Reading.Outcome := TAtlasVcsOutcome.TimedOut;
+  Assert.StartsWith('SVN ', TAtlasUnitCompareCells.EmptyText(FView));
+  FView.Phase := TAtlasComparePhase.Loading;
+  Assert.DoesNotContain(TAtlasUnitCompareCells.EmptyText(FView), 'SVN', 'der alte Fehler gilt nicht mehr');
+  Assert.AreNotEqual('', TAtlasUnitCompareCells.EmptyText(FView));
+end;
+
+procedure TAtlasUnitCompareCellsTests.OnlyOwnStandsFollowTheEditor;
+begin
+  FView.Query.Source := TAtlasCompareSource.LastCommit;
+  Assert.IsTrue(FView.InEditor);
+  FView.Query.Source := TAtlasCompareSource.BranchPoint;
+  Assert.IsTrue(FView.InEditor);
+  FView.Query.Source := TAtlasCompareSource.Commit;
+  Assert.IsFalse(FView.InEditor);
+  FView.Query.Source := TAtlasCompareSource.Texts;
+  Assert.IsFalse(FView.InEditor);
 end;
 
 initialization

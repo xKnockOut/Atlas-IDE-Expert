@@ -22,6 +22,13 @@ type
     /// <summary>Nicht deutbare Zeilen werden mit ihrer Nummer genannt; Leerzeilen und geleerte Zeilen nicht.</summary>
     [Test]
     procedure ParseNamesBadLines;
+    /// <summary>Unbekannte Bewertungen (Tippfehler) werden mit ihrer Zeile in der Datei genannt; eine leere gilt ohne
+    /// Meldung als offen.</summary>
+    [Test]
+    procedure UnknownVerdictsNameTheirLine;
+    /// <summary>Genannt werden nur die ersten, danach „…“.</summary>
+    [Test]
+    procedure UnknownVerdictsAreLimited;
     /// <summary>Eine leere Datei bekommt Kopfzeile und Zeilen, die Parse wieder liest.</summary>
     [Test]
     procedure CsvRoundTrip;
@@ -69,6 +76,13 @@ const
     'unused-variable,"jvcl/run/a,b.pas",8,falsch,2026-12-01'#13#10 +
     'empty-except,Indy/Lib/IdTCP.pas,12,offen,2026-12-18'#13#10;
 
+  cTypoCsv = 'Regel-ID;Datei;Zeile;Bewertung'#13#10 +
+    'a;x.pas;1;flasch'#13#10 +
+    'a;x.pas;2;'#13#10 +
+    #13#10 +
+    'a;x.pas;3;Richtig'#13#10 +
+    'a;x.pas;4;ok'#13#10;
+
 /// <summary>Bewertungen aus ACsv, in dem sich jede Zeile deuten lässt.</summary>
 function Ratings(const ACsv: string): TArray<TCorpusRating>;
 var
@@ -80,6 +94,7 @@ end;
 
 function Rating(const ARule, AFile: string; ALine: Integer; const AVerdict: string): TCorpusRating;
 begin
+  Result := Default(TCorpusRating);
   Result.RuleId := ARule;
   Result.FileName := AFile;
   Result.Line := ALine;
@@ -132,6 +147,25 @@ begin
   Assert.AreEqual(8, mBadLines[3], 'anderer Trenner als die Kopfzeile');
   TCorpusRatings.Parse('Regel-ID,Datei,Zeile,Datum,Bewertung', mBadLines);
   Assert.AreEqual(1, Integer(Length(mBadLines)), 'Spalten vertauscht');
+end;
+
+procedure TCorpusRatingsTests.UnknownVerdictsNameTheirLine;
+begin
+  Assert.AreEqual('2 („flasch“), 6 („ok“)', TCorpusRatings.UnknownVerdicts(Ratings(cTypoCsv)));
+  Assert.AreEqual('', TCorpusRatings.UnknownVerdicts(Ratings(cCsv)));
+end;
+
+procedure TCorpusRatingsTests.UnknownVerdictsAreLimited;
+var
+  mCsv: string;
+  mIndex: Integer;
+begin
+  mCsv := '';
+  for mIndex := 1 to TCorpusRatings.cShownLines + 1 do
+  begin
+    mCsv := mCsv + Format('a,x.pas,%d,ja,'#10, [mIndex]);
+  end;
+  Assert.EndsWith('10 („ja“), …', TCorpusRatings.UnknownVerdicts(Ratings(mCsv)));
 end;
 
 procedure TCorpusRatingsTests.AdditionFitsTheFile;

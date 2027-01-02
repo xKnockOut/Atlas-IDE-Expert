@@ -12,6 +12,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.ConditionalSymbols,
   Atlas.Common.Completion.Request,
@@ -74,6 +75,8 @@ type
     UnitFilesFor: TCompletionUnitFilesFunc;
     /// <summary>Namen nicht eingebundener Bibliotheks-Units (#4020); ohne Zuweisung keine.</summary>
     LibraryNamesFor: TCompletionLibraryNamesFunc;
+    /// <summary>Findet der Compiler eine Unit der Bibliothek (#4338)? Ohne Zuweisung jede.</summary>
+    UnitUsableFor: TUnitUsableForFunc;
     /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579); ohne Zuweisung die
     /// eingebauten.</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;

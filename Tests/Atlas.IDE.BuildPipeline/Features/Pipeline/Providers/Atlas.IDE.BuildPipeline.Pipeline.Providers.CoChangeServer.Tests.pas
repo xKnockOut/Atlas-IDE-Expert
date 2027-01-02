@@ -19,6 +19,13 @@ type
     /// <summary>Ohne Arbeitskopie: keine Befunde, aber der Grund.</summary>
     [Test]
     procedure AnswerCarriesTheReason;
+    /// <summary>Ob es Regeln gibt, sagt „rules“; Grund oder Befunde eines älteren Servers belegen sie auch
+    /// (#4320).</summary>
+    [Test]
+    procedure AnswerSaysWhetherRulesExist;
+    /// <summary>Ungespeicherte Dateien gehen mit, ohne sie bleibt die Anfrage wie bisher (#4320).</summary>
+    [Test]
+    procedure QuerySendsUnsavedFiles;
     /// <summary>Fehler des Servers, unlesbare oder fehlende Antwort: keine Prüfung.</summary>
     [Test]
     procedure ErrorOrJunkMeansNoCheck;
@@ -83,6 +90,36 @@ begin
   Assert.AreEqual('keine Arbeitskopie', mAnswer.Note);
 end;
 
+procedure TAtlasCoChangeServerTests.AnswerSaysWhetherRulesExist;
+var
+  mAnswer: TAtlasGateCoChangeAnswer;
+begin
+  Assert.IsTrue(Answer('{"files":[],"rules":true}', mAnswer));
+  Assert.IsTrue(mAnswer.HasRules);
+  Assert.IsTrue(Answer('{"files":[]}', mAnswer));
+  Assert.IsFalse(mAnswer.HasRules, 'ohne Regeln');
+  Assert.IsTrue(Answer('{"files":[],"note":"svn fehlt"}', mAnswer));
+  Assert.IsTrue(mAnswer.HasRules, 'Grund');
+  Assert.IsTrue(Answer('{"files":[{"file":"A.pas","diagnostics":[{"severity":2,"message":"fehlt"}]}]}', mAnswer));
+  Assert.IsTrue(mAnswer.HasRules, 'Befund');
+end;
+
+procedure TAtlasCoChangeServerTests.QuerySendsUnsavedFiles;
+var
+  mFake: TAtlasLspSessionFake;
+  mAnswer: TAtlasGateCoChangeAnswer;
+begin
+  mFake := TAtlasLspSessionFake.Create('"result":{"files":[]}');
+  try
+    Server(mFake.Session).Query('K.dproj', TArray<string>.Create('A.md', 'B.pas'), 300, mAnswer);
+    Assert.Contains(mFake.Sent, '"unsaved":["A.md","B.pas"]');
+    Server(mFake.Session).Query('K.dproj', nil, 300, mAnswer);
+    Assert.DoesNotContain(mFake.Sent, 'unsaved');
+  finally
+    mFake.Free;
+  end;
+end;
+
 procedure TAtlasCoChangeServerTests.ErrorOrJunkMeansNoCheck;
 var
   mAnswer: TAtlasGateCoChangeAnswer;
@@ -98,10 +135,10 @@ var
   mFake: TAtlasLspSessionFake;
   mAnswer: TAtlasGateCoChangeAnswer;
 begin
-  Assert.IsFalse(Server(nil).Query('K.dproj', 300, mAnswer));
+  Assert.IsFalse(Server(nil).Query('K.dproj', nil, 300, mAnswer));
   mFake := TAtlasLspSessionFake.Create('"result":{"files":[],"note":"svn fehlt"}');
   try
-    Assert.IsTrue(Server(mFake.Session).Query('K.dproj', 300, mAnswer));
+    Assert.IsTrue(Server(mFake.Session).Query('K.dproj', nil, 300, mAnswer));
     Assert.AreEqual('svn fehlt', mAnswer.Note);
     Assert.IsTrue(mFake.Sent.Contains(TAtlasCoChangeServer.cCommand), 'Befehl');
     Assert.IsTrue(mFake.Sent.Contains('K.dproj'), 'Projekt als Argument');
@@ -110,7 +147,7 @@ begin
   end;
   mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
   try
-    Assert.IsFalse(Server(mFake.Session).Query('K.dproj', 300, mAnswer));
+    Assert.IsFalse(Server(mFake.Session).Query('K.dproj', nil, 300, mAnswer));
   finally
     mFake.Free;
   end;

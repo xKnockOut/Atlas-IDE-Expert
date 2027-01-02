@@ -24,6 +24,8 @@ type
     Events: TArray<TAtlasReleaseBuildEvent>;
     /// <summary>Dieselben Ereignisse in der Sicht der IDE, gleiche Reihenfolge; nil = die IDE liefert keine.</summary>
     IdeEvents: TArray<TAtlasReleaseBuildEvent>;
+    /// <summary>Optionen der Prüfregel release-build-events (#4320), wie im Release-Wächter.</summary>
+    Rule: TAtlasBuildEventRule;
   end;
 
   /// <summary>Ein Ereignis der Anzeige: Befehl und Fehlerverhalten in der Sicht der IDE, dazu die Befunde der

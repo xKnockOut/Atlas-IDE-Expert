@@ -245,7 +245,7 @@ end;
 function ProjectOf(const AContext: TMcpToolContext; const AProject: string; AOptional: Boolean): string;
 begin
   try
-    Result := TMcpTestRuns.ProjectOf(AContext.Root, AProject, AContext.Encodings);
+    Result := TMcpTestRuns.ProjectOf(AContext.Guard, AContext.Root, AProject, AContext.Encodings);
   except
     on EMcpToolError do
     begin

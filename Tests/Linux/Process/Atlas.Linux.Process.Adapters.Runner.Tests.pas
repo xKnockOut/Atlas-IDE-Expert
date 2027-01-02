@@ -72,6 +72,12 @@ type
     /// <summary>Ohne WholeTree liest der Lauf wie bisher bis zum Ende der Ausgabe, auch die eines Enkels.</summary>
     [Test]
     procedure WithoutTreeReadsToEnd;
+    /// <summary>Ohne WholeTree: Ein Enkel, der seine Ausgabe umleitet, hält den Lauf nicht auf (#4330).</summary>
+    [Test]
+    procedure RedirectedGrandchildDoesNotDelay;
+    /// <summary>Der Prozess erbt nur stdin, stdout und stderr (#4330).</summary>
+    [Test]
+    procedure InheritsOnlyStandardStreams;
     /// <summary>LowPriority gilt auch für alles, was der Prozess startet.</summary>
     [Test]
     procedure LowPriorityIsInherited;
@@ -429,6 +435,26 @@ var
 begin
   Assert.AreEqual(2, Shell('(sleep 0.5; echo spaet) & echo fertig; exit 2', '', mLines));
   Assert.AreEqual('fertig|spaet|', mLines);
+end;
+
+procedure TLinuxProcessRunnerTests.RedirectedGrandchildDoesNotDelay;
+var
+  mLines: string;
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  Assert.AreEqual(0, Shell('sleep 20 </dev/null >/dev/null 2>&1 & echo fertig', '', mLines));
+  Assert.AreEqual('fertig|', mLines);
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < 10000, 'Dauer in ms: ' + IntToStr(mWatch.ElapsedMilliseconds));
+end;
+
+procedure TLinuxProcessRunnerTests.InheritsOnlyStandardStreams;
+var
+  mLines: string;
+begin
+  // ls läuft als eigener Prozess: Sein Deskriptor für den Ordner steht nicht in der Liste der Shell.
+  Assert.AreEqual(0, Shell('ls /proc/$$/fd; exit 0', '', mLines));
+  Assert.AreEqual('0|1|2|', mLines);
 end;
 
 procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;

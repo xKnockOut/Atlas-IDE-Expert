@@ -11,7 +11,8 @@ uses
   Atlas.IDE.Build.Twin.Contract;
 
 type
-  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
+  /// <summary>AWork im Hintergrund, danach ADone im Hauptthread, auch wenn die Sicherung die Funktion inzwischen
+  /// abgeschaltet hat: Der Ablauf wartet darauf. False, wenn nichts gestartet wurde.</summary>
   TAtlasTwinBackground = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Öffnet die Arbeitskopie des Ordners AFolder; ihre Aufrufe von git bzw. svn enden mit ACancelled.
@@ -44,7 +45,8 @@ type
     Background: TAtlasTwinBackground;
     /// <summary>Öffnet eine Arbeitskopie (im Hintergrund aufgerufen).</summary>
     OpenCopy: TAtlasTwinOpenCopy;
-    /// <summary>Prozessläufer für die Testprogramme.</summary>
+    /// <summary>Prozessläufer für die Testprogramme; er verwirft ihre Ausgabe, statt sie bei zu viel davon zu
+    /// beenden.</summary>
     NewRunner: TAtlasTwinNewRunner;
     /// <summary>Zeile in das Meldungsfenster.</summary>
     Message: TProc<string>;

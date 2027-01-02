@@ -49,6 +49,10 @@ type
     /// Laufschlüssel.</summary>
     [Test]
     procedure LicenseFileChangesProjectAndDeclarations;
+    /// <summary>Eine Bibliotheks-Unit, die jünger ist als die Map-Datei, macht diese ungültig: Die Stückliste rechnet
+    /// neu.</summary>
+    [Test]
+    procedure NewerLibraryUnitOutdatesMap;
     [Test]
     procedure HiddenFoldersDoNotCount;
     /// <summary>Eine übersetzte Unit ohne Quelltext, ein Package aus requires und ein Suchpfad kommen dazu oder fallen
@@ -201,10 +205,12 @@ begin
   FFolder := '';
 end;
 
-/// <summary>Angaben mit der Projekt-Unit AFileName, gelesen von der Platte.</summary>
-function InputsWith(const AFileName: string): TCoreFindingsInputs;
+/// <summary>Angaben mit der Projekt-Unit AFileName, gelesen von der Platte, und der Bibliotheks-Unit ALibraryUnit ('' =
+/// keine).</summary>
+function InputsWith(const AFileName: string; const ALibraryUnit: string = ''): TCoreFindingsInputs;
 var
-  mUnit: TUnitIndex;
+  mUnit, mLibrary: TUnitIndex;
+  mUnits: TArray<TUnitIndex>;
   mStamps: ICoreContentStamps;
 begin
   mStamps := TCoreContentStamps.Create('');
@@ -212,7 +218,16 @@ begin
   mUnit.UnitName := 'U';
   mUnit.FileName := AFileName;
   mUnit.Hash := TIndexCache.HashOf(cUnitText);
-  Result := TCoreFindingsInputs.Create([mUnit], nil,
+  mUnits := TArray<TUnitIndex>.Create(mUnit);
+  if ALibraryUnit <> '' then
+  begin
+    mLibrary := Default(TUnitIndex);
+    mLibrary.UnitName := TPath.GetFileNameWithoutExtension(ALibraryUnit);
+    mLibrary.FileName := ALibraryUnit;
+    mLibrary.Library_ := True;
+    mUnits := mUnits + TArray<TUnitIndex>.Create(mLibrary);
+  end;
+  Result := TCoreFindingsInputs.Create(mUnits, nil,
     function(const AName: string; out AText: string): Boolean
     begin
       Result := TFile.Exists(AName);
@@ -350,6 +365,36 @@ begin
   Assert.AreEqual(mBefore.Key, mAfter.Key);
   Assert.AreEqual(mBefore.Project, mAfter.Project);
   Assert.AreEqual(mBefore.Declarations, mAfter.Declarations);
+end;
+
+procedure TCoreFindingsCacheTests.NewerLibraryUnitOutdatesMap;
+var
+  mBefore: string;
+
+  function ProjectState: string;
+  var
+    mInputs: TCoreFindingsInputs;
+    mState: ICoreFindingsState;
+  begin
+    mInputs := InputsWith(Path('U.pas'), Path('lib/B.pas'));
+    try
+      mInputs.AddFolder(Path('quelle'));
+      mState := mInputs.State;
+    finally
+      mInputs.Free;
+    end;
+    Result := mState.StateOf(Path('U.pas'), cUnitText).Project;
+  end;
+
+begin
+  PutFile('lib/B.pas', 'unit B;');
+  PutFile('quelle/App.dproj', '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>App.dpr</MainSource></PropertyGroup></Project>');
+  PutFile('quelle/App.map', 'Karte');
+  TFile.SetLastWriteTime(Path('lib/B.pas'), Now - 1);
+  mBefore := ProjectState;
+  TFile.SetLastWriteTime(Path('lib/B.pas'), Now + 1);
+  Assert.AreNotEqual(mBefore, ProjectState);
 end;
 
 procedure TCoreFindingsCacheTests.LicenseFileChangesProjectAndDeclarations;

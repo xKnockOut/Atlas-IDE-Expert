@@ -125,4 +125,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.TypedExpressions.Shared', cTexts);
+
 end.

@@ -12,6 +12,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract,
   Atlas.Common.Sbom.Contract,
   Core.Workspace.Setup,
   Atlas.Common.Documents.Contract;
@@ -88,6 +89,10 @@ type
     /// Reihenfolge bleibt.</summary>
     class function ExpandedSettings(const AEntries: TArray<TSbomComponentSetting>;
       const AVariables: TArray<TPair<string, string>>): TArray<TSbomComponentSetting>; static;
+    /// <summary>Setzt die noch leeren Angaben AConfig und APlatform so, wie die Stückliste des Projekts AProject sie
+    /// ohne Angabe wählt: Release und Win32, wenn das Projekt sie hat; sonst bleiben sie leer (Vorgabe der Datei).
+    /// </summary>
+    class procedure DefaultTarget(const AProject: TProjectInfo; var AConfig, APlatform: string); static;
     /// <summary>Stückliste je Projekt bilden und, außer bei DryRun, schreiben. False mit Grund in AError, wenn das
     /// Ziel fehlt, ein Projekt sich nicht lesen oder die Zieldatei sich nicht schreiben lässt; AEntries enthält
     /// dann, was bis dahin entstand.</summary>
@@ -111,7 +116,6 @@ uses
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
@@ -256,6 +260,18 @@ begin
   end;
 end;
 
+class procedure TCoreSbom.DefaultTarget(const AProject: TProjectInfo; var AConfig, APlatform: string);
+begin
+  if (AConfig = '') and (IndexText(cDefaultConfig, AProject.Configs) >= 0) then
+  begin
+    AConfig := cDefaultConfig;
+  end;
+  if (APlatform = '') and (IndexText(cDefaultPlatform, AProject.Platforms) >= 0) then
+  begin
+    APlatform := cDefaultPlatform;
+  end;
+end;
+
 class function TCoreSbom.ProjectsOf(const ATarget: string; const AEncodings: IFileEncodings;
   out AProjects: TArray<string>; out AIsGroup: Boolean;
   out AError: string): Boolean;
@@ -385,15 +401,8 @@ begin
   FPlatform := '';
   mProject := ReadProject(AProjectFile);
   FConfig := FRequest.Config;
-  if (FConfig = '') and (IndexText(cDefaultConfig, mProject.Configs) >= 0) then
-  begin
-    FConfig := cDefaultConfig;
-  end;
   FPlatform := FRequest.Platform;
-  if (FPlatform = '') and (IndexText(cDefaultPlatform, mProject.Platforms) >= 0) then
-  begin
-    FPlatform := cDefaultPlatform;
-  end;
+  TCoreSbom.DefaultTarget(mProject, FConfig, FPlatform);
   AError := TDprojReader.CheckTarget(mProject, FConfig, FPlatform);
   Result := AError = '';
 end;

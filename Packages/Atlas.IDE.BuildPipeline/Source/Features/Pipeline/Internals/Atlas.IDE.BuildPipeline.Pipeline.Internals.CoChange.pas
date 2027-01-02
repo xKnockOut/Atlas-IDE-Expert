@@ -9,7 +9,11 @@
 /// - Offene Begleitänderungen stehen im Meldungsfenster, sobald eine dazukommt, nicht bei jedem Build wieder und beim
 ///   Erzeugen einer Projektgruppe nicht je Projekt. Wie viele offen sind, nennt der Schritt jedes Mal.
 /// - Warum nichts geprüft wurde (keine Arbeitskopie, Versionsverwaltung fehlt, keine Antwort), steht je Grund einmal
-///   je Sitzung da; dass nichts geprüft wurde, nennt der Schritt jedes Mal.
+///   je Sitzung da; dass nichts geprüft wurde, nennt der Schritt jedes Mal. Ohne Antwort gilt beides nur für Projekte,
+///   die in dieser Sitzung zuletzt mit Regeln geantwortet haben (#4320): Die meisten Projekte haben kein coChange.
+/// - Zeit (#4320): Die Frage startet git oder svn und bekommt darum ein eigenes Zeitlimit statt nur der Restzeit der
+///   Prüfung; hat das Projekt zuletzt ohne Regeln geantwortet, bleibt es bei der Restzeit. Antworten merkt Atlas nicht:
+///   Ein veralteter Befund hielte den Build auf oder ließe ihn durch.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Internals.CoChange;
 
@@ -34,6 +38,14 @@ type
     FOpen: TDictionary<string, TArray<string>>;
     /// <summary>Schon genannte Gründe dieser Sitzung.</summary>
     FReasons: TDictionary<string, Boolean>;
+    /// <summary>Hatte das Projekt (groß) bei seiner letzten Antwort Regeln? Fehlt, solange es nie geantwortet hat.
+    /// </summary>
+    FRules: TDictionary<string, Boolean>;
+    /// <summary>Läuft ein Gruppenlauf, und wie viele ms gingen darin schon an die Begleitänderungen (#4320)?</summary>
+    FInGroup: Boolean;
+    FSpentMs: Int64;
+    /// <summary>Hat AProject in dieser Sitzung geantwortet, zuletzt mit Regeln (ARules True) bzw. ohne?</summary>
+    function Answered(const AProject: TAtlasCompileProject; ARules: Boolean): Boolean;
     /// <summary>Was AProject zuletzt offen hatte und nicht mehr unter AKeys steht, ist behoben: Taucht es wieder auf,
     /// ist es neu, auch für die anderen Projekte.</summary>
     procedure ForgetResolved(const AProject: string; const AKeys: TArray<string>);
@@ -46,11 +58,20 @@ type
     constructor Create(const AQuery: TAtlasGateCoChangeFunc; const AReport: TAtlasGateCoChangeReport);
     /// <summary>Gibt die gemerkten Meldungen frei.</summary>
     destructor Destroy; override;
+    /// <summary>Ein Gruppenlauf beginnt: Seine Projekte teilen sich das eigene Zeitlimit.</summary>
+    procedure GroupStarted;
+    /// <summary>Der Gruppenlauf ist zu Ende.</summary>
+    procedure GroupFinished;
+    /// <summary>Was vom eigenen Zeitlimit (cCoChangeTimeoutMs) für diesen Lauf übrig ist, in ms.</summary>
+    function OwnMs: Integer;
+    /// <summary>AMs Millisekunden gingen an eine Prüfung.</summary>
+    procedure Spend(AMs: Int64);
     /// <summary>Fragt nach den Begleitänderungen zu AProject und meldet die offenen; liefert die Befunde mit
-    /// Schweregrad Fehler, in AInfo die Zahl der übrigen und ob die Prüfung ausfiel. Ohne verbleibende Zeit
-    /// (ATimeoutMs &lt;= 0) keine Frage.</summary>
-    function Check(const AProject: TAtlasCompileProject; ATimeoutMs: Integer; out AInfo: TAtlasGateCoChangeInfo):
-      TAtlasGateFindings;
+    /// Schweregrad Fehler, in AInfo die Zahl der übrigen und ob die Prüfung ausfiel. Gewartet wird bis zum größeren
+    /// Wert aus der Restzeit ATimeoutMs und dem eigenen Zeitlimit AOwnMs, bei einem Projekt ohne Regeln nur die
+    /// Restzeit; ohne verbleibende Zeit (&lt;= 0) keine Frage.</summary>
+    function Check(const AProject: TAtlasCompileProject; ATimeoutMs, AOwnMs: Integer;
+      out AInfo: TAtlasGateCoChangeInfo): TAtlasGateFindings;
   end;
 
 implementation
@@ -58,8 +79,10 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Lsp.Contract;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate;
 
 /// <summary>Schlüssel der Befunde aus Datei (voller Pfad) und Meldung.</summary>
 function KeysOf(const AFindings: TAtlasGateFindings): TArray<string>;
@@ -83,14 +106,48 @@ begin
   FReported := TDictionary<string, Boolean>.Create;
   FOpen := TDictionary<string, TArray<string>>.Create;
   FReasons := TDictionary<string, Boolean>.Create;
+  FRules := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TAtlasGateCoChange.Destroy;
 begin
+  FRules.Free;
   FReasons.Free;
   FOpen.Free;
   FReported.Free;
   inherited;
+end;
+
+procedure TAtlasGateCoChange.GroupStarted;
+begin
+  FInGroup := True;
+  FSpentMs := 0;
+end;
+
+procedure TAtlasGateCoChange.GroupFinished;
+begin
+  FInGroup := False;
+end;
+
+function TAtlasGateCoChange.OwnMs: Integer;
+begin
+  Result := TAtlasBuildGateCheck.cCoChangeTimeoutMs;
+  if FInGroup then
+  begin
+    Result := Integer(Max(0, Result - FSpentMs));
+  end;
+end;
+
+procedure TAtlasGateCoChange.Spend(AMs: Int64);
+begin
+  Inc(FSpentMs, AMs);
+end;
+
+function TAtlasGateCoChange.Answered(const AProject: TAtlasCompileProject; ARules: Boolean): Boolean;
+var
+  mRules: Boolean;
+begin
+  Result := FRules.TryGetValue(TPathKeys.KeyOf(AProject.FileName), mRules) and (mRules = ARules);
 end;
 
 procedure TAtlasGateCoChange.ForgetResolved(const AProject: string; const AKeys: TArray<string>);
@@ -151,27 +208,37 @@ begin
   end;
 end;
 
-function TAtlasGateCoChange.Check(const AProject: TAtlasCompileProject; ATimeoutMs: Integer;
+function TAtlasGateCoChange.Check(const AProject: TAtlasCompileProject; ATimeoutMs, AOwnMs: Integer;
   out AInfo: TAtlasGateCoChangeInfo): TAtlasGateFindings;
 var
+  mTimeoutMs: Integer;
   mAnswer: TAtlasGateCoChangeAnswer;
   mFinding: TAtlasGateFinding;
   mOpen: TAtlasGateFindings;
 begin
   Result := nil;
   AInfo := Default(TAtlasGateCoChangeInfo);
-  AInfo.Skipped := True;
-  if ATimeoutMs <= 0 then
+  AInfo.Skipped := Answered(AProject, True);
+  mTimeoutMs := ATimeoutMs;
+  if not Answered(AProject, False) then
+  begin
+    mTimeoutMs := Max(ATimeoutMs, AOwnMs);
+  end;
+  if mTimeoutMs <= 0 then
   begin
     Exit;
   end;
-  if not FQuery(AProject, ATimeoutMs, mAnswer) then
+  if not FQuery(AProject, mTimeoutMs, mAnswer) then
   begin
-    mAnswer := Default(TAtlasGateCoChangeAnswer);
-    mAnswer.Unanswered := True;
-    ReportReason(AProject, mAnswer);
+    if AInfo.Skipped then
+    begin
+      mAnswer := Default(TAtlasGateCoChangeAnswer);
+      mAnswer.Unanswered := True;
+      ReportReason(AProject, mAnswer);
+    end;
     Exit;
   end;
+  FRules.AddOrSetValue(TPathKeys.KeyOf(AProject.FileName), mAnswer.HasRules);
   ReportReason(AProject, mAnswer);
   AInfo.Skipped := mAnswer.Note <> '';
   mOpen := nil;

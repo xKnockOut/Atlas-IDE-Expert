@@ -4,6 +4,10 @@
 # Eintrag mit Begründung in reason; die atlas-baseline.json dort ist die lokale, nicht eingecheckte). Jeder Treffer
 # außerhalb der Baseline lässt das Skript scheitern, auch Hinweise.
 #
+# Die Packages Atlas.Plugin, Atlas.Text, Atlas.Windows und Atlas.WinBase prüft es nur mit unit-without-test (--rules,
+# ohne Baseline, #4322): atlas.json nennt sie als Quellen dieser Regel; mit allen Regeln dauerte Atlas.Plugin allein über
+# vier Minuten.
+#
 # Aufruf: Tools/Linux/Check-IndexRules.sh [<AtlasServer>] [--seit <Ref>] [--index-cache <Ordner>]
 #
 #   <AtlasServer>  Programm (Standard: Output/Linux64/Bin/AtlasServer, sonst AtlasServer aus PATH)
@@ -67,7 +71,11 @@ if [[ -n "$SEIT" ]]; then
 fi
 
 FAILED=0
-for TARGET in Application Packages/Atlas.Common; do
+for TARGET in Application Packages/Atlas.Common Packages/Atlas.{Plugin,Text,Windows,WinBase}; do
+  case "$TARGET" in
+    Application | Packages/Atlas.Common) RULES=(--baseline "$TARGET/atlas-baseline-ci.json") ;;
+    *) RULES=(--rules unit-without-test) ;;
+  esac
   UNITS=()
   if [[ -n "$SEIT" ]]; then
     AUSWAHL="$(sed -n "s|^$TARGET/||p" "$WORK/geaendert.txt" "$WORK/tests.txt" | sort -u | paste -sd, -)"
@@ -79,7 +87,7 @@ for TARGET in Application Packages/Atlas.Common; do
   fi
   REPORT="$WORK/$(basename "$TARGET").json"
   CODE=0
-  "$SERVER" --check "$TARGET" --root . --baseline "$TARGET/atlas-baseline-ci.json" "${UNITS[@]}" "${CACHE[@]}" \
+  "$SERVER" --check "$TARGET" --root . "${RULES[@]}" "${UNITS[@]}" "${CACHE[@]}" \
     --format json --fail-on never --output "$REPORT" || CODE=$?
   if [[ "$CODE" -ne 0 ]]; then
     echo "$TARGET: Lauf gescheitert (Exit-Code $CODE)" >&2

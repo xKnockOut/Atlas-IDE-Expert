@@ -160,13 +160,13 @@ uses
   {$ENDIF}
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.TestSupport,
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Providers.Git.Internals.SplitCalls,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -241,7 +241,7 @@ end;
 procedure TAtlasGitCommitSplitTests.Setup;
 begin
   FPlan := Default(TAtlasVcsSplitPlan);
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  FGit := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Providers.Git.Internals.CommitSplit.Tests');
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Split-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(FFolder);
   if FGit = '' then

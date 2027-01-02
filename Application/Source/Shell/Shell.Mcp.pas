@@ -141,17 +141,13 @@ begin
     end;
 end;
 
-/// <summary>Meldet die Aufrufstatistik (#2611) von AService für die Statusdatei an (Abschnitt mcp); ohne Statistik
-/// nichts.</summary>
+/// <summary>Meldet die Aufrufstatistik (#2611) von AService für die Statusdatei an (Abschnitt mcp). Ob sie gilt, steht
+/// erst nach dem Laden fest; ohne mcp.statistics ist der Abschnitt dann leer.</summary>
 procedure ShowStatistics(const AService: IMcpService; const ARoot: string);
 var
   mService: IMcpService;
   mRoot: string;
 begin
-  if AService.StatisticsJson = '' then
-  begin
-    Exit;
-  end;
   mService := AService;
   mRoot := ARoot;
   TServerActivity.Shared.SetDetails(
@@ -172,10 +168,7 @@ begin
   begin
     Exit;
   end;
-  if AService.StatisticsJson <> '' then
-  begin
-    TServerActivity.Shared.SetDetails(nil);
-  end;
+  TServerActivity.Shared.SetDetails(nil);
   mSession := AService.FinishStatistics(TServerStatusFile.FolderOf(TIndexCacheDirectory.DefaultRoot),
     TServerPlatform.CurrentProcessId);
   if not mSession.Counted then

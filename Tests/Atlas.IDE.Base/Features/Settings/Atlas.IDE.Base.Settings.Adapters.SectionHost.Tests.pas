@@ -34,6 +34,18 @@ type
     /// <summary>Nach dem Schließen der Seite entsteht nichts mehr.</summary>
     [Test]
     procedure ClosedPageAddsNothing;
+    /// <summary>Zahl, Text und Auswahl eines Abschnitts bekommen ihren Punkt am Element der Seite.</summary>
+    [Test]
+    procedure OwnInputsAreMarkedOnTheirControl;
+    /// <summary>Überschrift und Hinweis stehen ohne Einstellung auf der Seite.</summary>
+    [Test]
+    procedure TitleAndHintNeedNoSetting;
+    /// <summary>Anhang, Sperre und Auffrischen erreichen die Seite mit den richtigen Elementen.</summary>
+    [Test]
+    procedure PageGetsRowAnchorAndLock;
+    /// <summary>Auskünfte kommen von der Seite: Fenster bereit, Einstellung vorhanden, Sprung dorthin.</summary>
+    [Test]
+    procedure AnswersComeFromThePage;
   end;
 
 implementation
@@ -54,6 +66,8 @@ type
     FLog: string;
     /// <summary>Hält AText fest und liefert das Element.</summary>
     function Added(const AText: string): TComponent;
+    /// <summary>Name von AComponent im Protokoll; „Element“ für das der Seite.</summary>
+    function NameIn(AComponent: TComponent): string;
   public
     /// <summary>Seite mit dem Element AControl; AOpen: Sie lebt noch.</summary>
     constructor Create(AControl: TComponent; AOpen: Boolean);
@@ -115,6 +129,19 @@ begin
   Result := FControl;
 end;
 
+function TFakePage.NameIn(AComponent: TComponent): string;
+begin
+  Result := 'fremd';
+  if AComponent = FControl then
+  begin
+    Result := 'Element';
+  end
+  else if AComponent = nil then
+  begin
+    Result := 'nichts';
+  end;
+end;
+
 function TFakePage.IsOpen: Boolean;
 begin
   Result := FOpen;
@@ -127,7 +154,7 @@ end;
 
 function TFakePage.AddHint(const AText: string; AHeight: Integer): TComponent;
 begin
-  Result := Added('Hinweis ' + AText);
+  Result := Added('Hinweis ' + AText + ' ' + AHeight.ToString);
 end;
 
 function TFakePage.AddCheck(const ACaption: string): TComponent;
@@ -179,11 +206,12 @@ end;
 procedure TFakePage.Mark(AControl: TComponent; const AKeys: TArray<string>; AMark: Boolean);
 begin
   Added(Format('Punkt %s %d', [string.Join(',', AKeys), Ord(AMark)]));
+  Assert.IsTrue(AControl = FControl, 'Punkt am Element der Seite');
 end;
 
 procedure TFakePage.Attach(ARow, AAnchor: TComponent);
 begin
-  Added('Anhang');
+  Added('Anhang ' + NameIn(ARow) + ' an ' + NameIn(AAnchor));
 end;
 
 procedure TFakePage.Changed;
@@ -193,16 +221,17 @@ end;
 
 procedure TFakePage.Allow(AControl: TComponent; AEnabled: Boolean);
 begin
-  Added('Sperre');
+  Added('Sperre ' + NameIn(AControl) + ' ' + BoolToStr(AEnabled, True));
 end;
 
 function TFakePage.ListReady(AControl: TComponent): Boolean;
 begin
-  Result := FOpen;
+  Result := FOpen and (AControl = FControl);
 end;
 
 function TFakePage.Reveal(const AKey: string): Boolean;
 begin
+  Added('Sprung ' + AKey);
   Result := AKey = 'da';
 end;
 
@@ -299,6 +328,74 @@ begin
   Assert.IsTrue(mHost.AddModuleSwitch('a') = nil);
   Assert.IsTrue(mHost.AddChoice('e', 'E', TArray<string>.Create('eins'), nil) = nil);
   Assert.AreEqual('', mPage.TakeLog);
+end;
+
+procedure TAtlasSettingsSectionHostTests.OwnInputsAreMarkedOnTheirControl;
+var
+  mPage: TFakePage;
+  mHost: IAtlasSettingsSectionHost;
+  mKeys: TArray<string>;
+begin
+  mPage := TFakePage.Create(FControl, True);
+  mHost := TAtlasSettingsSectionHost.Create(mPage);
+  mKeys := TArray<string>.Create('x', 'y');
+  Assert.IsTrue(mHost.AddOwnNumber('B', mKeys) = FControl);
+  Assert.AreEqual('Zahl B;Punkt x,y 1;', mPage.TakeLog);
+  Assert.IsTrue(mHost.AddOwnText('C', mKeys) = FControl);
+  Assert.AreEqual('Text C;Punkt x,y 1;', mPage.TakeLog);
+  Assert.IsTrue(mHost.AddOwnChoice('E', TArray<string>.Create('eins', 'zwei'), mKeys) = FControl);
+  Assert.AreEqual('Auswahl E eins,zwei;Punkt x,y 1;', mPage.TakeLog, 'Anzeige und Schlüssel nicht vertauscht');
+end;
+
+procedure TAtlasSettingsSectionHostTests.TitleAndHintNeedNoSetting;
+var
+  mPage: TFakePage;
+  mHost: IAtlasSettingsSectionHost;
+begin
+  mPage := TFakePage.Create(FControl, True);
+  mHost := TAtlasSettingsSectionHost.Create(mPage);
+  mHost.AddTitle('Farben');
+  Assert.IsTrue(mHost.AddHint('Gilt sofort.', 40) = FControl);
+  Assert.AreEqual('Titel Farben;Hinweis Gilt sofort. 40;', mPage.TakeLog);
+end;
+
+procedure TAtlasSettingsSectionHostTests.PageGetsRowAnchorAndLock;
+var
+  mPage: TFakePage;
+  mHost: IAtlasSettingsSectionHost;
+begin
+  mPage := TFakePage.Create(FControl, True);
+  mHost := TAtlasSettingsSectionHost.Create(mPage);
+  mHost.Attach(FControl, nil);
+  Assert.AreEqual('Anhang Element an nichts;', mPage.TakeLog);
+  mHost.Attach(nil, FControl);
+  Assert.AreEqual('Anhang nichts an Element;', mPage.TakeLog);
+  mHost.Allow(FControl, False);
+  Assert.AreEqual('Sperre Element False;', mPage.TakeLog);
+  mHost.Allow(FControl, True);
+  Assert.AreEqual('Sperre Element True;', mPage.TakeLog);
+  mHost.Changed;
+  Assert.AreEqual('neu;', mPage.TakeLog);
+end;
+
+procedure TAtlasSettingsSectionHostTests.AnswersComeFromThePage;
+var
+  mHost: IAtlasSettingsSectionHost;
+  mPage: TFakePage;
+  mClosed: IAtlasSettingsSectionHost;
+begin
+  mPage := TFakePage.Create(FControl, True);
+  mHost := TAtlasSettingsSectionHost.Create(mPage);
+  Assert.IsTrue(mHost.ListReady(FControl));
+  Assert.IsFalse(mHost.ListReady(nil), 'fremdes Element');
+  Assert.IsTrue(mHost.Shows('da'));
+  Assert.IsFalse(mHost.Shows('fehlt'));
+  Assert.AreEqual('', mPage.TakeLog, 'Nachfragen springt nicht');
+  Assert.IsTrue(mHost.Reveal('da'));
+  Assert.IsFalse(mHost.Reveal('fehlt'));
+  Assert.AreEqual('Sprung da;Sprung fehlt;', mPage.TakeLog);
+  mClosed := TAtlasSettingsSectionHost.Create(TFakePage.Create(FControl, False) as IAtlasSettingsSectionPage);
+  Assert.IsFalse(mClosed.ListReady(FControl), 'Seite geschlossen');
 end;
 
 initialization

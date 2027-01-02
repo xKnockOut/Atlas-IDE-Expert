@@ -11,6 +11,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Semantics.Contract,
   Core.Workspace.Registry;
 
@@ -44,6 +45,8 @@ type
     UnitFileOf: TCoreUsesUnitFileFunc;
     /// <summary>Namensindex der Bibliothek; nil = nur der Index.</summary>
     LibraryNamesFor: TCoreUsesLibraryNamesFunc;
+    /// <summary>Findet der Compiler eine Unit der Bibliothek (#4338)? nil = jede.</summary>
+    UnitUsableFor: TUnitUsableForFunc;
   end;
 
   /// <summary>Umfeld der uses-Liste je Datei.</summary>
@@ -103,6 +106,45 @@ begin
     end;
 end;
 
+/// <summary>AServices.UnitUsableFor für AUri; nil ohne.</summary>
+function UsableOf(const AServices: TCoreUsesContextServices; const AUri: string): TUnitUsableFunc;
+begin
+  Result := nil;
+  if Assigned(AServices.UnitUsableFor) then
+  begin
+    Result := AServices.UnitUsableFor(AUri);
+  end;
+end;
+
+/// <summary>Die Units aus AUnits, die der Compiler findet; im Index AServices.Index stehen auch Bibliotheks-Units,
+/// deren Quelltext nur im Browsing-Pfad liegt. Projekt-Units bleiben immer.</summary>
+function UsableUnits(const AServices: TCoreUsesContextServices; const AUri: string; const AUnits: TArray<string>):
+  TArray<string>;
+var
+  mUsable: TUnitUsableFunc;
+  mUnit: TUnitIndex;
+  mUnitName: string;
+begin
+  Result := AUnits;
+  mUsable := nil;
+  if AUnits <> nil then
+  begin
+    mUsable := UsableOf(AServices, AUri);
+  end;
+  if not Assigned(mUsable) then
+  begin
+    Exit;
+  end;
+  Result := nil;
+  for mUnitName in AUnits do
+  begin
+    if not AServices.Index.FindUnit(mUnitName, mUnit) or not mUnit.Library_ or mUsable(mUnitName) then
+    begin
+      Result := Result + [mUnitName];
+    end;
+  end;
+end;
+
 /// <summary>Units, die AName laut Namensindex der Bibliothek deklarieren und zum Framework der Datei AUri passen,
 /// höchstens cMaxLibraryUnits.</summary>
 function LibraryUnitsOf(const AServices: TCoreUsesContextServices; const AUri, AName: string): TArray<string>;
@@ -112,6 +154,7 @@ var
   mUnits, mUsed: TArray<string>;
   mDocument: ITextDocument;
   mFramework: TUnitFramework;
+  mUsable: TUnitUsableFunc;
   mUnitName: string;
 begin
   Result := nil;
@@ -130,9 +173,11 @@ begin
     mUsed := TPascalUses.UsedUnitsOf(mDocument.Text);
   end;
   mFramework := TUnitFrameworks.OfProject(mUsed, AServices.Index);
+  mUsable := UsableOf(AServices, AUri);
   for mUnitName in mUnits do
   begin
-    if (Length(Result) < cMaxLibraryUnits) and TUnitFrameworks.Fits(mUnitName, mFramework) then
+    if (Length(Result) < cMaxLibraryUnits) and TUnitFrameworks.Fits(mUnitName, mFramework) and
+      (not Assigned(mUsable) or mUsable(mUnitName)) then
     begin
       Result := Result + [mUnitName];
     end;
@@ -155,7 +200,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Wie ADeclaring; Namen, die der Index nicht kennt, sucht sie im Namensindex der Bibliothek.</summary>
+/// <summary>Wie ADeclaring ohne Units, die der Compiler nicht findet; Namen, die der Index nicht kennt, sucht sie im
+/// Namensindex der Bibliothek.</summary>
 function SuggestingFunc(const AServices: TCoreUsesContextServices; const AUri: string;
   const ADeclaring: TUnitsDeclaringFunc): TUnitsDeclaringFunc;
 var
@@ -165,7 +211,7 @@ begin
   Result :=
     function(const AName: string): TArray<string>
     begin
-      Result := ADeclaring(AName);
+      Result := UsableUnits(mServices, AUri, ADeclaring(AName));
       if (Result = nil) and not IsMemberName(mServices.Index, AName) then
       begin
         Result := LibraryUnitsOf(mServices, AUri, AName);

@@ -4,7 +4,8 @@
 /// Leichter Namensindex der Bibliothek (#4020): nur die Namen auf oberster Ebene im interface-Teil der Units aus
 /// Bibliotheks- und Browsing-Pfaden (TLibraryNameScan), ohne Rümpfe, Verwendungen und Mitglieder.
 /// - Refresh gleicht eine Dateiliste mit einem bekannten Stand ab (Cache oder vorheriger Aufbau): Units mit gleicher
-///   Änderungszeit und Größe werden übernommen, die übrigen gelesen, fehlende entfallen. Bedingte Zweige gelten nach
+///   Änderungszeit und Größe werden übernommen, die übrigen gelesen, fehlende entfallen. Scheitert eine Datei mit
+///   einer Ausnahme, trifft das nur sie: Ihr bekannter Stand bleibt, und Failed zählt sie. Bedingte Zweige gelten nach
 ///   den Symbolen der Quelle; {$I}-Dateien sucht es im Ordner der Unit und in den Ordnern aller Units. Ändert sich nur
 ///   eine Include-Datei, bleibt der bekannte Stand.
 /// - Snapshot macht daraus die flache Liste aller Namen mit Zeichenmaske wie beim Namensindex des Index (#617);
@@ -63,6 +64,10 @@ type
     Reused: Integer;
     /// <summary>Dateien, die fehlen oder nicht lesbar sind.</summary>
     Missing: Integer;
+    /// <summary>Dateien, bei denen Lesen oder Auswerten mit einer Ausnahme endete, und die erste Meldung dazu.
+    /// </summary>
+    Failed: Integer;
+    Error: string;
     /// <summary>Abgebrochen; das Ergebnis ist unvollständig.</summary>
     Cancelled: Boolean;
   end;
@@ -223,6 +228,62 @@ begin
   end;
 end;
 
+type
+  /// <summary>Aus welchem Stand eine Datei in den Namensindex kam.</summary>
+  TFileOutcome = (foMissing, foReused, foScanned);
+
+/// <summary>AFile zu AUnit: AKnown (nil = unbekannt) bei gleicher Änderungszeit und Größe, sonst gelesen wie ReadUnit.
+/// </summary>
+function TakeFile(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; const ASource: TPascalSource;
+  const AKnown: TArray<TLibraryNameUnit>; out AUnit: TLibraryNameUnit): TFileOutcome;
+var
+  mStamp: TDateTime;
+  mSize: Int64;
+begin
+  AUnit := Default(TLibraryNameUnit);
+  Result := foMissing;
+  if not AIo.FileStat(AFile.FileName, mStamp, mSize) then
+  begin
+    Exit;
+  end;
+  if (Length(AKnown) > 0) and (AKnown[0].Size = mSize) and TLibraryNameCache.SameStamp(AKnown[0].Stamp, mStamp) then
+  begin
+    AUnit := AKnown[0];
+    Result := foReused;
+  end
+  else if ReadUnit(AFile, AIo, ASource, AUnit) then
+  begin
+    AUnit.Stamp := mStamp;
+    AUnit.Size := mSize;
+    Result := foScanned;
+  end;
+end;
+
+/// <summary>Wie TakeFile; eine Ausnahme zählt in AStats.Failed, und der bekannte Stand aus AKnown bleibt.</summary>
+function TakeFileSafely(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; const ASource: TPascalSource;
+  const AKnown: TArray<TLibraryNameUnit>; var AStats: TLibraryNameStats; out AUnit: TLibraryNameUnit): TFileOutcome;
+begin
+  try
+    Result := TakeFile(AFile, AIo, ASource, AKnown, AUnit);
+  except
+    // Eine unlesbare Datei nähme sonst der ganzen Bibliothek die Namen; der Aufrufer versucht sie später noch einmal.
+    on E: Exception do
+    begin
+      if AStats.Failed = 0 then
+      begin
+        AStats.Error := E.Message;
+      end;
+      Inc(AStats.Failed);
+      Result := foMissing;
+      if Length(AKnown) > 0 then
+      begin
+        AUnit := AKnown[0];
+        Result := foReused;
+      end;
+    end;
+  end;
+end;
+
 /// <summary>Hashwert (FNV-1a) des Namens AName ohne Groß-/Kleinschreibung für eine Tabelle der Länge ALength
 /// (Zweierpotenz).</summary>
 function NameSlot(const AName: string; ALength: Integer): Integer;
@@ -294,8 +355,7 @@ var
   mResult: TList<TLibraryNameUnit>;
   mFile: TLibraryNameFile;
   mUnit: TLibraryNameUnit;
-  mStamp: TDateTime;
-  mSize: Int64;
+  mBefore: TArray<TLibraryNameUnit>;
   mPos: Integer;
 begin
   AStats := Default(TLibraryNameStats);
@@ -312,25 +372,23 @@ begin
         AStats.Cancelled := True;
         Break;
       end;
-      if not AIo.FileStat(mFile.FileName, mStamp, mSize) then
+      mBefore := nil;
+      if mKnown.TryGetValue(TPathKeys.KeyOf(mFile.FileName), mPos) then
       begin
-        Inc(AStats.Missing);
-      end
-      else if mKnown.TryGetValue(TPathKeys.KeyOf(mFile.FileName), mPos) and (AKnown[mPos].Size = mSize) and
-        TLibraryNameCache.SameStamp(AKnown[mPos].Stamp, mStamp) then
-      begin
-        mResult.Add(AKnown[mPos]);
-        Inc(AStats.Reused);
-      end
-      else if ReadUnit(mFile, AIo, mSource, mUnit) then
-      begin
-        mUnit.Stamp := mStamp;
-        mUnit.Size := mSize;
-        mResult.Add(mUnit);
-        Inc(AStats.Scanned);
-      end
+        mBefore := Copy(AKnown, mPos, 1);
+      end;
+      case TakeFileSafely(mFile, AIo, mSource, mBefore, AStats, mUnit) of
+        foReused:
+          begin
+            mResult.Add(mUnit);
+            Inc(AStats.Reused);
+          end;
+        foScanned:
+          begin
+            mResult.Add(mUnit);
+            Inc(AStats.Scanned);
+          end;
       else
-      begin
         Inc(AStats.Missing);
       end;
     end;

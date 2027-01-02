@@ -131,6 +131,7 @@ begin
   Assert.AreEqual('C:\Temp Ordner\x', mRequest.WorkingDir);
   Assert.IsTrue(mRequest.WholeTree, 'Abbrechen endet auch dcc');
   Assert.IsTrue(mRequest.LowPriority);
+  Assert.IsTrue(mRequest.ConsoleOutput, 'cmd und MSBuild schreiben in der Codepage der Konsole');
 end;
 
 procedure TMsBuildTests.ReadsCompilerLines;

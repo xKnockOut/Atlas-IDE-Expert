@@ -75,4 +75,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Conversions.Shared', cTexts);
+
 end.

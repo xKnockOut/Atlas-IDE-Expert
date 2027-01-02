@@ -116,6 +116,17 @@ type
     /// Nummern.</summary>
     [Test]
     procedure UnclearRatingLinesStopWriting;
+    /// <summary>Eine unbekannte Bewertung (Tippfehler) nennt der Bericht mit ihrer Zeile; die neue Stichprobe entsteht
+    /// trotzdem.</summary>
+    [Test]
+    procedure UnknownVerdictIsReported;
+    /// <summary>Läuft in dem Ordner schon ein Korpuslauf, startet der zweite nicht: Exit-Code 3, nichts geprüft, kein
+    /// Bericht. Danach geht es wieder.</summary>
+    [Test]
+    procedure SecondRunIsRefused;
+    /// <summary>Lässt sich die Sperrdatei nicht anlegen, läuft der Korpuslauf ohne sie.</summary>
+    [Test]
+    procedure RunsWithoutLockFile;
     /// <summary>Ein gescheitertes Projekt lässt keine Regeln wegfallen, und wenn es wieder klappt, sind sie nicht neu.
     /// </summary>
     [Test]
@@ -148,6 +159,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Common.Documents.FileEncoding,
+  Atlas.Text.Files,
   Core.Linter.Corpus.List,
   Core.Linter.Corpus.Run,
   Atlas.Common.Findings.Output,
@@ -677,6 +689,49 @@ begin
   Assert.IsTrue(OutputText.Contains('3, 5'), OutputText);
   Assert.IsTrue(OutputText.Contains('Die neue Stichprobe fehlt'), OutputText);
   Assert.IsTrue(OutputText.Contains('1 von 1 falsch'), 'lesbare Bewertungen zählen: ' + OutputText);
+end;
+
+procedure TLinterCorpusTests.UnknownVerdictIsReported;
+const
+  cRated = 'Regel-ID,Datei,Zeile,Bewertung,Datum'#13#10'unused-variable,eigen/A.pas,5,flasch,2026-12-22'#13#10;
+begin
+  TFile.WriteAllText(RatingsFile, cRated);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.IsTrue(OutputText.Contains('Zeile 2 („flasch“)'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Bewertungen: 2 offen'), OutputText);
+  Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).StartsWith(cRated + 'unused-variable,Indy/Lib/A.pas,5,offen,'),
+    TTestData.TextOrEmpty(RatingsFile));
+  TFile.WriteAllText(RatingsFile, cRated.Replace('flasch', 'falsch'));
+  Run([]);
+  Assert.IsFalse(OutputText.Contains('Zeile 2'), OutputText);
+end;
+
+procedure TLinterCorpusTests.SecondRunIsRefused;
+var
+  mLock: TStream;
+  mError: string;
+begin
+  Assert.AreEqual('', TLinterCorpus.BusyText(FList), 'vor dem ersten Lauf');
+  Assert.IsTrue(TTextFiles.OpenExclusive(TPath.Combine(FFolder, TLinterCorpus.cLockFile), True, mLock, mError) =
+    TTextExclusiveOpen.Opened, mError);
+  try
+    Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+    Assert.IsTrue(TLinterCorpus.BusyText(FList).Contains(FFolder), TLinterCorpus.BusyText(FList));
+  finally
+    mLock.Free;
+  end;
+  Assert.AreEqual(0, Integer(Length(FChecked)), 'nichts geprüft');
+  Assert.AreEqual(0, Integer(Length(FGitCalls)), 'nichts geholt');
+  Assert.IsFalse(TFile.Exists(FOutput), 'kein Bericht');
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.AreEqual('', TLinterCorpus.BusyText(FList), 'nach dem Lauf frei');
+end;
+
+procedure TLinterCorpusTests.RunsWithoutLockFile;
+begin
+  TDirectory.CreateDirectory(TPath.Combine(FFolder, TLinterCorpus.cLockFile));
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.AreEqual(2, Integer(Length(FChecked)));
 end;
 
 procedure TLinterCorpusTests.FailedProjectIsNotCompared;

@@ -18,7 +18,8 @@
 /// - warn meldet und lässt den Compile laufen, block bricht ab. Ein zweiter Compile mit denselben Treffern und
 ///   unveränderten Units binnen cOverrideMs läuft trotzdem (bewusst übergehen, wie beim Release-Wächter #533).
 /// - Zeitlimit build.gateTimeoutMs für die ganze Prüfung: Jede Unit bekommt nur die verbleibende Zeit; reicht sie
-///   nicht, läuft der Compile ungehindert, und Atlas meldet das einmal je Sitzung.
+///   nicht, läuft der Compile ungehindert, und Atlas meldet das einmal je Sitzung. Nur ein Fehler aus den
+///   Begleitänderungen (unten) blockiert auch dann.
 /// - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
 ///   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
 ///   nutzen dieselbe. Der Bericht nennt den Branch.
@@ -27,9 +28,9 @@
 ///   Frage vor und stellt sie über OnBlocked, nachdem die IDE den Abbruch gemeldet hat. Eine Erlaubnis (Grants) lässt
 ///   den nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.
 /// - Fehlende Begleitänderungen (#3921, build.gateCoChange, Atlas.IDE.BuildPipeline.Pipeline.Internals.CoChange): nach
-///   den Units mit der Restzeit des Zeitlimits, auch wenn keine Unit geändert ist (Begleitänderungen betreffen auch
-///   Doku und Projektdateien). Schweregrad Fehler zählt wie jeder andere Fehler, alles andere ist nur eine
-///   Meldung.</remarks>
+///   den Units, auch wenn keine Unit geändert ist (Begleitänderungen betreffen auch Doku und Projektdateien), mit
+///   eigenem Zeitlimit cCoChangeTimeoutMs für den ganzen Lauf, auch einer Projektgruppe; ist es verbraucht, mit der
+///   Restzeit (#4320). Schweregrad Fehler zählt wie jeder andere Fehler, alles andere ist nur eine Meldung.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate;
 
 interface
@@ -76,6 +77,9 @@ type
     cOverrideMs = TAtlasReleaseGuard.cOverrideMs;
     cMinTimeoutMs = TAtlasBuildPipelineSettings.cGateMinTimeoutMs;
     cMaxTimeoutMs = TAtlasBuildPipelineSettings.cGateMaxTimeoutMs;
+    /// <summary>Eigenes Zeitlimit der Begleitänderungen je Lauf in ms (#4320): git bzw. svn brauchen in großen
+    /// Arbeitskopien länger als die Vorgabe von build.gateTimeoutMs.</summary>
+    cCoChangeTimeoutMs = 3000;
   public
     /// <summary>Prüft Atlas diesen Lauf? Gate nicht off, make oder build, vom Benutzer, keine Hintergrundprüfung.
     /// </summary>

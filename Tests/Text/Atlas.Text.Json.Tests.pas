@@ -127,6 +127,8 @@ type
     procedure IsoTimeIsZeroForOtherValues;
     [Test]
     procedure FirstTextOfArray;
+    [Test]
+    procedure FirstObjectOfArray;
   end;
 
 implementation
@@ -637,6 +639,29 @@ begin
     Assert.AreEqual('{"ms":1500,"minus":-2}', mObject.ToJSON);
   finally
     mObject.Free;
+  end;
+end;
+
+procedure TJsonReadTests.FirstObjectOfArray;
+var
+  mArray: TJSONArray;
+begin
+  Assert.IsTrue(TJsonRead.FirstObject(nil) = nil, 'ohne Array');
+  mArray := TJSONArray.Create;
+  try
+    Assert.IsTrue(TJsonRead.FirstObject(mArray) = nil, 'leer');
+    mArray.Add(TJSONObject.Create);
+    mArray.Add(TJSONObject.Create);
+    Assert.IsTrue(TJsonRead.FirstObject(mArray) = mArray.Items[0]);
+  finally
+    mArray.Free;
+  end;
+  mArray := TJSONArray.Create;
+  try
+    mArray.Add('eins');
+    Assert.IsTrue(TJsonRead.FirstObject(mArray) = nil, 'kein Objekt');
+  finally
+    mArray.Free;
   end;
 end;
 

@@ -115,7 +115,8 @@ begin
     MatchText(AVariant.UnitInfo.UnitName, Units[AVariant.Active]) or
     not KindAllowed(Collector, AVariant.Symbol.Kind) or
     // Units anderer Plattformen im VCL-Projekt (#3503); FMX-Varianten regelt completion.showFmxUnits.
-    not (Collector.UnitFits(AVariant.UnitInfo.UnitName) or TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName));
+    not (Collector.UnitFits(AVariant.UnitInfo.UnitName) or TCompletionSameNames.IsFmx(AVariant.UnitInfo.UnitName)) or
+    (AVariant.UnitInfo.Library_ and not Collector.LibraryUnitUsable(AVariant.UnitInfo.UnitName));
 end;
 
 procedure TSameNameScan.Take(const AVariant: TSameNameVariant);

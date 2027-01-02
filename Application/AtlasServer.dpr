@@ -1138,6 +1138,7 @@ uses
   Lsp.Adapters.LoadedLibraries in 'Source\Features\Lsp\Adapters\Lsp.Adapters.LoadedLibraries.pas',
   Lsp.Adapters.VersionCompare in 'Source\Features\Lsp\Adapters\Lsp.Adapters.VersionCompare.pas',
   Lsp.Adapters.CoChange in 'Source\Features\Lsp\Adapters\Lsp.Adapters.CoChange.pas',
+  Lsp.Adapters.RuleOptions in 'Source\Features\Lsp\Adapters\Lsp.Adapters.RuleOptions.pas',
   Lsp.Adapters.MeaningSearch in 'Source\Features\Lsp\Adapters\Lsp.Adapters.MeaningSearch.pas',
   Lsp.Adapters.OutputSearch in 'Source\Features\Lsp\Adapters\Lsp.Adapters.OutputSearch.pas',
   Lsp.Adapters.Architecture in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Architecture.pas',

@@ -878,7 +878,8 @@ var
 begin
   for mUnitInfo in AUnits do
   begin
-    if AItems.Wanted(mUnitInfo, mFound) then
+    if AItems.Wanted(mUnitInfo, mFound) and
+      (not mUnitInfo.Library_ or ACollector.LibraryUnitUsable(mUnitInfo.UnitName)) then
     begin
       mGroup := TCompletionUses.GroupOf(mUnitInfo);
       ACollector.AddItem(AItems.Item(mUnitInfo, mFound, mGroup), mFound.Score - Ord(mGroup) *

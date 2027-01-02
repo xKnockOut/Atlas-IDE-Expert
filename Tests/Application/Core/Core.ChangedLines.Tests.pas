@@ -130,6 +130,7 @@ uses
   System.Math,
   Atlas.Common.Configuration.Contract,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.TempFolder,
   Core.ChangesCheck.Buffers,
   Core.VersionControl.TestSupport,
@@ -708,7 +709,7 @@ var
   end;
 
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.ChangedLines.Tests');
   if mGit = '' then
   begin
     Exit;

@@ -74,7 +74,7 @@ type
     /// Aufbau nach allen Stufen des Symbolindex und wartet nie.</summary>
     function NamesFor(const AUri: string): TLibraryNames;
     /// <summary>Der Symbolindex ist aufgebaut: liest die Unit-Dateien des aktiven Projekts vor und baut dann den
-    /// Namensindex auf. Wartet nicht.</summary>
+    /// Namensindex auf; einen fertigen gleicht er mit geänderten Dateien ab. Wartet nicht.</summary>
     procedure IndexFinished;
     /// <summary>Die Cache-Dateien werden gleich gelöscht: Der nächste Aufbau liest alles neu, bis dahin gilt der alte
     /// Stand.</summary>
@@ -140,6 +140,7 @@ begin
     begin
       Result := WriteCache(AFileName, AText, ALogger);
     end;
+  Result.RetryMs := TLibraryNameStore.cRetryMs;
   Result.Log :=
     procedure(const AMessage: string)
     begin
@@ -223,7 +224,8 @@ begin
     begin
       if mWorkspace.NamesEnabled then
       begin
-        FStore.Current(SourceOf(mWorkspace, AFiles), True);
+        // Auch ein fertiger Stand: Eine aktualisierte Komponente behält oft alle Dateinamen.
+        FStore.Refresh(SourceOf(mWorkspace, AFiles));
       end;
     end);
 end;

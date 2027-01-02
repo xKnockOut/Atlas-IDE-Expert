@@ -1,9 +1,8 @@
 ﻿unit Atlas.Common.Compiler.TwinPlan.Tests;
 
-// Tests des Ablaufplans des Bau-Zwillings (#2303): Wahl des Wegs nach Compiler und Edition, Ziele und Auslöser
-// aus den Einstellungen, Reihenfolge der Schritte (Ziele × Projekte, Tests zuletzt), Überspringen abhängiger
-// Projekte nach einem Fehler, Urteil nach der 0/0/0-Regel, Abbruch, Auslöser-Entscheidung (gleicher Stand,
-// neuer Stand während des Laufs) und Schlüssel des Stands.
+// Tests des Ablaufplans des Bau-Zwillings (#2303): Wahl des Wegs nach Compiler und Edition, Reihenfolge der Schritte
+// (Ziele × Projekte, Tests zuletzt), Überspringen abhängiger Projekte nach einem Fehler, Urteil nach der 0/0/0-Regel
+// und Abbruch.
 
 interface
 
@@ -40,10 +39,6 @@ type
     [Test]
     procedure ParsesWish;
     [Test]
-    procedure ParsesTargetsAndDropsInvalidOnes;
-    [Test]
-    procedure ParsesTrigger;
-    [Test]
     procedure VerdictFollowsZeroZeroZero;
     [Test]
     procedure StepsRunTargetByTargetWithTestsLast;
@@ -64,12 +59,6 @@ type
     procedure SummarySucceedsOnlyWhenAllPassed;
     [Test]
     procedure CancelMarksOpenStepsAndIsIncomplete;
-    [Test]
-    procedure CoordinatorIgnoresSameStateAndRestartsOnNewOne;
-    [Test]
-    procedure AbortedRunMayBeStartedAgain;
-    [Test]
-    procedure SnapshotKeyIgnoresFileOrder;
   end;
 
 implementation
@@ -80,23 +69,17 @@ uses
   Atlas.Common.Compiler.Edition,
   Atlas.Common.Compiler.Settings;
 
-function Targets(const AEntries: array of string): TArray<TTwinTarget>;
-var
-  mList: TArray<string>;
-  mIndex: Integer;
+/// <summary>Ziel aus Plattform und Konfiguration.</summary>
+function Target(const APlatform, AConfiguration: string): TTwinTarget;
 begin
-  SetLength(mList, Length(AEntries));
-  for mIndex := 0 to High(AEntries) do
-  begin
-    mList[mIndex] := AEntries[mIndex];
-  end;
-  Result := TTwinWays.ParseTargets(mList);
+  Result.Platform := APlatform;
+  Result.Configuration := AConfiguration;
 end;
 
 function TTwinPlanTests.Plan(const ADepends: TTwinDependsFunc): TTwinPlan;
 begin
   Result := TTwinPlan.Create(TArray<string>.Create('Common', 'Base', 'Search', 'Tracker'),
-    Targets(['Win64/Debug', 'Win32/Debug']), 'Tests', ADepends);
+    TArray<TTwinTarget>.Create(Target('Win64', 'Debug'), Target('Win32', 'Debug')), 'Tests', ADepends);
 end;
 
 procedure TTwinPlanTests.CommandLineCompilerUsesDcc;
@@ -226,28 +209,6 @@ begin
   Assert.IsTrue(TTwinWays.TryParseWish('ide', mWish));
   Assert.AreEqual(Ord(TTwinWish.SecondIde), Ord(mWish));
   Assert.IsFalse(TTwinWays.TryParseWish('dcc', mWish));
-end;
-
-procedure TTwinPlanTests.ParsesTargetsAndDropsInvalidOnes;
-var
-  mTargets: TArray<TTwinTarget>;
-begin
-  mTargets := Targets([' Win64 / Debug ', 'win64/debug', 'Win32', '/Release', 'Win32/Release', '']);
-  Assert.AreEqual(2, Integer(Length(mTargets)));
-  Assert.AreEqual('Win64/Debug', mTargets[0].Text);
-  Assert.AreEqual('Win32/Release', mTargets[1].Text);
-  Assert.AreEqual(0, Integer(Length(Targets([]))));
-end;
-
-procedure TTwinPlanTests.ParsesTrigger;
-begin
-  Assert.AreEqual(Ord(TTwinTrigger.Commit), Ord(TTwinWays.ParseTrigger('Commit')));
-  Assert.AreEqual(Ord(TTwinTrigger.Idle), Ord(TTwinWays.ParseTrigger(' idle ')));
-  Assert.AreEqual(Ord(TTwinTrigger.Manual), Ord(TTwinWays.ParseTrigger('manual')));
-  Assert.AreEqual(Ord(TTwinTrigger.Manual), Ord(TTwinWays.ParseTrigger('später')), 'unbekannt: manuell');
-  Assert.AreEqual('idle', TTwinWays.TriggerText(TTwinTrigger.Idle));
-  Assert.AreEqual('commit', TTwinWays.TriggerText(TTwinTrigger.Commit));
-  Assert.AreEqual('manual', TTwinWays.TriggerText(TTwinTrigger.Manual));
 end;
 
 procedure TTwinPlanTests.VerdictFollowsZeroZeroZero;
@@ -486,48 +447,6 @@ begin
   finally
     mPlan.Free;
   end;
-end;
-
-procedure TTwinPlanTests.CoordinatorIgnoresSameStateAndRestartsOnNewOne;
-var
-  mCoordinator: TTwinCoordinator;
-begin
-  mCoordinator := TTwinCoordinator.Create;
-  try
-    Assert.AreEqual(Ord(TTwinAction.Start), Ord(mCoordinator.Trigger('a')));
-    Assert.IsTrue(mCoordinator.Running);
-    Assert.AreEqual(Ord(TTwinAction.Ignore), Ord(mCoordinator.Trigger('a')), 'derselbe Stand läuft schon');
-    Assert.AreEqual(Ord(TTwinAction.Restart), Ord(mCoordinator.Trigger('b')), 'neuer Stand: abbrechen, neu');
-    mCoordinator.Finished;
-    Assert.IsFalse(mCoordinator.Running);
-    Assert.AreEqual(Ord(TTwinAction.Ignore), Ord(mCoordinator.Trigger('b')), 'fertig und unverändert');
-    Assert.AreEqual(Ord(TTwinAction.Start), Ord(mCoordinator.Trigger('c')));
-  finally
-    mCoordinator.Free;
-  end;
-end;
-
-procedure TTwinPlanTests.AbortedRunMayBeStartedAgain;
-var
-  mCoordinator: TTwinCoordinator;
-begin
-  mCoordinator := TTwinCoordinator.Create;
-  try
-    Assert.AreEqual(Ord(TTwinAction.Start), Ord(mCoordinator.Trigger('a')));
-    mCoordinator.Aborted;
-    Assert.AreEqual(Ord(TTwinAction.Start), Ord(mCoordinator.Trigger('a')));
-  finally
-    mCoordinator.Free;
-  end;
-end;
-
-procedure TTwinPlanTests.SnapshotKeyIgnoresFileOrder;
-begin
-  Assert.AreEqual(TTwinSnapshot.Key('abc', TArray<string>.Create('a.pas|1', 'b.pas|2')),
-    TTwinSnapshot.Key('abc', TArray<string>.Create('b.pas|2', 'a.pas|1')));
-  Assert.AreNotEqual(TTwinSnapshot.Key('abc', TArray<string>.Create('a.pas|1')),
-    TTwinSnapshot.Key('abc', TArray<string>.Create('a.pas|2')));
-  Assert.AreNotEqual(TTwinSnapshot.Key('abc', nil), TTwinSnapshot.Key('abd', nil));
 end;
 
 initialization

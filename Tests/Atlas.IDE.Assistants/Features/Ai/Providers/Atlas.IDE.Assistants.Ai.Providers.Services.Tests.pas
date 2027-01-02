@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Assistants.Ai.Providers.Services.Tests;
 
 // Dienste des Features Ai über den Vertrag, den die Shell hält: Einstellungen, Probe ohne Anbieter, Brücke zur IDE.
-// Den Tageszähler prüft Atlas.IDE.Assistants.Ai.Internals.Ghost.Tests (er schreibt unter %LOCALAPPDATA%).
+// Den Tageszähler prüft Atlas.IDE.Assistants.Ai.Internals.DailyCount.Tests (er schreibt unter %LOCALAPPDATA%).
 
 interface
 

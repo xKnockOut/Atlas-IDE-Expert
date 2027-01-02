@@ -39,7 +39,6 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Findings.Output,
   Atlas.Text.Json,
   Atlas.Tests.Files,
   Lsp.Adapters.Commands,
@@ -49,6 +48,7 @@ uses
   Lsp.Adapters.ConstantValue,
   Lsp.Adapters.LoadedLibraries,
   Lsp.Adapters.CoChange,
+  Lsp.Adapters.RuleOptions,
   Lsp.Adapters.HistorySearch;
 
 { TShellSearchCommandsTests }
@@ -100,7 +100,9 @@ begin
     Assert.IsTrue(Pos('"' + TLspLoadedLibraries.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspLoadedLibraries.cCommand));
     Assert.IsTrue(Pos('"' + TLspCoChange.cCommand + '"', mText) > 0, mText);
-    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCoChange.cCommand), 'git darf die übrigen Anfragen nicht aufhalten');
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCoChange.cCommand), 'git darf andere Anfragen nicht aufhalten');
+    Assert.IsTrue(Pos('"' + TLspRuleOptions.cCommand + '"', mText) > 0, mText);
+    Assert.IsTrue(mCommands.IsConcurrentCommand(TLspRuleOptions.cCommand));
     Assert.IsTrue(Pos('"' + TLspHistorySearch.cCommand + '"', mText) > 0, mText);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspHistorySearch.cCommand), 'git sucht im Verlauf');
     Assert.IsTrue(Pos('"' + TLspHistorySearch.cChangeCommand + '"', mText) > 0, mText);
@@ -193,11 +195,10 @@ begin
   try
     mServices := NewServices;
     mServices.CoChange :=
-      function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string): Boolean
+      function(const AProjectFile: string; const AUnsaved: TArray<string>): TLspCoChangeAnswer
       begin
-        AFiles := nil;
-        AReason := 'gefragt: ' + ExtractFileName(AProjectFile);
-        Result := False;
+        Result := Default(TLspCoChangeAnswer);
+        Result.Reason := 'gefragt: ' + ExtractFileName(AProjectFile);
       end;
     mSearch := TShellSearchCommands.Create(mServices);
     mCommands := TLspCommands.Create;
