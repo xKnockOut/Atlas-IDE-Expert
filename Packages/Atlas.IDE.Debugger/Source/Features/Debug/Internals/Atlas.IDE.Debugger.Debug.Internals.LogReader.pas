@@ -97,6 +97,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
@@ -134,7 +135,7 @@ end;
 
 function TAtlasLogReader.Follows(const AFileName: string): Boolean;
 begin
-  Result := not FFinishing and not Finished and SameText(FFileName, AFileName);
+  Result := not FFinishing and not Finished and TPathKeys.Same(FFileName, AFileName);
 end;
 
 procedure TAtlasLogReader.Finish;

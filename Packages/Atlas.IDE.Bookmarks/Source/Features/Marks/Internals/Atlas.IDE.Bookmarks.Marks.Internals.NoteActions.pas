@@ -586,7 +586,8 @@ begin
   if (mSearch.Moves <> nil) and (FState.Ide <> nil) then
   begin
     mNow := Place;
-    if SameText(mNow.FileName, APlace.FileName) and (mNow.Line = APlace.Line) and (mNow.Column = APlace.Column) then
+    if TPathKeys.Same(mNow.FileName, APlace.FileName) and (mNow.Line = APlace.Line) and
+      (mNow.Column = APlace.Column) then
     begin
       ShowMoves(AProject, mSearch.Moves);
     end

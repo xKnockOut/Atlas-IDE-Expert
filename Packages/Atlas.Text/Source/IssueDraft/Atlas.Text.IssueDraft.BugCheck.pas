@@ -170,7 +170,8 @@ const
   /// <summary>Weitere übliche Abschnitte eines Fehlerberichts (klein geschrieben): Sie gliedern die Schritte nie, auch
   /// fett gesetzt oder tiefer (#4348). Nur der ganze Kopftext zählt, „Umgebung einrichten“ ist ein Schritt.</summary>
   cOtherSections: array[0..21] of string = ('umgebung', 'environment', 'version', 'versionen', 'versions', 'system',
-    'betriebssystem', 'operating system', 'kontext', 'context', 'weiterer kontext', 'zusätzlicher kontext',
+    'betriebssystem', 'operating system', 'kontext', 'context', 'weiterer kontext',
+    'zusätzlicher kontext', // german-ok: Abschnittsname, den Atlas erkennt, kein Text der Oberfläche
     'additional context', 'additional information', 'weitere informationen', 'screenshots', 'protokoll', 'logs',
     'anmerkungen', 'hinweise', 'notes', 'workaround');
   /// <summary>Platzhalter leerer Formularfelder und Vorlagen (klein geschrieben).</summary>
