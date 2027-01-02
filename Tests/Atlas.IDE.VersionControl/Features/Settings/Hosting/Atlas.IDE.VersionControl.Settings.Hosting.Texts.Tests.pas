@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Werte stehen in der Sprache der Oberfläche an ihrer Stelle im Satz.</summary>
+    [Test]
+    procedure PlaceholdersTakeTheirValues;
   end;
 
 implementation
@@ -71,6 +74,27 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasVcsSettingsTextsTests.PlaceholdersTakeTheirValues;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('App · Git, aber git.exe fehlt',
+      TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectToolMissing, ['App', 'Git', 'git.exe']));
+    Assert.AreEqual('startet nicht (Exit-Code 3)',
+      TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolStartFailed, [3]));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('App · Git, but git.exe is missing',
+      TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectToolMissing, ['App', 'Git', 'git.exe']));
+    Assert.AreEqual('does not start (exit code 3)',
+      TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolStartFailed, [3]));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization
