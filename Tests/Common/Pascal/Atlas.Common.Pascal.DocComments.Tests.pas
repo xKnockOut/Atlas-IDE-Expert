@@ -482,6 +482,7 @@ begin
   Assert.AreEqual('T|U', TypeParams('procedure Foo<T: class; U: record>;'));
   Assert.AreEqual('T|U', TypeParams('procedure Foo<T: class, constructor; U>(A: T);'));
   Assert.AreEqual('T', TypeParams('procedure Foo<T: IBar<Integer>>(A: T);'));
+  Assert.AreEqual('T|U', TypeParams('procedure Foo<T: IBar<Integer>; U: class>(A: T);'));
   Assert.AreEqual('K|V', TypeParams('procedure TFoo<T>.Bar<K, V>(A: K);'));
   Assert.AreEqual('', TypeParams('procedure TFoo<T>.Bar(A: T);'));
   Assert.AreEqual('', TypeParams('function Foo: TList<Integer>;'));

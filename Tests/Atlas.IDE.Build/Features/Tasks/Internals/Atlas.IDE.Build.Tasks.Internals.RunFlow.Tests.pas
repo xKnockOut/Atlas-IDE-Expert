@@ -105,6 +105,9 @@ type
     /// über diesen.</summary>
     [Test]
     procedure AbandonedBatchLeavesTheNextBuildAlone;
+    /// <summary>Nach „alle abbrechen“ zählt der abgebrochene Lauf nicht für den nächsten Build: Die Aufgabe startet neu.</summary>
+    [Test]
+    procedure CancelledTaskStartsAgainForTheNextBuild;
   end;
 
 implementation
@@ -702,6 +705,21 @@ begin
   Assert.IsTrue(FFlow.PreBuild.Running, 'B prüft noch');
   Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))), 'kein Neubau durch die alte Reihe');
   FFlow.Finished(4, Ran('B', 0));
+  Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
+  Assert.IsFalse(FFlow.PreBuild.Running);
+end;
+
+procedure TAtlasTaskFlowTests.CancelledTaskStartsAgainForTheNextBuild;
+begin
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('A'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, False);
+  FFlow.CancelAll;
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('A'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, False);
+  FFlow.Finished(2, Ran('A', -1));
+  Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Blocked))), 'nur die alte Reihe meldet');
+  Assert.IsTrue(FFlow.PreBuild.Running, 'der neue Build wartet auf den neuen Lauf');
+  FFlow.Finished(4, Ran('A', 0));
   Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
   Assert.IsFalse(FFlow.PreBuild.Running);
 end;

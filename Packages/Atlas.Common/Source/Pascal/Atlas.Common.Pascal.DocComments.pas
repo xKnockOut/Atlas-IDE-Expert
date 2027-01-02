@@ -134,13 +134,12 @@ end;
 /// <summary>Deklarationstext ab ALine bis zum ";" auf Klammertiefe 0.</summary>
 function DeclarationText(const ALines: TArray<string>; ALine: Integer): string;
 var
-  mLine, mIndex, mDepth: Integer;
+  mLine, mIndex, mDepth, mAngles: Integer;
   mText: string;
-  mInTypeParams: Boolean;
 begin
   Result := '';
   mDepth := 0;
-  mInTypeParams := False;
+  mAngles := 0;
   for mLine := ALine to High(ALines) do
   begin
     mText := ALines[mLine];
@@ -157,11 +156,11 @@ begin
           Dec(mDepth);
         // Auch in <T: class; U: record> trennt das Semikolon nur.
         '<':
-          mInTypeParams := mDepth = 0;
+          Inc(mAngles, Ord(mDepth = 0));
         '>':
-          mInTypeParams := False;
+          Dec(mAngles, Ord(mAngles > 0));
         ';':
-          if (mDepth = 0) and not mInTypeParams then
+          if (mDepth = 0) and (mAngles = 0) then
           begin
             Exit(Result + Copy(mText, 1, mIndex));
           end;

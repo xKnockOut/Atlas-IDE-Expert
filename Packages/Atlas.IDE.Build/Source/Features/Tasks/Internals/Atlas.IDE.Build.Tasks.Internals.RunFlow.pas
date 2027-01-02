@@ -83,6 +83,8 @@ type
       Mode: TAtlasTaskBeforeBuild;
       /// <summary>Auslöser des Laufs (TAtlasTaskRun.Trigger); '' = von Hand.</summary>
       Trigger: string;
+      /// <summary>Von CancelAll abgebrochen: Das Ergebnis zählt nicht für eine danach begonnene Reihe.</summary>
+      Cancelled: Boolean;
     end;
 
     /// <summary>Neustart nach dem Ende des abgebrochenen Laufs.</summary>
@@ -100,7 +102,7 @@ type
 
     /// <summary>Aufgabe einer Reihe, die schon außerhalb der Reihe lief: Die Reihe wartet auf ihr Ende.</summary>
     TAwaited = record
-      Name: string;
+      Task: TAtlasTaskDefinition;
       Mode: TAtlasTaskBeforeBuild;
     end;
 
@@ -153,9 +155,9 @@ type
     procedure LaunchFailed(const AJob: TJob; const ATask: TAtlasTaskDefinition; const AError: string);
     /// <summary>Hängt den Lauf ARun mit der Einstellung AMode an die Einträge der Reihe ABatch an.</summary>
     class procedure AddEntry(ABatch: TBatch; AMode: TAtlasTaskBeforeBuild; const ARun: TAtlasTaskRun); static;
-    /// <summary>Reihe, die auf AName im Projekt AKey wartet, samt der Einstellung AMode; sie wartet danach nicht mehr
+    /// <summary>Reihe, die auf AName im Projekt AKey wartet, samt dem Eintrag AAwaited; sie wartet danach nicht mehr
     /// darauf. nil ohne.</summary>
-    function TakeAwaiting(const AKey, AName: string; out AMode: TAtlasTaskBeforeBuild): TBatch;
+    function TakeAwaiting(const AKey, AName: string; out AAwaited: TAwaited): TBatch;
     /// <summary>AJob ist mit ARun zu Ende: Reihen, die darauf warten, werten das Ergebnis und laufen weiter; läuft die
     /// Aufgabe wieder, warten sie auf deren Ende.</summary>
     procedure AwaitedEnded(const AJob: TJob; const ARun: TAtlasTaskRun);
@@ -339,6 +341,7 @@ begin
   mJob.Batch := ABatch;
   mJob.Mode := AMode;
   mJob.Trigger := ATrigger;
+  mJob.Cancelled := False;
   // Ein ausgelöster Lauf (#2299) ist nicht „die letzte Aufgabe“, die der Benutzer wiederholen will.
   if (ABatch = 0) and (ATrigger = '') then
   begin
@@ -402,19 +405,19 @@ begin
   AwaitedEnded(AJob, mNote.Run);
 end;
 
-function TAtlasTaskFlow.TakeAwaiting(const AKey, AName: string; out AMode: TAtlasTaskBeforeBuild): TBatch;
+function TAtlasTaskFlow.TakeAwaiting(const AKey, AName: string; out AAwaited: TAwaited): TBatch;
 var
   mBatch: TBatch;
   mIndex: Integer;
 begin
-  AMode := TAtlasTaskBeforeBuild.Off;
+  AAwaited := Default(TAwaited);
   for mBatch in FBatches do
   begin
     for mIndex := 0 to High(mBatch.Awaited) do
     begin
-      if SameText(mBatch.Awaited[mIndex].Name, AName) and SameText(mBatch.Target.Key, AKey) then
+      if SameText(mBatch.Awaited[mIndex].Task.Name, AName) and SameText(mBatch.Target.Key, AKey) then
       begin
-        AMode := mBatch.Awaited[mIndex].Mode;
+        AAwaited := mBatch.Awaited[mIndex];
         Delete(mBatch.Awaited, mIndex, 1);
         Exit(mBatch);
       end;
@@ -426,17 +429,26 @@ end;
 procedure TAtlasTaskFlow.AwaitedEnded(const AJob: TJob; const ARun: TAtlasTaskRun);
 var
   mBatch: TBatch;
-  mMode: TAtlasTaskBeforeBuild;
+  mAwaited: TAwaited;
 begin
   while not IsRunning(AJob.Key, AJob.Name) do
   begin
     // Jedes Mal neu suchen: Eine fertige Reihe ist danach freigegeben.
-    mBatch := TakeAwaiting(AJob.Key, AJob.Name, mMode);
+    mBatch := TakeAwaiting(AJob.Key, AJob.Name, mAwaited);
     if mBatch = nil then
     begin
       Exit;
     end;
-    AddEntry(mBatch, mMode, ARun);
+    if AJob.Cancelled and not mBatch.Abandoned then
+    begin
+      // Die Reihe begann erst nach „alle abbrechen“: Die Aufgabe läuft für sie neu.
+      mBatch.Waiting := TAtlasTaskDefinitions.Create(mAwaited.Task) + mBatch.Waiting;
+      mBatch.WaitingModes := TArray<TAtlasTaskBeforeBuild>.Create(mAwaited.Mode) + mBatch.WaitingModes;
+    end
+    else
+    begin
+      AddEntry(mBatch, mAwaited.Mode, ARun);
+    end;
     Dec(mBatch.Running);
     StartNextOf(mBatch);
   end;
@@ -554,7 +566,7 @@ begin
     if ABatch.PreBuild and (mStart = TStart.AlreadyRunning) then
     begin
       // Vor dem Build zählt auch das Ergebnis des Laufs, der schon unterwegs ist.
-      mAwaited.Name := mTask.Name;
+      mAwaited.Task := mTask;
       mAwaited.Mode := mMode;
       ABatch.Awaited := ABatch.Awaited + [mAwaited];
       mStart := TStart.Running;
@@ -656,8 +668,13 @@ var
   mJobs: TArray<TJob>;
   mJob: TJob;
   mBatch: TBatch;
+  mIndex: Integer;
 begin
   Result := 0;
+  for mIndex := 0 to High(FJobs) do
+  begin
+    FJobs[mIndex].Cancelled := True;
+  end;
   mJobs := Copy(FJobs);
   for mJob in mJobs do
   begin
