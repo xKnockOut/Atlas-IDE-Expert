@@ -168,6 +168,16 @@ begin
   end;
 end;
 
+/// <summary>Positiver Wert AName aus AObject, sonst ADefault.</summary>
+function PositiveOr(AObject: TJSONObject; const AName: string; ADefault: Integer): Integer;
+begin
+  Result := TJsonRead.IntOr(AObject, AName, ADefault);
+  if Result < 1 then
+  begin
+    Result := ADefault;
+  end;
+end;
+
 function ProjectOf(AObject: TJSONObject): TCorpusProject;
 begin
   Result.Name := TJsonRead.TrimmedText(AObject, 'name');
@@ -178,7 +188,7 @@ begin
   begin
     Result.ProjectFile := '';
   end;
-  Result.MemoryMb := TJsonRead.IntOr(AObject, 'memoryMb', TCorpus.cDefaultMemoryMb);
+  Result.MemoryMb := PositiveOr(AObject, 'memoryMb', TCorpus.cDefaultMemoryMb);
 end;
 
 function IsKnown(const AProjects: TArray<TCorpusProject>; const AName: string): Boolean;
@@ -216,16 +226,6 @@ begin
     begin
       Result := Result + [mProject];
     end;
-  end;
-end;
-
-/// <summary>Positiver Wert AName aus AObject, sonst ADefault.</summary>
-function PositiveOr(AObject: TJSONObject; const AName: string; ADefault: Integer): Integer;
-begin
-  Result := TJsonRead.IntOr(AObject, AName, ADefault);
-  if Result < 1 then
-  begin
-    Result := ADefault;
   end;
 end;
 

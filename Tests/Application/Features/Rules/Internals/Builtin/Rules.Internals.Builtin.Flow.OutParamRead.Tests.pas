@@ -27,6 +27,9 @@ type
     procedure RecordMethodCallIsSilent;
     [Test]
     procedure FixReplacesDeclarationAndImplementation;
+    /// <summary>#4622: geerbte Methode eines object und Methode eines Record-Felds belegen den Parameter.</summary>
+    [Test]
+    procedure InheritedAndFieldMethodsAreSilent;
   end;
 
 implementation
@@ -132,6 +135,20 @@ begin
   Assert.AreEqual(2, Integer(Length(mFindings[0].Fixes[0].Edits)));
   Assert.AreEqual('var', mFindings[0].Fixes[0].Edits[0].NewText);
   Assert.AreEqual(2, mFindings[0].Fixes[0].Edits[0].Range.StartPos.Line);
+end;
+
+procedure TFlowOutParamReadTests.InheritedAndFieldMethodsAreSilent;
+const
+  cUnit = 'unit U;'#10'interface'#10'type'#10'  TBasis = object'#10'    Anzahl: Integer;'#10'    procedure Init;'#10 +
+    '  end;'#10'  TEsc = object(TBasis)'#10'    procedure Weiter;'#10'  end;'#10'  TKopf = record'#10 +
+    '    Nummer: Integer;'#10'    procedure Init;'#10'  end;'#10'  TDok = record'#10'    Kopf: TKopf;'#10'  end;'#10 +
+    'implementation'#10'procedure P(out E: TEsc; out D: TDok);'#10'begin'#10'%s'#10'end;'#10'end.';
+begin
+  TRuleAssert.Silent(TOutParamReadRule.Create, Format(cUnit, ['  E.Init;'#10'  E.Anzahl := E.Anzahl + 1;']));
+  TRuleAssert.Silent(TOutParamReadRule.Create, Format(cUnit, ['  D.Kopf.Init;']));
+  // Ein Feld lesen belegt nichts.
+  TRuleAssert.Reports(TOutParamReadRule.Create, Format(cUnit, ['  if E.Anzahl > 0 then'#10'    Exit;']), 1);
+  TRuleAssert.Reports(TOutParamReadRule.Create, Format(cUnit, ['  if D.Kopf.Nummer > 0 then'#10'    Exit;']), 1);
 end;
 
 initialization

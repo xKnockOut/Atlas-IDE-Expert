@@ -93,6 +93,9 @@ type
     procedure ObjectStackGetsCreateFalse;
     [Test]
     procedure ObjectStackWithoutCreateIsRejected;
+    /// <summary>#4622: Direktiven im interface-uses verhindern den Umzug aus dem implementation-uses nicht.</summary>
+    [Test]
+    procedure DirectivesInOtherClauseDoNotBlock;
   end;
 
 implementation
@@ -700,6 +703,20 @@ procedure TGenericListsTests.ObjectStackWithoutCreateIsRejected;
 begin
   AssertRejected(Convert(TLegacyListKind.ObjectStack, InUnit('uses Contnrs;'#10, '    FStapel: TObjectStack;'#10,
     '  Pos := TPosition(FStapel.Pop);'#10), 'FStapel'), 'nicht erzeugt');
+end;
+
+procedure TGenericListsTests.DirectivesInOtherClauseDoNotBlock;
+var
+  mOutcome: TOutcome;
+begin
+  mOutcome := Convert(TLegacyListKind.ObjectList, 'unit Haupt;'#10'interface'#10 +
+    'uses Contnrs{$IFDEF X}, Foo{$ENDIF}, Classes;'#10'type'#10'  TPosition = class'#10'  end;'#10 +
+    '  TListe = class'#10'  private'#10'    FListe: TObjectList;'#10'    procedure Lauf;'#10'  end;'#10 +
+    'implementation'#10'uses SysUtils, System.Generics.Collections;'#10'procedure TListe.Lauf;'#10'begin'#10 +
+    '  TPosition(FListe[0]).Free;'#10'end;'#10'end.', 'FListe');
+  Assert.IsTrue(mOutcome.Converted, mOutcome.Reason);
+  AssertContains(mOutcome.Text, 'uses Contnrs{$IFDEF X}, Foo{$ENDIF}, Classes, System.Generics.Collections;'#10);
+  AssertContains(mOutcome.Text, 'implementation'#10'uses SysUtils;'#10);
 end;
 
 initialization

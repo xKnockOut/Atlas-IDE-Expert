@@ -319,6 +319,7 @@ begin
   Assert.AreEqual(4, FSession.View.Totals.Entries);
   Assert.AreEqual(cApp, FSession.Project);
   Assert.AreEqual(2, Integer(Length(FSession.Projects)));
+  Assert.AreEqual(2, Integer(Length(FSession.ProjectLabels)), 'je Projekt eine Beschriftung');
   Assert.IsTrue(FMessages.Contains('Baseline wird ausgewertet'), FMessages);
 end;
 

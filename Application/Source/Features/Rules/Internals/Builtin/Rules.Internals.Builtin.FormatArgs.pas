@@ -451,7 +451,8 @@ begin
     Exit;
   end;
   mShown := FScope.Text(TSyntaxNodes.Unparen(AArgument));
-  if not StartsText('ein', mTypeName) and (mTypeName <> 'nil') then
+  // Ein Literal heißt schon "eine Zeichenkette" bzw. "a string"; alles andere trägt einen Typnamen.
+  if (Operand(AArgument).Kind <> TSyntaxKind.Literal) and (mTypeName <> 'nil') then
   begin
     mTypeName := cTexts[TFormatArgsText.OfType].Fmt([mTypeName]);
   end;

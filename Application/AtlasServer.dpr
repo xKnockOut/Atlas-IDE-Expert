@@ -141,6 +141,7 @@ uses
   Rules.Internals.Builtin.Fixes.Shared in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Fixes.Shared.pas',
   Rules.Internals.Builtin.Flow.Shared in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas',
   Rules.Internals.Builtin.Flow.Paths in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.pas',
+  Rules.Internals.Builtin.Flow.RecordMethods in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.pas',
   Rules.Internals.Builtin.Flow.Uninitialized in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Uninitialized.pas',
   Rules.Internals.Builtin.Flow.UseAfterFree in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.UseAfterFree.pas',
   Rules.Internals.Builtin.ForbiddenSymbols in 'Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.ForbiddenSymbols.pas',

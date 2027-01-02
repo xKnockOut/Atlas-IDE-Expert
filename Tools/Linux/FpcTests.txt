@@ -1692,6 +1692,7 @@ Rules.Internals.Builtin.Fixes.Shared.Tests
 Rules.Internals.Builtin.Flow.Shared.Tests
 Rules.Internals.Builtin.Flow.Uninitialized.Tests
 Rules.Internals.Builtin.Flow.Paths.Tests
+Rules.Internals.Builtin.Flow.RecordMethods.Tests
 Rules.Internals.Builtin.Flow.UseAfterFree.Tests
 Rules.Internals.Builtin.FormFields.Tests
 Rules.Internals.Builtin.ControlWithoutParent.Tests

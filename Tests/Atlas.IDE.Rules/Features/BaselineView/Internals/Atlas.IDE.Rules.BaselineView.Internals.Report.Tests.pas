@@ -69,6 +69,10 @@ type
     procedure HistoryWithoutPoints;
     [Test]
     procedure TextsFollowTheLanguage;
+    /// <summary>#4621: Gleichnamige Projekte der Gruppe tragen ihren Ordner, reicht der nicht, den ganzen
+    /// Pfad.</summary>
+    [Test]
+    procedure ProjectsOfTheSameNameShowTheirFolder;
   end;
 
 implementation
@@ -442,6 +446,27 @@ begin
   Assert.IsTrue(mView.Summary.StartsWith('Entries: 7 · rules: 2 · files: 4 · fixable automatically: 3'),
     mView.Summary);
   Assert.IsTrue(mView.Detail(0).Contains('not a promise'), mView.Detail(0));
+end;
+
+procedure TAtlasBaselineReportTests.ProjectsOfTheSameNameShowTheirFolder;
+
+  function Labels(const AProjects: TArray<string>): string;
+  begin
+    Result := string.Join('|', TAtlasBaselineReports.ProjectLabels(AProjects)).Replace(PathDelim, '/');
+  end;
+
+  function Native(const APath: string): string;
+  begin
+    Result := APath.Replace('/', PathDelim);
+  end;
+
+begin
+  Assert.AreEqual('', Labels(nil));
+  Assert.AreEqual('App.dproj|Lib.dproj', Labels([Native('/p/App.dproj'), Native('/p/Lib.dproj')]));
+  Assert.AreEqual('App.dproj (Kunde)|Lib.dproj|app.dproj (Server)',
+    Labels([Native('/p/Kunde/App.dproj'), Native('/p/Lib.dproj'), Native('/p/Server/app.dproj')]));
+  Assert.AreEqual('App.dproj (/a/Src)|App.dproj (/b/Src)|App.dproj (Neu)',
+    Labels([Native('/a/Src/App.dproj'), Native('/b/Src/App.dproj'), Native('/b/Neu/App.dproj')]));
 end;
 
 initialization

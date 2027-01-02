@@ -61,6 +61,10 @@ type
     procedure DialogTextsExistInBothLanguages;
     [Test]
     procedure TextServiceDelegatesToTheReport;
+    /// <summary>#4621: Eine sehr lange Begründung steht gekürzt in der Adresse, mit Hinweis auf die
+    /// Zwischenablage.</summary>
+    [Test]
+    procedure LongReasonIsShortenedInTheUrl;
   end;
 
 implementation
@@ -373,6 +377,26 @@ begin
   Assert.AreEqual(TAtlasFalseAlarmReport.Summary('empty-block', mDraft.Found),
     mText.Summary('empty-block', mDraft.Found));
   Assert.AreEqual(TAtlasFalseAlarmReport.IssueUrl(cBase, mDraft), mText.IssueUrl(cBase, mDraft));
+end;
+
+procedure TAtlasFalseAlarmReportTests.LongReasonIsShortenedInTheUrl;
+var
+  mDraft: TAtlasFalseAlarmDraft;
+  mUrl, mHint: string;
+  mPattern: Boolean;
+begin
+  mHint := TTextUris.PercentEncode(TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssueUrlShort));
+  for mPattern := False to True do
+  begin
+    mDraft := Draft;
+    mDraft.Pattern := mPattern;
+    mDraft.Reason := 'Anfang ' + StringOfChar(Char('ä'), TAtlasFalseAlarmReport.cMaxUrlLength);
+    mUrl := TAtlasFalseAlarmReport.IssueUrl(cBase, mDraft);
+    Assert.IsTrue(Length(mUrl) <= TAtlasFalseAlarmReport.cMaxUrlLength, 'Adresse bleibt kurz');
+    Assert.IsTrue(Length(mUrl) > TAtlasFalseAlarmReport.cMaxUrlLength - 20, 'so viel Begründung wie möglich');
+    Assert.IsTrue(Pos('Anfang%20%C3%A4', mUrl) > 0, 'Anfang der Begründung');
+    Assert.IsTrue(Pos(mHint, mUrl) > 0, 'Hinweis auf die Zwischenablage');
+  end;
 end;
 
 initialization

@@ -104,6 +104,10 @@ begin
     begin
       FText := mStubbed;
       Include(FResult.Applied, TMinimalCaseStep.Stubs);
+    end
+    else if mStubbed <> FText then
+    begin
+      Include(FResult.Kept, TMinimalCaseStep.Stubs);
     end;
   end;
   Result := (TMinimalCaseStep.Stubs in FResult.Applied) or Passes(FText);

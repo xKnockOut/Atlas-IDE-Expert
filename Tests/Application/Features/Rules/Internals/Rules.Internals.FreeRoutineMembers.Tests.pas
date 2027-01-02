@@ -21,6 +21,9 @@ type
     procedure CallsAndFieldsWithCompleteIndex;
     [Test]
     procedure MethodsLocalsAndUnitNamesAreSilent;
+    /// <summary>#4622: Auch Mitglieder verschachtelter Typen haben in einer freien Routine kein Objekt.</summary>
+    [Test]
+    procedure MembersOfNestedTypes;
   end;
 
 implementation
@@ -123,6 +126,21 @@ const
 begin
   Assert.AreEqual('', Messages(Findings(cFall, True)));
   Assert.AreEqual('', Messages(Findings(cFall, False)));
+end;
+
+procedure TFreeRoutineMembersTests.MembersOfNestedTypes;
+const
+  cFall = 'type'#10'  TAussen = class'#10'  public type'#10'    TInnen = class'#10 +
+    '      procedure Melde(ASender: TObject);'#10'    end;'#10'  public'#10'    FAussen: Integer;'#10'  end;'#10 +
+    'procedure TAussen.TInnen.Melde(ASender: TObject);'#10'begin'#10'end;'#10 +
+    'procedure Verbinde(ARahmen: TRahmen; AInnen: TAussen.TInnen);'#10'begin'#10'  ARahmen.FOnWahl := Melde;'#10 +
+    'end;'#10;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(cFall, False);
+  Assert.AreEqual('28: "Melde" ist nicht deklariert: Melde ist ein Mitglied von TAussen.TInnen, die freie ' +
+    'Routine Verbinde hat aber kein Self (wie E2003). Gemeint ist wohl AInnen.Melde.', Messages(mFound));
 end;
 
 initialization
