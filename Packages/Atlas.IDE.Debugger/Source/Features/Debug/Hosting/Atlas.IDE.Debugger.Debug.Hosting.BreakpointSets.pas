@@ -49,12 +49,14 @@ type
     /// <summary>Stellen der Sätze für SetNamesAt; Aufbau siehe IAtlasBreakpointSetsLogic.FillPlaces.</summary>
     FPlaces: TStringList;
     FPlacesAt: UInt64;
+    /// <summary>Unlesbare Satzdateien, die das Auffrischen der Stellen schon gemeldet hat.</summary>
+    FReported: TStringList;
     /// <summary>Liest die Orte der Haltepunkte der Sätze im Projektordner neu.</summary>
     procedure ReadPlaces;
     /// <summary>Ordner des aktiven Projekts in AFolder; False ohne Projekt.</summary>
     class function ProjectFolder(out AFolder: string): Boolean; static;
     /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert; meldet unbrauchbare Dateien.</summary>
-    function LoadSets(const AFolder: string): TAtlasBreakpointSetList;
+    function LoadSets(const AFolder: string; AOnlyNew: Boolean): TAtlasBreakpointSetList;
     /// <summary>Alle Quelltext-Haltepunkte mit Anker in AEntries; False ohne Haltepunkte.</summary>
     function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean;
     /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive schaltet die Haltepunkte anderer Sätze
@@ -207,7 +209,7 @@ begin
   FPlacesAt := TThread.GetTickCount64;
   if ProjectFolder(mFolder) then
   begin
-    FDebug.BreakpointLogic.BreakpointSets.FillPlaces(FPlaces, LoadSets(mFolder), SourceTextFunc());
+    FDebug.BreakpointLogic.BreakpointSets.FillPlaces(FPlaces, LoadSets(mFolder, True), SourceTextFunc());
   end;
 end;
 
@@ -220,12 +222,20 @@ begin
   Result := AFolder <> '';
 end;
 
-function TAtlasIdeBreakpointSets.LoadSets(const AFolder: string): TAtlasBreakpointSetList;
+function TAtlasIdeBreakpointSets.LoadSets(const AFolder: string; AOnlyNew: Boolean): TAtlasBreakpointSetList;
 var
   mUnusable: TArray<string>;
   mName: string;
 begin
   Result := FDebug.BreakpointLogic.BreakpointSets.NewStore(AFolder).Load(mUnusable);
+  if AOnlyNew then
+  begin
+    if FReported = nil then
+    begin
+      FReported := TStringList.Create;
+    end;
+    mUnusable := FDebug.BreakpointLogic.BreakpointSets.NotYetReported(FReported, AFolder, mUnusable);
+  end;
   for mName in mUnusable do
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetUnreadable, [mName]));
@@ -259,7 +269,7 @@ var
   mChoice: TAtlasBreakpointSetChoice;
   mSets: TAtlasBreakpointSetList;
 begin
-  mSets := LoadSets(AFolder);
+  mSets := LoadSets(AFolder, False);
   Result := TAtlasBreakpointSetDialog.Execute(FDebug, TAtlasBreakpointSetMode.Save, mSets, FBranch, FActiveName,
     mChoice);
   if not Result then
@@ -382,7 +392,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointSetNoProject));
     Exit;
   end;
-  ASets := LoadSets(AFolder);
+  ASets := LoadSets(AFolder, False);
   if ASets = nil then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointSetNone));
@@ -465,7 +475,7 @@ begin
   begin
     Exit;
   end;
-  mSets := LoadSets(mFolder);
+  mSets := LoadSets(mFolder, False);
   mIndex := FDebug.BreakpointLogic.BreakpointSets.ForBranch(mSets, ABranch);
   if mIndex >= 0 then
   begin
@@ -497,6 +507,7 @@ begin
   FBusy := False;
   FMessage.Clear;
   FreeAndNil(FPlaces);
+  FreeAndNil(FReported);
 end;
 
 function TAtlasIdeBreakpointSets.Started: Boolean;

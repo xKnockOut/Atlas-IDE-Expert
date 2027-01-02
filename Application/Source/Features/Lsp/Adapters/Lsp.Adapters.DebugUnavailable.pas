@@ -347,6 +347,8 @@ type
     FDeclared: Boolean;
     FFacts: TUnavailableFacts;
     procedure ReadRoutine(AOuter: TSyntaxNode; const ALineEnd: string);
+    /// <summary>Liegt AOffset in einer lokalen Routine von FRoutine? Was sie deklariert, gehört nicht zu FRoutine.</summary>
+    function InNestedRoutine(AOffset: Integer): Boolean;
     procedure ScanDeclarations;
     procedure CollectLoops;
     function IsUse(AIndex: Integer): Boolean;
@@ -392,6 +394,22 @@ begin
       '{$OPTIMIZATION ON}' + ALineEnd));
 end;
 
+function TFactsCollector.InNestedRoutine(AOffset: Integer): Boolean;
+var
+  mIndex: Integer;
+  mChild: TSyntaxNode;
+begin
+  Result := False;
+  for mIndex := 0 to FRoutine.ChildCount - 1 do
+  begin
+    mChild := FRoutine.Children[mIndex];
+    if (mChild.Kind = FRoutine.Kind) and (mChild.StartOffset <= AOffset) and (AOffset < mChild.EndOffset) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
 procedure TFactsCollector.ScanDeclarations;
 var
   mParams: TSyntaxNode;
@@ -413,7 +431,7 @@ begin
       Break;
     end;
     if (mToken.Offset < FRoutine.StartOffset) or (mToken.Kind <> TPascalTokenKind.Identifier) or
-      not SameText(mToken.Text, FName) then
+      not SameText(mToken.Text, FName) or InNestedRoutine(mToken.Offset) then
     begin
       Continue;
     end;

@@ -32,6 +32,8 @@ type
     procedure FixesAroundOuterRoutine;
     [Test]
     procedure HandlerWritesSwitchesAndFacts;
+    [Test]
+    procedure LocalsOfNestedRoutineDoNotCount;
   end;
 
 implementation
@@ -46,6 +48,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
+  Atlas.Common.Pascal.TreeCache,
   Lsp.Contract.Editor;
 
 const
@@ -221,6 +224,42 @@ begin
   Assert.IsTrue(mText.Contains('"lifetime":"after"'), mText);
   Assert.IsTrue(mText.Contains('"routineOptimization":{"changes":'), mText);
   Assert.IsTrue(mText.Contains('"unitOptimization":{"changes":'), mText);
+end;
+
+procedure TLspDebugUnavailableTests.LocalsOfNestedRoutineDoNotCount;
+const
+  cText =
+    'unit Werte;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure TListe.Lauf;'#10 +
+    '  procedure Innen(Summe: Integer);'#10 +
+    '  var'#10 +
+    '    Rest: Integer;'#10 +
+    '  begin'#10 +
+    '    FCount := Summe + Rest;'#10 +
+    '  end;'#10 +
+    'var'#10 +
+    '  Zahl: Integer;'#10 +
+    'begin'#10 +
+    '  FCount := Zahl;'#10 +    // 13
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mName: string;
+begin
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    for mName in TArray<string>.Create('FCount', 'Summe', 'Rest') do
+    begin
+      Assert.IsFalse(TLspDebugUnavailable.Facts(nil, mTree, cFileName, cText, mName, 13).Local, mName);
+    end;
+    // Hinter der lokalen Routine deklariert.
+    Assert.IsTrue(TLspDebugUnavailable.Facts(nil, mTree, cFileName, cText, 'Zahl', 13).Local);
+  finally
+    mTree.Free;
+  end;
 end;
 
 end.

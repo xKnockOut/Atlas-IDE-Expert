@@ -62,7 +62,8 @@ end;
 class function TAtlasStepIntoJump.Arrival(const AJump: TAtlasStepJump; const AFileName: string; ALine: Integer;
   const AStartFile: string; AStopped: Boolean): TAtlasStepArrival;
 begin
-  if not AJump.SeenRunning and SamePlace(AFileName, ALine, AJump.StartFile, AJump.StartLine) then
+  if not AJump.SeenRunning and (AJump.Stop = AJump.StartStop) and
+    SamePlace(AFileName, ALine, AJump.StartFile, AJump.StartLine) then
   begin
     Result := TAtlasStepArrival.NotYet;
   end

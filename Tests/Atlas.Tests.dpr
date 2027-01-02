@@ -2159,6 +2159,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests in 'Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Viewer in '..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Viewer.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ViewerImage in '..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ViewerImage.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.ViewerImage.Tests in 'Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ViewerImage.Tests.pas',
   Atlas.IDE.Debugger.Debug.Internals.AccessViolation in '..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.pas',
   Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Stop.Tests in 'Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Stop.Tests.pas',
   Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Tests in 'Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Tests.pas',

@@ -196,6 +196,13 @@ begin
     FAllowed := False;
     Screen.Cursor := crNo;
     HideTip;
+    if FOver.Line >= 0 then
+    begin
+      // Zurück auf derselben Zeile prüft und zeigt DragTo sie wieder.
+      FOver := Default(TAtlasDebugStopRow);
+      FOver.Line := -1;
+      Invalidate;
+    end;
   end
   else if (mRow.Line <> FOver.Line) or not TPathKeys.Same(mRow.FileName, FOver.FileName) then
   begin
