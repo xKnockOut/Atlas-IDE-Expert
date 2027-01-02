@@ -35,6 +35,10 @@
 //   Blöcke zu 24 Byte unter Win64) im Aufrufer, frei gibt sie der neue Thread beim Anlaufen. Fällt das zwischen
 //   PostSetUp und PreTest, zählt PreTest die Freigabe zum Setup; Belegungen in der Lücke gehören DUnitX und
 //   zählen nicht.
+// - Lücke nach dem Test (#4703): Threads des Setups (Index eines Servers) laufen unter Last über das Testende
+//   hinaus. Was sie zwischen der Messung in PostTest und PreTearDown freigaben, zählte nirgends, und die Belegung
+//   im Setup blieb als Leck stehen. Der größte Teil der Lücke war das Zählen der Threads (Toolhelp, unter Last rund
+//   50 ms); es läuft jetzt vor der letzten Messung. Freigaben im Rest der Lücke zählt PreTearDown zum Test.
 // - Ein negativer Saldo (andere Threads geben älteren Speicher frei) ist nie
 //   ein Leck des Tests und wird als 0 gemeldet.
 // - Anonymes Protokoll (#1478): Das gemeinsame atlas.log (TAtlasGuard.RotatingLog) nummeriert jeden neuen Namen,
@@ -74,6 +78,8 @@ type
     FSetUpEnd: Int64;
     FTestBefore: Int64;
     FTestAllocated: Int64;
+    /// <summary>Stand der letzten Messung in PostTest; 0 = keine.</summary>
+    FTestEnd: Int64;
     FTearDownBefore: Int64;
     FTearDownAllocated: Int64;
     FStarted: Boolean;
@@ -139,6 +145,7 @@ uses
   Winapi.Windows,
   Winapi.MMSystem,
   Winapi.TlHelp32,
+  System.Math,
   System.SysUtils,
   System.Classes,
   System.Threading,
@@ -576,6 +583,8 @@ begin
   end;
   Inc(FWaitedMs, TThread.GetTickCount64 - mStarted);
   FThreadsAtEnd := ProcessThreadCount;
+  // Das Zählen dauert; Freigaben währenddessen gehören noch zu diesem Abschnitt (siehe Kopf).
+  AAllocated := Min(AAllocated, AllocatedBytes - ABefore);
 end;
 
 procedure TLeakMonitor.PreSetup;
@@ -617,22 +626,27 @@ begin
   TAtlasTimeLimit.StopAll(1000);
   // Siehe Kopf; ohne TearDown gibt es keinen späteren Haken dafür.
   ForgetSession;
+  // Vor der Messung zählen, damit dahinter keine ungemessene Zeit entsteht (siehe Kopf).
+  FThreadsAtEnd := ProcessThreadCount;
   FTestAllocated := AllocatedBytes - FTestBefore;
   // Nur der Test selbst: Was das Setup belegt, gibt meist erst das TearDown frei.
   if FTestAllocated > 0 then
   begin
     Settle(FTestBefore, FTestAllocated, 0);
-  end
-  else
-  begin
-    FThreadsAtEnd := ProcessThreadCount;
   end;
+  FTestEnd := FTestBefore + FTestAllocated;
   CaptureTrace;
 end;
 
 procedure TLeakMonitor.PreTearDown;
 begin
   FTearDownBefore := AllocatedBytes;
+  // Nur Freigaben; Belegungen in der Lücke gehören DUnitX.
+  if (FTestEnd <> 0) and (FTearDownBefore < FTestEnd) then
+  begin
+    Inc(FTestAllocated, FTearDownBefore - FTestEnd);
+  end;
+  FTestEnd := 0;
 end;
 
 procedure TLeakMonitor.PostTearDown;

@@ -26,6 +26,12 @@ type
     procedure FreeOnOtherThreadIsNoLeak;
     [Test]
     procedure FreeBetweenSetupAndTestIsNoLeak;
+    /// <summary>Ein Thread des Setups gibt erst zwischen Test und TearDown frei (#4703).</summary>
+    [Test]
+    procedure FreeBetweenTestAndTearDownIsNoLeak;
+    /// <summary>Die Freigabe in der Lücke verdeckt ein echtes Leck nicht: Der Rest bleibt genau gemeldet.</summary>
+    [Test]
+    procedure LeakRemainsReportedDespiteFreeInGap;
     [Test]
     procedure ReportNamesThreads;
     /// <summary>DUnitX ruft PreSetup nur bei Fixtures mit Setup: PreTest übernimmt dann den Ausgangszustand.
@@ -468,6 +474,65 @@ begin
     mMonitor.PostTearDown;
     Assert.IsTrue(mMonitor.SetUpMemoryAllocated + mMonitor.TestMemoryAllocated + mMonitor.TearDownMemoryAllocated <= 0,
       mMonitor.GetReport);
+  finally
+    mMonitor.Free;
+  end;
+end;
+
+procedure TLeakMonitorTests.FreeBetweenTestAndTearDownIsNoLeak;
+var
+  mMonitor: TLeakMonitor;
+  mBlock: Pointer;
+begin
+  mMonitor := TLeakMonitor.Create;
+  try
+    mMonitor.PreSetup;
+    GetMem(mBlock, 4096);
+    try
+      mMonitor.PostSetUp;
+      mMonitor.PreTest;
+      mMonitor.PostTest;
+    finally
+      // Wie der Index-Thread eines Servers: im Setup belegt, erst nach dem Test frei.
+      FreeMem(mBlock);
+    end;
+    mMonitor.PreTearDown;
+    mMonitor.PostTearDown;
+    Assert.IsTrue(mMonitor.SetUpMemoryAllocated + mMonitor.TestMemoryAllocated + mMonitor.TearDownMemoryAllocated <= 0,
+      mMonitor.GetReport);
+  finally
+    mMonitor.Free;
+  end;
+end;
+
+procedure TLeakMonitorTests.LeakRemainsReportedDespiteFreeInGap;
+var
+  mMonitor: TLeakMonitor;
+  mLate, mLeak: Pointer;
+  mReported: Int64;
+begin
+  mMonitor := TLeakMonitor.Create;
+  try
+    mMonitor.PreSetup;
+    GetMem(mLate, 4096);
+    GetMem(mLeak, 2048);
+    try
+      try
+        mMonitor.PostSetUp;
+        mMonitor.PreTest;
+        mMonitor.PostTest;
+      finally
+        FreeMem(mLate);
+      end;
+      mMonitor.PreTearDown;
+      mMonitor.PostTearDown;
+      mReported := mMonitor.SetUpMemoryAllocated + mMonitor.TestMemoryAllocated + mMonitor.TearDownMemoryAllocated;
+    finally
+      // Absichtliches Leck: wird erst nach der Messung freigegeben.
+      FreeMem(mLeak);
+    end;
+    // Der Speichermanager rundet die Blockgröße auf; der zweite Block darf nicht mitzählen.
+    Assert.IsTrue((mReported >= 2048) and (mReported < 4096), mMonitor.GetReport);
   finally
     mMonitor.Free;
   end;
