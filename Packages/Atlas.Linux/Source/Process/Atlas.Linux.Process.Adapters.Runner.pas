@@ -26,7 +26,8 @@ type
   private
     /// <summary>Laufende Prozesse für Cancel.</summary>
     FProcesses: TProcessList<TProcess>;
-    /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server.</summary>
+    /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server und erbt nur stdin, stdout und
+    /// stderr.</summary>
     procedure Join(ASender: TObject);
     /// <summary>Wie Join, dazu eine eigene Sitzung und damit eine eigene Prozessgruppe.</summary>
     procedure LeadOwnGroup(ASender: TObject);
@@ -184,6 +185,7 @@ end;
 procedure TProcessRunner.Join(ASender: TObject);
 begin
   TLinuxExitCodes.EndWithParent;
+  TLinuxExitCodes.CloseInheritedOnExec;
 end;
 
 procedure TProcessRunner.LeadOwnGroup(ASender: TObject);

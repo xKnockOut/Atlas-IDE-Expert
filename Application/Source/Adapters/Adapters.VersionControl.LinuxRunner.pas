@@ -8,7 +8,7 @@
 /// Abbruch beenden den Prozess; stdin ist leer oder (RunWithInput) eine schon
 /// gelöschte temporäre Datei mit der Eingabe, git und svn fragen nie nach
 /// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
-/// Endet der Server, endet auch der Prozess (TLinuxExitCodes.EndWithParent).
+/// Endet der Server, endet auch der Prozess (TLinuxExitCodes.EndWithParent); er erbt nur stdin, stdout und stderr.
 /// Nur im Linux-Bau (Shell.Composition.Platform), deshalb nicht in AtlasServer.dproj.</remarks>
 unit Adapters.VersionControl.LinuxRunner;
 
@@ -109,8 +109,8 @@ type
     function TooLarge: Boolean;
   end;
 
-  /// <summary>Vorbereitung des Kindes zwischen fork und exec: Es endet mit dem Server und liest seine Eingabe aus einer
-  /// Datei. Eine Pipe müsste gleichzeitig zur Ausgabe gefüllt werden.</summary>
+  /// <summary>Vorbereitung des Kindes zwischen fork und exec: Es endet mit dem Server, erbt nur stdin, stdout und stderr
+  /// und liest seine Eingabe aus einer Datei. Eine Pipe müsste gleichzeitig zur Ausgabe gefüllt werden.</summary>
   TChildStart = class
   private
     /// <summary>Datei mit der Eingabe, schon gelöscht; nil ohne.</summary>
@@ -154,6 +154,7 @@ begin
     fpDup2(FInput.Handle, StdInputHandle);
   end;
   TLinuxExitCodes.EndWithParent;
+  TLinuxExitCodes.CloseInheritedOnExec;
 end;
 
 { TCapturedOutput }

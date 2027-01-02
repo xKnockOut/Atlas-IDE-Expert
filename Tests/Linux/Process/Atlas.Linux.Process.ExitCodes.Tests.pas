@@ -34,9 +34,16 @@ type
     /// nichts.</summary>
     [Test]
     procedure KillsWhatTheGroupLeft;
+    /// <summary>Der Prozess erbt nur stdin, stdout und stderr, mit close_range und ohne (#4330).</summary>
+    [Test]
+    procedure ClosesInheritedDescriptors;
   private
     /// <summary>TProcess.OnForkEvent: EndWithParent.</summary>
     procedure JoinParent(ASender: TObject);
+    /// <summary>TProcess.OnForkEvent: CloseInheritedOnExec.</summary>
+    procedure CloseInherited(ASender: TObject);
+    /// <summary>TProcess.OnForkEvent: CloseEachOnExec.</summary>
+    procedure CloseEach(ASender: TObject);
   end;
 {$ENDIF}
 
@@ -159,6 +166,53 @@ begin
   finally
     mChild.Free;
   end;
+end;
+
+procedure TLinuxExitCodesTests.CloseInherited(ASender: TObject);
+begin
+  TLinuxExitCodes.CloseInheritedOnExec;
+end;
+
+procedure TLinuxExitCodesTests.CloseEach(ASender: TObject);
+begin
+  TLinuxExitCodes.CloseEachOnExec;
+end;
+
+/// <summary>Offene Deskriptoren einer Shell, die mit AOnFork startet, je Zeile einer.</summary>
+function OpenDescriptors(AOnFork: TProcessForkEvent): string;
+var
+  mChild: TProcess;
+  mBytes: TBytes;
+  mCount, mRead: Integer;
+begin
+  mChild := TProcess.Create(nil);
+  try
+    mChild.Executable := '/bin/sh';
+    mChild.Parameters.Add('-c');
+    // ls läuft als eigener Prozess: Sein Deskriptor für den Ordner steht nicht in der Liste der Shell.
+    mChild.Parameters.Add('ls /proc/$$/fd; exit 0');
+    mChild.Options := [poUsePipes];
+    mChild.OnForkEvent := AOnFork;
+    mChild.Execute;
+    SetLength(mBytes, 4096);
+    mCount := 0;
+    repeat
+      mRead := mChild.Output.Read(mBytes[mCount], Length(mBytes) - mCount);
+      Inc(mCount, mRead);
+    until mRead <= 0;
+    Result := TEncoding.ASCII.GetString(mBytes, 0, mCount);
+    TLinuxExitCodes.WaitFor(mChild);
+  finally
+    mChild.Free;
+  end;
+end;
+
+procedure TLinuxExitCodesTests.ClosesInheritedDescriptors;
+const
+  cStandardOnly = '0'#10'1'#10'2'#10;
+begin
+  Assert.AreEqual(cStandardOnly, OpenDescriptors(CloseInherited), 'close_range');
+  Assert.AreEqual(cStandardOnly, OpenDescriptors(CloseEach), 'einzeln');
 end;
 
 procedure TLinuxExitCodesTests.KillsWhatTheGroupLeft;
