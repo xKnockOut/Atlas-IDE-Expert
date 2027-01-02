@@ -584,6 +584,11 @@ begin
     Exit;
   end;
   mRoutines := FParts.Place.EnclosingRoutines;
+  // In der Deklaration eines Mitglieds gibt es eine Klasse, aber keine Routine.
+  if mRoutines = nil then
+  begin
+    Exit;
+  end;
   AStart := mRoutines[High(mRoutines)].StartOffset;
   mFileName := AFileName;
   mSymbols := TList<TIndexSymbol>.Create;

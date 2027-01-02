@@ -40,6 +40,12 @@ type
     /// <summary>Testprogramm: program mit DUnitX in uses; eine Unit ist keins.</summary>
     [Test]
     procedure TestProgramUsesDUnitX;
+    /// <summary>contains und requires leiten nur in einer Package-Datei eine Liste ein (#4632).</summary>
+    [Test]
+    procedure FieldNamedContainsIsNoList;
+    /// <summary>Hinweisdirektiven hinter dem Unit-Namen gehören nicht zum Namen (#4632).</summary>
+    [Test]
+    procedure OwnNameEndsBeforeHints;
   end;
 
 implementation
@@ -233,6 +239,28 @@ var
 begin
   mTokens := TPascalLexer.Tokenize('uses A;'#10'uses B;');
   Assert.AreEqual(Integer(Length(mTokens)), Integer(Length(TPascalUses.ActiveTokens(mTokens, nil))));
+end;
+
+procedure TPascalUsesTests.FieldNamedContainsIsNoList;
+var
+  mReference: TUsesReference;
+  mNames: string;
+begin
+  mNames := '';
+  for mReference in TPascalUses.References(TPascalLexer.Tokenize(
+    'unit U;'#10'interface'#10'uses A;'#10'type'#10'  TRec = record'#10'    X: Integer;'#10 +
+    '    Contains: Boolean;'#10'    Requires: TFoo;'#10'  end;'#10'implementation'#10'end.')) do
+  begin
+    mNames := mNames + mReference.Name + ' ';
+  end;
+  Assert.AreEqual('A ', mNames);
+end;
+
+procedure TPascalUsesTests.OwnNameEndsBeforeHints;
+begin
+  Assert.AreEqual('Foo', TPascalUses.OwnName(TPascalLexer.Tokenize('unit Foo platform;'#10'interface')));
+  Assert.AreEqual('A.Foo', TPascalUses.OwnName(TPascalLexer.Tokenize('unit A.Foo deprecated ''alt'';'#10'interface')));
+  Assert.AreEqual('A.Platform', TPascalUses.OwnName(TPascalLexer.Tokenize('unit A.Platform library;'#10'interface')));
 end;
 
 initialization

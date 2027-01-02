@@ -63,6 +63,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.Chars,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
@@ -150,10 +151,14 @@ const
 function KindOfPrefix(const AText: string; out AKind: TResolvedTypeKind): Boolean;
 var
   mPrefix: TTypeTextPrefix;
+  mLength: Integer;
 begin
   for mPrefix in cTypeTextPrefixes do
   begin
-    if StartsText(mPrefix.Prefix, AText) then
+    mLength := Length(mPrefix.Prefix);
+    // Ein Wort gilt nur ganz: FunctionList und ArrayOfByte sind Typnamen.
+    if StartsText(mPrefix.Prefix, AText) and ((mLength = Length(AText)) or
+      not TTextChars.IsIdentChar(mPrefix.Prefix[mLength]) or not TTextChars.IsIdentChar(AText[mLength + 1])) then
     begin
       AKind := mPrefix.Kind;
       Exit(True);

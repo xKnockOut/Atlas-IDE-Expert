@@ -360,16 +360,21 @@ begin
   end;
 end;
 
-/// <summary>shl/shr: ein 64-Bit-Operand bleibt, sonst wie Integer.</summary>
+/// <summary>shl/shr: ein 64-Bit-Operand behält seinen Typ, 32 Bit ohne Vorzeichen bleibt Cardinal, sonst
+/// Integer.</summary>
 function ShiftResult(const ALeft: TExpressionTyped): TExpressionTyped;
 begin
   if ALeft.Width = 8 then
   begin
     Result := TExpressionOperators.Typed(ALeft.Name);
   end
+  else if IsUnsigned(ALeft, 4) then
+  begin
+    Result := TExpressionOperators.Typed('Cardinal');
+  end
   else
   begin
-    Result := IntegerResult(ALeft, TExpressionOperators.Typed('Integer'));
+    Result := TExpressionOperators.Typed('Integer');
   end;
 end;
 

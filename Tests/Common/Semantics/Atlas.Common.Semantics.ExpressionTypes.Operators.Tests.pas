@@ -24,6 +24,9 @@ type
     procedure UnaryOperators;
     [Test]
     procedure ConversionKinds;
+    /// <summary>shl und shr liefern den Typ des linken Werts, kleine Typen als Integer (#4632).</summary>
+    [Test]
+    procedure ShiftKeepsTypeOfLeftOperand;
   end;
 
 implementation
@@ -115,6 +118,15 @@ begin
   Assert.AreEqual<TExpressionConversionKind>(TExpressionConversionKind.Convert, mKind);
   Assert.IsFalse(TExpressionOperators.ConversionKind(TExpressionOperators.Typed('TKunde'),
     TExpressionOperators.Typed('string'), mKind));
+end;
+
+procedure TExpressionOperatorsTests.ShiftKeepsTypeOfLeftOperand;
+begin
+  Assert.AreEqual('Cardinal', Result2('shl', 'Cardinal', 'Integer'));
+  Assert.AreEqual('Cardinal', Result2('shr', 'Cardinal', 'Int64'));
+  Assert.AreEqual('Integer', Result2('shl', 'Integer', 'Cardinal'));
+  Assert.AreEqual('Integer', Result2('shr', 'Byte', 'Byte'));
+  Assert.AreEqual('UInt64', Result2('shr', 'UInt64', 'Integer'));
 end;
 
 initialization

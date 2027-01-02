@@ -60,6 +60,9 @@ type
     /// </summary>
     [Test]
     procedure InlineAssignmentOnlyWithStartValue;
+    /// <summary>Gemischte Zeilenenden: Der var-Abschnitt am Cursor wird trotzdem gefunden (#4624).</summary>
+    [Test]
+    procedure CleanupWithMixedLineBreaks;
   end;
 
 implementation
@@ -828,6 +831,22 @@ begin
   Assert.AreEqual<TVarBlockSort>(TVarBlockSort.Usage, TVarBlock.SortOf('usage'));
   Assert.AreEqual<TVarBlockSort>(TVarBlockSort.Usage, TVarBlock.SortOf('quer'));
   Assert.AreEqual('alpha', TVarBlock.cSortNames[TVarBlockSort.Alpha]);
+end;
+
+procedure TVarBlockTests.CleanupWithMixedLineBreaks;
+var
+  mText, mTitle: string;
+begin
+  mText := Run('unit U;'#13#10 + Copy(Wrap(StringOfChar(cLF, 60) +
+    'procedure P;' + cLF +
+    'var' + cLF +
+    '  Unused: Integer;' + cLF +
+    '  A: Integer;' + cLF +
+    'begin' + cLF +
+    '  A := 1;' + cLF +
+    'end;'), 9, MaxInt), 'var', 'aufr', TVarBlockOptions.Default, mTitle);
+  Assert.IsTrue(Pos('(ungenutzt: Unused)', mTitle) > 0, mTitle);
+  Assert.AreEqual(0, Pos('Unused', mText), mText);
 end;
 
 initialization

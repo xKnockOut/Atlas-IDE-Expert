@@ -1521,24 +1521,6 @@ begin
   Result := mFound;
 end;
 
-/// <summary>Offset der Position im Text; -1 außerhalb.</summary>
-function OffsetOf(const AInfo: TLineInfo; const APosition: TTextPosition; const ALineBreak: string): Integer;
-var
-  mLine: Integer;
-begin
-  Result := -1;
-  if (APosition.Line < 0) or (APosition.Line > High(AInfo.Lines)) then
-  begin
-    Exit;
-  end;
-  Result := 0;
-  for mLine := 0 to APosition.Line - 1 do
-  begin
-    Result := Result + Length(AInfo.Lines[mLine]) + Length(ALineBreak);
-  end;
-  Result := Result + APosition.Character;
-end;
-
 class function TVarBlock.Actions(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
   const AOptions: TVarBlockOptions): TArray<TCodeAction>;
 var
@@ -1547,7 +1529,6 @@ var
   mInfo: TLineInfo;
   mSection: TSyntaxNode;
   mAction: TCodeAction;
-  mOffset: Integer;
   mCleanup: TCleanup;
   mScope: TReassignedScope;
 begin
@@ -1575,12 +1556,11 @@ begin
       Result := Result + [mAction];
     end;
   end;
-  mOffset := OffsetOf(mInfo, APosition, TTextLines.LineBreakOf(AText));
-  if mOffset < 0 then
+  if (APosition.Line < 0) or (APosition.Line > High(mInfo.Lines)) then
   begin
     Exit;
   end;
-  mSection := SectionAt(ATree, mOffset);
+  mSection := SectionAt(ATree, TLineTable.Build(AText).OffsetAt(APosition));
   if mSection = nil then
   begin
     Exit;

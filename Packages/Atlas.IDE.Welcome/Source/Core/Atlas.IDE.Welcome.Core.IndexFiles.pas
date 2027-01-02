@@ -47,7 +47,7 @@ type
   public const
     // Immer wie TIndexCache.cFormatVersion, weil Plugin und Server dasselbe Cache-Format lesen; sonst findet die
     // Willkommensseite keinen Cache (Test FormatVersionMatchesServer).
-    cFormatVersion = 45;
+    cFormatVersion = 46;
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
   private

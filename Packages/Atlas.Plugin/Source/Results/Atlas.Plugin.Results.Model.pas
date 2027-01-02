@@ -287,14 +287,18 @@ function AfterText(const ABefore: string; const AOnLine: TArray<TLspTextEdit>; A
 var
   mEdit, mShifted: TLspTextEdit;
   mSameLine: TArray<TLspTextEdit>;
+  mSpanning: Boolean;
 begin
   Result := '';
   mSameLine := nil;
+  mSpanning := False;
   for mEdit in AOnLine do
   begin
     if mEdit.EndPos.Line <> ALine then
     begin
+      // Auch leer: Die Änderung löscht ganze Zeilen.
       Result := mEdit.NewText;
+      mSpanning := True;
     end
     else
     begin
@@ -305,7 +309,7 @@ begin
       mSameLine := mSameLine + [mShifted];
     end;
   end;
-  if Result = '' then
+  if not mSpanning then
     try
       Result := TLspEdits.Apply(ABefore, mSameLine);
     except

@@ -192,10 +192,12 @@ type
     /// <summary>Merkt die geschriebenen Units AUnits als Köpfe in FCached.</summary>
     procedure RememberWritten(AUnits: TList<TUnitIndex>);
     /// <summary>Schreibt den Projekt-Cache mit AUnits und den verdrängten eigenen Fassungen (DisplacedEntries), wenn
-    /// AParsed Units neu gelesen sind oder die Zahl der Einträge sich ändert; ergänzt AUnits um sie.</summary>
-    procedure WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>);
-    /// <summary>Projekt-Units ins Projekt, Suchpfade und Bibliothek in die gemeinsamen Caches.</summary>
-    procedure WriteSplit(AParsed: Integer);
+    /// AParsed Units neu gelesen sind oder die Zahl der Einträge sich ändert; ergänzt AUnits um sie. False, wenn die
+    /// Datei nicht geschrieben werden konnte.</summary>
+    function WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>): Boolean;
+    /// <summary>Projekt-Units ins Projekt, Suchpfade und Bibliothek in die gemeinsamen Caches. Ergebnis wie
+    /// WriteProjectCache.</summary>
+    function WriteSplit(AParsed: Integer): Boolean;
   public
     /// <summary>Merkt sich Index, Dateisystem, Ereignisse, Anfrage, Abbruchprüfung und Pause eines Aufbaus; liest noch
     /// nichts (das macht Load).</summary>
@@ -1079,28 +1081,29 @@ begin
   FCachedHeads := True;
 end;
 
-procedure TIndexCacheWriter.WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>);
+function TIndexCacheWriter.WriteProjectCache(AParsed: Integer; AUnits: TList<TUnitIndex>): Boolean;
 var
   mDisplaced: TArray<TIndexCacheEntry>;
 begin
   mDisplaced := DisplacedEntries(FCached);
   if (AParsed = 0) and (Length(FCached) = AUnits.Count + Length(mDisplaced)) then
   begin
-    Exit;
+    Exit(True);
   end;
   if FCachedHeads and (mDisplaced <> nil) then
   begin
     mDisplaced := DisplacedEntries(ReadCache(FRequest.CacheFile));
   end;
   AddOthers(mDisplaced, AUnits);
-  if WriteCache(False, FRequest.CacheFile, AUnits.ToArray) then
+  Result := WriteCache(False, FRequest.CacheFile, AUnits.ToArray);
+  if Result then
   begin
     // Bis zum Ende des Aufbaus kann ein anderes Projekt weitere Fassungen verdrängen.
     RememberWritten(AUnits);
   end;
 end;
 
-procedure TIndexCacheWriter.WriteSplit(AParsed: Integer);
+function TIndexCacheWriter.WriteSplit(AParsed: Integer): Boolean;
 var
   mProject, mSearch, mLibrary, mLibraryPath: TList<TUnitIndex>;
 begin
@@ -1111,7 +1114,7 @@ begin
   mLibraryPath := TList<TUnitIndex>.Create;
   try
     SortUnits(FRequest, FIndex.Units, mProject, mSearch, mLibrary, mLibraryPath);
-    WriteProjectCache(AParsed, mProject);
+    Result := WriteProjectCache(AParsed, mProject);
     if FRequest.SearchCacheFile <> '' then
     begin
       WriteSharedCache(FRequest.SearchCacheFile, FSearchCached, mSearch);
@@ -1160,13 +1163,13 @@ procedure TIndexCacheWriter.WriteCaches(AParsedTotal: Integer);
 var
   mParsed: Integer;
   mUnits: TList<TUnitIndex>;
+  mWritten: Boolean;
 begin
-  mParsed := AParsedTotal - FWrittenParsed;
-  FWrittenParsed := AParsedTotal;
   if (FRequest.CacheFile = '') or FRequest.ReadOnlyCache then
   begin
     Exit;
   end;
+  mParsed := AParsedTotal - FWrittenParsed;
   // Immer nur ein Dienst des Prozesses serialisiert: Die Projekte einer Gruppe
   // enden fast gleichzeitig, jede Serialisierung belegt kurzzeitig ein Vielfaches der Datei. Gegen andere
   // Prozesse schützt die Schreibsperre der Datei.
@@ -1174,16 +1177,21 @@ begin
   try
     if FRequest.LibraryCacheFile <> '' then
     begin
-      WriteSplit(mParsed);
+      mWritten := WriteSplit(mParsed);
     end
     else
     begin
       mUnits := OwnDefinesUnits(FRequest, FIndex.Units);
       try
-        WriteProjectCache(mParsed, mUnits);
+        mWritten := WriteProjectCache(mParsed, mUnits);
       finally
         mUnits.Free;
       end;
+    end;
+    // Nach einem Fehlschlag gelten die Units weiter als neu: Der nächste Lauf schreibt sie.
+    if mWritten then
+    begin
+      FWrittenParsed := AParsedTotal;
     end;
   finally
     TSharedCacheWrites.Leave;

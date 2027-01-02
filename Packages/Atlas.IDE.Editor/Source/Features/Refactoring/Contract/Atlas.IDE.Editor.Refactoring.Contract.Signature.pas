@@ -47,6 +47,9 @@ type
     procedure SetVirtualOverload(AValue: Boolean);
     /// <summary>Neuer Parameter hinter AIndex (-1 = am Anfang); Index der neuen Zeile.</summary>
     function Add(AIndex: Integer; const AName, ATypeName, AModifier, AValue: string): Integer;
+    /// <summary>Freier Name für einen neuen Parameter: APrefix mit der ersten Nummer ab Count + 1, die noch keiner
+    /// trägt.</summary>
+    function NewName(const APrefix: string): string;
     /// <summary>Parameter AIndex entfernen.</summary>
     procedure Remove(AIndex: Integer);
     /// <summary>Um ADelta Stellen verschieben; False am Rand.</summary>

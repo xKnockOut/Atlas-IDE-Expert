@@ -1581,6 +1581,7 @@ Atlas.Common.Pascal.PropertyAccessors.Tests
 Atlas.Common.Pascal.RoutineFlow.Tests
 Atlas.Common.Pascal.RoutineSignatures.Tests
 Atlas.Common.Pascal.Signatures.Tests
+Atlas.Common.Pascal.DeclaredTypes.Tests
 Atlas.Common.Pascal.SyntaxChecks.Tests
 Atlas.Common.Pascal.SyntaxNodes.Tests
 Atlas.Common.Pascal.SyntaxTree.Tests
@@ -3106,6 +3107,7 @@ Atlas.IDE.Editor.Refactoring.Internals.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.Internals.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.Tests
+Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction.Tests
 Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ServerPlaceholders.Tests
 Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement.Tests

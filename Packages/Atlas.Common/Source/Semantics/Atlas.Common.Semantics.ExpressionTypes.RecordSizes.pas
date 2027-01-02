@@ -31,6 +31,9 @@ type
     /// <summary>Fügt die Felder unter AParent (auch in Sichtbarkeitsabschnitten) an ALayout an; ein Variantenteil macht
     /// die Größe unbekannt.</summary>
     procedure AddFields(AParent: TSyntaxNode; var ALayout: TRecordLayout);
+    /// <summary>Fügt die Felder des Abschnitts ASection (var im Record) an ALayout an; class var gehört nicht zur
+    /// Instanz.</summary>
+    procedure AddVarSection(ASection: TSyntaxNode; var ALayout: TRecordLayout);
     /// <summary>Fügt das Feld AField (alle seine Namen) mit Größe und Ausrichtung seines Typs an; unbekannte Größe
     /// setzt Failed.</summary>
     procedure AddField(AField: TSyntaxNode; var ALayout: TRecordLayout);
@@ -148,6 +151,26 @@ begin
   end;
 end;
 
+/// <summary>Beginnt der Abschnitt ASection mit class (class var, class threadvar)? Der Knoten fängt erst bei var
+/// an.</summary>
+function IsClassSection(const ATokens: TArray<TPascalToken>; ASection: TSyntaxNode): Boolean;
+var
+  mToken: TPascalToken;
+begin
+  Result := False;
+  for mToken in ATokens do
+  begin
+    if mToken.Offset >= ASection.StartOffset then
+    begin
+      Break;
+    end;
+    if not (mToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+    begin
+      Result := mToken.IsKeyword('class');
+    end;
+  end;
+end;
+
 { TRecordSizes }
 
 constructor TRecordSizes.Create(ATree: TSyntaxTree; ADepth: Integer);
@@ -169,12 +192,31 @@ begin
         AddFields(AParent[mIndex], ALayout);
       TSyntaxKind.Field:
         AddField(AParent[mIndex], ALayout);
+      TSyntaxKind.VarSection:
+        AddVarSection(AParent[mIndex], ALayout);
       TSyntaxKind.VariantPart:
         ALayout.Failed := True;
     else
       // Übrige Arten: nichts zu tun.
     end;
     Inc(mIndex);
+  end;
+end;
+
+procedure TRecordSizes.AddVarSection(ASection: TSyntaxNode; var ALayout: TRecordLayout);
+var
+  mIndex: Integer;
+begin
+  if IsClassSection(FTree.Tokens, ASection) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to ASection.ChildCount - 1 do
+  begin
+    if ASection[mIndex].Kind = TSyntaxKind.VarDecl then
+    begin
+      AddField(ASection[mIndex], ALayout);
+    end;
   end;
 end;
 

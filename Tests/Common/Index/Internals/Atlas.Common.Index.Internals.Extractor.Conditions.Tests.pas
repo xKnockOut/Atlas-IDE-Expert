@@ -17,6 +17,15 @@ type
     procedure AnnotateFindsMembersInTypeBody;
     [Test]
     procedure InRangeExcludesEnd;
+    /// <summary>Deklaration in der Zeile ihres Schlüsselworts: Spalte wie im Quelltext (#4631).</summary>
+    [Test]
+    procedure KeywordLineKeepsColumns;
+    /// <summary>"A, B: Integer" ergibt beide Variablen (#4631).</summary>
+    [Test]
+    procedure VariableListGivesEveryName;
+    /// <summary>Ein Name, der in einem früheren steckt, hat seine eigene Spalte (#4631).</summary>
+    [Test]
+    procedure FieldInsideOtherNameKeepsColumn;
   end;
 
 implementation
@@ -128,6 +137,46 @@ begin
   Assert.IsTrue(TIndexConditions.InRange(TTextPosition.Create(2, 0), mRange));
   Assert.IsFalse(TIndexConditions.InRange(TTextPosition.Create(3, 4), mRange));
   Assert.IsFalse(TIndexConditions.InRange(TTextPosition.Create(1, 1), mRange));
+end;
+
+procedure TIndexConditionsTests.KeywordLineKeepsColumns;
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := Annotated(Join(['unit U;', 'interface', '{$IFDEF NIE}', 'const cAlt = 1;', 'var Zahl: Integer;',
+    '{$ENDIF}', 'implementation', 'end.']), nil);
+  Assert.AreEqual(2, Integer(Length(mUnit.Unavailable)));
+  Assert.AreEqual('cAlt', mUnit.Unavailable[0].Name);
+  Assert.AreEqual(3, mUnit.Unavailable[0].SelectionRange.StartPos.Line);
+  Assert.AreEqual(6, mUnit.Unavailable[0].SelectionRange.StartPos.Character);
+  Assert.AreEqual('Zahl', mUnit.Unavailable[1].Name);
+  Assert.AreEqual(4, mUnit.Unavailable[1].SelectionRange.StartPos.Character);
+end;
+
+procedure TIndexConditionsTests.VariableListGivesEveryName;
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := Annotated(Join(['unit U;', 'interface', '{$IFDEF NIE}', 'var', '  Alt, Neu: Integer;', '{$ENDIF}',
+    'implementation', 'end.']), nil);
+  Assert.AreEqual(2, Integer(Length(mUnit.Unavailable)));
+  Assert.AreEqual('Alt', mUnit.Unavailable[0].Name);
+  Assert.AreEqual(2, mUnit.Unavailable[0].SelectionRange.StartPos.Character);
+  Assert.AreEqual('Neu', mUnit.Unavailable[1].Name);
+  Assert.AreEqual(7, mUnit.Unavailable[1].SelectionRange.StartPos.Character);
+  Assert.AreEqual(Ord(TIndexSymbolKind.Variable), Ord(mUnit.Unavailable[1].Kind));
+  Assert.AreEqual('', mUnit.Unavailable[1].Container);
+end;
+
+procedure TIndexConditionsTests.FieldInsideOtherNameKeepsColumn;
+var
+  mUnit: TUnitIndex;
+begin
+  mUnit := Annotated(Join(['unit U;', 'interface', 'type', '  TKunde = class', '  {$IFDEF NIE}',
+    '    FNameAlt, FName: string;', '  {$ENDIF}', '  end;', 'implementation', 'end.']), nil);
+  Assert.AreEqual(2, Integer(Length(mUnit.Unavailable)));
+  Assert.AreEqual('FName', mUnit.Unavailable[1].Name);
+  Assert.AreEqual(14, mUnit.Unavailable[1].SelectionRange.StartPos.Character);
 end;
 
 initialization

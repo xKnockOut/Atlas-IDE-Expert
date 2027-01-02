@@ -446,25 +446,28 @@ begin
 end;
 
 function TEvaluator.Factor: Int64;
+var
+  mFirst, mIndex: Integer;
 begin
-  if IsSym('-') then
+  // Schleife statt Rekursion: Eine lange Vorzeichenkette im Quelltext sprengt sonst den Stapel.
+  mFirst := FIndex;
+  while IsSym('-') or IsSym('+') or IsWord('not') do
   begin
     Advance;
-    Result := -Factor;
-  end
-  else if IsSym('+') then
+  end;
+  mIndex := FIndex - 1;
+  Result := Primary;
+  while mIndex >= mFirst do
   begin
-    Advance;
-    Result := Factor;
-  end
-  else if IsWord('not') then
-  begin
-    Advance;
-    Result := Negated(Factor);
-  end
-  else
-  begin
-    Result := Primary;
+    if FTokens[mIndex].IsSymbol('-') then
+    begin
+      Result := -Result;
+    end
+    else if FTokens[mIndex].IsKeyword('not') then
+    begin
+      Result := Negated(Result);
+    end;
+    Dec(mIndex);
   end;
 end;
 

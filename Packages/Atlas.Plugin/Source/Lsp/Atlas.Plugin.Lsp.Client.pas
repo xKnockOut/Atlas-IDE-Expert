@@ -501,7 +501,8 @@ begin
   finally
     Unregister;
   end;
-  if FPending.Error <> '' then
+  // Eine Fehlerantwort darf ohne Meldung kommen; sie ist trotzdem kein Ergebnis.
+  if FPending.Answered or (FPending.Error <> '') then
   begin
     RaiseError;
   end;

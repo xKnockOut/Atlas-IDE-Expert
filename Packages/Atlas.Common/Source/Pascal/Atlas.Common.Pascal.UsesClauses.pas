@@ -299,8 +299,9 @@ begin
 end;
 
 /// <summary>True am Anfang einer uses-, contains- oder requires-Liste. contains und
-/// requires sind keine reservierten Wörter, nur am Anweisungsanfang gemeint.</summary>
-function IsListStart(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+/// requires sind keine reservierten Wörter, nur in einem Package (APackage) am Anweisungsanfang gemeint; anderswo
+/// heißen Felder so.</summary>
+function IsListStart(const ATokens: TArray<TPascalToken>; AIndex: Integer; APackage: Boolean): Boolean;
 var
   mPrevious: Integer;
 begin
@@ -309,7 +310,7 @@ begin
   begin
     Exit(True);
   end;
-  if not ((ATokens[AIndex].Kind = TPascalTokenKind.Identifier) and
+  if not (APackage and (ATokens[AIndex].Kind = TPascalTokenKind.Identifier) and
     (SameText(ATokens[AIndex].Text, 'contains') or SameText(ATokens[AIndex].Text, 'requires'))) then
   begin
     Exit(False);
@@ -449,17 +450,18 @@ end;
 class function TPascalUses.References(const ATokens: TArray<TPascalToken>): TArray<TUsesReference>;
 var
   mIndex, mFirst, mImplementation: Integer;
-  mIsUnit: Boolean;
+  mIsUnit, mIsPackage: Boolean;
 begin
   Result := nil;
   // Abschnitt je Eintrag (#268): in einer Unit gilt alles vor "implementation" als interface.
   mFirst := FirstIndex(ATokens);
   mIsUnit := (mFirst >= 0) and ATokens[mFirst].IsKeyword('unit');
+  mIsPackage := (mFirst >= 0) and SameText(ATokens[mFirst].Text, 'package');
   mImplementation := ImplementationIndex(ATokens);
   mIndex := 0;
   while mIndex <= High(ATokens) do
   begin
-    if IsListStart(ATokens, mIndex) then
+    if IsListStart(ATokens, mIndex, mIsPackage) then
     begin
       ReadReferences(ATokens, mIndex, mIsUnit and (mIndex < mImplementation), Result);
     end;
@@ -470,6 +472,7 @@ end;
 class function TPascalUses.OwnName(const ATokens: TArray<TPascalToken>): string;
 var
   mFirst, mHeaderEnd, mIndex: Integer;
+  mDotted: Boolean;
 begin
   Result := '';
   mFirst := FirstIndex(ATokens);
@@ -482,11 +485,14 @@ begin
   begin
     Exit;
   end;
+  // Nach dem Namen steht ein Wort ohne Punkt davor: platform, deprecated, library, experimental.
+  mDotted := True;
   for mIndex := mFirst + 1 to mHeaderEnd - 1 do
   begin
-    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) or ATokens[mIndex].IsSymbol('.') then
+    if ATokens[mIndex].IsSymbol('.') or ((ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and mDotted) then
     begin
       Result := Result + ATokens[mIndex].Text;
+      mDotted := ATokens[mIndex].IsSymbol('.');
     end
     else if not IsTrivia(ATokens[mIndex]) then
     begin
