@@ -2458,6 +2458,7 @@ Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Settings.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.IDE.Rules.Settings.Hosting.Texts.Tests
+Atlas.IDE.Rules.RuleEditor.Hosting.Texts.Tests
 Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.Vcl.Options.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
