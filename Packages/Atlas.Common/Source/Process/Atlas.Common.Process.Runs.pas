@@ -43,15 +43,20 @@ type
 
   TProcessOutputLines = record
   public
-    /// <summary>Zeile ABytes[AFrom .. AFrom + ACount - 1] in AEncoding, ohne #13 am Ende, an AOnLine.</summary>
+    /// <summary>Zeile ABytes[AFrom .. AFrom + ACount - 1] in AEncoding, ohne #13 am Ende, an AOnLine. AFallback: gilt
+    /// statt AEncoding, wenn die Zeile kein gültiges UTF-8 ist (Codepage der Konsole); nil = keine.</summary>
     class procedure Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
-      const AOnLine: TProcessLineEvent); static;
-    /// <summary>Alle vollständigen Zeilen aus APending ausgeben; der angefangene Rest bleibt in APending.</summary>
+      const AOnLine: TProcessLineEvent; AFallback: TEncoding = nil); static;
+    /// <summary>Alle vollständigen Zeilen aus APending ausgeben; der angefangene Rest bleibt in APending. AFallback wie
+    /// bei Emit.</summary>
     class procedure EmitComplete(var APending: TBytes; AEncoding: TEncoding;
-      const AOnLine: TProcessLineEvent); static;
+      const AOnLine: TProcessLineEvent; AFallback: TEncoding = nil); static;
   end;
 
 implementation
+
+uses
+  Atlas.Text.Encoding;
 
 { TProcessList<T> }
 
@@ -122,11 +127,19 @@ end;
 { TProcessOutputLines }
 
 /// <summary>Text der ACount Bytes ab AFrom in AEncoding; passen sie nicht dazu, im ANSI-Zeichensatz des Systems. So
-/// schreibt die RTL ihre Meldung beim Absturz auch in einem Programm, dessen Ausgabe sonst UTF-8 ist.</summary>
-function TextOf(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding): string;
+/// schreibt die RTL ihre Meldung beim Absturz auch in einem Programm, dessen Ausgabe sonst UTF-8 ist. AFallback wie bei
+/// TProcessOutputLines.Emit.</summary>
+function TextOf(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding, AFallback: TEncoding): string;
+var
+  mEncoding: TEncoding;
 begin
+  mEncoding := AEncoding;
+  if (AFallback <> nil) and not TTextEncodingProbe.IsValidUtf8(Copy(ABytes, AFrom, ACount), 0) then
+  begin
+    mEncoding := AFallback;
+  end;
   try
-    Result := AEncoding.GetString(ABytes, AFrom, ACount);
+    Result := mEncoding.GetString(ABytes, AFrom, ACount);
   except
     on EEncodingError do
       Result := TEncoding.ANSI.GetString(ABytes, AFrom, ACount);
@@ -134,11 +147,11 @@ begin
 end;
 
 class procedure TProcessOutputLines.Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
-  const AOnLine: TProcessLineEvent);
+  const AOnLine: TProcessLineEvent; AFallback: TEncoding);
 var
   mLine: string;
 begin
-  mLine := TextOf(ABytes, AFrom, ACount, AEncoding);
+  mLine := TextOf(ABytes, AFrom, ACount, AEncoding, AFallback);
   if (mLine <> '') and (mLine[Length(mLine)] = #13) then
   begin
     SetLength(mLine, Length(mLine) - 1);
@@ -150,7 +163,7 @@ begin
 end;
 
 class procedure TProcessOutputLines.EmitComplete(var APending: TBytes; AEncoding: TEncoding;
-  const AOnLine: TProcessLineEvent);
+  const AOnLine: TProcessLineEvent; AFallback: TEncoding);
 var
   mStart, mLineEnd: Integer;
 begin
@@ -159,7 +172,7 @@ begin
   begin
     if APending[mLineEnd] = 10 then
     begin
-      Emit(APending, mStart, mLineEnd - mStart, AEncoding, AOnLine);
+      Emit(APending, mStart, mLineEnd - mStart, AEncoding, AOnLine, AFallback);
       mStart := mLineEnd + 1;
     end;
   end;

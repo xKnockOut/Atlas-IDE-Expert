@@ -3,7 +3,8 @@
 /// <remarks>
 /// Der Server spricht über die eigenen Standardkanäle mit dem Editor; der Kindprozess bekommt deshalb keine Eingabe
 /// und schreibt nur in die Pipe. Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert, die des
-/// eigenen Servers in UTF-8 (Utf8Output). Cancel beendet laufende Prozesse per TerminateProcess: Damit schließt sich
+/// eigenen Servers in UTF-8 (Utf8Output), die von cmd, MSBuild und PowerShell in der OEM-Codepage ihrer Konsole
+/// (ConsoleOutput). Cancel beendet laufende Prozesse per TerminateProcess: Damit schließt sich
 /// das Schreibende der Pipe, ReadFile endet, und Run löst EProcessCancelled aus. Startet der Prozess selbst weitere,
 /// hielten diese die Pipe offen und liefen weiter: Mit WholeTree läuft er deshalb in einem Job, und Cancel beendet den
 /// ganzen Job. Endet der Prozess von selbst, beendet ein Wächter (TProcessEndWatch) den Job: Was er zurückließ, hält
@@ -161,8 +162,9 @@ begin
   raise EProcessCancelled.CreateFmt('%s: abgebrochen', [ExtractFileName(ARequest.Executable)]);
 end;
 
-/// <summary>Liest die Pipe bis zum Ende und gibt die Ausgabe (in AEncoding) zeilenweise an AOnLine.</summary>
-procedure ReadOutput(AReadPipe: THandle; AEncoding: TEncoding; const AOnLine: TProcessLineEvent);
+/// <summary>Liest die Pipe bis zum Ende und gibt die Ausgabe (in AEncoding) zeilenweise an AOnLine; AFallback wie bei
+/// TProcessOutputLines.Emit.</summary>
+procedure ReadOutput(AReadPipe: THandle; AEncoding, AFallback: TEncoding; const AOnLine: TProcessLineEvent);
 var
   mBuffer: array[0..4095] of Byte;
   mBytesRead: DWORD;
@@ -175,11 +177,11 @@ begin
     mStart := Length(mPending);
     SetLength(mPending, mStart + Integer(mBytesRead));
     Move(mBuffer[0], mPending[mStart], mBytesRead);
-    TProcessOutputLines.EmitComplete(mPending, AEncoding, AOnLine);
+    TProcessOutputLines.EmitComplete(mPending, AEncoding, AOnLine, AFallback);
   end;
   if Length(mPending) > 0 then
   begin
-    TProcessOutputLines.Emit(mPending, 0, Length(mPending), AEncoding, AOnLine);
+    TProcessOutputLines.Emit(mPending, 0, Length(mPending), AEncoding, AOnLine, AFallback);
   end;
 end;
 
@@ -191,9 +193,20 @@ end;
 function EncodingOf(const ARequest: TProcessRequest): TEncoding;
 begin
   Result := TEncoding.ANSI;
-  if ARequest.Utf8Output then
+  if ARequest.Utf8Output or ARequest.ConsoleOutput then
   begin
     Result := TEncoding.UTF8;
+  end;
+end;
+
+/// <summary>Kodierung der Zeilen von ARequest, die kein UTF-8 sind: mit ConsoleOutput die OEM-Codepage, sonst nil. Der
+/// Aufrufer gibt sie frei.</summary>
+function FallbackOf(const ARequest: TProcessRequest): TEncoding;
+begin
+  Result := nil;
+  if ARequest.ConsoleOutput then
+  begin
+    Result := TEncoding.GetEncoding(Integer(GetOEMCP));
   end;
 end;
 
@@ -242,15 +255,20 @@ end;
 
 function TProcessRunner.Supervise(const ARequest: TProcessRequest; AReadPipe: THandle;
   const AProcess: TRunningProcess; const AOnLine: TProcessLineEvent): Integer;
+var
+  mFallback: TEncoding;
 begin
+  mFallback := nil;
   if not FProcesses.Track(AProcess) then
   begin
     AProcess.Stop;
   end;
   try
-    ReadOutput(AReadPipe, EncodingOf(ARequest), AOnLine);
+    mFallback := FallbackOf(ARequest);
+    ReadOutput(AReadPipe, EncodingOf(ARequest), mFallback, AOnLine);
     Result := WaitForExitCode(AProcess.Handle);
   finally
+    mFallback.Free;
     // Vor CloseHandle: Cancel darf nie ein geschlossenes Handle beenden.
     FProcesses.Untrack(AProcess);
   end;

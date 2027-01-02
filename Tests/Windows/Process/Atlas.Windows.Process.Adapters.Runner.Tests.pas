@@ -36,6 +36,9 @@ type
     /// <summary>Utf8Output liest UTF-8, sonst gilt der ANSI-Zeichensatz des Systems.</summary>
     [Test]
     procedure ReadsUtf8WhenAsked;
+    /// <summary>ConsoleOutput (#4321) liest UTF-8 und sonst die OEM-Codepage.</summary>
+    [Test]
+    procedure ReadsConsoleCodePageWhenAsked;
     [Test]
     procedure RunAfterCancelRaises;
   end;
@@ -43,6 +46,7 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
   System.Classes,
   System.IOUtils,
@@ -247,6 +251,37 @@ begin
       end);
     Assert.AreEqual('gr' + #$00FC + 'n', mText);
   finally
+    TFile.Delete(mFile);
+  end;
+end;
+
+procedure TProcessRunnerTests.ReadsConsoleCodePageWhenAsked;
+var
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
+  mConsole: TEncoding;
+  mFile, mText: string;
+begin
+  mFile := TPath.GetTempFileName;
+  mConsole := TEncoding.GetEncoding(Integer(GetOEMCP));
+  try
+    // Erst in der Codepage der Konsole, dann in UTF-8.
+    TFile.WriteAllBytes(mFile, mConsole.GetBytes('gr' + #$00FC + 'n'#13#10) +
+      TEncoding.UTF8.GetBytes('gr' + #$00FC + 'n'#13#10));
+    mRunner := TProcessRunner.Create;
+    mRequest := Default(TProcessRequest);
+    mRequest.Executable := GetEnvironmentVariable('ComSpec');
+    mRequest.Arguments := ['/c', 'type', mFile];
+    mRequest.ConsoleOutput := True;
+    mText := '';
+    mRunner.Run(mRequest,
+      procedure(const ALine: string)
+      begin
+        mText := mText + ALine + '|';
+      end);
+    Assert.AreEqual('gr' + #$00FC + 'n|gr' + #$00FC + 'n|', mText);
+  finally
+    mConsole.Free;
     TFile.Delete(mFile);
   end;
 end;

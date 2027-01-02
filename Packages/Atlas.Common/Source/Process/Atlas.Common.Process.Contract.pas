@@ -19,6 +19,9 @@ type
     /// <summary>Ausgabe in UTF-8 lesen (eigener Server) statt im ANSI-Zeichensatz des Systems (Compiler); unter Linux
     /// gilt immer UTF-8.</summary>
     Utf8Output: Boolean;
+    /// <summary>Ausgabe eines Programms, das wie eine Konsole schreibt (cmd, MSBuild, PowerShell): je Zeile UTF-8, wenn
+    /// sie gültig ist, sonst die OEM-Codepage des Systems. Geht Utf8Output vor; unter Linux gilt immer UTF-8.</summary>
+    ConsoleOutput: Boolean;
     /// <summary>Der Lauf endet mit dem Prozess, und mit ihm endet alles, was er selbst gestartet hat, auch bei Cancel
     /// (Windows: Job, Linux: eigene Prozessgruppe). Hält ein Kind die Ausgabe offen, wartet Run nicht darauf; was der
     /// Prozess selbst geschrieben hat, kommt vollständig an. Sonst beendet Cancel nur den Prozess selbst, und Run liest
