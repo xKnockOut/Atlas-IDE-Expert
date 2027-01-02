@@ -175,7 +175,11 @@ begin
     begin
       if not AOk then
       begin
-        FView.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [AError]));
+        // Ein stiller Abbruch (Sitzung beendet) ist keine Meldung.
+        if not TAtlasBackgroundRequest.Aborted(AError) then
+        begin
+          FView.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [AError]));
+        end;
         Exit;
       end;
       TAtlasGuard.Run(TAtlasFeature.EditorCommands,

@@ -31,8 +31,9 @@ type
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     /// <summary>True, wenn Atlas die Drehung übernommen hat.</summary>
     function Wheel(const AMsg: TMsg): Boolean;
-    /// <summary>Erste sichtbare Spalte der obersten Ansicht um ADelta verschieben; False ohne Ansicht.</summary>
-    function ScrollHorizontal(ADelta: Integer): Boolean;
+    /// <summary>Erste sichtbare Spalte der Ansicht im Editorfenster AWnd um ADelta verschieben; False ohne
+    /// Ansicht.</summary>
+    function ScrollHorizontal(AWnd: HWND; ADelta: Integer): Boolean;
     /// <summary>Oberste Ansicht um ADelta scrollen und die Markierung mit der gedrückten Maustaste mitwachsen
     /// lassen.</summary>
     function ScrollAndSelect(AWnd: HWND; ADelta: Integer; AKeys: Word): Boolean;
@@ -48,7 +49,9 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Vcl.Controls,
   ToolsAPI,
+  ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Wheel.Hosting.Settings;
@@ -81,6 +84,28 @@ begin
   mPoint := AScreen;
   Winapi.Windows.ScreenToClient(AWnd, mPoint);
   Result := LPARAM((Cardinal(mPoint.Y and cWordMask) shl cHighWordShift) or Cardinal(mPoint.X and cWordMask));
+end;
+
+/// <summary>Ansicht im Editorfenster AWnd; das Rad dreht auch über einem Editor ohne Fokus. Nennt die IDE keine, die
+/// oberste.</summary>
+function ViewOf(AWnd: HWND): IOTAEditView;
+var
+  mServices: INTACodeEditorServices;
+  mState: INTACodeEditorState;
+begin
+  Result := nil;
+  if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
+  begin
+    mState := mServices.EditorState[FindControl(AWnd)];
+    if mState <> nil then
+    begin
+      Result := mState.View;
+    end;
+  end;
+  if Result = nil then
+  begin
+    Result := TAtlasEditorBuffer.TopView;
+  end;
 end;
 
 { TAtlasIdeWheel }
@@ -148,18 +173,18 @@ begin
   mInput.SelectEnabled := mSettings.SelectWhileWheel;
   case FRules.Action(mInput) of
     TAtlasWheelAction.Horizontal:
-      Result := ScrollHorizontal(mDelta);
+      Result := ScrollHorizontal(AMsg.hwnd, mDelta);
     TAtlasWheelAction.ExtendSelection:
       Result := ScrollAndSelect(AMsg.hwnd, mDelta, mKeys);
   end;
 end;
 
-function TAtlasIdeWheel.ScrollHorizontal(ADelta: Integer): Boolean;
+function TAtlasIdeWheel.ScrollHorizontal(AWnd: HWND; ADelta: Integer): Boolean;
 var
   mView: IOTAEditView;
   mSteps: Integer;
 begin
-  mView := TAtlasEditorBuffer.TopView;
+  mView := ViewOf(AWnd);
   Result := mView <> nil;
   if not Result then
   begin

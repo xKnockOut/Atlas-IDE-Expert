@@ -37,6 +37,9 @@ type
     FCarets: TAtlasCarets;
     FWriting: Boolean;
     FSteps: TAtlasCaretSteps;
+    /// <summary>Hauptmarke aus ASurface lesen und mit den übrigen verschmelzen; unbewegt behält sie ihre
+    /// gewünschte Spalte.</summary>
+    procedure ReadMain(const ASurface: IAtlasEditSurface);
     /// <summary>Text von ASurface und die Marken mit der Hauptmarke aus dem Puffer; False ohne Puffer oder bei
     /// schreibgeschütztem Puffer.</summary>
     function Prepare(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
@@ -137,9 +140,22 @@ begin
   end;
 end;
 
-function TAtlasMultiCursorSession.Prepare(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
+procedure TAtlasMultiCursorSession.ReadMain(const ASurface: IAtlasEditSurface);
 var
   mMain: TAtlasCaret;
+begin
+  mMain := MainOf(ASurface);
+  // Steht sie noch, wo der letzte Schritt sie gesetzt hat, gilt auch ihre gewünschte Spalte für ↑/↓ weiter.
+  if (mMain.Line = FCarets[0].Line) and (mMain.Character = FCarets[0].Character) and
+    (mMain.AnchorLine = FCarets[0].AnchorLine) and (mMain.AnchorCharacter = FCarets[0].AnchorCharacter) then
+  begin
+    mMain.Column := FCarets[0].Column;
+  end;
+  FCarets[0] := mMain;
+  FCarets := TAtlasMultiCursor.Merge(FCarets);
+end;
+
+function TAtlasMultiCursorSession.Prepare(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
 begin
   Result := False;
   AText := '';
@@ -158,15 +174,13 @@ begin
     Reconcile(AText);
     AText := FText;
   end;
-  mMain := MainOf(ASurface);
   if Active then
   begin
-    FCarets[0] := mMain;
-    FCarets := TAtlasMultiCursor.Merge(FCarets);
+    ReadMain(ASurface);
   end
   else
   begin
-    FCarets := [mMain];
+    FCarets := [MainOf(ASurface)];
     SetText(AText);
   end;
   FSurface := ASurface;
@@ -330,8 +344,7 @@ begin
   begin
     Exit;
   end;
-  FCarets[0] := MainOf(FSurface);
-  FCarets := TAtlasMultiCursor.Merge(FCarets);
+  ReadMain(FSurface);
 end;
 
 procedure TAtlasMultiCursorSession.DoEdit(const ASurface: IAtlasEditSurface; AKind: TAtlasCaretEditKind;

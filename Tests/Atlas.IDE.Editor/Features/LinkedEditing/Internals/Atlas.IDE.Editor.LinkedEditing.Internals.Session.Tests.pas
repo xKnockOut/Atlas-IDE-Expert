@@ -63,6 +63,9 @@ type
     procedure VisibleNameIsConflict;
     [Test]
     procedure RestoreAfterIdeChangeWritesOriginal;
+    /// <summary>Steht ein weiteres Vorkommen links in der Zeile, rückt der Cursor mit dem alten Namen mit (#4610).</summary>
+    [Test]
+    procedure RestorePlacesCaretBehindEarlierOccurrence;
     [Test]
     procedure CaretLeavingNameEndsSession;
     [Test]
@@ -406,6 +409,21 @@ begin
   Assert.IsFalse(FSession.Active, 'der Stand des Puffers ist unbekannt');
   Assert.AreEqual(1, FFinishes);
   Assert.AreEqual(0, FRefreshes);
+end;
+
+procedure TAtlasLinkedSessionTests.RestorePlacesCaretBehindEarlierOccurrence;
+var
+  mLine, mCharacter: Integer;
+begin
+  Assert.IsTrue(StartCount(4, 13));
+  FFake.TypeText(StringReplace(cText, ':= Count', ':= Total2', []), 4, 17);
+  FSession.BufferChanged;
+  Assert.AreEqual(Renamed('Total2'), FFake.Text);
+  FSession.Restore;
+  Assert.AreEqual(cText, FFake.Text);
+  FFake.ReadCaret(mLine, mCharacter);
+  Assert.AreEqual(4, mLine);
+  Assert.AreEqual(16, mCharacter, 'hinter dem alten Namen');
 end;
 
 initialization

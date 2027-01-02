@@ -15,6 +15,9 @@ type
     procedure NestedBeginEndPairsInnermost;
     [Test]
     procedure TryFinallyEnd;
+    /// <summary>record als Einschränkung eines Typparameters beginnt keinen Block (#4612).</summary>
+    [Test]
+    procedure RecordConstraintOpensNoBlock;
     [Test]
     procedure RoutineKeywordWithBeginAndEnd;
     [Test]
@@ -152,6 +155,17 @@ var
 begin
   Run(cNested, 6, 4, THighlightSettings.Default, mFound);
   Assert.IsFalse(mFound);
+end;
+
+procedure TKeywordHighlightsTests.RecordConstraintOpensNoBlock;
+const
+  cSource =
+    'unit U;'#10'interface'#10'type'#10'  TA<T: record> = class'#10'    F: T;'#10'  end;'#10 +
+    '  TB<T: record; K> = record'#10'    F: T;'#10'  end;'#10'implementation'#10'end.';
+begin
+  Assert.AreEqual('3:18 5:2', Highlight(cSource, 5, 2));
+  Assert.AreEqual('6:21 8:2', Highlight(cSource, 8, 2));
+  Assert.AreEqual('3:8', Highlight(cSource, 3, 9), 'record der Einschränkung ohne Partner');
 end;
 
 initialization

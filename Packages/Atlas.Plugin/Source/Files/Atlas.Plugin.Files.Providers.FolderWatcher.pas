@@ -36,7 +36,8 @@ type
     protected
       procedure Execute; override;
     public
-      /// <summary>Thread für die Wurzel ARoot, der an AChanges meldet.</summary>
+      /// <summary>Thread für die Wurzel ARoot (in der Form von TAtlasWatchedChanges.FolderOf), der an AChanges
+      /// meldet.</summary>
       constructor Create(const ARoot: string; AChanges: TAtlasWatchedChanges);
       destructor Destroy; override;
       /// <summary>Beendet den Thread und wartet auf ihn.</summary>
@@ -82,7 +83,7 @@ const
 
 constructor TAtlasFolderWatcher.TWatchThread.Create(const ARoot: string; AChanges: TAtlasWatchedChanges);
 begin
-  FRoot := ExcludeTrailingPathDelimiter(ARoot);
+  FRoot := ARoot;
   FChanges := AChanges;
   FStopEvent := CreateEvent(nil, True, False, nil);
   inherited Create(False);
@@ -171,7 +172,7 @@ begin
   while True do
   begin
     SetString(mName, PWideChar(@mEntry^.FileName[0]), mEntry^.FileNameLength div SizeOf(WideChar));
-    FChanges.Add(FRoot + PathDelim + mName, mEntry^.Action, mStamp);
+    FChanges.Add(IncludeTrailingPathDelimiter(FRoot) + mName, mEntry^.Action, mStamp);
     if mEntry^.NextEntryOffset = 0 then
     begin
       Break;
@@ -210,7 +211,7 @@ end;
 procedure TAtlasFolderWatcher.SetRoots(const ARoots: TArray<string>);
 var
   mIndex: Integer;
-  mRoot: string;
+  mRoot, mFolder: string;
   mKnown: Boolean;
 
   function Wanted(const APath: string): Boolean;
@@ -219,7 +220,7 @@ var
   begin
     for mCandidate in ARoots do
     begin
-      if TPathKeys.Same(mCandidate, APath) then
+      if TPathKeys.Same(TAtlasWatchedChanges.FolderOf(mCandidate), APath) then
       begin
         Exit(True);
       end;
@@ -238,18 +239,19 @@ begin
   end;
   for mRoot in ARoots do
   begin
+    mFolder := TAtlasWatchedChanges.FolderOf(mRoot);
     mKnown := False;
     for mIndex := 0 to FThreads.Count - 1 do
     begin
-      if TPathKeys.Same(FThreads[mIndex].Root, mRoot) then
+      if TPathKeys.Same(FThreads[mIndex].Root, mFolder) then
       begin
         mKnown := True;
         Break;
       end;
     end;
-    if not mKnown and DirectoryExists(mRoot) then
+    if not mKnown and DirectoryExists(mFolder) then
     begin
-      FThreads.Add(TWatchThread.Create(mRoot, FChanges));
+      FThreads.Add(TWatchThread.Create(mFolder, FChanges));
     end;
   end;
 end;

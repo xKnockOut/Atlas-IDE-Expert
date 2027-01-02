@@ -81,17 +81,20 @@ begin
     TRegEx.IsMatch(mPrevious, ':=.*\.Create\b.*;\s*(//.*|\{[^}]*\})?$', [roIgnoreCase]);
 end;
 
-/// <summary>Einträge der Antwort: CompletionList.items oder das Array selbst.</summary>
+/// <summary>Einträge der Antwort: CompletionList.items oder das Array selbst; nil bei allem anderen.</summary>
 function ItemsOf(AResponse: TJSONValue): TJSONArray;
+var
+  mItems: TJSONValue;
 begin
+  mItems := AResponse;
+  if AResponse is TJSONObject then
+  begin
+    mItems := TJSONObject(AResponse).GetValue('items');
+  end;
   Result := nil;
-  if AResponse is TJSONArray then
+  if mItems is TJSONArray then
   begin
-    Result := TJSONArray(AResponse);
-  end
-  else if AResponse is TJSONObject then
-  begin
-    Result := TJSONObject(AResponse).GetValue('items') as TJSONArray;
+    Result := TJSONArray(mItems);
   end;
 end;
 

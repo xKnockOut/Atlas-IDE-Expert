@@ -36,6 +36,10 @@ type
     /// unberührt.</summary>
     [Test]
     procedure InstalledWithoutEditor;
+    /// <summary>Gesperrt (Vervollständigung offen, Platzhalter-Modus) bleibt die Taste für das nächste Vorkommen bei Atlas, auch
+    /// ohne Zusatzmarken (#4610).</summary>
+    [Test]
+    procedure NextKeyStaysWithAtlasWhileBusy;
   end;
 
 implementation
@@ -131,6 +135,21 @@ begin
   // Nicht die Einstellung hält die Tasten zurück, sondern der fehlende Editor.
   Assert.IsTrue(TAtlasIdeMultiCursor.Enabled and TAtlasIdeCaretBox.Enabled);
   CheckNothingTaken('ohne Editor');
+end;
+
+procedure TAtlasMultiCursorEditorTests.NextKeyStaysWithAtlasWhileBusy;
+begin
+  TAtlasMultiCursorComposition.Install(
+    function: Boolean
+    begin
+      Result := True;
+    end, nil,
+    function(const AView: IOTAEditView): IAtlasEditSurface
+    begin
+      Result := nil;
+    end);
+  Assert.IsTrue(FActions.TryNext(), 'Taste behandelt');
+  Assert.IsFalse(TAtlasMultiCursorComposition.Active, 'keine Marke gesetzt');
 end;
 
 initialization

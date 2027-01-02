@@ -90,6 +90,8 @@ type
     /// der Schreibmarke öffnen (wie Strg+.); nil = nur der Sprung.</summary>
     constructor Create(const ARules: IAtlasInlayRules; const AStore: IAtlasInlayHintStore;
       const AMethodActions: TProc);
+    /// <summary>Verwirft einen Klick, der noch auf das Loslassen der Maustaste wartet.</summary>
+    destructor Destroy; override;
     /// <summary>Merkt die gezeichnete Fläche AHit für Klicks.</summary>
     procedure Remember(const AHit: TAtlasInlayPillHit);
     /// <summary>Vergisst alle gemerkten Flächen.</summary>
@@ -472,7 +474,11 @@ begin
     end,
     procedure(AOk: Boolean; const AError: string)
     begin
-      Fetched(AOk, mFileName, mText, mFrom, mTill, mHints);
+      // Die Mindestlänge wurde inzwischen geändert: Der nächste Takt fragt mit der neuen.
+      if mMinLines = FMinLines then
+      begin
+        Fetched(AOk, mFileName, mText, mFrom, mTill, mHints);
+      end;
     end);
 end;
 
@@ -716,6 +722,12 @@ begin
   FMethodActions := AMethodActions;
 end;
 
+destructor TAtlasInlayHintClicks.Destroy;
+begin
+  TAtlasIdeNavigation.CancelAfterClick(Self);
+  inherited Destroy;
+end;
+
 function TAtlasInlayHintClicks.StillShown(const AHit: TAtlasInlayPillHit): Boolean;
 var
   mCharacter: Integer;
@@ -752,8 +764,15 @@ begin
   end;
   // Erst nach dem Loslassen der Maustaste: Der Editor setzt den Cursor sonst an die Klickstelle und markiert bis
   // zur Sprungstelle.
-  TAtlasIdeNavigation.JumpAfterClick(TAtlasFeature.InlayHints, mHit.FileName, mHit.TargetLine,
-    mHit.TargetCharacter, mActions);
+  TAtlasIdeNavigation.AfterClick(TAtlasFeature.InlayHints, Self,
+    procedure
+    begin
+      TAtlasIdeNavigation.GoToLocation(mHit.FileName, mHit.TargetLine, mHit.TargetCharacter);
+      if Assigned(mActions) then
+      begin
+        mActions();
+      end;
+    end);
 end;
 
 procedure TAtlasInlayHintClicks.Remember(const AHit: TAtlasInlayPillHit);

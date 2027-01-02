@@ -27,6 +27,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -36,7 +37,7 @@ type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasTestUnitLensSessionFunc = reference to function: TLspSession;
 
-  TAtlasEditorTestUnitLens = class
+  TAtlasEditorTestUnitLens = class(TAtlasAliveObject)
   private type
     TEvents = class(TNTACodeEditorNotifier)
     protected
@@ -99,7 +100,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.MainThread,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -339,6 +339,7 @@ procedure TAtlasEditorTestUnitLens.EditorMouseDown(const Editor: TWinControl; Bu
   Shift: TShiftState; X, Y: Integer);
 var
   mView: IOTAEditView;
+  mAlive: IAtlasRequestAlive;
 begin
   if (Button <> mbLeft) or (Shift * [ssShift, ssCtrl, ssAlt] <> []) or not FShowing or
     not PtInRect(FLensRect, Point(X, Y)) then
@@ -353,16 +354,25 @@ begin
     Exit;
   end;
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor nach dem Wechsel.
+  mAlive := Alive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.CodeLens,
     procedure
     begin
+      // Das Modul kann bis hierher und während des Wechsels abgemeldet werden.
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
       TAtlasGuard.Run(TAtlasFeature.CodeLens,
         procedure
         begin
           FSwitchTestUnit();
         end);
       // Neu fragen: eine angelegte Testunit ändert die Lens.
-      FPoll.FetchedAt := 0;
+      if mAlive.Alive then
+      begin
+        FPoll.FetchedAt := 0;
+      end;
     end);
 end;
 

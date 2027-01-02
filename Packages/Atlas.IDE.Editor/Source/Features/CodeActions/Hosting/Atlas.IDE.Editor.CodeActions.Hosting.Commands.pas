@@ -311,7 +311,7 @@ begin
       if not AOk then
       begin
         // EAbort ist ein stiller Abbruch (Sitzung beendet), keine Meldung.
-        if AError <> 'EAbort' then
+        if not TAtlasBackgroundRequest.Aborted(AError) then
         begin
           FView.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [AError]));
         end;

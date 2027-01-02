@@ -27,6 +27,9 @@ type
     /// <summary>Endet die Datei vor dem Semikolon des Kopfs, gilt der Text bis dahin.</summary>
     [Test]
     procedure SignatureUpToEndOfFile;
+    /// <summary>Semikolon und Klammern in Texten und Kommentaren beenden die Signatur nicht (#4609).</summary>
+    [Test]
+    procedure SignatureSkipsTextsAndComments;
   end;
 
 implementation
@@ -180,6 +183,35 @@ begin
   // Nur die Zeilen bis zum Kopf von TKunde.Laden: Die Klammer ist noch offen.
   Assert.AreEqual('procedure TKunde.Laden(const AName: string;',
     TAtlasCrumbMenu.SignatureOf(Nodes, Copy(Lines, 0, 13), NodeNamed('Laden')));
+end;
+
+procedure TAtlasCrumbMenuTests.SignatureSkipsTextsAndComments;
+  function SignatureOfP(const AHeader: string): string;
+  var
+    mCode: string;
+    mNodes: TAtlasOutlineNodes;
+    mNode: Integer;
+  begin
+    mCode := 'unit U;'#13#10'interface'#13#10 + AHeader + #13#10'procedure Q;'#13#10'implementation'#13#10'end.';
+    mNodes := TOutlineTest.NodesOf(mCode);
+    mNode := High(mNodes);
+    while (mNode > 0) and (mNodes[mNode].Name <> 'P') do
+    begin
+      Dec(mNode);
+    end;
+    Result := TAtlasCrumbMenu.SignatureOf(mNodes, mCode.Split([#13#10]), mNode);
+  end;
+
+begin
+  Assert.AreEqual('procedure P(ASep: Char = '')''; AEnd: Char = ''('')',
+    SignatureOfP('procedure P(ASep: Char = '')''; AEnd: Char = ''('');'), 'Text');
+  Assert.AreEqual('procedure P{ a; } (A: Integer)', SignatureOfP('procedure P { a; } (A: Integer);'), 'geschweift');
+  Assert.AreEqual('procedure P(* ) b; *) (A: Integer)', SignatureOfP('procedure P (* ) b; *) (A: Integer);'),
+    'Klammerstern');
+  Assert.AreEqual('procedure P(A: Integer { eins; zwei; }; B: Integer)',
+    SignatureOfP('procedure P(A: Integer { eins;'#13#10'  zwei; }; B: Integer);'), 'über zwei Zeilen');
+  Assert.AreEqual('procedure P(A: Integer; B: Integer)',
+    SignatureOfP('procedure P(A: Integer; // eins; (zwei)'#13#10'  B: Integer);'), 'Zeilenkommentar entfällt');
 end;
 
 initialization

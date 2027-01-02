@@ -245,6 +245,12 @@ begin
   begin
     EditorModified(mView);
   end;
+  // Kein Auslöser mehr über der Schreibmarke: Der Befehl ist zu Ende, der nächste zählt wieder von vorn.
+  if FLast = '' then
+  begin
+    FRetries := 0;
+    FTriggeredAt := 0;
+  end;
 end;
 
 procedure TAtlasIdeSlashCommands.Done(const AAsked: TAsked; AOk: Boolean; const AError: string;
@@ -271,9 +277,9 @@ begin
   begin
     LogSlashTiming(AAsked, FRetries, cSlashNoAnswer + TAtlasGuard.MessageText(AError));
     // Keine Antwort für den unveränderten Text (Zeitlimit, Fehler): sagen, und Enter an derselben Stelle löst
-    // wieder aus.
+    // wieder aus. Ein stiller Abbruch (Sitzung beendet) ist keine Meldung.
     FLast := '';
-    if not mStale then
+    if not mStale and not TAtlasBackgroundRequest.Aborted(AError) then
     begin
       FView.Say(TAtlasSlashTexts.Fmt(TAtlasSlashTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
     end;

@@ -292,6 +292,10 @@ begin
     mRequest.Start(Raising(EAbort.Create('Abbruch')), mProbe.Done());
     Assert.IsTrue(TTestWait.Synchronized(Reached(mProbe, 1)));
     Assert.IsFalse(mProbe.Ok);
+    // Ein stiller Abbruch ist kein Fehler, den der Benutzer sehen muss (#4610).
+    Assert.IsTrue(TAtlasBackgroundRequest.Aborted(mProbe.Error));
+    Assert.IsFalse(TAtlasBackgroundRequest.Aborted('Zeitlimit'));
+    Assert.IsFalse(TAtlasBackgroundRequest.Aborted(''));
     Assert.IsFalse(mRequest.Busy, 'nach einer Ausnahme wieder frei');
   finally
     mRequest.Free;

@@ -90,6 +90,9 @@ type
     /// <summary>Quelle je Datei: aus der Funktion, ohne Funktion die Vorgabe.</summary>
     [Test]
     procedure SourceForFileAsksFunctionOrDefaults;
+    /// <summary>Die Bedingung des $ELSE-Zweigs verneint den ganzen Ausdruck, nicht nur seinen ersten Teil (#4609).</summary>
+    [Test]
+    procedure ElseNegatesWholeCondition;
   end;
 
 implementation
@@ -791,6 +794,26 @@ begin
     '{$IF SizeOf(TLarge) = 4} a {$ELSE} b {$IFEND}', [])));
   // Records bleiben unbekannt.
   Assert.EndsWith(' a b', Code(Run('type TR = record a: Byte; end; {$IF SizeOf(TR) = 1} a {$ELSE} b {$IFEND}', [])));
+end;
+
+procedure TPascalPreprocessorTests.ElseNegatesWholeCondition;
+  function ElseOf(const ACondition: string): string;
+  var
+    mResult: TPreprocessorResult;
+  begin
+    mResult := Run('{$IF ' + ACondition + '} x {$ELSE} y {$IFEND}', []);
+    Assert.AreEqual(2, Integer(Length(mResult.Conditionals)));
+    Result := mResult.Conditionals[1].Condition;
+  end;
+
+begin
+  Assert.AreEqual('not Defined(A)', ElseOf('Defined(A)'));
+  Assert.AreEqual('Defined(A)', ElseOf('not Defined(A)'));
+  Assert.AreEqual('not (Defined(A) and Defined(B))', ElseOf('Defined(A) and Defined(B)'));
+  Assert.AreEqual('not (not Defined(A) and Defined(B))', ElseOf('not Defined(A) and Defined(B)'));
+  Assert.AreEqual('not (CompilerVersion >= 36)', ElseOf('CompilerVersion >= 36'));
+  Assert.AreEqual('(Defined(A) or Defined(B))', ElseOf('not (Defined(A) or Defined(B))'));
+  Assert.AreEqual('not (Defined(A) or Defined(B))', ElseOf('(Defined(A) or Defined(B))'));
 end;
 
 initialization

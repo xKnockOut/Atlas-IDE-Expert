@@ -53,9 +53,10 @@ type
     class function IsQuickFix(const AKind, ADisabled: string): Boolean; static;
     /// <summary>Pfeile vor den Zielen: nur, wenn die Methode in beide Richtungen weist.</summary>
     class function Arrows(const AEntry: TAtlasGutterOverrides; out AUp, ADown: string): Boolean; static;
-    /// <summary>1-basierter Index des ersten Zeichens nach Leerzeichen und Tabs in ALine (hinter dem Ende bei
-    /// leerer Zeile): dorthin setzt ein Klick auf ◆ den Cursor.</summary>
-    class function CodeStart(const ALine: string): Integer; static;
+    /// <summary>1-basierte Spalte des Editors (Tabulatoren der Breite ATabWidth aufgelöst) des ersten Zeichens nach
+    /// Leerzeichen und Tabs in ALine (hinter dem Ende bei leerer Zeile): dorthin setzt ein Klick auf ◆ den Cursor.
+    /// </summary>
+    class function CodeStart(const ALine: string; ATabWidth: Integer): Integer; static;
     /// <summary>Farbe von ASymbol über dem Grund ABack.</summary>
     class function SymbolColor(ASymbol: TAtlasGutterSymbol; const AColors: TAtlasColors;
       ABack: TAtlasColor): TAtlasColor; static;
@@ -69,6 +70,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Columns,
+  Atlas.Text.Lines,
   Atlas.Plugin.Editor.Elements;
 
 { TAtlasGutterPanel }
@@ -144,13 +147,9 @@ begin
   end;
 end;
 
-class function TAtlasGutterPanel.CodeStart(const ALine: string): Integer;
+class function TAtlasGutterPanel.CodeStart(const ALine: string; ATabWidth: Integer): Integer;
 begin
-  Result := 1;
-  while (Result <= Length(ALine)) and CharInSet(ALine[Result], [' ', #9]) do
-  begin
-    Inc(Result);
-  end;
+  Result := TTextColumns.ColumnOf(ALine, TTextLines.IndentLength(ALine), ATabWidth);
 end;
 
 class function TAtlasGutterPanel.SymbolColor(ASymbol: TAtlasGutterSymbol; const AColors: TAtlasColors;
