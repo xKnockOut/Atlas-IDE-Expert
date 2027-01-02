@@ -36,8 +36,8 @@ type
     /// unberührt.</summary>
     [Test]
     procedure InstalledWithoutEditor;
-    /// <summary>Gesperrt (Vervollständigung offen, Platzhalter-Modus) bleibt die Taste für das nächste Vorkommen bei Atlas, auch
-    /// ohne Zusatzmarken (#4610).</summary>
+    /// <summary>Gesperrt (Vervollständigung offen, Platzhalter-Modus) bleibt die Taste für das nächste Vorkommen bei
+    /// Atlas, auch ohne Zusatzmarken (#4610).</summary>
     [Test]
     procedure NextKeyStaysWithAtlasWhileBusy;
   end;

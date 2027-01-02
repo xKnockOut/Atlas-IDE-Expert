@@ -25,7 +25,8 @@ type
     /// <summary>Ohne Absicherung oder mit anderem Eintrag kein Vorschlag.</summary>
     [Test]
     procedure NoProposalWithoutGuard;
-    /// <summary>Eine Antwort, deren items keine Liste ist, gibt keinen Vorschlag statt einer Ausnahme (#4611).</summary>
+    /// <summary>Eine Antwort, deren items keine Liste ist, gibt keinen Vorschlag statt einer Ausnahme
+    /// (#4611).</summary>
     [Test]
     procedure ItemsOfOtherKindAreIgnored;
   end;

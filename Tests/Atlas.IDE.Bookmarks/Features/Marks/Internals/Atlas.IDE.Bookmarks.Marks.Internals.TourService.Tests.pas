@@ -44,7 +44,8 @@ type
     procedure AddStepRecordsIntoFile;
     [Test]
     procedure PlayWalksThroughSteps;
-    /// <summary>Fehlt die Datei eines Schritts, zeigt die Leiste ihn als verloren statt an der alten Zeile (#4609).</summary>
+    /// <summary>Fehlt die Datei eines Schritts, zeigt die Leiste ihn als verloren statt an der alten Zeile
+    /// (#4609).</summary>
     [Test]
     procedure MissingFileMarksStepLost;
     [Test]

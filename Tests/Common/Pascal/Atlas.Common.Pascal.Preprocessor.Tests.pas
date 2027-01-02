@@ -90,7 +90,8 @@ type
     /// <summary>Quelle je Datei: aus der Funktion, ohne Funktion die Vorgabe.</summary>
     [Test]
     procedure SourceForFileAsksFunctionOrDefaults;
-    /// <summary>Die Bedingung des $ELSE-Zweigs verneint den ganzen Ausdruck, nicht nur seinen ersten Teil (#4609).</summary>
+    /// <summary>Die Bedingung des $ELSE-Zweigs verneint den ganzen Ausdruck, nicht nur seinen ersten Teil
+    /// (#4609).</summary>
     [Test]
     procedure ElseNegatesWholeCondition;
   end;

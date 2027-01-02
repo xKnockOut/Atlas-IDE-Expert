@@ -145,7 +145,8 @@ type
     function Explanations(const AProblems: TArray<TAtlasProblem>): TArray<TAtlasHoverExplanation>;
     /// <summary>„Vergleichen“ je Problem (#1779); nil ohne den Dienst.</summary>
     function Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>;
-    /// <summary>Übernimmt die Einstellungen in den Tooltip, vor dem ersten Anzeigen wie vor jedem Auffrischen.</summary>
+    /// <summary>Übernimmt die Einstellungen in den Tooltip, vor dem ersten Anzeigen wie vor jedem
+    /// Auffrischen.</summary>
     procedure ApplyTipSettings;
     /// <summary>Übernimmt die Einstellungen in den Tooltip und zeigt den aktuellen Inhalt neu.</summary>
     procedure Refresh;

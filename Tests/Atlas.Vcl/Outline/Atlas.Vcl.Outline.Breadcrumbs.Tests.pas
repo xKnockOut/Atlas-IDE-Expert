@@ -36,7 +36,8 @@ type
     procedure DropsRankedCrumbsFirst;
     [Test]
     procedure SameCrumbsKeepSelection;
-    /// <summary>Rutscht die Interface-Methode in ihrer Unit, übernimmt die Leiste das neue Sprungziel (#4611).</summary>
+    /// <summary>Rutscht die Interface-Methode in ihrer Unit, übernimmt die Leiste das neue Sprungziel
+    /// (#4611).</summary>
     [Test]
     procedure MovedInterfaceTargetIsTaken;
     [Test]

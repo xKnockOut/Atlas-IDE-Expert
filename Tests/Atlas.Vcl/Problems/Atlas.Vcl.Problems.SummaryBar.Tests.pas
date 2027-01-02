@@ -45,7 +45,8 @@ type
     procedure PartsStandInOrderAndInsideTheBar;
     [Test]
     procedure ClicksReachNumbersAndButtonsOnly;
-    /// <summary>Schmale Leiste: Ein nicht mehr gezeichneter Text unter den Knöpfen fängt deren Klick nicht ab (#4611).</summary>
+    /// <summary>Schmale Leiste: Ein nicht mehr gezeichneter Text unter den Knöpfen fängt deren Klick nicht ab
+    /// (#4611).</summary>
     [Test]
     procedure HiddenNumbersDoNotCoverTheButtons;
     [Test]

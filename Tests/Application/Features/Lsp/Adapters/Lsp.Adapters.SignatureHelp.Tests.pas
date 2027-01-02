@@ -23,7 +23,8 @@ type
     procedure TearDown;
     [Test]
     procedure ParsesSignatureOverSeveralLines;
-    /// <summary>Ein Name, der auch in const vorkommt, markiert den Parameter und nicht das Schlüsselwort (#4612).</summary>
+    /// <summary>Ein Name, der auch in const vorkommt, markiert den Parameter und nicht das Schlüsselwort
+    /// (#4612).</summary>
     [Test]
     procedure ParameterNameInsideModifier;
     /// <summary>Semikolon und Klammern in Vorgabewerten und Kommentaren trennen nichts (#4581).</summary>

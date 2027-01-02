@@ -29,7 +29,8 @@ type
     procedure ReturnsNullForUnknownDocument;
     [Test]
     procedure MarksVisibilityAndMethodFlags;
-    /// <summary>Jedes Feld eines class-var-Abschnitts ist ein Klassenmitglied, die Felder danach nicht mehr (#4612).</summary>
+    /// <summary>Jedes Feld eines class-var-Abschnitts ist ein Klassenmitglied, die Felder danach nicht mehr
+    /// (#4612).</summary>
     [Test]
     procedure ClassVarSectionMarksAllFields;
     [Test]

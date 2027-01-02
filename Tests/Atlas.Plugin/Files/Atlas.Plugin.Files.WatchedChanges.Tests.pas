@@ -19,8 +19,8 @@ type
     procedure IgnoresOtherFilesAndFolders;
     [Test]
     procedure RootsPreferGitWorkingTree;
-    /// <summary>Der Ordner eines Laufwerks behält seinen Backslash ("D:" wäre dessen aktueller Ordner), andere verlieren ihn
-    /// (#4611).</summary>
+    /// <summary>Der Ordner eines Laufwerks behält seinen Backslash ("D:" wäre dessen aktueller Ordner), andere
+    /// verlieren ihn (#4611).</summary>
     [Test]
     procedure FolderKeepsDriveRoot;
   end;

@@ -356,8 +356,8 @@ begin
   if Result then
   begin
     mBefore := ATokens[High(ATokens) - 1];
-    Result := mBefore.IsWord('as') or mBefore.IsWord('end') or (not IsKeyword(mBefore) and ((mBefore.Kind <> TSqlTokenKind.Symbol) or
-      mBefore.IsSymbol(')')));
+    Result := mBefore.IsWord('as') or mBefore.IsWord('end') or (not IsKeyword(mBefore) and
+      ((mBefore.Kind <> TSqlTokenKind.Symbol) or mBefore.IsSymbol(')')));
   end;
 end;
 

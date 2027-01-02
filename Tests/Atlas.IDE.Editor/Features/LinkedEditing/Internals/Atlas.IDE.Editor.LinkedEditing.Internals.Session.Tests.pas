@@ -63,7 +63,8 @@ type
     procedure VisibleNameIsConflict;
     [Test]
     procedure RestoreAfterIdeChangeWritesOriginal;
-    /// <summary>Steht ein weiteres Vorkommen links in der Zeile, rückt der Cursor mit dem alten Namen mit (#4610).</summary>
+    /// <summary>Steht ein weiteres Vorkommen links in der Zeile, rückt der Cursor mit dem alten Namen mit
+    /// (#4610).</summary>
     [Test]
     procedure RestorePlacesCaretBehindEarlierOccurrence;
     [Test]
