@@ -99,6 +99,10 @@ type
     /// <summary>Zum Entfernen geht die ID der eigenen Reaktion mit.</summary>
     [Test]
     procedure RemovalSendsTheId;
+    /// <summary>YouTrack zeigt Anzeigenamen: Ohne den eigenen steht niemand neu im Tooltip, schon gar nicht der
+    /// Anmeldename (#4333).</summary>
+    [Test]
+    procedure LoginIsNoPersonInYouTrack;
     /// <summary>Abgelehnt: alter Stand, die Meldung des Trackers steht in der Fehlerzeile, nichts lädt neu.</summary>
     [Test]
     procedure RejectedVoteIsTakenBack;
@@ -469,6 +473,23 @@ begin
   Assert.AreEqual('4-1:+1=1|', FBench.View.Shown);
   FBench.RunAll;
   Assert.AreEqual('entfernen ATL-1 4-1 eyes 7-3|', FBench.Tracker.Calls);
+end;
+
+procedure TAtlasIssueReactionsClickTests.LoginIsNoPersonInYouTrack;
+var
+  mDetails: TAtlasTrackerDetails;
+  mReaction: TAtlasTrackerReaction;
+  mPeople: string;
+begin
+  FBench.ClickReaction('4-2', 'rocket', True);
+  FBench.RunAll;
+  Assert.IsTrue(FBench.Cache.Get(FBench.Target, 'ATL-1', EncodeDate(2026, 12, 22), mDetails));
+  mPeople := 'keine Reaktion';
+  for mReaction in mDetails.Comments[1].Reactions do
+  begin
+    mPeople := mReaction.Name + ':' + string.Join(',', mReaction.People);
+  end;
+  Assert.AreEqual('rocket:', mPeople);
 end;
 
 procedure TAtlasIssueReactionsClickTests.RejectedVoteIsTakenBack;

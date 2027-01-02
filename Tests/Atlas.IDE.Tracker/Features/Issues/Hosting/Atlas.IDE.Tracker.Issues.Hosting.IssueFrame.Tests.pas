@@ -246,6 +246,8 @@ type
     function Image(AIndex: Integer): TAtlasIssueImageBox;
     /// <summary>Bild Nummer AIndex zeigt die geladene Grafik in voller Größe.</summary>
     procedure AssertLoaded(AIndex: Integer; const AWhat: string);
+    /// <summary>Frame zeigen bzw. verbergen.</summary>
+    procedure ShowFrame(AVisible: Boolean);
   public
     /// <summary>Frame mit einem Bild in der Beschreibung zeigen.</summary>
     [Setup]
@@ -260,9 +262,14 @@ type
     /// <summary>Ein laufendes Laden wird nicht neu angefordert (das bräche es ab), ein neues Bild schon.</summary>
     [Test]
     procedure OnlyNewImagesAreRequested;
-    /// <summary>Neu gezeigt (auch dasselbe Issue): alle Bilder frisch laden.</summary>
+    /// <summary>Dasselbe Issue neu gezeigt: Geladene Bilder bleiben stehen, damit nichts springt; alle übrigen
+    /// fordert Atlas noch einmal an, weil das Neuladen ihr Laden abgebrochen hat (#4333).</summary>
     [Test]
-    procedure ShownAgainLoadsAll;
+    procedure ShownAgainKeepsLoadedImages;
+    /// <summary>Verborgen bricht das Laden der Bilder ab; wieder gezeigt holt Atlas die fehlenden nach, sonst nichts
+    /// (#4333).</summary>
+    [Test]
+    procedure HiddenImagesAreCaughtUp;
   end;
 
 implementation
@@ -2459,12 +2466,44 @@ begin
   AssertLoaded(0, 'nachgeladen');
 end;
 
-procedure TAtlasIssueFrameImageTests.ShownAgainLoadsAll;
+procedure TAtlasIssueFrameImageTests.ShownAgainKeepsLoadedImages;
+var
+  mDetails: TAtlasTrackerDetails;
 begin
   Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
+  FRequested := '';
   FFrame.ShowDetails(Sample(1), cNow, '', False);
-  Assert.AreEqual(cImageUrl + ';' + cImageUrl + ';', FRequested);
-  Assert.IsNull(Image(0).Graphic, 'frisch vom Server');
+  AssertLoaded(0, 'bleibt stehen');
+  Assert.AreEqual('', FRequested, 'nichts fehlt');
+  mDetails := Sample(1);
+  mDetails.Description := '![a](skizze.png)' + #10#10 + '![b](' + cNewImageUrl + ')';
+  FFrame.ShowDetails(mDetails, cNow, '', False);
+  Assert.AreEqual(cNewImageUrl + ';', FRequested);
+  FFrame.ShowDetails(mDetails, cNow, '', False);
+  Assert.AreEqual(cNewImageUrl + ';' + cNewImageUrl + ';', FRequested, 'das Neuladen hat es abgebrochen');
+  AssertLoaded(0, 'immer noch');
+end;
+
+procedure TAtlasIssueFrameImageTests.ShowFrame(AVisible: Boolean);
+begin
+  // Unter Windows meldet die VCL den Wechsel selbst; die zweite Meldung ändert daran nichts.
+  FFrame.Visible := AVisible;
+  FFrame.Perform(CM_SHOWINGCHANGED, 0, 0);
+end;
+
+procedure TAtlasIssueFrameImageTests.HiddenImagesAreCaughtUp;
+begin
+  FHost.Show;
+  FFrame.HandleNeeded;
+  ShowFrame(True);
+  Assert.AreEqual(cImageUrl + ';', FRequested, 'lädt schon');
+  ShowFrame(False);
+  ShowFrame(True);
+  Assert.AreEqual(cImageUrl + ';' + cImageUrl + ';', FRequested, 'nachgeholt');
+  Assert.IsTrue(FFrame.SetImage(cImageUrl, ImageBytes));
+  ShowFrame(False);
+  ShowFrame(True);
+  Assert.AreEqual(cImageUrl + ';' + cImageUrl + ';', FRequested, 'nichts fehlt');
 end;
 
 procedure TAtlasIssueFrameTests.CancelledFirstLoadCanBeRepeated;

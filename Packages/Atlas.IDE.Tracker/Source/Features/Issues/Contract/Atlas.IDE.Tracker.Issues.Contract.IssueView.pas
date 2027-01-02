@@ -374,6 +374,9 @@ type
     function Show: IAtlasIssueView;
     /// <summary>Inhalt, falls das Fenster existiert; sonst nil.</summary>
     function Existing: IAtlasIssueView;
+    /// <summary>Ist das Fenster offen, auch hinter einem anderen Reiter? Nach dem Schließen besteht sein Inhalt
+    /// weiter.</summary>
+    function IsOpen: Boolean;
   end;
 
 implementation

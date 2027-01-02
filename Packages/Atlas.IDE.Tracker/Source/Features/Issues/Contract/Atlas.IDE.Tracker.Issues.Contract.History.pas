@@ -119,7 +119,8 @@ type
     procedure ShowLoading;
     /// <summary>Nur einen Hinweis zeigen (Fehler, kein Verlauf); '' = leer.</summary>
     procedure ShowNote(const AText: string);
-    /// <summary>Verlauf zeigen; beim Nachladen älterer Einträge bleibt der Bildlauf stehen.</summary>
+    /// <summary>Verlauf zeigen; beim Nachladen älterer Einträge bleibt der Bildlauf stehen. Ohne Zeilen steht
+    /// währenddessen „wird geladen“ da, und der Filter bleibt bedienbar.</summary>
     procedure ShowHistory(const AShown: TAtlasIssueHistoryShown);
     /// <summary>Lesezugriff für Events.</summary>
     function GetEvents: TAtlasIssueHistoryEvents;

@@ -28,8 +28,12 @@ type
   public
     /// <summary>Zähler und Fehlschläge aller Berichte in AZips (z. B. je Plattform eines) in ABuild eintragen
     /// (TestsKnown). False ohne Bericht mit Tests und schon bei einem defekten oder zu großen Archiv, weil eine
-    /// Teilsumme falsch wäre; ABuild bleibt dann unverändert.</summary>
-    class function Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild): Boolean; static;
+    /// Teilsumme falsch wäre, ebenso, sobald AContinue vor einem Bericht False liefert (nil = nie); ABuild bleibt dann
+    /// unverändert.</summary>
+    class function Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild;
+      const AContinue: TFunc<Boolean>): Boolean; overload; static;
+    /// <summary>Dasselbe, ohne abzubrechen.</summary>
+    class function Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild): Boolean; overload; static;
   end;
 
 implementation
@@ -128,8 +132,9 @@ begin
 end;
 
 /// <summary>Alle Berichte aus AZip zu ABuild zählen, in den Grenzen von ABudget; False, wenn sie zu groß oder zu
-/// viele sind.</summary>
-function ReadReports(AZip: TZipFile; var ABudget: TReportBudget; var ABuild: TAtlasCiBuild): Boolean;
+/// viele sind oder AContinue vorher abbricht.</summary>
+function ReadReports(AZip: TZipFile; const AContinue: TFunc<Boolean>; var ABudget: TReportBudget;
+  var ABuild: TAtlasCiBuild): Boolean;
 var
   mIndex: Integer;
   mIndexes: TArray<Integer>;
@@ -142,6 +147,10 @@ begin
   end;
   for mIndex in mIndexes do
   begin
+    if Assigned(AContinue) and not AContinue() then
+    begin
+      Exit(False);
+    end;
     mResult := TTestResults.Parse(TAtlasTextFile.Decode(ReadEntry(AZip, mIndex)).Text);
     if mResult.Valid then
     begin
@@ -152,7 +161,8 @@ end;
 
 /// <summary>Berichte des Archivs ABytes zu ASum zählen, in den Grenzen von ABudget; False, wenn es kein lesbares
 /// Archiv oder zu groß ist.</summary>
-function AddArchive(const ABytes: TBytes; var ABudget: TReportBudget; var ASum: TAtlasCiBuild): Boolean;
+function AddArchive(const ABytes: TBytes; const AContinue: TFunc<Boolean>; var ABudget: TReportBudget;
+  var ASum: TAtlasCiBuild): Boolean;
 var
   mStream: TBytesStream;
   mZip: TZipFile;
@@ -164,7 +174,7 @@ begin
     try
       try
         mZip.Open(mStream, zmRead);
-        Result := ReadReports(mZip, ABudget, ASum);
+        Result := ReadReports(mZip, AContinue, ABudget, ASum);
       except
         // Kein bzw. ein beschädigtes Archiv oder ein nicht lesbarer Bericht (EEncodingError bei ungültigem UTF-8
         // hinter einer BOM): Die Tests bleiben unbekannt, der Build gilt trotzdem.
@@ -188,6 +198,12 @@ end;
 { TAtlasCiTestArchive }
 
 class function TAtlasCiTestArchive.Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild): Boolean;
+begin
+  Result := Read(AZips, ABuild, nil);
+end;
+
+class function TAtlasCiTestArchive.Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild;
+  const AContinue: TFunc<Boolean>): Boolean;
 var
   mZip: TBytes;
   mSum: TAtlasCiBuild;
@@ -198,7 +214,7 @@ begin
   mBudget.Files := cMaxReports;
   for mZip in AZips do
   begin
-    if not AddArchive(mZip, mBudget, mSum) then
+    if not AddArchive(mZip, AContinue, mBudget, mSum) then
     begin
       Exit(False);
     end;

@@ -52,6 +52,9 @@ type
     /// <summary>Lässt sich nichts fragen, endet die Prüfung unvollständig.</summary>
     [Test]
     procedure RefusedFilesAreIncomplete;
+    /// <summary>Geänderte Include-Dateien fragt die Prüfung nicht, zählt sie aber (#4307).</summary>
+    [Test]
+    procedure IncludesAreCounted;
   end;
 
 implementation
@@ -164,6 +167,23 @@ begin
   Assert.AreEqual(Integer(0), Integer(FAsked.Count), 'die Textdatei hat keine Befunde');
   Assert.AreEqual(1, FFinished);
   Assert.IsTrue(FFiles.Complete);
+end;
+
+procedure TAtlasFinishFilesTests.IncludesAreCounted;
+var
+  mAnswer: TAtlasChangedAnswer;
+begin
+  mAnswer := Default(TAtlasChangedAnswer);
+  SetLength(mAnswer.Files, 4);
+  mAnswer.Files[0].FileName := '/src/Geändert.inc';
+  mAnswer.Files[0].Whole := True;
+  mAnswer.Files[1].FileName := '/src/NurGelöscht.inc';
+  mAnswer.Files[2].FileName := '/src/A.pas';
+  mAnswer.Files[2].Whole := True;
+  mAnswer.Files[3].FileName := '/src/Notiz.txt';
+  mAnswer.Files[3].Whole := True;
+  FFiles := TAtlasFinishFiles.Create(mAnswer, Default(TAtlasFinishFilesHooks));
+  Assert.AreEqual(1, FFiles.Includes);
 end;
 
 procedure TAtlasFinishFilesTests.AsksFourFilesAtOnce;

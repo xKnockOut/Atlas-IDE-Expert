@@ -42,7 +42,7 @@ type
     /// <summary>Neu geladene Issues, je mit Semikolon.</summary>
     FReloaded: string;
     /// <summary>Netz, das die Beschreibung von „#812“ liest und beim Schreiben mit AStatus antwortet.</summary>
-    procedure UseTransport(AStatus: Integer);
+    function UseTransport(AStatus: Integer): TFakeMethodTransport;
     /// <summary>Netz, in dem das Feld „Akzeptanzkriterien“ von „ATL-7“ den Text AText hat (JSON) und das Schreiben mit
     /// AStatus antwortet.</summary>
     function UseFieldTransport(const AText: string; AStatus: Integer): TFakeMethodTransport;
@@ -86,6 +86,13 @@ type
     /// <summary>Ohne Schreibrecht wird die Liste nur lesend; ein Anbieter ohne Textfelder schreibt nichts.</summary>
     [Test]
     procedure FieldWithoutRight;
+    /// <summary>Abhaken durch Tests (#2644): alle belegten Punkte mit einem einzigen Schreiben (#4310).</summary>
+    [Test]
+    procedure CoveredItemsAreWrittenOnce;
+    /// <summary>Wurde die Beschreibung inzwischen geändert, hakt Atlas keinen der belegten Punkte ab und lädt neu
+    /// (#4310).</summary>
+    [Test]
+    procedure ChangedDescriptionIsNotOverwritten;
     /// <summary>Hinweis beim Beenden: nur offene Akzeptanzkriterien, nur mit Stand und nicht abgeschaltet.</summary>
     [Test]
     procedure OpenAcceptanceText;
@@ -325,16 +332,14 @@ begin
   Assert.AreEqual('', TakeWrites, 'inzwischen gesperrt');
 end;
 
-procedure TAtlasIdeIssueChecklistsTests.UseTransport(AStatus: Integer);
+function TAtlasIdeIssueChecklistsTests.UseTransport(AStatus: Integer): TFakeMethodTransport;
 const
   cIssue = 'https://api.github.com/repos/beispiel/atlas/issues/812';
-var
-  mTransport: TFakeMethodTransport;
 begin
-  mTransport := TFakeMethodTransport.Create;
-  FTransport := mTransport;
-  mTransport.Answer('GET', cIssue, 200, '{"number":812,"title":"a","body":"- [ ] a\n- [ ] b"}');
-  mTransport.Answer('PATCH', cIssue, AStatus, '{}');
+  Result := TFakeMethodTransport.Create;
+  FTransport := Result;
+  Result.Answer('GET', cIssue, 200, '{"number":812,"title":"a","body":"- [ ] a\n- [ ] b"}');
+  Result.Answer('PATCH', cIssue, AStatus, '{}');
 end;
 
 function TAtlasIdeIssueChecklistsTests.WaitForEnd: string;
@@ -367,6 +372,42 @@ begin
   FChecklists.Toggle(0);
   ShowIssue('#813');
   Assert.AreEqual('True;', WaitForEnd, 'gescheitert an einem anderen Issue: hier ist die Liste frei');
+end;
+
+/// <summary>Beide Punkte von cDescription, wie sie das Fenster zeigt.</summary>
+function BothItems: TArray<TAtlasChecklistItem>;
+begin
+  SetLength(Result, 2);
+  Assert.IsTrue(TAtlasChecklist.Find(cDescription, 0, Result[0]) and TAtlasChecklist.Find(cDescription, 1, Result[1]));
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.CoveredItemsAreWrittenOnce;
+var
+  mTransport: TFakeMethodTransport;
+begin
+  mTransport := UseTransport(200);
+  ShowIssue('#812');
+  Assert.IsTrue(FChecklists.CheckItems(BothItems));
+  Assert.AreEqual('True;', WaitForEnd);
+  Assert.AreEqual('{"body":"- [x] a\n- [x] b"}', string.Join('|', mTransport.Bodies));
+  Assert.AreEqual('- [x] a'#10'- [x] b', FView.State.Details.Description, 'im Fenster');
+  Assert.AreEqual('', FReloaded);
+end;
+
+procedure TAtlasIdeIssueChecklistsTests.ChangedDescriptionIsNotOverwritten;
+var
+  mTransport: TFakeMethodTransport;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  FTransport := mTransport;
+  mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/issues/812', 200,
+    '{"number":812,"title":"a","body":"- [ ] a\n- [ ] anders"}');
+  ShowIssue('#812');
+  Assert.IsTrue(FChecklists.CheckItems(BothItems));
+  Assert.AreEqual('False;', WaitForEnd);
+  Assert.AreEqual(0, Integer(Length(mTransport.Bodies)), 'auch der unveränderte Punkt bleibt offen');
+  Assert.AreEqual('#812;', FReloaded);
+  Assert.AreEqual(cDescription, FView.State.Details.Description);
 end;
 
 function TAtlasIdeIssueChecklistsTests.UseFieldTransport(const AText: string; AStatus: Integer):

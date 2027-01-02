@@ -60,6 +60,8 @@ type
     function Show: IAtlasIssueView;
     /// <inheritdoc/>
     function Existing: IAtlasIssueView;
+    /// <inheritdoc/>
+    function IsOpen: Boolean;
   end;
 
 implementation
@@ -357,6 +359,11 @@ end;
 function TAtlasIssueWindowView.Existing: IAtlasIssueView;
 begin
   Result := ExistingFrame;
+end;
+
+function TAtlasIssueWindowView.IsOpen: Boolean;
+begin
+  Result := (FHost <> nil) and (FHost.Form <> nil) and FHost.Form.Visible;
 end;
 
 end.

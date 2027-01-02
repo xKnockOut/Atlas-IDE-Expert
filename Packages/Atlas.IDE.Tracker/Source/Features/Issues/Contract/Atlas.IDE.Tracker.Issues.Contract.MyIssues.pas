@@ -232,6 +232,8 @@ type
     /// <summary>Geltende Sortierung. Ohne „Alle zusammen“ ordnet nur Votes (#2457) die Zeilen eines Projekts bzw. jeder
     /// Gruppe, sonst bleibt die Folge der Abfrage.</summary>
     Order: TAtlasMergeOrder;
+    /// <summary>Sortierung vor Votes: Dorthin führt „Nach Stimmen sortieren“ beim Abwählen zurück.</summary>
+    OrderBefore: TAtlasMergeOrder;
     /// <summary>Geltende Filter; ohne „Alle zusammen“ nur gemerkt.</summary>
     Filter: TAtlasMergeFilter;
     /// <summary>Labels aller Quellen für den Filter, sortiert und ohne Dubletten.</summary>

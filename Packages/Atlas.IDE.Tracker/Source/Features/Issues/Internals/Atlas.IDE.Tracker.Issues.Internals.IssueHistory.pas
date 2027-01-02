@@ -299,8 +299,7 @@ begin
   mShown := Default(TAtlasIssueHistoryShown);
   mShown.Rows := Rows;
   mHasRows := Length(mShown.Rows) > 0;
-  // Ohne Zeile hieße es sonst „Noch keine Änderungen“, obwohl die Suche noch läuft.
-  if (FRun = TRun.Newest) or ((FRun = TRun.Older) and not mHasRows) then
+  if FRun = TRun.Newest then
   begin
     mView.ShowLoading;
   end
@@ -314,7 +313,11 @@ begin
     mShown.HasOlder := FPage.Cursor <> '';
     mShown.Loading := FRun = TRun.Older;
     mShown.Now := FHooks.Now();
-    mShown.Note := NoteFor(mHasRows);
+    if mHasRows or not mShown.Loading then
+    begin
+      // Ohne Zeile sucht Atlas noch in älteren Seiten; erst danach steht fest, dass es keine gibt.
+      mShown.Note := NoteFor(mHasRows);
+    end;
     mView.ShowHistory(mShown);
   end;
 end;

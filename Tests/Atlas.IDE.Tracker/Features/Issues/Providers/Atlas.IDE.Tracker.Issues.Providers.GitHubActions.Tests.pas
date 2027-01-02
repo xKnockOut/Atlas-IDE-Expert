@@ -54,6 +54,10 @@ type
     /// <summary>GitHub gibt Artefakte nur angemeldet heraus: Der Build zählt trotzdem.</summary>
     [Test]
     procedure FetchWithoutArtifactKeepsTestsUnknown;
+    /// <summary>Die Artefakte eines schon gelesenen Laufs lädt Atlas nicht noch einmal; wird er wiederholt, schon
+    /// (#4307).</summary>
+    [Test]
+    procedure KnownRunLoadsNoArtifactsAgain;
     /// <summary>Pull Request aus dem gleichnamigen Branch eines Forks: Es zählt der letzte eigene Lauf.</summary>
     [Test]
     procedure RunsOfForksDoNotCount;
@@ -110,7 +114,7 @@ end;
 function Run(const AStatus, AConclusion: string): string;
 begin
   Result := '{"total_count": 1, "workflow_runs": [{"id": 900, "run_number": 7, "status": "' + AStatus +
-    '", "conclusion": ' + AConclusion + ', "head_repository": {"full_name": "Beispiel/Atlas"}}]}';
+    '", "run_started_at": "2027-01-02T08:00:00Z", "conclusion": ' + AConclusion + ', "head_repository": {"full_name": "Beispiel/Atlas"}}]}';
 end;
 
 /// <summary>Ein Artefakt in der Antwort von GitHub.</summary>
@@ -369,6 +373,40 @@ begin
   Assert.AreEqual(2, mBuild.Skipped);
   Assert.AreEqual(2, Integer(Length(mTransport.Calls)));
   Assert.AreEqual(2, Integer(Length(mTransport.Downloads)));
+end;
+
+procedure TAtlasGitHubActionsProviderTests.KnownRunLoadsNoArtifactsAgain;
+var
+  mTransport: TFakeArtifactTransport;
+  mKeep: IAtlasCiTransport;
+  mProvider: IAtlasCiRefresh;
+  mBuild: TAtlasCiBuild;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeArtifactTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer(cRunsPrefix, 200, Run('completed', '"failure"'));
+  mTransport.Answer(cArtifacts, 200, Artifacts([Artifact(55, 'junit')]));
+  mTransport.AnswerArtifact(Format(cDownload, [55]), 200, TTestCiArchive.Zip(['a.xml'], [TTestCiArchive.cJUnit]));
+  mProvider := TAtlasGitHubActionsProvider.Create;
+  mBuild := TAtlasCiBuild.Empty;
+  Assert.IsTrue(mProvider.Refresh(Job, mKeep, 5000, mBuild, mError));
+  Assert.AreEqual(1, Integer(Length(mTransport.Downloads)), 'noch nicht bekannt');
+  Assert.IsTrue(mProvider.Refresh(Job, mKeep, 5000, mBuild, mError));
+  Assert.AreEqual(1, Integer(Length(mTransport.Downloads)), 'derselbe Lauf');
+  Assert.AreEqual(3, Integer(Length(mTransport.Calls)), 'auch die Liste nicht');
+  Assert.IsTrue(mBuild.TestsKnown);
+  Assert.AreEqual(1, mBuild.Passed);
+  Assert.AreEqual(2, mBuild.Failed);
+  Assert.AreEqual(1, mBuild.Skipped);
+  Assert.AreEqual(2, Integer(Length(mBuild.Failures)));
+  // Der bekannte Stand stammt vom ersten Versuch desselben Laufs.
+  mBuild.StartedUtc := mBuild.StartedUtc - OneHour;
+  Assert.IsTrue(mProvider.Refresh(Job, mKeep, 5000, mBuild, mError));
+  Assert.AreEqual(2, Integer(Length(mTransport.Downloads)), 'wiederholter Lauf');
+  mBuild.TestsKnown := False;
+  Assert.IsTrue(mProvider.Refresh(Job, mKeep, 5000, mBuild, mError));
+  Assert.AreEqual(3, Integer(Length(mTransport.Downloads)), 'Tests waren unbekannt');
 end;
 
 procedure TAtlasGitHubActionsProviderTests.FetchWithoutArtifactKeepsTestsUnknown;

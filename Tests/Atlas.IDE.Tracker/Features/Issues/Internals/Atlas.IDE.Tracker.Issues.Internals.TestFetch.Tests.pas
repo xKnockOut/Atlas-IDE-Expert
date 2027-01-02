@@ -29,6 +29,10 @@ type
     /// <summary>Projektgruppe und ihr Testprojekt mit demselben Job: eine Abfrage für beide.</summary>
     [Test]
     procedure SameJobFetchedOnce;
+    /// <summary>Der bekannte Stand des Jobs geht mit, damit der Anbieter dessen Testberichte nicht noch einmal lädt
+    /// (#4307).</summary>
+    [Test]
+    procedure FetchCarriesTheKnownBuild;
     [Test]
     procedure FreshBelowMaxAge;
   end;
@@ -155,6 +159,29 @@ begin
   Assert.AreEqual(2, Integer(Length(mList[0].Projects)));
   Assert.AreEqual('C:\P\Tests.dproj', mList[0].Projects[1]);
   Assert.AreEqual('C:\P\Anders.dproj', mList[1].Projects[0]);
+end;
+
+procedure TAtlasTestFetchPlanTests.FetchCarriesTheKnownBuild;
+var
+  mList: TArray<TAtlasTestResultsFetch>;
+  mItem: TAtlasTestProject;
+begin
+  mList := nil;
+  TAtlasTestFetchPlan.AddFetch(mList, TestProject('C:\P\Gruppe.groupproj', 'https://ci.example', False));
+  Assert.IsFalse(mList[0].Known.TestsKnown, 'noch nie gelesen');
+  mItem := TestProject('C:\P\Tests.dproj', 'https://ci.example', False);
+  mItem.Summary.Ci.Known := True;
+  mItem.Summary.Ci.Provider := mItem.Job.Provider;
+  mItem.Summary.Ci.Server := mItem.Job.Server;
+  mItem.Summary.Ci.Job := mItem.Job.Job;
+  mItem.Summary.Ci.Build.RunId := 900;
+  mItem.Summary.Ci.Build.TestsKnown := True;
+  TAtlasTestFetchPlan.AddFetch(mList, mItem);
+  Assert.AreEqual(Int64(900), mList[0].Known.RunId, 'vom Projekt, das die Tests kennt');
+  mItem.Summary.Ci.Job := 'anderer';
+  mList := nil;
+  TAtlasTestFetchPlan.AddFetch(mList, mItem);
+  Assert.AreEqual(Int64(0), mList[0].Known.RunId, 'Stand eines anderen Jobs');
 end;
 
 procedure TAtlasTestFetchPlanTests.FreshBelowMaxAge;

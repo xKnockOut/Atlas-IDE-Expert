@@ -166,6 +166,7 @@ begin
   begin
     AReactions[mIndex].Own := True;
     AReactions[mIndex].OwnId := TJsonRead.TrimmedText(AItem, 'id');
+    AReactions[mIndex].OwnName := mPerson;
   end;
 end;
 

@@ -27,6 +27,14 @@ type
     procedure EndValuesWithoutFieldsOrTime;
     [Test]
     procedure ReviewValuesWithoutUsers;
+    /// <summary>Steht der Zustand im GitHub-Projekt, stehen dessen Optionen zur Wahl, geschrieben wird dort; ohne
+    /// lesbares Projekt und sonst die Labels (#4334).</summary>
+    [Test]
+    procedure StatesComeFromWhereTheyAreWritten;
+    /// <summary>Scheitert das Lesen des Projekts nur gerade, gibt es keine Zustände statt der Labels; ohne Recht am
+    /// Projekt sind es die Labels (#4334).</summary>
+    [Test]
+    procedure PassingProjectErrorOffersNoLabels;
     [Test]
     procedure StartNoteFailedSyncedAndBlocked;
     [Test]
@@ -96,6 +104,10 @@ type
   public
     Calls: TArray<string>;
     RulesFail: Boolean;
+    /// <summary>Das GitHub-Projekt hat keine Optionen (fehlt oder ist nicht lesbar).</summary>
+    NoProject: Boolean;
+    /// <summary>Warum sich die Optionen des Projekts nicht lesen lassen; None = lesbar.</summary>
+    ProjectError: TAtlasCiFetchError;
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -130,7 +142,16 @@ function TFakeIssueAccess.Values(const ATarget: TAtlasTrackerTarget; const ATran
 begin
   Calls := Calls + ['values ' + IntToStr(Ord(AKind)) + ' ' + AField];
   AValues := TArray<string>.Create('v' + IntToStr(Ord(AKind)));
+  if NoProject and (AKind = TAtlasTrackerValueKind.ProjectStates) then
+  begin
+    AValues := nil;
+  end;
   Result := TAtlasTrackerWriteResult.Ok;
+  if (ProjectError <> TAtlasCiFetchError.None) and (AKind = TAtlasTrackerValueKind.ProjectStates) then
+  begin
+    AValues := nil;
+    Result := TAtlasTrackerWriteResult.Failed(ProjectError, 0, '');
+  end;
 end;
 
 function TFakeIssueAccess.StateRules(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -326,6 +347,64 @@ begin
   Assert.AreEqual('Open', mValues.Rules.Current);
   Assert.AreEqual('values ' + IntToStr(Ord(TAtlasTrackerValueKind.States)) + ' State|rules ATL-7 State',
     string.Join('|', mAccess.Calls));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.StatesComeFromWhereTheyAreWritten;
+var
+  mAccess: TFakeIssueAccess;
+  mCall: TAtlasTrackerIssueCall;
+  mOptions: TAtlasTrackerSyncOptions;
+  mStates: TArray<string>;
+  mAsLabel: Boolean;
+begin
+  mAccess := TFakeIssueAccess.Create;
+  mCall := Default(TAtlasTrackerIssueCall);
+  mCall.Writer := mAccess;
+  mCall.Target := GitHubTarget;
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', '').WithGitHub(
+    TAtlasTrackerSyncOptions.cStateTargetProject, ' beispiel/3 ', False);
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.AreEqual('v5', string.Join(' ', mStates), 'Optionen des Projekts');
+  Assert.IsFalse(mAsLabel);
+  Assert.AreEqual('values 5 beispiel/3', string.Join('|', mAccess.Calls));
+  mAccess.NoProject := True;
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.AreEqual('v0', string.Join(' ', mStates), 'ohne Projekt die Labels');
+  Assert.IsTrue(mAsLabel);
+  mAccess.Calls := nil;
+  mCall.Target := YouTrackTarget;
+  mCall.Field := 'State';
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.IsFalse(mAsLabel);
+  Assert.AreEqual('values 0 State', string.Join('|', mAccess.Calls), 'YouTrack kennt kein Projekt');
+end;
+
+procedure TAtlasTrackerSyncPlanTests.PassingProjectErrorOffersNoLabels;
+var
+  mAccess: TFakeIssueAccess;
+  mCall: TAtlasTrackerIssueCall;
+  mOptions: TAtlasTrackerSyncOptions;
+  mStates: TArray<string>;
+  mAsLabel: Boolean;
+  mError: TAtlasCiFetchError;
+begin
+  mAccess := TFakeIssueAccess.Create;
+  mCall := Default(TAtlasTrackerIssueCall);
+  mCall.Writer := mAccess;
+  mCall.Target := GitHubTarget;
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', '').WithGitHub(
+    TAtlasTrackerSyncOptions.cStateTargetProject, 'beispiel/3', False);
+  for mError in [TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Server,
+    TAtlasCiFetchError.Cancelled, TAtlasCiFetchError.RateLimited] do
+  begin
+    mAccess.ProjectError := mError;
+    Assert.IsFalse(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel), IntToStr(Ord(mError)));
+    Assert.IsFalse(mAsLabel);
+    Assert.AreEqual(Integer(0), Integer(Length(mStates)));
+  end;
+  mAccess.ProjectError := TAtlasCiFetchError.Unauthorized;
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.IsTrue(mAsLabel);
 end;
 
 procedure TAtlasTrackerSyncPlanTests.StartNoteFailedSyncedAndBlocked;

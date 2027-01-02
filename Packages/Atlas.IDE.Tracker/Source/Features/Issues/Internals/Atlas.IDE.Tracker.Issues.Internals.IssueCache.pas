@@ -122,6 +122,7 @@ begin
     mItem.AddPair('count', TJSONNumber.Create(mReaction.Count));
     TJsonBuild.AddFlag(mItem, 'own', mReaction.Own);
     TJsonBuild.AddText(mItem, 'ownId', mReaction.OwnId);
+    TJsonBuild.AddText(mItem, 'ownName', mReaction.OwnName);
     mItem.AddPair('people', TJsonBuild.Strings(mReaction.People));
     Result.AddElement(mItem);
   end;
@@ -274,6 +275,7 @@ begin
     Result[mIndex].Count := TJsonRead.Int(mObjects[mIndex], 'count');
     Result[mIndex].Own := TJsonRead.Flag(mObjects[mIndex], 'own');
     Result[mIndex].OwnId := TJsonRead.Text(mObjects[mIndex], 'ownId');
+    Result[mIndex].OwnName := TJsonRead.Text(mObjects[mIndex], 'ownName');
     Result[mIndex].People := TJsonRead.Strings(mObjects[mIndex], 'people');
   end;
 end;

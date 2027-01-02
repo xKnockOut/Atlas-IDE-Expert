@@ -188,6 +188,20 @@ type
     /// vor dem Übergang.</summary>
     [Test]
     procedure TookComparesWithTheFreshField;
+    /// <summary>Kommazahlen zählen nach ihrem Wert, nicht nach der Schreibweise (#4333).</summary>
+    [TestCase('Nullen', '1.50,1.5,True')]
+    [TestCase('Ganze Zahl', '3.0,3,True')]
+    [TestCase('Andere Zahl', '1.5,1.25,False')]
+    [TestCase('Geleert', ',1.5,False')]
+    [TestCase('Leer', ',,True')]
+    procedure TookComparesDecimalsByValue(const AWritten, ANow: string; ATaken: Boolean);
+    /// <summary>Wochen und Tage rechnet nur der Tracker in Minuten um: Ein anderer Stand als vor dem Schreiben heißt
+    /// übernommen (#4333).</summary>
+    [TestCase('Minuten', '180,180,True')]
+    [TestCase('Andere Minuten', '180,240,False')]
+    [TestCase('Tage übernommen', '1w 2d,3360,True')]
+    [TestCase('Tage nicht übernommen', '1w 2d,60,False')]
+    procedure TookComparesPeriods(const AWritten, ANow: string; ATaken: Boolean);
   end;
 
 implementation
@@ -925,6 +939,33 @@ begin
   Assert.IsFalse(TAtlasIssueFieldRows.Took(mChange, mNow));
   mNow.Values := Letters('F');
   Assert.IsTrue(TAtlasIssueFieldRows.Took(mChange, mNow));
+end;
+
+procedure TAtlasIssueFieldRebaseTests.TookComparesDecimalsByValue(const AWritten, ANow: string; ATaken: Boolean);
+var
+  mChange: TAtlasIssueFieldChange;
+  mNow: TAtlasIssueField;
+begin
+  mNow := Field('82-9', 'Kosten', TAtlasIssueFieldType.Decimal);
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := mNow;
+  mChange.Raw := AWritten;
+  mNow.Raw := ANow;
+  Assert.AreEqual(ATaken, TAtlasIssueFieldRows.Took(mChange, mNow));
+end;
+
+procedure TAtlasIssueFieldRebaseTests.TookComparesPeriods(const AWritten, ANow: string; ATaken: Boolean);
+var
+  mChange: TAtlasIssueFieldChange;
+  mNow: TAtlasIssueField;
+begin
+  mNow := Field('82-3', 'Aufwand', TAtlasIssueFieldType.Period);
+  mNow.Raw := '60';
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := mNow;
+  mChange.Raw := AWritten;
+  mNow.Raw := ANow;
+  Assert.AreEqual(ATaken, TAtlasIssueFieldRows.Took(mChange, mNow));
 end;
 
 initialization

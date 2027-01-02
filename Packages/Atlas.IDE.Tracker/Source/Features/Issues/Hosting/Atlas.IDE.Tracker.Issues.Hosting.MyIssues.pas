@@ -1301,7 +1301,7 @@ begin
   mOrder := TAtlasMergeOrder.Votes;
   if FOwner.View.Together.Order = TAtlasMergeOrder.Votes then
   begin
-    mOrder := TAtlasMergeOrder.Updated;
+    mOrder := FOwner.View.Together.OrderBefore;
   end;
   FOwner.Queries.TogetherChanged(mOrder, FOwner.View.Together.Filter);
 end;

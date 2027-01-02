@@ -14,7 +14,8 @@ unit Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract;
 
 type
   TAtlasCiAddresses = class
@@ -33,10 +34,31 @@ type
     class function MayAuthenticate(const AUrl, AServer: string): Boolean; static;
   end;
 
-implementation
+  /// <summary>Weiterleitungen einer Anfrage: wohin sie gerade geht und ob sie weiter folgen darf.</summary>
+  TAtlasCiRedirects = record
+  public const
+    /// <summary>So vielen Weiterleitungen folgt eine Anfrage höchstens.</summary>
+    cMaxRedirects = 3;
+  private
+    /// <summary>"GET" bzw. die Methode eines Schreibens.</summary>
+    FMethod: string;
+    /// <summary>Ein Artefakt darf auf den Speicher eines anderen Rechners.</summary>
+    FArtifact: Boolean;
+    /// <summary>Schreibzugriff nur intern; siehe Url.</summary>
+    FUrl: string;
+    /// <summary>Zahl der Weiterleitungen bisher.</summary>
+    FCount: Integer;
+  public
+    /// <summary>Anfrage AMethod an AUrl; AArtifact: Abruf eines Artefakts.</summary>
+    class function Create(const AMethod, AUrl: string; AArtifact: Boolean): TAtlasCiRedirects; static;
+    /// <summary>Der Weiterleitung nach ALocation folgen; dann ist Url das Ziel. False mit AError, wenn Atlas ihr nicht
+    /// folgt: Server bei einem Schreiben, sonst Unauthorized.</summary>
+    function Follow(const ALocation: string; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Adresse, an die die Anfrage gerade geht.</summary>
+    property Url: string read FUrl;
+  end;
 
-uses
-  Atlas.Plugin.CiBuild.Contract;
+implementation
 
 const
   cSchemeSeparator = '://';
@@ -103,6 +125,40 @@ var
 begin
   mOrigin := OriginOf(AUrl);
   Result := (mOrigin <> '') and mOrigin.StartsWith('https://') and SameText(mOrigin, AServer);
+end;
+
+{ TAtlasCiRedirects }
+
+class function TAtlasCiRedirects.Create(const AMethod, AUrl: string; AArtifact: Boolean): TAtlasCiRedirects;
+begin
+  Result.FMethod := AMethod;
+  Result.FArtifact := AArtifact;
+  Result.FUrl := AUrl;
+  Result.FCount := 0;
+end;
+
+function TAtlasCiRedirects.Follow(const ALocation: string; out AError: TAtlasCiFetchError): Boolean;
+var
+  mNext: string;
+begin
+  // Geschrieben wird nur an die eingetragene Adresse: Eine Weiterleitung ist ein Fehler, der Inhalt ginge sonst
+  // an ein anderes Ziel.
+  AError := TAtlasCiFetchError.Server;
+  if FMethod <> 'GET' then
+  begin
+    Exit(False);
+  end;
+  Inc(FCount);
+  mNext := TAtlasCiAddresses.Resolve(FUrl, ALocation);
+  Result := (FCount <= cMaxRedirects) and (TAtlasCiAddresses.RedirectAllowed(FUrl, mNext) or
+    (FArtifact and TAtlasCiAddresses.ArtifactRedirectAllowed(FUrl, mNext)));
+  // Fremdes Ziel (z. B. Anmeldeseite eines anderen Rechners): wie eine abgelehnte Anmeldung.
+  AError := TAtlasCiFetchError.Unauthorized;
+  if Result then
+  begin
+    AError := TAtlasCiFetchError.None;
+    FUrl := mNext;
+  end;
 end;
 
 end.

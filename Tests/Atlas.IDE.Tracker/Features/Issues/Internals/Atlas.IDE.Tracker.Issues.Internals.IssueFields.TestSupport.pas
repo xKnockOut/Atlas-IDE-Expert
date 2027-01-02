@@ -145,6 +145,8 @@ type
     procedure NewTracker;
     /// <summary>Merkt den Anmeldenamen in Me, solange Access derselbe ist wie jetzt.</summary>
     function KeepLogin: TAtlasIssueFieldsLogin;
+    /// <summary>Sperren laut LockedId und CommentLocked in AHooks eintragen.</summary>
+    procedure AddLocks(var AHooks: TAtlasIssueFieldsHooks);
     /// <summary>Verbindungen der Steuerung zu diesem Prüfstand.</summary>
     function Hooks: TAtlasIssueFieldsHooks;
     /// <summary>Anbieter und Zugang, wie WithFields, WithPeople und WithToken sie zulassen.</summary>
@@ -180,6 +182,8 @@ type
     Access: Integer;
     /// <summary>Feld (ID), das von außen gesperrt ist; '' = keins.</summary>
     LockedId: string;
+    /// <summary>Kommentieren ist von außen gesperrt.</summary>
+    CommentLocked: Boolean;
     /// <summary>Antwort auf jede Rückfrage und auf „Kommentar senden“.</summary>
     Agrees: Boolean;
     /// <summary>Eingegebener Kommentar.</summary>
@@ -652,6 +656,28 @@ begin
     end;
 end;
 
+procedure TAtlasIssueFieldsBench.AddLocks(var AHooks: TAtlasIssueFieldsHooks);
+begin
+  AHooks.LockReason :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string
+    begin
+      Result := '';
+      if AField.Id = LockedId then
+      begin
+        Result := 'Kein Recht an ' + AKey;
+      end;
+    end;
+  AHooks.CommentLock :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): string
+    begin
+      Result := '';
+      if CommentLocked then
+      begin
+        Result := 'Kein Kommentar an ' + AKey;
+      end;
+    end;
+end;
+
 function TAtlasIssueFieldsBench.Hooks: TAtlasIssueFieldsHooks;
 begin
   Result := Default(TAtlasIssueFieldsHooks);
@@ -675,15 +701,7 @@ begin
     begin
       Result := Now;
     end;
-  Result.LockReason :=
-    function(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string
-    begin
-      Result := '';
-      if AField.Id = LockedId then
-      begin
-        Result := 'Kein Recht an ' + AKey;
-      end;
-    end;
+  AddLocks(Result);
   Result.Me :=
     function(const ATarget: TAtlasTrackerTarget): string
     begin

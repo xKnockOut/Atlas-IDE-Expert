@@ -46,6 +46,9 @@ type
     /// <summary>Ungültiges UTF-8 hinter einer BOM (Umlaut in ANSI): keine Ausnahme, der Build gilt weiter.</summary>
     [Test]
     procedure InvalidUtf8DoesNotRaise;
+    /// <summary>Ist die Zeit um, liest Atlas keinen weiteren Bericht; die Tests bleiben unbekannt (#4307).</summary>
+    [Test]
+    procedure StopsBetweenReports;
   end;
 
 implementation
@@ -208,6 +211,32 @@ begin
   Assert.AreEqual('TArtikelTests.Speichern', mBuild.Failures[1].Test);
   Assert.AreEqual('TArtikelTests.Mal(1.5, 2)', mBuild.Failures[2].Test);
   Assert.AreEqual('Kasse.Tests.TVoll.Laden', mBuild.Failures[3].Test, 'voller Name bleibt');
+end;
+
+procedure TAtlasCiTestArchiveTests.StopsBetweenReports;
+var
+  mBuild: TAtlasCiBuild;
+  mZip: TBytes;
+  mAsked, mLimit: Integer;
+  mContinue: TFunc<Boolean>;
+begin
+  mBuild := TAtlasCiBuild.Empty;
+  mZip := TTestCiArchive.Zip(['a.xml', 'b.xml'], [cOnePassed, cOnePassed]);
+  mAsked := 0;
+  mLimit := 3;
+  mContinue :=
+    function: Boolean
+    begin
+      Inc(mAsked);
+      Result := mAsked <= mLimit;
+    end;
+  Assert.IsFalse(TAtlasCiTestArchive.Read([mZip, mZip], mBuild, mContinue));
+  Assert.AreEqual(4, mAsked, 'vor jedem Bericht gefragt');
+  Assert.IsFalse(mBuild.TestsKnown, 'keine halben Zahlen');
+  mAsked := 0;
+  mLimit := 4;
+  Assert.IsTrue(TAtlasCiTestArchive.Read([mZip, mZip], mBuild, mContinue));
+  Assert.AreEqual(4, mBuild.Passed);
 end;
 
 procedure TAtlasCiTestArchiveTests.InvalidUtf8DoesNotRaise;

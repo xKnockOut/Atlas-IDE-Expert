@@ -41,7 +41,7 @@ uses
   Atlas.Plugin.CiBuild.Contract;
 
 type
-  TAtlasGitHubActionsProvider = class(TInterfacedObject, IAtlasCiProvider)
+  TAtlasGitHubActionsProvider = class(TInterfacedObject, IAtlasCiProvider, IAtlasCiRefresh)
   public const
     cProviderName = TAtlasCiJob.cGitHub;
     /// <summary>Höchstens so viele Artefakte mit Testberichten werden geladen; bei mehr bleiben die Tests
@@ -78,6 +78,10 @@ type
     function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
     /// <inheritdoc/>
     function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
+    { IAtlasCiRefresh }
+    /// <inheritdoc/>
+    function Refresh(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
+      var ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
   end;
 
 implementation
@@ -85,8 +89,10 @@ implementation
 uses
   System.StrUtils,
   System.Diagnostics,
+  System.DateUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.CiTestArchive,
   Atlas.IDE.Tracker.Issues.Internals.CiReports;
 
@@ -535,6 +541,27 @@ begin
   end;
 end;
 
+/// <summary>Weiterlesen, solange von ATimeoutMs nach AWatch Zeit bleibt und die IDE nicht endet.</summary>
+function WhileInTime(ATimeoutMs: Integer; const AWatch: TStopwatch): TFunc<Boolean>;
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := AWatch;
+  Result :=
+    function: Boolean
+    begin
+      Result := not TAtlasShutdown.Signalled and (TAtlasCiReports.RestMs(ATimeoutMs, mWatch) > 0);
+    end;
+end;
+
+/// <summary>Ist ABuild noch der Lauf AKnown, dessen Tests bekannt sind? Ein wiederholter Lauf behält die Kennung und
+/// beginnt neu.</summary>
+function SameRun(const ABuild, AKnown: TAtlasCiBuild): Boolean;
+begin
+  Result := AKnown.TestsKnown and (ABuild.RunId > 0) and (ABuild.RunId = AKnown.RunId) and (ABuild.StartedUtc > 0) and
+    (Abs(ABuild.StartedUtc - AKnown.StartedUtc) < OneSecond / 2);
+end;
+
 /// <summary>Tests aus den Artefakten des Laufs ABuild.RunId in ABuild, in der Zeit, die von ATimeoutMs nach AWatch
 /// bleibt; ohne lesbaren Bericht bleibt ABuild unverändert.</summary>
 procedure ReadTests(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
@@ -557,7 +584,7 @@ begin
   if LoadArtifacts(mArtifacts, mApi, TAtlasGitHubActionsProvider.ReportArtifacts(mText), ATimeoutMs, AWatch,
     mZips) then
   begin
-    TAtlasCiTestArchive.Read(mZips, ABuild);
+    TAtlasCiTestArchive.Read(mZips, ABuild, WhileInTime(ATimeoutMs, AWatch));
   end;
 end;
 
@@ -568,12 +595,21 @@ end;
 
 function TAtlasGitHubActionsProvider.Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport;
   ATimeoutMs: Integer; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+begin
+  ABuild := TAtlasCiBuild.Empty;
+  Result := Refresh(AJob, ATransport, ATimeoutMs, ABuild, AError);
+end;
+
+function TAtlasGitHubActionsProvider.Refresh(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport;
+  ATimeoutMs: Integer; var ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
 var
+  mKnown: TAtlasCiBuild;
   mText: string;
   mWatch: TStopwatch;
   mRepository: TRepository;
 begin
   Result := False;
+  mKnown := ABuild;
   mWatch := TStopwatch.StartNew;
   if not TAtlasCiReports.CanFetch(AJob, ATransport, ABuild, AError) then
   begin
@@ -594,7 +630,16 @@ begin
       Result := ParseRuns(mText, mRepository.FullName, ABuild, AError);
     end;
   end;
-  if Result then
+  if Result and SameRun(ABuild, mKnown) then
+  begin
+    // Alle Artefakte noch einmal zu laden und zu lesen brächte dieselben Zahlen.
+    ABuild.TestsKnown := True;
+    ABuild.Passed := mKnown.Passed;
+    ABuild.Failed := mKnown.Failed;
+    ABuild.Skipped := mKnown.Skipped;
+    ABuild.Failures := mKnown.Failures;
+  end
+  else if Result then
   begin
     ReadTests(AJob, ATransport, ATimeoutMs, mWatch, ABuild);
   end;

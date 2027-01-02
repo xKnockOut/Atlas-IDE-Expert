@@ -64,6 +64,10 @@ type
     /// </summary>
     [Test]
     procedure LocksFromRights;
+    /// <summary>Führt das GitHub-Projekt den Zustand (issues.github.stateTarget), geht er dorthin und nicht als Label
+    /// an das Issue, und das Recht am Issue zählt nicht (#4334).</summary>
+    [Test]
+    procedure StateGoesToTheGitHubProject;
     /// <summary>Der Melder bleibt bekannt, solange es dasselbe Issue ist; ein anderes bringt seinen eigenen mit.
     /// </summary>
     [Test]
@@ -78,8 +82,16 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.StatusState,
   Atlas.IDE.Tracker.Issues.Contract.Transitions;
+
+/// <summary>Einstellungen mit dem Zustandsfeld AStateField, Zustand als Label.</summary>
+function OptionsFor(const AStateField: string): TAtlasTrackerSyncOptions;
+begin
+  Result := TAtlasTrackerSyncOptions.Create(True, AStateField, '').WithGitHub(
+    TAtlasTrackerSyncOptions.cStateTargetLabel, '', False);
+end;
 
 /// <summary>Sperren am Issue AKey, wenn AMissing in ATL fehlen.</summary>
 function LocksWithout(AMissing: TAtlasTrackerRightSet; const AKey: string): TAtlasIssueStateLocks;
@@ -88,7 +100,7 @@ var
 begin
   mRights := TFixedRights.Create(RightsWithout(AMissing));
   Result := TAtlasIssueStateLocks.Create(mRights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
-    TAtlasTrackerTarget.cYouTrack, 'https://beispiel.youtrack.cloud', 'ATL', ''), AKey, ''));
+    TAtlasTrackerTarget.cYouTrack, 'https://beispiel.youtrack.cloud', 'ATL', ''), AKey, ''), OptionsFor('State'));
 end;
 
 /// <summary>Zeilen des Menüs als Text: „+“ bedienbar, „-“ grau; Trennlinie „|“.</summary>
@@ -221,7 +233,7 @@ begin
   mEntries := TAtlasIssueStatus.Entries(Rules, States, '');
   mComment := TAtlasTrackerWrite.CommentOnly(' Bitte prüfen ');
   mComment.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung'));
-  mChange := TAtlasIssueStatus.Change(mEntries[0], 'State', '82-11', mComment);
+  mChange := TAtlasIssueStatus.Change(mEntries[0], OptionsFor('State'), '82-11', mComment);
   Assert.AreEqual('3-1', mChange.Audience.Group.Id, 'die Sichtbarkeit bleibt (#2436)');
   Assert.AreEqual('zur-pruefung', mChange.Transition.Id);
   Assert.AreEqual('82-11', mChange.FieldId);
@@ -231,7 +243,7 @@ begin
   Assert.AreEqual('Zur Prüfung', TAtlasIssueStatus.After(mEntries[0], States));
   Assert.AreEqual('', TAtlasIssueStatus.After(mEntries[1], States), 'Ziel von „Pausieren“ unbekannt');
 
-  mChange := TAtlasIssueStatus.Change(TAtlasIssueStateEntry.ForState('Erledigt'), 'Status', '',
+  mChange := TAtlasIssueStatus.Change(TAtlasIssueStateEntry.ForState('Erledigt'), OptionsFor('Status'), '',
     TAtlasTrackerWrite.CommentOnly(''));
   Assert.AreEqual('Erledigt', mChange.State);
   Assert.AreEqual('Status', mChange.StateField);
@@ -342,10 +354,29 @@ begin
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'über KASSE ist nichts bekannt');
   // GitHub: am eigenen Issue ohne die Rolle Triage fällt das Label für den Zustand still weg.
   mAsked := TAskedRights.Create([TAtlasTrackerRight.LinkIssue]);
-  mLocks := TAtlasIssueStateLocks.Create(mAsked, TAtlasTrackerRightAsk.ForIssue(GitHubTarget, '#7', 'anna'));
+  mLocks := TAtlasIssueStateLocks.Create(mAsked, TAtlasTrackerRightAsk.ForIssue(GitHubTarget, '#7', 'anna'),
+    OptionsFor(''));
   Assert.AreEqual('LinkIssue #7 anna', mLocks.ReasonFor(''));
-  mLocks := TAtlasIssueStateLocks.Create(nil, Default(TAtlasTrackerRightAsk));
+  mLocks := TAtlasIssueStateLocks.Create(nil, Default(TAtlasTrackerRightAsk), OptionsFor(''));
   Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'), 'ohne Dienst');
+end;
+
+procedure TAtlasIssueStatusTests.StateGoesToTheGitHubProject;
+var
+  mAsked: IAtlasTrackerRights;
+  mOptions: TAtlasTrackerSyncOptions;
+  mChange: TAtlasTrackerWrite;
+  mLocks: TAtlasIssueStateLocks;
+begin
+  mOptions := OptionsFor('').WithGitHub(TAtlasTrackerSyncOptions.cStateTargetProject, 'firma/3', True);
+  mChange := TAtlasIssueStatus.Change(TAtlasIssueStateEntry.ForState('Erledigt'), mOptions, '',
+    TAtlasTrackerWrite.CommentOnly(''));
+  Assert.IsTrue(mChange.GitHub.ToProject);
+  Assert.AreEqual('firma/3', mChange.GitHub.Project);
+  Assert.IsFalse(mChange.GitHub.AddToProject, 'aufgenommen wird nur beim Beginnen');
+  mAsked := TAskedRights.Create([TAtlasTrackerRight.LinkIssue]);
+  mLocks := TAtlasIssueStateLocks.Create(mAsked, TAtlasTrackerRightAsk.ForIssue(GitHubTarget, '#7', 'anna'), mOptions);
+  Assert.AreEqual('', mLocks.ReasonFor('') + mLocks.ReasonFor('x'));
 end;
 
 procedure TAtlasIssueStatusTests.AuthorOfCurrentIssue;
