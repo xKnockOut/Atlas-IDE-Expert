@@ -182,7 +182,7 @@ end;
 /// <summary>Prüfung von ACommand mit Einfügemarke ACaret, die an AError gescheitert ist; AReason ist der Text des
 /// Trackers dazu, '' ohne.</summary>
 function FailedCheck(const ACommand: string; ACaret: Integer; AError: TAtlasCiFetchError;
-  const AReason: string = ''): TAtlasCommandCheck;
+  const AReason: string): TAtlasCommandCheck;
 begin
   Result := TAtlasCommandCheck.None(ACommand, ACaret);
   Result.Problem := AReason;
@@ -268,14 +268,14 @@ begin
   end;
   if FStopped then
   begin
-    ADone(FailedCheck(ACommand, ACaret, TAtlasCiFetchError.Network));
+    ADone(FailedCheck(ACommand, ACaret, TAtlasCiFetchError.Network, ''));
     Exit;
   end;
   mJob := Default(TCheckJob);
   mJob.Commands := Commands;
   if mJob.Commands = nil then
   begin
-    ADone(FailedCheck(ACommand, ACaret, TAtlasCiFetchError.UnknownProvider));
+    ADone(FailedCheck(ACommand, ACaret, TAtlasCiFetchError.UnknownProvider, ''));
     Exit;
   end;
   mJob.Generation := FGeneration;
@@ -314,7 +314,7 @@ begin
         on E: Exception do
         begin
           TAtlasGuard.Log(Format(cLogCheckFailed, [E.ClassName]));
-          mCheck := FailedCheck(mJob.Command, mJob.Caret, TAtlasCiFetchError.Network);
+          mCheck := FailedCheck(mJob.Command, mJob.Caret, TAtlasCiFetchError.Network, '');
         end;
       end;
       mJob.Call.Transport := nil;

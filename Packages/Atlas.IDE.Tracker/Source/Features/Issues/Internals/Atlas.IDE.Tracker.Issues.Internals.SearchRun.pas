@@ -46,9 +46,9 @@ type
     /// <summary>Höchstens AMaxPerMinute Suchen in 60 s; 0 = ohne Grenze.</summary>
     constructor Create(AMaxPerMinute: Integer);
     /// <summary>Sind in den letzten 60 s noch ACount Suchen frei?</summary>
-    function HasRoom(ANowMs: UInt64; ACount: Integer = 1): Boolean;
+    function HasRoom(ANowMs: UInt64; ACount: Integer): Boolean;
     /// <summary>ACount Suchen verbraucht.</summary>
-    procedure Use(ANowMs: UInt64; ACount: Integer = 1);
+    procedure Use(ANowMs: UInt64; ACount: Integer);
   end;
 
   /// <summary>Gemeinsame Minute aller Zählungen je GitHub-Server; andere Tracker zählen ohne Grenze. Nur im

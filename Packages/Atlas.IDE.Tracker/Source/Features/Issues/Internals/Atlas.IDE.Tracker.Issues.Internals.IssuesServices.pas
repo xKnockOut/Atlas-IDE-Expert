@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssuesTracking,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.IssuesLink,
+  Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -47,6 +48,10 @@ type
     FRefs: TArray<IInterface>;
     /// <summary>Wert von OnRightsRead.</summary>
     FOnRightsRead: TProc;
+    /// <summary>Suchlimit von GitHub für alle Zählungen.</summary>
+    FCounting: TAtlasCountBudget;
+    /// <summary>Wert von AccessNumber.</summary>
+    FAccessNumber: Integer;
     /// <summary>Rechte gelesen: Sperren in Vorschau, Board, „Meine Issues“ und im offenen Dialog neu berechnen.
     /// </summary>
     procedure RightsChanged;
@@ -104,6 +109,10 @@ type
     property Stars: TAtlasIdeIssuesStars read FSet.Stars;
     /// <summary>Nach jedem Lesen der Rechte (#2437): Der offene Dialog „Issue anlegen“ prüft „Anlegen“ neu.</summary>
     property OnRightsRead: TProc read FOnRightsRead write FOnRightsRead;
+    /// <summary>Suchlimit von GitHub für Trefferzahlen und Hinweise zur Unit (#4343).</summary>
+    property Counting: TAtlasCountBudget read FCounting;
+    /// <summary>Änderungsnummer der Zugänge: wächst, wenn ein Token gespeichert oder entfernt ist.</summary>
+    property AccessNumber: Integer read FAccessNumber;
   end;
 
 implementation
@@ -191,6 +200,7 @@ constructor TAtlasIdeIssuesServices.Create(AContext: TAtlasIdeIssuesContext);
 begin
   inherited Create;
   FContext := AContext;
+  FCounting := TAtlasCountBudget.Create;
   FSet.Tracking := TAtlasIdeIssuesTracking.Create(AContext);
   FSet.Rights := TAtlasIdeIssuesRights.Create(AContext, FSet.Tracking);
   FSet.Stars := TAtlasIdeIssuesStars.Create(AContext, FSet.Rights);
@@ -203,6 +213,7 @@ begin
   FSet.Tiles.Free;
   FSet.Rights.Free;
   FSet.Tracking.Free;
+  FCounting.Free;
   inherited;
 end;
 
@@ -267,7 +278,7 @@ end;
 procedure TAtlasIdeIssuesServices.AccessChanged;
 begin
   // Eigene Kacheln der Willkommensseite, die ohne Zugang scheiterten, fragen wieder.
-  FContext.AccessNumber := FContext.AccessNumber + 1;
+  Inc(FAccessNumber);
   // Sterne, Gruppen und Anmeldename des alten Benutzers gelten nicht mehr.
   if FSet.Notify <> nil then
   begin

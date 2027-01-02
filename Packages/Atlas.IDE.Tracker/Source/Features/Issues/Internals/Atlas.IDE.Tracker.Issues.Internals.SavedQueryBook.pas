@@ -65,7 +65,7 @@ type
     /// nicht, welche die eigenen sind: Dann gilt dafür der gemerkte Stand, und der nächste Versuch kommt schon nach
     /// cRetryMinutes.</summary>
     function Keep(const ATarget: TAtlasTrackerTarget; const AQueries: TArray<TAtlasSavedQuery>;
-      AOwnerKnown: Boolean = True): Boolean;
+      AOwnerKnown: Boolean): Boolean;
     /// <summary>Laden misslungen: die gemerkten bleiben, der nächste Versuch wartet.</summary>
     procedure Failed(const ATarget: TAtlasTrackerTarget);
     /// <summary>Alle Verbindungen gleich neu laden.</summary>

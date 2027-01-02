@@ -184,7 +184,7 @@ end;
 
 function TAtlasIssuesSession.TakeSearch(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := FIssues.Context.Counting.Take(ATarget, 1);
+  Result := FIssues.Services.Counting.Take(ATarget, 1);
 end;
 
 function TAtlasIssuesSession.MentionHidden(const AProject, AUnitName: string): Boolean;

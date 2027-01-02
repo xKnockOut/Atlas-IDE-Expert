@@ -17,7 +17,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueCommands,
   Atlas.IDE.Tracker.Issues.Internals.IssueQueries,
   Atlas.IDE.Tracker.Issues.Internals.IssueQueryPlan,
-  Atlas.IDE.Tracker.Issues.Internals.IssuesContext;
+  Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
+  Atlas.IDE.Tracker.Issues.Internals.IssuesServices;
 
 type
   /// <summary>Quelle der Abfragen in der IDE.</summary>
@@ -28,13 +29,16 @@ type
   private
     /// <summary>Zustand der Sitzung.</summary>
     FContext: TAtlasIdeIssuesContext;
+    /// <summary>Dienste der Sitzung (Änderungsnummer der Zugänge).</summary>
+    FServices: TAtlasIdeIssuesServices;
     /// <summary>Befehle der Sitzung (Vorschau, Browser).</summary>
     FCommands: TAtlasIdeIssueCommands;
     /// <summary>Hintergrund der Anfragen.</summary>
     FJobs: TAtlasBackgroundJobs;
   public
-    /// <summary>AContext und ACommands gehören „Meine Issues“ und leben bis nach Stop.</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext; ACommands: TAtlasIdeIssueCommands);
+    /// <summary>AContext, AServices und ACommands gehören „Meine Issues“ und leben bis nach Stop.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+      ACommands: TAtlasIdeIssueCommands);
     /// <summary>Beendet den Hintergrund wie Stop.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -64,10 +68,12 @@ uses
 
 { TAtlasIdeIssueQuerySource }
 
-constructor TAtlasIdeIssueQuerySource.Create(AContext: TAtlasIdeIssuesContext; ACommands: TAtlasIdeIssueCommands);
+constructor TAtlasIdeIssueQuerySource.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+  ACommands: TAtlasIdeIssueCommands);
 begin
   inherited Create;
   FContext := AContext;
+  FServices := AServices;
   FCommands := ACommands;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
 end;
@@ -108,7 +114,7 @@ end;
 
 function TAtlasIdeIssueQuerySource.AccessNumber: Integer;
 begin
-  Result := FContext.AccessNumber;
+  Result := FServices.AccessNumber;
 end;
 
 function TAtlasIdeIssueQuerySource.Run(const AWork, ADone: TProc): Boolean;

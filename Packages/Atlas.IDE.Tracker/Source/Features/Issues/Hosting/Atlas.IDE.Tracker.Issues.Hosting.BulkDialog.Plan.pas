@@ -43,8 +43,6 @@ type
     function PendingRows: TArray<Integer>;
     /// <summary>Anzahl der Issues mit AOutcome.</summary>
     function CountOf(AOutcome: TAtlasBulkOutcome): Integer;
-    /// <summary>Anzahl der Issues, für die der Befehl noch aussteht.</summary>
-    function NotDone: Integer;
     /// <summary>Kennungen der Rückfrage: die ersten cNamedKeys und die Zahl der übrigen.</summary>
     function NamedKeys: string;
     /// <summary>Satz, was ausgewählt bleibt; '' wenn nichts.</summary>
@@ -121,6 +119,18 @@ const
   /// <summary>Trennt Wirkungen, Kennungen und Zahlen.</summary>
   cSeparator = ', ';
 
+/// <summary>Anzahl der Issues in AItems, für die der Befehl noch aussteht.</summary>
+function NotDone(const AItems: TArray<TAtlasBulkItem>): Integer;
+var
+  mItem: TAtlasBulkItem;
+begin
+  Result := 0;
+  for mItem in AItems do
+  begin
+    Inc(Result, Ord(not mItem.Done));
+  end;
+end;
+
 /// <summary>Kennungen von AItems an den Stellen ARows.</summary>
 function KeysAt(const AItems: TArray<TAtlasBulkItem>; const ARows: TArray<Integer>): TArray<string>;
 var
@@ -187,17 +197,6 @@ begin
   end;
 end;
 
-function TAtlasBulkDialogPlan.NotDone: Integer;
-var
-  mItem: TAtlasBulkItem;
-begin
-  Result := 0;
-  for mItem in FItems do
-  begin
-    Inc(Result, Ord(not mItem.Done));
-  end;
-end;
-
 function TAtlasBulkDialogPlan.Keys: TArray<string>;
 begin
   Result := KeysAt(FItems, PendingRows);
@@ -224,7 +223,7 @@ end;
 
 function TAtlasBulkDialogPlan.HasPending: Boolean;
 begin
-  Result := NotDone > 0;
+  Result := NotDone(FItems) > 0;
 end;
 
 function TAtlasBulkDialogPlan.CanApply(const ACommand: string): Boolean;
@@ -294,7 +293,7 @@ function TAtlasBulkDialogPlan.HeadText: string;
 var
   mPending: Integer;
 begin
-  mPending := NotDone;
+  mPending := NotDone(FItems);
   if mPending > cAtlasBulkMaxIssues then
   begin
     Result := TAtlasBulkDialogStrings.Fmt(TAtlasBulkDialogTextId.HeadLimit, [cAtlasBulkMaxIssues, mPending]);
@@ -385,7 +384,7 @@ var
   mText: TAtlasBulkDialogTextId;
   mCount: Integer;
 begin
-  mCount := NotDone;
+  mCount := NotDone(FItems);
   if mCount = 0 then
   begin
     Exit('');

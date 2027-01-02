@@ -208,15 +208,15 @@ begin
   try
     for mIndex := 0 to 9 do
     begin
-      Assert.IsTrue(mBudget.HasRoom(1000 + mIndex * 1000));
-      mBudget.Use(1000 + mIndex * 1000);
+      Assert.IsTrue(mBudget.HasRoom(1000 + mIndex * 1000, 1));
+      mBudget.Use(1000 + mIndex * 1000, 1);
     end;
-    Assert.IsFalse(mBudget.HasRoom(10000), 'die elfte wartet');
-    Assert.IsFalse(mBudget.HasRoom(60999));
-    Assert.IsTrue(mBudget.HasRoom(61000), '60 s nach der ersten');
-    mBudget.Use(61000);
-    Assert.IsFalse(mBudget.HasRoom(61500), 'nur eine wurde frei');
-    Assert.IsTrue(mBudget.HasRoom(62000));
+    Assert.IsFalse(mBudget.HasRoom(10000, 1), 'die elfte wartet');
+    Assert.IsFalse(mBudget.HasRoom(60999, 1));
+    Assert.IsTrue(mBudget.HasRoom(61000, 1), '60 s nach der ersten');
+    mBudget.Use(61000, 1);
+    Assert.IsFalse(mBudget.HasRoom(61500, 1), 'nur eine wurde frei');
+    Assert.IsTrue(mBudget.HasRoom(62000, 1));
   finally
     mBudget.Free;
   end;
@@ -231,9 +231,9 @@ begin
   try
     for mIndex := 1 to 50 do
     begin
-      mBudget.Use(7);
+      mBudget.Use(7, 1);
     end;
-    Assert.IsTrue(mBudget.HasRoom(7));
+    Assert.IsTrue(mBudget.HasRoom(7, 1));
   finally
     mBudget.Free;
   end;

@@ -22,7 +22,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.QueryChoice,
-  Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Session,
@@ -213,10 +212,6 @@ type
     FQueryProject: string;
     FActions: IAtlasIdeIssuesActions;
     FSelection: TAtlasIdeIssuesSelection;
-    /// <summary>Suchlimit von GitHub für alle Zählungen.</summary>
-    FCounting: TAtlasCountBudget;
-    /// <summary>Wert von AccessNumber.</summary>
-    FAccessNumber: Integer;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer). AMessage:
     /// Zeile in die Meldungsansicht. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
@@ -273,10 +268,6 @@ type
     property Actions: IAtlasIdeIssuesActions read FActions write FActions;
     /// <summary>Gezeigte Tracker-Projekte und Branches eigener Arbeitskopien.</summary>
     property Selection: TAtlasIdeIssuesSelection read FSelection;
-    /// <summary>Suchlimit von GitHub für Trefferzahlen und Hinweise zur Unit (#4343).</summary>
-    property Counting: TAtlasCountBudget read FCounting;
-    /// <summary>Änderungsnummer der Zugänge: wächst, wenn ein Token gespeichert oder entfernt ist.</summary>
-    property AccessNumber: Integer read FAccessNumber write FAccessNumber;
     /// <summary>Zeile in die Meldungsansicht (Messages.Say).</summary>
     property Messages: TAtlasMessageSink read FMessage;
   end;
@@ -825,12 +816,10 @@ begin
   FStates := TDictionary<string, TAtlasIssuesState>.Create;
   FTargets := TDictionary<string, TAtlasIssuesCachedTarget>.Create;
   FSelection := TAtlasIdeIssuesSelection.Create(Self);
-  FCounting := TAtlasCountBudget.Create;
 end;
 
 destructor TAtlasIdeIssuesContext.Destroy;
 begin
-  FCounting.Free;
   FSelection.Free;
   FTargets.Free;
   FStates.Free;

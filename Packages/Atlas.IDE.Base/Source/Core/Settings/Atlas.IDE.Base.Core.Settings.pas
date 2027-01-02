@@ -121,9 +121,6 @@ type
     /// <summary>Liest den Stand in Registry und settings.json; False, wenn die Datei da, aber nicht lesbar ist.
     /// </summary>
     function ReadPersisted(out ASettings: TAtlasPluginSettings): Boolean;
-    /// <summary>Merkt den eben gelesenen oder geschriebenen Stand für den nächsten Vergleich; war die Datei nicht
-    /// lesbar, bleibt der bisherige.</summary>
-    procedure RememberPersisted;
     /// <summary>Übernimmt ASettings samt allem, was eine andere IDE inzwischen gespeichert hat, und speichert das
     /// Ergebnis. Läuft unter FLock.</summary>
     procedure MergeAndSave(const ASettings: TAtlasPluginSettings);
@@ -297,16 +294,6 @@ begin
   end;
 end;
 
-procedure TAtlasIdeSettings.RememberPersisted;
-var
-  mNow: TAtlasPluginSettings;
-begin
-  if ReadPersisted(mNow) then
-  begin
-    FPersisted := mNow;
-  end;
-end;
-
 procedure TAtlasIdeSettings.EnsureLoaded;
 var
   mContent: TAtlasTextFileContent;
@@ -446,7 +433,11 @@ begin
   begin
     TAtlasGlobalSettingsFile.Save(mContent, mRouted.Text);
   end;
-  RememberPersisted;
+  // Der geschriebene Stand gilt für den nächsten Vergleich; ist die Datei nicht lesbar, bleibt der bisherige.
+  if ReadPersisted(mForeign) then
+  begin
+    FPersisted := mForeign;
+  end;
 end;
 
 function TAtlasIdeSettings.Session: TAtlasToggleSession;

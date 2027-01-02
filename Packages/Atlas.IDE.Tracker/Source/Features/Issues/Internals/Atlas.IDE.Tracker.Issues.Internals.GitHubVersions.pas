@@ -76,7 +76,8 @@ begin
   Result := cMilestoneTerm + '"' + AVersion.Name.Replace('"', '') + '"';
 end;
 
-/// <summary>Lässt sich der Titel von AVersion in der Suchsprache schreiben? Nicht mit einem Anführungszeichen.</summary>
+/// <summary>Lässt sich der Titel von AVersion in der Suchsprache schreiben? Mit einem Anführungszeichen nicht.
+/// </summary>
 function Speakable(const AVersion: TAtlasTrackerVersion): Boolean;
 begin
   Result := Pos('"', AVersion.Name) = 0;

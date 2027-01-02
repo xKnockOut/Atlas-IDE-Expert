@@ -359,9 +359,9 @@ var
   mBefore: Integer;
 begin
   FIssues.Start;
-  mBefore := FIssues.Context.AccessNumber;
+  mBefore := FIssues.Services.AccessNumber;
   FIssues.Services.AccessChanged;
-  Assert.AreNotEqual(mBefore, FIssues.Context.AccessNumber);
+  Assert.AreNotEqual(mBefore, FIssues.Services.AccessNumber);
 end;
 
 initialization

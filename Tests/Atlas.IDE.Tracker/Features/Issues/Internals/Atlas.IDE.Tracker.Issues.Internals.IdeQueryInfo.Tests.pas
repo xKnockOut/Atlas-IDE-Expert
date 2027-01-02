@@ -365,7 +365,7 @@ procedure TAtlasIdeQueryInfoTests.OtherQueriesCountAtOnce;
 begin
   FInfo.Refresh;
   Asked;
-  FBook.Keep(TAtlasTrackerTarget.Create('youtrack', cServer, 'ATL', ''), nil);
+  FBook.Keep(TAtlasTrackerTarget.Create('youtrack', cServer, 'ATL', ''), nil, True);
   FInfo.Refresh;
   Assert.AreEqual('Z', Asked);
 end;

@@ -209,7 +209,7 @@ begin
   FStatus := AStatus;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
   FInfoJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved, FContext.Counting);
+  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved, FServices.Counting);
   FTools := TAtlasIdeIssuesTools.Create(FContext, ToolsHooks);
   FToolsRef := FTools;
 end;
