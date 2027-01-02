@@ -90,6 +90,20 @@ const
   /// <summary>Werte von problems.update in der Reihenfolge der Auswahl (wie TAtlasProblemsRefresh).</summary>
   cProblemsUpdateValues: array[0..2] of string = ('live', 'save', 'manual');
 
+/// <summary>Wert zur Auswahl; ohne gültige Auswahl bleibt der bisherige Wert.</summary>
+/// <param name="AChoice">Auswahlfeld der Seite.</param>
+/// <param name="AValues">Werte in der Reihenfolge der Auswahl.</param>
+/// <param name="ACurrent">Bisheriger Wert der Einstellung.</param>
+/// <returns>Der gewählte oder der bisherige Wert.</returns>
+function ChosenValue(AChoice: TAtlasChoiceBox; const AValues: array of string; const ACurrent: string): string;
+begin
+  Result := ACurrent;
+  if (AChoice.Choice >= 0) and (AChoice.Choice <= High(AValues)) then
+  begin
+    Result := AValues[AChoice.Choice];
+  end;
+end;
+
 { TAtlasSettingsRulesPart }
 
 procedure TAtlasSettingsRulesPart.Load(const ASettings: TAtlasPluginSettings);
@@ -107,36 +121,17 @@ end;
 
 procedure TAtlasSettingsRulesPart.Save(var ASettings: TAtlasPluginSettings);
 begin
-  if (FProblemsWindowScope.Choice >= 0) and (FProblemsWindowScope.Choice <= High(cScopeValues)) then
-  begin
-    ASettings.ProblemsWindowScope := cScopeValues[FProblemsWindowScope.Choice];
-  end;
-  if (FProblemsWindowGroupBy.Choice >= 0) and (FProblemsWindowGroupBy.Choice <= High(cGroupByValues)) then
-  begin
-    ASettings.ProblemsWindowGroupBy := cGroupByValues[FProblemsWindowGroupBy.Choice];
-  end;
-  if (FProblemsWindowClosedUnits.Choice >= 0) and (FProblemsWindowClosedUnits.Choice <= High(cClosedUnitsValues)) then
-  begin
-    ASettings.ProblemsWindowClosedUnits := cClosedUnitsValues[FProblemsWindowClosedUnits.Choice];
-  end;
-  if (FProblemsNewCodeBase.Choice >= 0) and (FProblemsNewCodeBase.Choice <= High(cNewCodeBaseValues)) then
-  begin
-    ASettings.ProblemsNewCodeBase := cNewCodeBaseValues[FProblemsNewCodeBase.Choice];
-  end;
-  if (FProblemsCompilerMerge.Choice >= 0) and (FProblemsCompilerMerge.Choice <= High(cCompilerMergeValues)) then
-  begin
-    ASettings.ProblemsCompilerMerge := cCompilerMergeValues[FProblemsCompilerMerge.Choice];
-  end;
-  if (FProblemsUpdate.Choice >= 0) and (FProblemsUpdate.Choice <= High(cProblemsUpdateValues)) then
-  begin
-    ASettings.ProblemsUpdate := cProblemsUpdateValues[FProblemsUpdate.Choice];
-  end;
-  if (FProblemsTypingHoldSeverity.Choice >= 0) and
-    (FProblemsTypingHoldSeverity.Choice <= Ord(High(TAtlasTypingHoldSeverity))) then
-  begin
-    ASettings.ProblemsTypingHoldSeverity := TAtlasTypingHoldSetting.cValues[
-      TAtlasTypingHoldSeverity(FProblemsTypingHoldSeverity.Choice)];
-  end;
+  ASettings.ProblemsWindowScope := ChosenValue(FProblemsWindowScope, cScopeValues, ASettings.ProblemsWindowScope);
+  ASettings.ProblemsWindowGroupBy := ChosenValue(FProblemsWindowGroupBy, cGroupByValues,
+    ASettings.ProblemsWindowGroupBy);
+  ASettings.ProblemsWindowClosedUnits := ChosenValue(FProblemsWindowClosedUnits, cClosedUnitsValues,
+    ASettings.ProblemsWindowClosedUnits);
+  ASettings.ProblemsNewCodeBase := ChosenValue(FProblemsNewCodeBase, cNewCodeBaseValues, ASettings.ProblemsNewCodeBase);
+  ASettings.ProblemsCompilerMerge := ChosenValue(FProblemsCompilerMerge, cCompilerMergeValues,
+    ASettings.ProblemsCompilerMerge);
+  ASettings.ProblemsUpdate := ChosenValue(FProblemsUpdate, cProblemsUpdateValues, ASettings.ProblemsUpdate);
+  ASettings.ProblemsTypingHoldSeverity := ChosenValue(FProblemsTypingHoldSeverity, TAtlasTypingHoldSetting.cValues,
+    ASettings.ProblemsTypingHoldSeverity);
   // Zu langsam gemerkte Delphi-Version (problems.ideErrorsSlowIn) vergessen, wenn Error Insight wieder an ist.
   ASettings.ProblemsIdeErrorsSlowIn := TAtlasIdeErrorPause.SlowInAfter(FIdeErrorsWasOn, FProblemsIdeErrors.Checked,
     ASettings.ProblemsIdeErrorsSlowIn);
