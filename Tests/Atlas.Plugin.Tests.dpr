@@ -1688,6 +1688,7 @@ uses
   Atlas.Plugin.Lsp.Session.Base in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Base.pas',
   Atlas.Plugin.Lsp.Session.Json in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Json.pas',
   Atlas.Plugin.Lsp.Session.Requests in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas',
+  Atlas.Plugin.Lsp.SessionUse in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.SessionUse.pas',
   Atlas.Plugin.Lsp.TextChanges in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas',
   Atlas.Plugin.Lsp.UnitSummary in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.UnitSummary.pas',
   Atlas.Plugin.Lsp.Uris in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Uris.pas',

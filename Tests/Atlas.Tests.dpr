@@ -5640,6 +5640,8 @@ uses
   Atlas.Plugin.Lsp.Session.Requests in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas',
   Atlas.Plugin.Lsp.Session.Requests.Tests in 'Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Session.Requests.Tests.pas',
   Atlas.Plugin.Lsp.Session.Tests in 'Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Session.Tests.pas',
+  Atlas.Plugin.Lsp.SessionUse in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.SessionUse.pas',
+  Atlas.Plugin.Lsp.SessionUse.Tests in 'Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.SessionUse.Tests.pas',
   Atlas.Plugin.Lsp.StallConnection in '..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.StallConnection.pas',
   Atlas.Plugin.Lsp.StallConnection.Tests in 'Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.StallConnection.Tests.pas',
   Atlas.Plugin.Lsp.Tests in 'Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Tests.pas',

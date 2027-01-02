@@ -5831,6 +5831,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Session.Requests.Tests.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Session.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.SessionUse.pas"/>
+        <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.SessionUse.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.StallConnection.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.StallConnection.Tests.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Tests.pas"/>
