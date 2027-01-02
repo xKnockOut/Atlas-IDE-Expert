@@ -732,7 +732,8 @@ begin
   end;
   // Cursor an den Anfang des Codes der Zeile, dann die Code-Aktionen wie über das Kontextmenü.
   mPosition.Line := ARow.Line + 1;
-  mPosition.Col := TAtlasGutterPanel.CodeStart(TAtlasEditorBuffer.LineText(mView, ARow.Line + 1));
+  mPosition.Col := TAtlasGutterPanel.CodeStart(TAtlasEditorBuffer.LineText(mView, ARow.Line + 1),
+    TAtlasEditorBuffer.TabWidth(mView.Buffer));
   mView.CursorPos := mPosition;
   mView.MoveViewToCursor;
   mView.Paint;

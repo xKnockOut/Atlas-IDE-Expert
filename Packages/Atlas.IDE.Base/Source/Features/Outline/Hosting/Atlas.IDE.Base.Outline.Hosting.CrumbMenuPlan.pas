@@ -55,7 +55,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Forms.Changes,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Text.PascalScan;
 
 function IsRoutine(const ANode: TAtlasOutlineNode): Boolean;
 begin
@@ -99,61 +100,32 @@ begin
   Result := TAtlasBreadcrumbs.QualifiedName(ANodes, ANode);
 end;
 
-/// <summary>AChar an AText anhängen; Leerraum zählt einmal als Leerzeichen, nur zwischen Zeichen.</summary>
-procedure AddCollapsed(var AText: string; var ASpace: Boolean; AChar: Char);
-begin
-  if CharInSet(AChar, [' ', #9]) then
-  begin
-    ASpace := True;
-    Exit;
-  end;
-  if ASpace and (AText <> '') then
-  begin
-    AText := AText + ' ';
-  end;
-  ASpace := False;
-  AText := AText + AChar;
-end;
-
-/// <summary>Text ab ALine/ACharacter bis vor das erste Semikolon außerhalb von Klammern; Leerraum
-/// zusammengezogen.</summary>
+/// <summary>Text ab ALine/ACharacter bis vor das erste Semikolon außerhalb von Klammern, Texten und Kommentaren;
+/// Leerraum zusammengezogen. Kommentare mit // entfallen: In einer Zeile schrieben sie den Rest weg.</summary>
 function HeaderFrom(const ALines: TArray<string>; ALine, ACharacter: Integer): string;
 var
-  mLine, mIndex, mDepth: Integer;
-  mChar: Char;
-  mSpace: Boolean;
+  mText: string;
+  mIndex, mNext, mDepth: Integer;
 begin
   Result := '';
+  mText := Copy(ALines[ALine], ACharacter + 1, MaxInt) + #10 + string.Join(#10, Copy(ALines, ALine + 1, MaxInt));
   mDepth := 0;
-  mSpace := False;
-  for mLine := ALine to High(ALines) do
+  mIndex := 1;
+  while (mIndex <= Length(mText)) and ((mDepth > 0) or (mText[mIndex] <> ';')) do
   begin
-    mIndex := 1;
-    if mLine = ALine then
+    mNext := TPascalScan.SkipNoise(mText, mIndex);
+    if mNext = mIndex then
     begin
-      mIndex := ACharacter + 1;
+      mDepth := mDepth + Ord(mText[mIndex] = '(') - Ord(mText[mIndex] = ')');
+      Inc(mNext);
     end;
-    while mIndex <= Length(ALines[mLine]) do
+    if (mNext = mIndex + 1) or (mText[mIndex] <> '/') then
     begin
-      mChar := ALines[mLine][mIndex];
-      case mChar of
-        '(':
-          Inc(mDepth);
-        ')':
-          Dec(mDepth);
-        ';':
-          if mDepth <= 0 then
-          begin
-            Exit(Trim(Result));
-          end;
-      end;
-      AddCollapsed(Result, mSpace, mChar);
-      Inc(mIndex);
+      Result := Result + Copy(mText, mIndex, mNext - mIndex);
     end;
-    // Zeilenende zählt als Leerraum.
-    mSpace := True;
+    mIndex := mNext;
   end;
-  Result := Trim(Result);
+  Result := TTextLines.CollapseSpace(Result);
 end;
 
 class function TAtlasCrumbMenu.SignatureOf(const ANodes: TAtlasOutlineNodes; const ALines: TArray<string>;

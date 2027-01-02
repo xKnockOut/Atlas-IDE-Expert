@@ -29,6 +29,10 @@ type
     procedure ReturnsNullForUnknownDocument;
     [Test]
     procedure MarksVisibilityAndMethodFlags;
+    /// <summary>Jedes Feld eines class-var-Abschnitts ist ein Klassenmitglied, die Felder danach nicht mehr
+    /// (#4612).</summary>
+    [Test]
+    procedure ClassVarSectionMarksAllFields;
     [Test]
     procedure ActiveBranchesWithCondition;
   end;
@@ -463,6 +467,37 @@ begin
   finally
     mFeature.Free;
     mDispatcher.Free;
+  end;
+end;
+
+procedure TLspDocumentSymbolsTests.ClassVarSectionMarksAllFields;
+const
+  cCode = 'unit F;'#13#10'interface'#13#10'type'#13#10'  TA = class'#13#10'  private class var'#13#10 +
+    '    FOne, FTwo: Integer;'#13#10'    FThree: Integer;'#13#10'  var'#13#10'    FFour: Integer;'#13#10 +
+    '  public'#13#10'    FFive: Integer;'#13#10'  end;'#13#10 +
+    '  TB = class'#13#10'    FFirst: Integer;'#13#10'  end;'#13#10'  TC = class'#13#10'  var'#13#10 +
+    '    FSecond: Integer;'#13#10'  end;'#13#10'implementation'#13#10'end.';
+var
+  mTree: TSyntaxTree;
+  mSymbols: TJSONArray;
+begin
+  mTree := TPascalParser.Parse(cCode);
+  try
+    mSymbols := TLspDocumentSymbols.BuildSymbols(mTree, cCode);
+  finally
+    mTree.Free;
+  end;
+  try
+    Assert.AreEqual('true', Extra(mSymbols, ['F', 'interface', 'TA', 'FOne'], 'classMember'), 'FOne');
+    Assert.AreEqual('true', Extra(mSymbols, ['F', 'interface', 'TA', 'FTwo'], 'classMember'), 'FTwo');
+    Assert.AreEqual('true', Extra(mSymbols, ['F', 'interface', 'TA', 'FThree'], 'classMember'), 'FThree');
+    Assert.AreEqual('', Extra(mSymbols, ['F', 'interface', 'TA', 'FFour'], 'classMember'), 'FFour');
+    Assert.AreEqual('', Extra(mSymbols, ['F', 'interface', 'TA', 'FFive'], 'classMember'), 'FFive');
+    // Das class der Typdeklaration gehört nicht zum ersten Feld.
+    Assert.AreEqual('', Extra(mSymbols, ['F', 'interface', 'TB', 'FFirst'], 'classMember'), 'FFirst');
+    Assert.AreEqual('', Extra(mSymbols, ['F', 'interface', 'TC', 'FSecond'], 'classMember'), 'FSecond');
+  finally
+    mSymbols.Free;
   end;
 end;
 

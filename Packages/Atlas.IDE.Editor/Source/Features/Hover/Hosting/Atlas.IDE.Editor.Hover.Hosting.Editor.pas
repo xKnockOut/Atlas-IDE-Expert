@@ -203,7 +203,6 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
   Atlas.ToolsApi.Editor.Buffer,
@@ -616,10 +615,7 @@ begin
   FHistory.Start(AData);
   FUsagesCount := -1;
   TAtlasIdeStyle.Apply(FTip, FWordRect);
-  FTip.ProblemActions := TAtlasHoverSettings.Current.HoverProblemActions;
-  FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
-  FTip.MembersMaxLines := TAtlasHoverSettings.Current.HoverMembersMaxLines;
-  FTip.SignatureParams := TAtlasHoverSettings.Current.HoverSignatureParams;
+  ApplyTipSettings;
   mView := CurrentView;
   FTip.ShowContent(mView, FWordRect);
   TAtlasHoverProbe.Show(FServices.Publish, mView);

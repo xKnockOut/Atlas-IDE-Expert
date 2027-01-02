@@ -413,7 +413,7 @@ end;
 
 procedure TAtlasIdeStatusLines.ShowFormatMenu;
 var
-  mFormat, mCurrent: TAtlasFileFormat;
+  mFormat, mCurrent, mChosen: TAtlasFileFormat;
   mItem: TMenuItem;
   mIndex: Integer;
   mTargets: TArray<TAtlasFileFormat>;
@@ -423,7 +423,11 @@ begin
   begin
     Exit;
   end;
-  FTargets.TryGetValue(Key(FMenuFile), mCurrent);
+  // Eigene Variable: Ohne Treffer setzt Delphi den out-Wert auf die Vorgabe.
+  if FTargets.TryGetValue(Key(FMenuFile), mChosen) then
+  begin
+    mCurrent := mChosen;
+  end;
   FreeAndNil(FMenu);
   FMenu := TPopupMenu.Create(nil);
   mTargets := TAtlasFileFormats.Targets;

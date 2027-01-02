@@ -819,20 +819,24 @@ begin
   mBack := RowBack(mCanvas, ARect);
   mColors := TAtlasColors.ForBackground(mBack);
   mTools := TAtlasStickySavedTools.Save(mCanvas);
-  mSaved := SaveDC(mCanvas.Handle);
   try
-    IntersectClipRect(mCanvas.Handle, mArea.Left, mArea.Top, mArea.Right, mArea.Bottom);
-    TAtlasStickyPaint.FillRow(mCanvas, mArea, mColors, mBack, mRow.Summary);
-    mCell := AContext.EditorState.GetCharacterPosPx(mRow.Indent + 1, AContext.EditorLineNum);
-    mTextTop := ARect.Top + Max(0, (ARect.Bottom - ARect.Top - mCanvas.TextHeight('Xg')) div 2);
-    DrawHeader(mCanvas, Max(FCodeLeft, mCell.Left), mTextTop, mRow, mColors, mCanvas.Font.Color);
-    if ARowIndex = High(FRows) then
-    begin
-      TAtlasStickyPaint.DrawSeparator(mCanvas, mArea, mColors);
+    mSaved := SaveDC(mCanvas.Handle);
+    try
+      IntersectClipRect(mCanvas.Handle, mArea.Left, mArea.Top, mArea.Right, mArea.Bottom);
+      TAtlasStickyPaint.FillRow(mCanvas, mArea, mColors, mBack, mRow.Summary);
+      mCell := AContext.EditorState.GetCharacterPosPx(mRow.Indent + 1, AContext.EditorLineNum);
+      mTextTop := ARect.Top + Max(0, (ARect.Bottom - ARect.Top - mCanvas.TextHeight('Xg')) div 2);
+      DrawHeader(mCanvas, Max(FCodeLeft, mCell.Left), mTextTop, mRow, mColors, mCanvas.Font.Color);
+      if ARowIndex = High(FRows) then
+      begin
+        TAtlasStickyPaint.DrawSeparator(mCanvas, mArea, mColors);
+      end;
+    finally
+      RestoreDC(mCanvas.Handle, mSaved);
     end;
-  finally
-    RestoreDC(mCanvas.Handle, mSaved);
     DrawGuides(ARect, ARowIndex, AContext, mBack);
+  finally
+    // Auch nach einem Fehler: Schrift und Farben gehören dem Editor.
     mTools.Restore(mCanvas);
   end;
 end;

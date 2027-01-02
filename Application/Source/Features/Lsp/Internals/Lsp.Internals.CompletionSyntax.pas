@@ -100,6 +100,36 @@ begin
     IsWord(AToken, 'destructor') or IsWord(AToken, 'operator');
 end;
 
+/// <summary>Token hinter den generischen Parametern, die an AIndex beginnen (TFoo&lt;T: TList&lt;X&gt;&gt; = class);
+/// AIndex ohne solche.</summary>
+function AfterTypeParams(const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
+var
+  mDepth: Integer;
+begin
+  Result := AIndex;
+  mDepth := 0;
+  while Result <= High(ATokens) do
+  begin
+    if ATokens[Result].IsSymbol('<') then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[Result].IsSymbol('>') then
+    begin
+      Dec(mDepth);
+    end;
+    if mDepth = 0 then
+    begin
+      Break;
+    end;
+    Result := NextCodeAfter(ATokens, Result);
+  end;
+  if Result > AIndex then
+  begin
+    Result := NextCodeAfter(ATokens, Result);
+  end;
+end;
+
 /// <summary>"TFoo = [packed] class|record|interface|dispinterface|object" ab ATokens[AIndex], nicht "class of"
 /// und keine Vorwärtsdeklaration "class;".</summary>
 function StartsTypeDecl(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
@@ -111,19 +141,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := NextCodeAfter(ATokens, AIndex);
-  // Generische Parameter überspringen: TFoo<T> = class.
-  if (mIndex <= High(ATokens)) and ATokens[mIndex].IsSymbol('<') then
-  begin
-    while (mIndex <= High(ATokens)) and not ATokens[mIndex].IsSymbol('>') do
-    begin
-      mIndex := NextCodeAfter(ATokens, mIndex);
-    end;
-  end;
-  if (mIndex <= High(ATokens)) and ATokens[mIndex].IsSymbol('>') then
-  begin
-    mIndex := NextCodeAfter(ATokens, mIndex);
-  end;
+  mIndex := AfterTypeParams(ATokens, NextCodeAfter(ATokens, AIndex));
   if (mIndex > High(ATokens)) or not ATokens[mIndex].IsSymbol('=') then
   begin
     Exit;

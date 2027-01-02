@@ -134,13 +134,14 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TPublishedMembersText = (DefaultImplicit, Implicit, Events);
+  TPublishedMembersText = (DefaultImplicit, Implicit, Events, DefaultProperty);
 
 const
   cTexts: array[TPublishedMembersText] of TAtlasText = (
     (De: 'default %s (implizit)'; En: 'default %s (implicit)'),
     (De: ' = `%s` (implizit)'; En: ' = `%s` (implicit)'),
-    (De: 'Ereignisse'; En: 'Events'));
+    (De: 'Ereignisse'; En: 'Events'),
+    (De: 'Standard-Property'; En: 'Default property'));
 
 {$SCOPEDENUMS OFF}
 
@@ -1135,7 +1136,7 @@ begin
   Result := '';
   if ADefaultProperty <> '' then
   begin
-    Result := '**Standard-Property:** `' + ADefaultProperty + '`';
+    Result := '**' + cTexts[TPublishedMembersText.DefaultProperty].Text + ':** `' + ADefaultProperty + '`';
   end;
   for mPart in TArray<string>.Create(mProperties, mEvents) do
   begin

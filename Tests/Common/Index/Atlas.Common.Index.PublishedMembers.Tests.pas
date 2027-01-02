@@ -28,6 +28,9 @@ type
     procedure SeparatesEvents;
     [Test]
     procedure WritesGroupedMarkdown;
+    /// <summary>Die Überschrift der Standard-Property folgt der Sprache (#4609).</summary>
+    [Test]
+    procedure DefaultPropertyTitleFollowsLanguage;
     [Test]
     procedure UnknownClassGivesNothing;
     [Test]
@@ -67,7 +70,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Index.PublishedMembers;
+  Atlas.Common.Index.PublishedMembers,
+  Atlas.Common.Localization.Texts;
 
 const
   cBasisFile = 'C:\P\Basis.pas';
@@ -509,6 +513,21 @@ begin
   Assert.AreEqual(1, Integer(Length(mMembers)));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, 'Collect: ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
   mMembers := nil;
+end;
+
+procedure TPublishedMembersTests.DefaultPropertyTitleFollowsLanguage;
+var
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  try
+    TAtlasLocale.Use(TTextLanguage.English);
+    Assert.AreEqual('**Default property:** `Items`', TPublishedMembers.ToMarkdown(nil, 'Items'));
+    TAtlasLocale.Use(TTextLanguage.German);
+    Assert.AreEqual('**Standard-Property:** `Items`', TPublishedMembers.ToMarkdown(nil, 'Items'));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 initialization

@@ -254,6 +254,20 @@ begin
   end;
 end;
 
+/// <summary>Güte von AItem zu APattern; cNoMatch ohne Treffer. Aktionen, Angeheftetes, Hinweise und nur über den Typ
+/// Passendes bleiben unabhängig vom Getippten in der Liste.</summary>
+function ScoreOf(const AItem: TAtlasCompletionItem; const APattern: string): Integer;
+begin
+  if AItem.IsAction or AItem.Pinned or AItem.Hint or AItem.ByType then
+  begin
+    Result := 0;
+  end
+  else
+  begin
+    Result := TAtlasCompletionMatcher.Score(APattern, NameOf(AItem));
+  end;
+end;
+
 /// <summary>Bereichsstufe zum Sortieren (#488): ohne Angabe hinter allen Stufen.</summary>
 function ScopeRank(const AItem: TAtlasCompletionItem): Integer;
 const
@@ -723,7 +737,6 @@ type
     FGrouped: Boolean;
     /// <summary>Leerer Eintrag als Vorgänger des ersten nach den Favoriten.</summary>
     FNone: TAtlasCompletionItem;
-    function ScoreOf(AIndex: Integer; const APattern: string): Integer;
     procedure Collect(const APattern: string; AFound: TList<Integer>);
     function FormLeads(const AItem: TAtlasCompletionItem): Boolean;
     function CompareFlow(A, B: Integer): Integer;
@@ -773,18 +786,6 @@ begin
   FNone := Default(TAtlasCompletionItem);
 end;
 
-function TRanker.ScoreOf(AIndex: Integer; const APattern: string): Integer;
-begin
-  if FItems[AIndex].IsAction or FItems[AIndex].Pinned or FItems[AIndex].Hint or FItems[AIndex].ByType then
-  begin
-    Result := 0;
-  end
-  else
-  begin
-    Result := TAtlasCompletionMatcher.Score(APattern, NameOf(FItems[AIndex]));
-  end;
-end;
-
 /// <summary>Bleibt AItem beim Sammeln außen vor? Umwandlungen (#490) setzt WithConversions vor ihr Original; nicht
 /// sichtbare Mitglieder (#2108) erst auf Wunsch; Einträge „Enthält …“ (#3233) nur mit ExpectedTypeGroups.</summary>
 function Skipped(const AItem: TAtlasCompletionItem; const AOptions: TAtlasRankOptions): Boolean;
@@ -810,7 +811,7 @@ begin
     begin
       Continue;
     end;
-    FScores[mIndex] := ScoreOf(mIndex, APattern);
+    FScores[mIndex] := ScoreOf(FItems[mIndex], APattern);
     if FScores[mIndex] = TAtlasCompletionMatcher.cNoMatch then
     begin
       Continue;
@@ -1254,8 +1255,8 @@ begin
   // Umwandlungen (#490) zählen nicht doppelt.
   for mItem in AItems do
   begin
-    if (mItem.Conversion = '') and (mItem.Inaccessible = '') and (TAtlasCompletionMatcher.Score(APattern,
-      NameOf(mItem)) <> TAtlasCompletionMatcher.cNoMatch) then
+    if (mItem.Conversion = '') and (mItem.Inaccessible = '') and
+      (ScoreOf(mItem, APattern) <> TAtlasCompletionMatcher.cNoMatch) then
     begin
       Inc(Result[TAtlasChip.All]);
       if ChipOf(mItem) <> TAtlasChip.All then

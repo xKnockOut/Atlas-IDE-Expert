@@ -31,7 +31,8 @@ type
     /// <summary>Bei Count die Art; sonst ohne Bedeutung.</summary>
     Part: TAtlasSummaryPart;
     Text: string;
-    /// <summary>Fläche in der Leiste (Client); leer, solange sie nicht ausgelegt ist.</summary>
+    /// <summary>Fläche in der Leiste (Client); leer, solange sie nicht ausgelegt ist, und ohne
+    /// Platz vor den Knöpfen.</summary>
     Rect: TRect;
   end;
 
@@ -214,7 +215,7 @@ end;
 
 procedure TAtlasSummaryBar.Layout;
 var
-  mIndex, mX, mRight, mWidth: Integer;
+  mIndex, mX, mRight, mWidth, mLimit: Integer;
   mText: string;
   mPart: TAtlasSummaryPart;
 begin
@@ -232,13 +233,14 @@ begin
   mWidth := Scale(cCloseWidth);
   FButtons[TAtlasSummaryPart.Close] := TRect.Create(mRight - mWidth, Scale(cInset), mRight,
     ClientHeight - Scale(cInset));
-  mRight := mRight - mWidth - Scale(cGap);
+  mLimit := mRight - mWidth;
+  mRight := mLimit - Scale(cGap);
   if TAtlasUnitSummaryPlan.CanFix(FView) then
   begin
     mText := TAtlasProblemsStrings.Text(TAtlasProblemsTextId.SummaryFixAll);
     mWidth := Canvas.TextWidth(mText) + Scale(2 * cButtonPad);
-    FButtons[TAtlasSummaryPart.FixAll] := TRect.Create(mRight - mWidth, Scale(cInset), mRight,
-      ClientHeight - Scale(cInset));
+    mLimit := mRight - mWidth;
+    FButtons[TAtlasSummaryPart.FixAll] := TRect.Create(mLimit, Scale(cInset), mRight, ClientHeight - Scale(cInset));
   end;
   mX := Scale(cPad);
   for mIndex := 0 to High(FSegments) do
@@ -253,6 +255,11 @@ begin
     end;
     FSegments[mIndex].Rect := TRect.Create(mX, 0, mX + mWidth, ClientHeight);
     mX := mX + mWidth;
+    // Kein Platz mehr vor den Knöpfen: weder gezeichnet noch anklickbar.
+    if mX > mLimit then
+    begin
+      FSegments[mIndex].Rect := TRect.Empty;
+    end;
   end;
 end;
 
@@ -357,20 +364,14 @@ end;
 procedure TAtlasSummaryBar.Paint;
 var
   mSegment: TAtlasSummarySegment;
-  mLimit: Integer;
 begin
   Layout;
   PaintChrome(True);
   Canvas.Font := Font;
   Canvas.Brush.Style := bsClear;
-  mLimit := FButtons[TAtlasSummaryPart.Close].Left;
-  if not FButtons[TAtlasSummaryPart.FixAll].IsEmpty then
-  begin
-    mLimit := FButtons[TAtlasSummaryPart.FixAll].Left;
-  end;
   for mSegment in FSegments do
   begin
-    if mSegment.Rect.Right <= mLimit then
+    if not mSegment.Rect.IsEmpty then
     begin
       PaintSegment(mSegment);
     end;

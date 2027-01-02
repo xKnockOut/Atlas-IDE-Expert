@@ -29,6 +29,8 @@ type
     FIde: IAtlasMarksIde;
     FMessages: string;
     FOpened: string;
+    /// <summary>Text jeder Datei; leer heißt: Datei fehlt.</summary>
+    FText: string;
     FLanguage: TAtlasLanguage;
     function UnitFile: string;
     procedure StartWith(const AProject: string);
@@ -42,6 +44,10 @@ type
     procedure AddStepRecordsIntoFile;
     [Test]
     procedure PlayWalksThroughSteps;
+    /// <summary>Fehlt die Datei eines Schritts, zeigt die Leiste ihn als verloren statt an der alten Zeile
+    /// (#4609).</summary>
+    [Test]
+    procedure MissingFileMarksStepLost;
     [Test]
     procedure EarlierAndRemoveChangeTheFile;
     [Test]
@@ -108,6 +114,7 @@ begin
   FFake.FileName := UnitFile;
   FMessages := '';
   FOpened := '';
+  FText := cText;
 end;
 
 procedure TAtlasTourServiceTests.TearDown;
@@ -125,6 +132,7 @@ begin
   FProject := '';
   FMessages := '';
   FOpened := '';
+  FText := '';
   TAtlasStrings.Language := FLanguage;
 end;
 
@@ -136,7 +144,7 @@ begin
   mBase.CurrentText :=
     function(AFileName: string): string
     begin
-      Result := cText;
+      Result := FText;
     end;
   mBase.Message :=
     procedure(AText: string)
@@ -393,6 +401,16 @@ begin
   FFake.BarShown := True;
   FTours.Press(TAtlasTourButton.Next);
   Assert.IsFalse(FFake.BarShown, 'ohne laufenden Rundgang geht die Leiste weg');
+end;
+
+procedure TAtlasTourServiceTests.MissingFileMarksStepLost;
+begin
+  StartWith(FProject);
+  RecordTwoSteps;
+  FText := '';
+  FTours.PlayTour;
+  Assert.IsTrue(FFake.BarShown);
+  Assert.IsTrue(FFake.Bar.Lost);
 end;
 
 initialization

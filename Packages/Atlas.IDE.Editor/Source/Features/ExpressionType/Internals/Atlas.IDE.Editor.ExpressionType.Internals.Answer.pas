@@ -496,7 +496,8 @@ class function TAtlasExpressionType.ValueComment(const AValue: string): string;
 begin
   if Pos('}', AValue) > 0 then
   begin
-    Result := '(* = ' + AValue + ' *)';
+    // Beide Endezeichen im Wert: „*)“ trennen, sonst endete der Kommentar mitten im Wert.
+    Result := '(* = ' + AValue.Replace('*)', '* )') + ' *)';
   end
   else
   begin

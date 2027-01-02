@@ -25,6 +25,10 @@ type
     /// <summary>Ohne Absicherung oder mit anderem Eintrag kein Vorschlag.</summary>
     [Test]
     procedure NoProposalWithoutGuard;
+    /// <summary>Eine Antwort, deren items keine Liste ist, gibt keinen Vorschlag statt einer Ausnahme
+    /// (#4611).</summary>
+    [Test]
+    procedure ItemsOfOtherKindAreIgnored;
   end;
 
 implementation
@@ -112,6 +116,15 @@ begin
   Assert.IsFalse(Proposal(Response('newLine', ';'#13#10'  try'), 1, mProposal));
   Assert.IsFalse(Proposal(TJSONArray.Create, 1, mProposal));
   Assert.IsFalse(TAtlasGuardGhost.ProposalOf(nil, 1, mProposal));
+end;
+
+procedure TAtlasGuardGhostTests.ItemsOfOtherKindAreIgnored;
+var
+  mProposal: TAtlasGhostProposal;
+begin
+  Assert.IsFalse(Proposal(TJSONObject.ParseJSONValue('{"items":{}}'), 1, mProposal));
+  Assert.IsFalse(Proposal(TJSONObject.ParseJSONValue('{"items":null}'), 1, mProposal));
+  Assert.IsFalse(Proposal(TJSONObject.Create, 1, mProposal));
 end;
 
 end.

@@ -462,6 +462,9 @@ begin
 end;
 
 procedure TAtlasLinkedSession.Restore;
+var
+  mText: string;
+  mRanges: TAtlasLinkedRanges;
 begin
   if not Active then
   begin
@@ -477,10 +480,11 @@ begin
   begin
     FSurface.Redo;
   end;
-  if FSurface.Text = FNow.Text then
+  // Vorkommen links in derselben Zeile verschieben den Namen: Der Cursor folgt den neuen Bereichen.
+  if (FSurface.Text = FNow.Text) and TAtlasLinkedEditing.Rename(FNow.Text, FNow.Ranges, FOriginal, mText, mRanges) then
   begin
     WriteNames(FNow.Text, FNow.Ranges, FOriginal, -1);
-    FSurface.WriteCaret(PrimaryRange.Line, PrimaryRange.Character + Length(FOriginal));
+    FSurface.WriteCaret(mRanges[FPrimary].Line, mRanges[FPrimary].Character + Length(FOriginal));
   end;
 end;
 

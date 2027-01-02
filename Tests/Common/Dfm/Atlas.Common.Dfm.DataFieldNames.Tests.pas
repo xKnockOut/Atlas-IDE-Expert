@@ -31,6 +31,9 @@ type
     procedure CollectsParamsFromForm;
     [Test]
     procedure ShortensSql;
+    /// <summary>Ein Alias ohne AS hinter CASE … END ist der Spaltenname (#4609).</summary>
+    [Test]
+    procedure AliasAfterCaseEnd;
   end;
 
 implementation
@@ -344,6 +347,17 @@ begin
   Assert.AreEqual('select A, B…', TDataFieldNames.ShortSql('select A, B, C from T', 12));
   Assert.IsTrue(TDataFieldNames.Contains(TDataFieldNames.FromForm(cForm, 'qryOrders', TDataNameKind.Field,
     mSql, mFound), 'customer_id'));
+end;
+
+procedure TDataFieldNamesTests.AliasAfterCaseEnd;
+var
+  mStar: Boolean;
+  mColumns: TArray<string>;
+begin
+  Assert.AreEqual('Status|Art|Ort', string.Join('|', TDataFieldNames.SelectColumns(
+    'select case when A = 1 then 2 else 3 end Status, case B when 1 then 2 end as Art, Ort from T', mStar)));
+  Assert.IsTrue(TDataFieldNames.SelectedColumns('select case when A = 1 then 2 end Status from T', mColumns));
+  Assert.AreEqual('Status', string.Join('|', mColumns));
 end;
 
 initialization

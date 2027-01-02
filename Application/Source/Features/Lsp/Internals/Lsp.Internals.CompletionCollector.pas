@@ -1016,7 +1016,7 @@ begin
     for mEntry in mNames.Helpers do
     begin
       mUnitInfo := mNames.Units[mEntry.UnitPos];
-      if mProvided.Contains(mUnitInfo.UnitName) then
+      if mProvided.Contains(mUnitInfo.UnitName) or not UnitFits(mUnitInfo.UnitName) then
       begin
         Continue;
       end;

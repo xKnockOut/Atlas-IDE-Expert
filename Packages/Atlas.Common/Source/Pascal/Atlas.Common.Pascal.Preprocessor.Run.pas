@@ -847,19 +847,56 @@ begin
   FUncertain := mState.Active and mState.Uncertain;
 end;
 
-function TPreprocessorFileScan.ElseText(const AState: TBranchState): string;
+/// <summary>Ist ACondition ein einzelner Operand (Name, Aufruf oder Klammer), ohne Operator außerhalb von Klammern?
+/// </summary>
+function IsOperand(const ACondition: string): Boolean;
+var
+  mToken: TPascalToken;
+  mDepth: Integer;
 begin
+  Result := True;
+  mDepth := 0;
+  for mToken in TPascalLexer.Tokenize(ACondition) do
+  begin
+    if mToken.IsSymbol('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if mToken.IsSymbol(')') then
+    begin
+      Dec(mDepth);
+    end
+    else if (mDepth = 0) and not mToken.IsSymbol('.') and
+      (mToken.Kind in [TPascalTokenKind.Keyword, TPascalTokenKind.Symbol]) then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+function TPreprocessorFileScan.ElseText(const AState: TBranchState): string;
+const
+  cNot = 'not ';
+var
+  mPositive: string;
+begin
+  mPositive := Copy(AState.IfText, Length(cNot) + 1, MaxInt);
   if AState.IfText = '' then
   begin
     Result := '';
   end
-  else if AState.IfText.StartsWith('not ') then
+  else if StartsText(cNot, AState.IfText) and IsOperand(mPositive) then
   begin
-    Result := Copy(AState.IfText, 5, MaxInt);
+    Result := mPositive;
+  end
+  else if not IsOperand(AState.IfText) then
+  begin
+    // not bindet stärker als jeder andere Operator: ohne Klammern verneint es nur den ersten Teil.
+    Result := cNot + '(' + AState.IfText + ')';
   end
   else
   begin
-    Result := 'not ' + AState.IfText;
+    Result := cNot + AState.IfText;
   end;
 end;
 

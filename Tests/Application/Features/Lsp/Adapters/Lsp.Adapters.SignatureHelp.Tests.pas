@@ -23,6 +23,10 @@ type
     procedure TearDown;
     [Test]
     procedure ParsesSignatureOverSeveralLines;
+    /// <summary>Ein Name, der auch in const vorkommt, markiert den Parameter und nicht das Schlüsselwort
+    /// (#4612).</summary>
+    [Test]
+    procedure ParameterNameInsideModifier;
     /// <summary>Semikolon und Klammern in Vorgabewerten und Kommentaren trennen nichts (#4581).</summary>
     [Test]
     procedure IgnoresSeparatorsInTextsAndComments;
@@ -374,6 +378,18 @@ begin
   Assert.AreEqual('procedure P(AOpen: Char = '')''; AClose: Char = ''('')', mSignature.Text);
   Assert.AreEqual(2, Integer(Length(mSignature.Parameters)));
   Assert.AreEqual('''(''', mSignature.Parameters[1].DefaultValue);
+end;
+
+procedure TLspSignatureHelpTests.ParameterNameInsideModifier;
+var
+  mSignature: TSignature;
+begin
+  mSignature := TSignatureHelps.ParseSignature(['procedure P(const s, t: string; var a, r: Char);'], 0, 0);
+  Assert.AreEqual(4, Integer(Length(mSignature.Parameters)));
+  Assert.AreEqual(Pos('s, t', mSignature.Text) - 1, mSignature.Parameters[0].StartIndex);
+  Assert.AreEqual(Pos('t: string', mSignature.Text) - 1, mSignature.Parameters[1].StartIndex);
+  Assert.AreEqual(Pos('a, r', mSignature.Text) - 1, mSignature.Parameters[2].StartIndex);
+  Assert.AreEqual(Pos('r: Char', mSignature.Text) - 1, mSignature.Parameters[3].StartIndex);
 end;
 
 initialization

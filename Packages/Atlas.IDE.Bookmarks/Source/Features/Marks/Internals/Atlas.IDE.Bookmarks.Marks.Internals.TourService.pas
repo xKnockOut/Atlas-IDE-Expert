@@ -171,8 +171,13 @@ begin
   if mText <> '' then
   begin
     FState.Playing.Steps.Relocate(mMark.FileName, mText);
-    mMark := FState.Playing.Steps.Bookmarks[FState.Step];
+  end
+  else
+  begin
+    // Leer heißt: Datei fehlt (oder ist leer); ihre Schritte sind dann nicht zu finden.
+    FState.Playing.Steps.LoseFile(mMark.FileName);
   end;
+  mMark := FState.Playing.Steps.Bookmarks[FState.Step];
   if Assigned(FState.Base.Open) and ((mText <> '') or FileExists(mMark.FileName)) then
   begin
     FState.Base.Open(mMark.FileName, mMark.Line);

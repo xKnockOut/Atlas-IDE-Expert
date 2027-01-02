@@ -82,6 +82,7 @@ uses
   System.Math,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Scaling,
   Atlas.ToolsApi.Editor.Buffer,
@@ -277,6 +278,8 @@ var
   mView: IOTAEditView;
   mSnapshot: TAtlasOutlineSnapshot;
   mSpot: TAtlasCounterpartSpot;
+  mCursor: TOTAEditPos;
+  mTabs: Integer;
 begin
   if not FHost.Guard then
   begin
@@ -304,13 +307,17 @@ begin
   begin
     Exit;
   end;
-  mSpot := TAtlasCounterpart.SpotAt(mSnapshot.Nodes, mView.CursorPos.Line - 1, mView.CursorPos.Col - 1);
+  // Die Gliederung zählt Zeichen, der Editor Spalten: Tabs davor umrechnen.
+  mTabs := TAtlasEditorBuffer.TabWidth(mView.Buffer);
+  mCursor := mView.CursorPos;
+  mSpot := TAtlasCounterpart.SpotAt(mSnapshot.Nodes, mCursor.Line - 1,
+    TLspSession.ColumnToIndex(TAtlasEditorBuffer.LineText(mView, mCursor.Line), mCursor.Col, mTabs));
   if mSpot.Side = TAtlasCounterpartSide.None then
   begin
     mBar.Stale := True;
     Exit;
   end;
-  ShowSpot(mBar, mSpot, mSnapshot, TAtlasEditorBuffer.TabWidth(mView.Buffer));
+  ShowSpot(mBar, mSpot, mSnapshot, mTabs);
 end;
 
 procedure TAtlasIdeCounterpart.ShowSpot(ABar: TAtlasCounterpartBar; const ASpot: TAtlasCounterpartSpot;

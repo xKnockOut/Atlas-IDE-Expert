@@ -84,6 +84,7 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
@@ -109,6 +110,8 @@ type
     FTokens: TArray<TPascalToken>;
     /// <summary>Aktuelle Sichtbarkeit in einem Typ; '' außerhalb.</summary>
     FVisibility: string;
+    /// <summary>Im Abschnitt class var eines Typs: jedes Feld darin ist ein Klassenmitglied.</summary>
+    FClassVars: Boolean;
     /// <summary>Namensanfang deklarierter Methoden ohne Rumpf (#124).</summary>
     FUnimplemented: TArray<TTextPosition>;
     /// <summary>Aktive Token (ohne inaktive Zweige) für den Schalter {$M+}.</summary>
@@ -145,6 +148,8 @@ type
     procedure AddMember(ANode: TSyntaxNode; ATarget: TJSONArray; AKind: Integer; AInType: Boolean);
     /// <summary>Routine ANode samt lokalen Routinen, Typen und Konstanten.</summary>
     procedure AddRoutine(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
+    /// <summary>Abschnitt type, const oder var; in einem Typ merkt FClassVars, ob er mit class var beginnt.</summary>
+    procedure AddSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure AddDeclarations(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure AddDeclaration(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure MoveChildren(ASource: TJSONArray; ATarget: TJSONObject);
@@ -208,12 +213,14 @@ begin
   begin
     Exit(True);
   end;
-  Dec(mIndex);
-  while (mIndex >= 0) and (FTokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
-  begin
-    Dec(mIndex);
-  end;
+  mIndex := PreviousCode(FTokens, mIndex);
   Result := (mIndex >= 0) and FTokens[mIndex].IsKeyword('class');
+  if Result then
+  begin
+    // Nicht das class der Typdeklaration vor dem ersten Feld (TFoo = class FBar: Integer; end).
+    mIndex := PreviousCode(FTokens, mIndex);
+    Result := (mIndex < 0) or not (FTokens[mIndex].IsSymbol('=') or FTokens[mIndex].IsKeyword('packed'));
+  end;
 end;
 
 /// <summary>A vor B?</summary>
@@ -301,7 +308,7 @@ begin
   begin
     mExtras.AddPair('visibility', FVisibility);
   end;
-  if IsClassMember(ANode) then
+  if FClassVars or IsClassMember(ANode) then
   begin
     mExtras.AddPair('classMember', TJSONBool.Create(True));
   end;
@@ -713,6 +720,16 @@ begin
   end;
 end;
 
+procedure TSymbolBuilder.AddSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
+var
+  mOuter: Boolean;
+begin
+  mOuter := FClassVars;
+  FClassVars := AInType and (ANode.Kind = TSyntaxKind.VarSection) and IsClassMember(ANode);
+  AddDeclarations(ANode, ATarget, AInType);
+  FClassVars := mOuter;
+end;
+
 procedure TSymbolBuilder.AddDeclaration(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
 var
   mSymbol: TJSONObject;
@@ -724,7 +741,7 @@ begin
         FVisibility := ANode.Name;
       end;
     TSyntaxKind.TypeSection, TSyntaxKind.ConstSection, TSyntaxKind.VarSection:
-      AddDeclarations(ANode, ATarget, AInType);
+      AddSection(ANode, ATarget, AInType);
     TSyntaxKind.VariantPart:
       AddVariantPart(ANode, ATarget, AInType);
     TSyntaxKind.TypeDecl:

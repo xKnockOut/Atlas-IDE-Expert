@@ -36,6 +36,10 @@ type
     procedure DropsRankedCrumbsFirst;
     [Test]
     procedure SameCrumbsKeepSelection;
+    /// <summary>Rutscht die Interface-Methode in ihrer Unit, übernimmt die Leiste das neue Sprungziel
+    /// (#4611).</summary>
+    [Test]
+    procedure MovedInterfaceTargetIsTaken;
     [Test]
     procedure SeparatorOpensChildren;
     [Test]
@@ -60,7 +64,8 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Outline.Breadcrumbs;
+  Atlas.Plugin.Outline.Breadcrumbs,
+  Atlas.Plugin.Outline.Interfaces;
 
 type
   TBarAccess = class(TAtlasBreadcrumbBar);
@@ -442,6 +447,28 @@ begin
   mTransparent.Parent := FForm;
   mTransparent.Align := alBottom;
   Assert.Contains(mTransparent.HitProblem(mTransparent.ClientToScreen(TPoint.Create(10, 5))), 'HTTRANSPARENT');
+end;
+
+procedure TAtlasBreadcrumbBarTests.MovedInterfaceTargetIsTaken;
+var
+  mCrumbs: TAtlasCrumbs;
+  mTarget: TAtlasInterfaceTarget;
+begin
+  mTarget := Default(TAtlasInterfaceTarget);
+  mTarget.Name := 'IKunde.Speichern';
+  mTarget.UnitName := 'uKunde';
+  mTarget.FileName := 'uKunde.pas';
+  mTarget.Line := 10;
+  mCrumbs := Path;
+  SetLength(mCrumbs[3].Interfaces, 1);
+  mCrumbs[3].Interfaces[0] := mTarget;
+  FBar.SetCrumbs(mCrumbs);
+  mTarget.Line := 14;
+  mCrumbs := Path;
+  SetLength(mCrumbs[3].Interfaces, 1);
+  mCrumbs[3].Interfaces[0] := mTarget;
+  FBar.SetCrumbs(mCrumbs);
+  Assert.AreEqual(14, FBar.Crumbs[3].Interfaces[0].Line);
 end;
 
 initialization

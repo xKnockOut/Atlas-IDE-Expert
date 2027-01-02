@@ -363,6 +363,22 @@ begin
   end;
 end;
 
+/// <summary>Gleiche Interface-Methoden mit denselben Sprungzielen (#1785)?</summary>
+function SameInterfaces(const A, B: TAtlasInterfaceTargets): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(A) = Length(B);
+  mIndex := 0;
+  while Result and (mIndex <= High(A)) do
+  begin
+    Result := (A[mIndex].Name = B[mIndex].Name) and (A[mIndex].UnitName = B[mIndex].UnitName) and
+      (A[mIndex].FileName = B[mIndex].FileName) and (A[mIndex].Line = B[mIndex].Line) and
+      (A[mIndex].Character = B[mIndex].Character);
+    Inc(mIndex);
+  end;
+end;
+
 function SameCrumbs(const A, B: TAtlasCrumbs): Boolean;
 var
   mIndex, mSibling: Integer;
@@ -379,7 +395,7 @@ begin
       (A[mIndex].MarkVisibility = B[mIndex].MarkVisibility) and (A[mIndex].MarkLine = B[mIndex].MarkLine) and
       (A[mIndex].Drop = B[mIndex].Drop) and (A[mIndex].SectionType = B[mIndex].SectionType) and
       (A[mIndex].Overload = B[mIndex].Overload) and (Length(A[mIndex].Overloads) = Length(B[mIndex].Overloads)) and
-      (InterfaceText(A[mIndex]) = InterfaceText(B[mIndex]));
+      SameInterfaces(A[mIndex].Interfaces, B[mIndex].Interfaces);
     mSibling := 0;
     while Result and (mSibling <= High(A[mIndex].Siblings)) do
     begin

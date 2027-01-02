@@ -69,6 +69,9 @@ type
     /// <summary>Zu beobachtende Ordner zu den Projektdateien: Git-Arbeitsverzeichnis darüber,
     /// sonst der Projektordner; ohne doppelte und ohne Ordner unterhalb eines anderen.</summary>
     class function Roots(const AProjects: TArray<string>; const AExists: TAtlasPathExists): TArray<string>; static;
+    /// <summary>Ordner APath ohne Backslash am Ende; ein Laufwerk behält ihn („D:“ ist dessen aktueller Ordner).
+    /// </summary>
+    class function FolderOf(const APath: string): string; static;
   end;
 
 implementation
@@ -246,6 +249,16 @@ begin
     end;
   end;
 end;
+
+class function TAtlasWatchedChanges.FolderOf(const APath: string): string;
+begin
+  Result := ExcludeTrailingPathDelimiter(APath);
+  if Result.EndsWith(':') then
+  begin
+    Result := Result + '\';
+  end;
+end;
+
 class function TAtlasWatchedChanges.Roots(const AProjects: TArray<string>;
   const AExists: TAtlasPathExists): TArray<string>;
 var
@@ -256,7 +269,7 @@ begin
   mFound := nil;
   for mProject in AProjects do
   begin
-    mFolder := ExcludeTrailingPathDelimiter(ExtractFilePath(mProject));
+    mFolder := FolderOf(ExtractFilePath(mProject));
     if mFolder <> '' then
     begin
       mFound := mFound + [GitRootOf(mFolder, AExists)];
