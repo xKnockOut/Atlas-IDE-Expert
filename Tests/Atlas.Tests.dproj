@@ -5272,6 +5272,8 @@
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IdeLayout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IdePlugins.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IdePlugins.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IdleQueue.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IdleQueue.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.IndexFiles.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Core\Atlas.IDE.Welcome.Core.IndexFiles.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Core\Atlas.IDE.Welcome.Core.PathCheck.pas"/>
@@ -5459,6 +5461,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.WorkRules.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.WorkRules.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Atlas.IDE.Welcome.Page.Setup.TestSupport.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.IdleWork.pas"/>
+        <DCCReference Include="Atlas.IDE.Welcome\Shell\Atlas.IDE.Welcome.Shell.IdleWork.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.Layouts.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Shell\Atlas.IDE.Welcome.Shell.Layouts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.LayoutSettings.pas"/>
