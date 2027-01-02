@@ -15,6 +15,11 @@
 /// stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei Aufruffehlern und wenn sich Bericht
 /// oder Ablage nicht schreiben ließen.
 ///
+/// Je Ordner läuft nur ein Korpuslauf: Listen im selben Ordner teilen sich Kopien und Bewertungsdatei. Solange er
+/// läuft, hält er cLockFile daneben offen; ein zweiter meldet das und endet mit Exit-Code 3. Die leere Datei bleibt
+/// liegen und sperrt dann nichts. Lässt sie sich nicht anlegen (Ordner ohne Schreibrecht), läuft er mit einer Meldung
+/// ohne sie.
+///
 /// Ein Lauf dauert bis zu Stunden, deshalb verwirft ein einzelner Fehler ihn nicht: Eine Ausnahme bei einem Projekt
 /// steht dort als Grund, die anderen laufen weiter. Warum die Stichprobe in der Bewertungsdatei fehlt (in Excel offen,
 /// nicht deutbare Zeilen), steht im Bericht.
@@ -55,6 +60,8 @@ type
     cRunExtension = '.run.json';
     /// <summary>Bewertungsdatei neben der Liste.</summary>
     cRatingsFile = 'bewertungen.csv';
+    /// <summary>Sperrdatei neben der Liste; offen gehalten, solange in dem Ordner ein Korpuslauf läuft.</summary>
+    cLockFile = '.atlas-corpus.lock';
     /// <summary>Höchstdauer einer Kopie von github.com.</summary>
     cCloneTimeoutMs = 30 * 60 * 1000;
   public
@@ -71,6 +78,9 @@ type
     /// <summary>Alle Projekte, parallel mit Obergrenze; Ergebnisse in der Reihenfolge der Liste.</summary>
     class function RunAll(const AList: TCorpusList; const AListFolder: string; const AHost: TCorpusHost;
       const AProgress: TCorpusProgress): TCorpusRun; static;
+    /// <summary>Meldung, wenn im Ordner von AListFile gerade ein Korpuslauf läuft, auch der eines anderen Prozesses;
+    /// sonst ''. Legt nichts an.</summary>
+    class function BusyText(const AListFile: string): string; static;
     /// <summary>Befehl --run-corpus; Exit-Code wie im Kopf der Unit.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer; static;
   end;
@@ -79,6 +89,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   System.Diagnostics,
   System.DateUtils,
@@ -98,7 +109,7 @@ uses
 
 type
   TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason,
-    RatingsUnreadable, RatingsBadLines, RunNotSaved);
+    RatingsUnreadable, RatingsBadLines, RunNotSaved, Busy, NoLock);
 
 {$SCOPEDENUMS OFF}
 
@@ -118,11 +129,19 @@ const
     En: 'lines %s not understood (rule ID, file, line, rating separated by comma or semicolon); the file stays ' +
     'unchanged until they are corrected'),
     (De: 'Die Ablage %s ließ sich nicht ersetzen, der nächste Lauf vergleicht wieder mit dem Vorlauf. Grund: %s';
-    En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'));
+    En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'),
+    (De: 'Im Ordner %s läuft schon ein Korpuslauf; sein Ende abwarten und dann neu starten';
+    En: 'A corpus run is already running in the folder %s; wait for its end, then start again'),
+    (De: 'Die Sperrdatei %s lässt sich nicht anlegen; ein zweiter Korpuslauf in diesem Ordner fiele nicht auf. ' +
+    'Grund: %s';
+    En: 'The lock file %s cannot be created; a second corpus run in this folder would go unnoticed. Reason: %s'));
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
-  /// <summary>So viele nicht deutbare Zeilen der Bewertungsdatei nennt der Bericht.</summary>
-  cShownBadLines = 10;
+  /// <summary>So lange wartet ein Lauf auf die Sperrdatei: BusyText eines anderen Prozesses hält sie nur kurz.
+  /// </summary>
+  cLockWaitMs = 500;
+  /// <summary>Abstand der Versuche in cLockWaitMs.</summary>
+  cLockStepMs = 50;
 
 /// <summary>Ordner, in dem --check ATarget prüft und zu dem es seine Pfade nennt: ATarget selbst oder der Ordner der
 /// Projektdatei.</summary>
@@ -456,7 +475,7 @@ begin
     end);
 end;
 
-/// <summary>Zeilennummern mit Komma, nach cShownBadLines mit "…".</summary>
+/// <summary>Zeilennummern mit Komma, nach TCorpusRatings.cShownLines mit "…".</summary>
 function LineNumbers(const ALines: TArray<Integer>): string;
 var
   mIndex: Integer;
@@ -464,7 +483,7 @@ begin
   Result := IntToStr(ALines[0]);
   for mIndex := 1 to High(ALines) do
   begin
-    if mIndex = cShownBadLines then
+    if mIndex = TCorpusRatings.cShownLines then
     begin
       Exit(Result + ', …');
     end;
@@ -538,6 +557,7 @@ begin
   Result.Peaks := TCorpusRatings.Peaks(ARatings);
   Result.RatingsFile := ARatingsFile;
   Result.RatingsError := ARatingsError;
+  Result.UnknownVerdicts := TCorpusRatings.UnknownVerdicts(ARatings);
   Result.OpenRatings := 0;
   for mRate in Result.Rates do
   begin
@@ -572,26 +592,66 @@ begin
     end;
 end;
 
-class function TLinterCorpus.Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer;
+/// <summary>Ordner der Liste AListFile, absolut.</summary>
+function FolderOf(const AListFile: string): string;
+begin
+  Result := ExtractFileDir(ExpandFileName(AListFile));
+end;
+
+/// <summary>Sperrt den Ordner AFolder für andere Korpusläufe, bis der Aufrufer ALock freigibt. False mit Meldung, wenn
+/// schon einer läuft; lässt sich die Datei nicht anlegen, True mit Meldung und ALock nil.</summary>
+function LockFolder(const AFolder: string; out ALock: TStream): Boolean;
 var
-  mList: TCorpusList;
+  mFileName, mError: string;
+  mOpen: TTextExclusiveOpen;
+begin
+  mFileName := TPath.Combine(AFolder, TLinterCorpus.cLockFile);
+  mOpen := TTextFiles.OpenExclusive(mFileName, True, cLockWaitMs, cLockStepMs, ALock, mError);
+  Result := mOpen <> TTextExclusiveOpen.Locked;
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.Busy].Fmt([AFolder]));
+  end
+  else if mOpen <> TTextExclusiveOpen.Opened then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.NoLock].Fmt([mFileName, mError]));
+  end;
+end;
+
+class function TLinterCorpus.BusyText(const AListFile: string): string;
+var
+  mFolder, mError: string;
+  mLock: TStream;
+begin
+  Result := '';
+  mFolder := FolderOf(AListFile);
+  if TTextFiles.OpenExclusive(TPath.Combine(mFolder, cLockFile), False, mLock, mError) =
+    TTextExclusiveOpen.Locked then
+  begin
+    Result := cTexts[TLinterCorpusText.Busy].Fmt([mFolder]);
+  end;
+  mLock.Free;
+end;
+
+/// <summary>Prüft die Projekte aus AList, schreibt Stichprobe, Bericht und Ablage; der Aufrufer hält die Sperre des
+/// Ordners. Exit-Code wie TLinterCorpus.Run.</summary>
+function RunLocked(const AOptions: TCommandLineOptions; const AList: TCorpusList; const AHost: TCorpusHost): Integer;
+var
   mFolder, mRunFile, mRatingsFile, mRatingsError: string;
   mPrevious, mRun: TCorpusRun;
   mHasPrevious: Boolean;
   mRatings: TArray<TCorpusRating>;
 begin
-  TLinterOutput.Warnings(AOptions);
-  mRunFile := ChangeFileExt(ExpandFileName(AOptions.RunCorpusFile), cRunExtension);
-  if not ReadList(AOptions.RunCorpusFile, mList) or
-    not ReadPrevious(AOptions, mRunFile, mPrevious, mHasPrevious) then
+  mRunFile := ChangeFileExt(ExpandFileName(AOptions.RunCorpusFile), TLinterCorpus.cRunExtension);
+  if not ReadPrevious(AOptions, mRunFile, mPrevious, mHasPrevious) then
   begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   try
-    mFolder := ExtractFileDir(ExpandFileName(AOptions.RunCorpusFile));
-    mRatingsFile := TPath.Combine(mFolder, cRatingsFile);
-    mRun := RunAll(mList, mFolder, AHost, ProgressOf(Length(mList.Projects)));
-    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule, mRatingsError);
+    mFolder := FolderOf(AOptions.RunCorpusFile);
+    mRatingsFile := TPath.Combine(mFolder, TLinterCorpus.cRatingsFile);
+    mRun := TLinterCorpus.RunAll(AList, mFolder, AHost, ProgressOf(Length(AList.Projects)));
+    mRatings := UpdateRatings(mRatingsFile, mRun, AList.SamplePerRule, mRatingsError);
     TLinterOutput.Write(AOptions, TCorpusReport.Text(ReportInput(mRun, mPrevious, mHasPrevious, mRatings,
       mRatingsFile, mRatingsError)));
     Result := ExitCodeOf(mRun);
@@ -605,6 +665,23 @@ begin
       TLinterOutput.Error(ExceptionText(E));
       Result := TFindingsOutput.cExitFailure;
     end;
+  end;
+end;
+
+class function TLinterCorpus.Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer;
+var
+  mList: TCorpusList;
+  mLock: TStream;
+begin
+  TLinterOutput.Warnings(AOptions);
+  if not ReadList(AOptions.RunCorpusFile, mList) or not LockFolder(FolderOf(AOptions.RunCorpusFile), mLock) then
+  begin
+    Exit(TFindingsOutput.cExitFailure);
+  end;
+  try
+    Result := RunLocked(AOptions, mList, AHost);
+  finally
+    mLock.Free;
   end;
 end;
 

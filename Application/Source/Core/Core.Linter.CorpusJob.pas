@@ -4,7 +4,8 @@
 /// Repositorys; das Werkzeug wartet deshalb nicht, sondern startet den eigenen Server mit --run-corpus in einem
 /// Hintergrund-Thread und kehrt sofort zurück. Ein weiterer Aufruf nennt den Stand (letzte Meldungen des Laufs)
 /// oder nach dem Ende den Bericht. Es läuft höchstens ein Korpuslauf je Server; beim Beenden des Servers bricht er ab,
-/// samt den Prüfläufen und git, die er gestartet hat (WholeTree).
+/// samt den Prüfläufen und git, die er gestartet hat (WholeTree). Läuft im Ordner der Liste schon einer eines anderen
+/// Prozesses, startet keiner (TLinterCorpus.BusyText), und der letzte Bericht bleibt stehen.
 ///
 /// Beendet ist ein Lauf nur mit Exit-Code 0 oder 1 und neuem Bericht; alles andere (Abbruch von außen, Absturz) ist
 /// gescheitert. Der alte Bericht verschwindet deshalb mit dem Start.
@@ -185,6 +186,11 @@ begin
     begin
       ARequest.CheckFolder(TLinterCorpus.RootOf(mProject, mFolder));
     end;
+  end;
+  if Result = '' then
+  begin
+    // Der Start löscht den letzten Bericht; der Lauf selbst merkte erst danach, dass der Ordner belegt ist.
+    Result := TLinterCorpus.BusyText(ARequest.ListFile);
   end;
 end;
 

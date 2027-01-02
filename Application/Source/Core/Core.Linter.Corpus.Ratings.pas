@@ -10,7 +10,9 @@
 /// Die Datei ist Handarbeit des Benutzers: Diese Unit liefert deshalb nie die ganze Datei, nur den Text zum Anhängen
 /// (Addition). Trenner ist Komma oder Semikolon (Excel mit deutschem Gebietsschema speichert so), erkannt an der
 /// ersten Zeile; weitere Spalten sind erlaubt. Zeilen, die Parse nicht deuten kann, nennt es mit Nummer. Dann soll der
-/// Aufrufer nicht schreiben: Die Stelle könnte bewertet sein und käme sonst noch einmal offen dazu.
+/// Aufrufer nicht schreiben: Die Stelle könnte bewertet sein und käme sonst noch einmal offen dazu. Eine unbekannte
+/// Bewertung ("flasch") zählt als offen; UnknownVerdicts nennt sie mit ihrer Zeile, sonst fehlte sie still in der
+/// Quote.
 /// </remarks>
 unit Core.Linter.Corpus.Ratings;
 
@@ -27,10 +29,12 @@ type
     FileName: string;
     /// <summary>Zeile ab 1.</summary>
     Line: Integer;
-    /// <summary>cCorrect, cWrong oder cOpen.</summary>
+    /// <summary>cCorrect, cWrong oder cOpen; aus der Datei klein geschrieben, sonst wie dort.</summary>
     Verdict: string;
     /// <summary>Datum wie geschrieben (yyyy-mm-dd).</summary>
     Date: string;
+    /// <summary>Zeile in der Bewertungsdatei ab 1; 0, wenn die Bewertung nicht aus der Datei kommt.</summary>
+    SourceLine: Integer;
   end;
 
   /// <summary>Bewertungen einer Regel.</summary>
@@ -58,11 +62,17 @@ type
     cCorrect = 'richtig'; // german-ok: Wert der Bewertungsdatei
     cWrong = 'falsch'; // german-ok: Wert der Bewertungsdatei
     cOpen = 'offen'; // german-ok: Wert der Bewertungsdatei
+    /// <summary>So viele Zeilen der Bewertungsdatei nennt eine Meldung, danach "…".</summary>
+    cShownLines = 10;
   public
     /// <summary>Zeilen der Bewertungsdatei; Kopfzeile und Zeilen ohne Inhalt fallen weg. ABadLines: Nummern (ab 1) der
     /// Zeilen, die sich nicht deuten lassen (weniger als vier Felder, keine Zeilennummer, offenes Anführungszeichen).
     /// </summary>
     class function Parse(const ACsv: string; out ABadLines: TArray<Integer>): TArray<TCorpusRating>; static;
+    /// <summary>Zeilen der Datei, deren Bewertung weder cCorrect noch cWrong noch cOpen ist, mit dem Wort dahinter:
+    /// "2 („flasch“), 6 („ok“)", nach cShownLines mit "…". '' ohne solche; eine leere Bewertung gilt als offen und
+    /// zählt nicht dazu.</summary>
+    class function UnknownVerdicts(const ARatings: TArray<TCorpusRating>): string; static;
     /// <summary>Text, der ANew an die Bewertungsdatei mit dem Inhalt ACsv anhängt: mit deren Trenner, auf einer neuen
     /// Zeile und bei leerer Datei mit Kopfzeile davor. Zeilenende CRLF; '' ohne etwas zum Anhängen.</summary>
     class function Addition(const ACsv: string; const ANew: TArray<TCorpusRating>): string; static;
@@ -268,6 +278,7 @@ begin
   Result.Line := AFinding.Line;
   Result.Verdict := TCorpusRatings.cOpen;
   Result.Date := ADate;
+  Result.SourceLine := 0;
 end;
 
 /// <summary>ANeed Befunde aus ACandidates, gleichmäßig verteilt.</summary>
@@ -336,6 +347,7 @@ begin
     end;
     if mClosed and TryRating(mFields, mRating) then
     begin
+      mRating.SourceLine := mIndex + 1;
       Result := Result + [mRating];
     end
     else
@@ -343,6 +355,29 @@ begin
       ABadLines := ABadLines + [mIndex + 1];
     end;
   end;
+end;
+
+class function TCorpusRatings.UnknownVerdicts(const ARatings: TArray<TCorpusRating>): string;
+var
+  mRating: TCorpusRating;
+  mParts: TArray<string>;
+begin
+  mParts := nil;
+  for mRating in ARatings do
+  begin
+    if (mRating.Verdict = '') or (mRating.Verdict = cCorrect) or (mRating.Verdict = cWrong) or
+      (mRating.Verdict = cOpen) then
+    begin
+      Continue;
+    end;
+    if Length(mParts) = cShownLines then
+    begin
+      mParts := mParts + ['…'];
+      Break;
+    end;
+    mParts := mParts + [Format('%d („%s“)', [mRating.SourceLine, mRating.Verdict])];
+  end;
+  Result := string.Join(', ', mParts);
 end;
 
 class function TCorpusRatings.Addition(const ACsv: string; const ANew: TArray<TCorpusRating>): string;

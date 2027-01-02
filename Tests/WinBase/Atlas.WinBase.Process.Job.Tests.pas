@@ -1,7 +1,7 @@
 ﻿unit Atlas.WinBase.Process.Job.Tests;
 
 // Tests des Windows-Jobs für Kindprozesse (#3857): Terminate und das Freigeben beenden die aufgenommenen Prozesse; ohne
-// „beim Schließen beenden“ tut das nur Terminate.
+// „beim Schließen beenden“ und nach KeepOnClose tut das nur Terminate.
 
 interface
 
@@ -30,6 +30,10 @@ type
     /// <summary>Terminate wirkt auch ohne „beim Schließen beenden“.</summary>
     [Test]
     procedure TerminateWorksWithoutKillOnClose;
+    /// <summary>Nach KeepOnClose überlebt der Prozess das Freigeben auch in einem Job mit „beim Schließen beenden“.
+    /// </summary>
+    [Test]
+    procedure KeepOnCloseLiftsTheLimit;
   end;
 
 implementation
@@ -134,6 +138,26 @@ begin
     end;
   finally
     mJob.Free;
+  end;
+end;
+
+procedure TAtlasProcessJobTests.KeepOnCloseLiftsTheLimit;
+var
+  mJob: TAtlasProcessJob;
+  mProcess: THandle;
+begin
+  mJob := TAtlasProcessJob.Create(True);
+  try
+    mProcess := StartIn(mJob);
+    Assert.IsTrue(mJob.KeepOnClose, 'KeepOnClose');
+  finally
+    mJob.Free;
+  end;
+  try
+    Assert.IsTrue(WaitForSingleObject(mProcess, cStillRunningMs) = WAIT_TIMEOUT, 'läuft weiter');
+  finally
+    TerminateProcess(mProcess, cExitCode);
+    CloseHandle(mProcess);
   end;
 end;
 

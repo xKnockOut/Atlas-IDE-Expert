@@ -22,6 +22,9 @@ type
     /// <summary>Warum die neue Stichprobe nicht in RatingsFile steht (Datei gesperrt oder nicht lesbar); sonst ''.
     /// </summary>
     RatingsError: string;
+    /// <summary>Zeilen der Bewertungsdatei mit unbekannter Bewertung (TCorpusRatings.UnknownVerdicts); sonst ''.
+    /// </summary>
+    UnknownVerdicts: string;
   end;
 
   TCorpusReport = class
@@ -42,7 +45,8 @@ uses
 
 type
   TCorpusReportText = (Summary, ProjectLine, WithoutIndex, ProjectError, Rule, Current, Before, Change, Sample,
-    SampleWrong, SampleRight, Changes, Skipped, Older, NoPrevious, Peaks, Ratings, RatingsFailed);
+    SampleWrong, SampleRight, Changes, Skipped, Older, NoPrevious, Peaks, Ratings, RatingsFailed,
+    RatingsUnknown);
 
 {$SCOPEDENUMS OFF}
 
@@ -68,7 +72,10 @@ const
     (De: 'Fehlalarm-Spitzen: %s'; En: 'False alarm peaks: %s'),
     (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'),
     (De: 'Die neue Stichprobe fehlt in der Bewertungsdatei, der nächste Lauf ergänzt sie. Grund: %s';
-    En: 'The new sample is missing from the ratings file, the next run adds it. Reason: %s'));
+    En: 'The new sample is missing from the ratings file, the next run adds it. Reason: %s'),
+    // german-ok: Werte der Bewertungsdatei, in beiden Sprachen gleich
+    (De: 'Unbekannte Bewertung, zählt als offen (erlaubt sind richtig, falsch, offen): Zeile %s';
+    En: 'Unknown rating, counts as open (allowed: richtig, falsch, offen): line %s'));
   cNumberWidth = 8;
   cChangeWidth = 13;
   cNoSample = '–';
@@ -222,6 +229,10 @@ begin
   if AInput.RatingsError <> '' then
   begin
     Result := Result + cTexts[TCorpusReportText.RatingsFailed].Fmt([AInput.RatingsError]) + sLineBreak;
+  end;
+  if AInput.UnknownVerdicts <> '' then
+  begin
+    Result := Result + cTexts[TCorpusReportText.RatingsUnknown].Fmt([AInput.UnknownVerdicts]) + sLineBreak;
   end;
 end;
 

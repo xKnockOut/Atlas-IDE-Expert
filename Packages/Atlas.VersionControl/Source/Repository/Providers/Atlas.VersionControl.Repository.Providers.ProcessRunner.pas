@@ -12,6 +12,8 @@
 ///   - beides beendet auch, was der Prozess gestartet hat (Hooks, Hilfsprogramme), über ein
 ///     Job-Objekt, dem er schon angehört, bevor er läuft; endet der Prozess von selbst, laufen
 ///     sie weiter (git gc im Hintergrund)
+///   - endet der eigene Prozess, während git bzw. svn noch arbeitet (Absturz, Task-Manager),
+///     beendet Windows sie mit demselben Job (#4337)
 ///   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
 ///     es ausdrücklich (Server auf der Kommandozeile, Tests)
 /// stdin ist NUL: svn und git fragen nie nach. Mit RunWithInput ist es eine
@@ -380,8 +382,8 @@ begin
   Result := TAtlasProcessLauncher.Launch(mLaunch, FProcess);
   if Result then
   begin
-    // Endet git von selbst, läuft weiter, was es im Hintergrund gestartet hat: nicht beim Schließen beenden.
-    FJob := TAtlasProcessJob.Create(False);
+    // Beim Schließen beenden, bis git von selbst endet (Wait): So bleibt nichts zurück, wenn der eigene Prozess stirbt.
+    FJob := TAtlasProcessJob.Create;
     if not FJob.Assign(FProcess.hProcess) then
     begin
       FreeAndNil(FJob);
@@ -429,6 +431,11 @@ begin
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Kill;
+  end
+  else if FJob <> nil then
+  begin
+    // Von selbst beendet: Was git im Hintergrund gestartet hat (git gc), läuft weiter.
+    FJob.KeepOnClose;
   end;
   // Rest nach dem Ende; ein Enkelprozess mit offener Pipe hält hier nicht auf.
   DrainAll;

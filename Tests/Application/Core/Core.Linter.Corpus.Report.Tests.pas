@@ -190,6 +190,10 @@ begin
   Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Die neue Stichprobe fehlt in der Bewertungsdatei'),
     TCorpusReport.Text(mInput));
   Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Grund: Ziel nicht ersetzt'), TCorpusReport.Text(mInput));
+  Assert.IsFalse(TCorpusReport.Text(mInput).Contains('Unbekannte Bewertung'));
+  mInput.UnknownVerdicts := '3 („flasch“)';
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Unbekannte Bewertung, zählt als offen (erlaubt sind richtig, ' +
+    'falsch, offen): Zeile 3 („flasch“)'), TCorpusReport.Text(mInput));
 end;
 
 procedure TCorpusReportTests.DurationText;
