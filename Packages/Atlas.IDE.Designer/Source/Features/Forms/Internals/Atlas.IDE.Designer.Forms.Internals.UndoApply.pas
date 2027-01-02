@@ -150,10 +150,15 @@ var
   mParent, mComponent: TComponent;
 begin
   mClass := GetClass(ACreate.TypeName);
-  mParent := Find(ACreate.ParentKey);
-  if (mClass = nil) or not mClass.InheritsFrom(TComponent) or (mParent = nil) then
+  if (mClass = nil) or not mClass.InheritsFrom(TComponent) then
   begin
     Fail(ACreate.Key, Format(FReasons.ClassUnknown, [ACreate.TypeName]));
+    Exit;
+  end;
+  mParent := Find(ACreate.ParentKey);
+  if mParent = nil then
+  begin
+    Fail(ACreate.Key, ACreate.ParentKey + ': ' + FReasons.Missing);
     Exit;
   end;
   try

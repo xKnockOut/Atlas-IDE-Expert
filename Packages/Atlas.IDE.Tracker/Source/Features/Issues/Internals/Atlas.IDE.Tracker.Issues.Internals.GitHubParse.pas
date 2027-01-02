@@ -1281,6 +1281,21 @@ begin
   end;
 end;
 
+/// <summary>Wer das Ereignis AEvent ausgelöst hat; bei Zuweisungen zuerst der Zuweisende, falls GitHub ihn getrennt
+/// nennt (wie im Verlauf).</summary>
+function ActorOf(AEvent: TJSONObject; const AEventName, AServer: string): TAtlasTrackerUser;
+begin
+  Result := Default(TAtlasTrackerUser);
+  if AEventName = 'assigned' then
+  begin
+    Result := TAtlasGitHubParse.UserOf(AEvent.Values['assigner'], AServer);
+  end;
+  if Result.Login = '' then
+  begin
+    Result := TAtlasGitHubParse.UserOf(AEvent.Values['actor'], AServer);
+  end;
+end;
+
 /// <summary>Ereignis assigned, closed oder reopened als Änderung an AThread; False für andere.</summary>
 function EventChangeOf(AEvent: TJSONObject; const AThread: TAtlasGitHubThread; const AMe: string; ATime: TDateTime;
   out AChange: TAtlasTrackerChange): Boolean;
@@ -1289,7 +1304,7 @@ var
   mActor: TAtlasTrackerUser;
 begin
   mEvent := LowerCase(TJsonRead.Text(AEvent, 'event'));
-  mActor := TAtlasGitHubParse.UserOf(AEvent.Values['actor'], AThread.Server);
+  mActor := ActorOf(AEvent, mEvent, AThread.Server);
   Result := True;
   if mEvent = 'assigned' then
   begin

@@ -323,7 +323,14 @@ end;
 
 function TAtlasBindingBar.CrumbWidth(const ACrumb: TAtlasBindingCrumb): Integer;
 begin
-  Result := Scale(cIcon + cPad + cPad + cPad) + Canvas.TextWidth(CrumbText(ACrumb)) + DropWidth(ACrumb);
+  // Die Auswahl steht fett da (DrawCrumb) und ist damit breiter.
+  if ACrumb.Selected then
+  begin
+    Canvas.Font.Style := [fsBold];
+  end;
+  Result := Scale(cIcon + cPad + cPad + cPad) + Canvas.TextWidth(CrumbText(ACrumb));
+  Canvas.Font.Style := [];
+  Inc(Result, DropWidth(ACrumb));
   if (ACrumb.Head.Field <> '') and not ACrumb.Many then
   begin
     Inc(Result, Canvas.TextWidth(ACrumb.Head.Field) + Scale(cPad));

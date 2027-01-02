@@ -92,7 +92,7 @@ type
     /// <summary>True: AMember ist ein Objekt, AOpen steht auf seiner Klammer. Sonst steht der neue Text in
     /// AResult.</summary>
     function Descend(const AMember: TMember; AIndex: Integer; var AOpen: Integer; out AResult: string): Boolean;
-    /// <summary>Fehlendes Glied Parts[AIndex] ans Ende des Objekts ab AOpen.</summary>
+    /// <summary>Fehlendes Glied Parts[AIndex] ans Ende des Objekts ab AOpen; Kommentare darin bleiben.</summary>
     function Append(AOpen, AClose, ACount, AIndex: Integer): string;
     function AppendAfterLast(AOpen, AIndex: Integer): string;
   end;
@@ -106,7 +106,10 @@ type
     /// etwas, bleiben Umbruch und Einrückung.</summary>
     function CutLine(AStart, AStop: Integer; const AText: string): string;
     function CutAfterPrevious(const AMember, APrevious: TMember): string;
+    /// <summary>Entfernt das erste Glied; Kommentare davor und dahinter bleiben.</summary>
     function CutFirst(AOpen, AClose: Integer; const AMember: TMember): string;
+    /// <summary>Steht zwischen AStart und vor AStop mehr als Leerraum (ein Kommentar)?</summary>
+    function HasComment(AStart, AStop: Integer): Boolean;
     function Cut(AOpen, AClose: Integer; const AMember, APrevious: TMember): string;
   end;
 
@@ -366,7 +369,7 @@ end;
 
 function TValueSetter.Append(AOpen, AClose, ACount, AIndex: Integer): string;
 var
-  mIndent, mInsert: string;
+  mIndent, mInsert, mComments: string;
 begin
   if AClose < 0 then
   begin
@@ -378,7 +381,9 @@ begin
   end;
   mIndent := Scanner.LineIndent(AOpen);
   mInsert := Nested(Parts, AIndex, Json, mIndent + cStep, cStep, LineBreak);
-  Result := Copy(Scanner.Text, 1, AOpen) + LineBreak + mIndent + cStep + mInsert + LineBreak + mIndent +
+  // Ohne Glied stehen zwischen den Klammern nur Leerraum und Kommentare.
+  mComments := Copy(Scanner.Text, AOpen + 1, AClose - AOpen - 1).TrimRight;
+  Result := Copy(Scanner.Text, 1, AOpen) + mComments + LineBreak + mIndent + cStep + mInsert + LineBreak + mIndent +
     Copy(Scanner.Text, AClose, MaxInt);
 end;
 
@@ -468,9 +473,14 @@ begin
   end;
 end;
 
+function TValueRemover.HasComment(AStart, AStop: Integer): Boolean;
+begin
+  Result := Trim(Copy(Scanner.Text, AStart, AStop - AStart)) <> '';
+end;
+
 function TValueRemover.CutFirst(AOpen, AClose: Integer; const AMember: TMember): string;
 var
-  mPos: Integer;
+  mPos, mStop: Integer;
 begin
   // Erstes Glied: bis zum nächsten Schlüssel bzw. bis vor die schließende Klammer.
   mPos := AMember.ValueStop;
@@ -478,8 +488,20 @@ begin
   if (mPos <= Length(Scanner.Text)) and (Scanner.Text[mPos] = ',') then
   begin
     Inc(mPos);
+    mStop := mPos;
     Scanner.SkipSpace(mPos);
-    Result := Copy(Scanner.Text, 1, AMember.KeyStart - 1) + Copy(Scanner.Text, mPos, MaxInt);
+    if HasComment(mStop, mPos) then
+    begin
+      Result := CutLine(AMember.KeyStart, mStop, Scanner.Text);
+    end
+    else
+    begin
+      Result := Copy(Scanner.Text, 1, AMember.KeyStart - 1) + Copy(Scanner.Text, mPos, MaxInt);
+    end;
+  end
+  else if HasComment(AOpen + 1, AMember.KeyStart) or HasComment(AMember.ValueStop, AClose) then
+  begin
+    Result := CutLine(AMember.KeyStart, AMember.ValueStop, Scanner.Text);
   end
   else
   begin

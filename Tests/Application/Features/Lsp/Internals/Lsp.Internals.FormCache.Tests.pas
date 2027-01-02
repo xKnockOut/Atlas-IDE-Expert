@@ -21,6 +21,10 @@ type
     procedure FromDocumentCollectsComponentsAndHandlers;
     [Test]
     procedure FromDocumentWithoutRootIsEmpty;
+    /// <summary>Komponenten unter einem Objekt ohne Namen sind Felder des Formulars, unter einem namenlosen
+    /// Frame nicht (#4607).</summary>
+    [Test]
+    procedure FromDocumentFindsComponentsBelowNameless;
   end;
 
 implementation
@@ -161,6 +165,31 @@ begin
   Assert.AreEqual('C:\P\Leer.dfm', mFound.FormFile);
   Assert.AreEqual(0, Integer(Length(mFound.Components)));
   Assert.AreEqual(0, Integer(Length(mFound.Handlers)));
+end;
+
+procedure TFormSnapshotCacheTests.FromDocumentFindsComponentsBelowNameless;
+var
+  mDocument: TDfmDocument;
+  mFound: TFormSnapshot;
+begin
+  mDocument := TDfmParser.Parse(
+    'object frmMain: TfrmMain'#13#10 +
+    '  object TPanel'#13#10 +
+    '    object btnSave: TButton'#13#10 +
+    '    end'#13#10 +
+    '  end'#13#10 +
+    '  inline TfraLeiste'#13#10 +
+    '    object btnIntern: TButton'#13#10 +
+    '    end'#13#10 +
+    '  end'#13#10 +
+    'end');
+  try
+    mFound := TFormSnapshotCache.FromDocument('C:\P\Haupt.dfm', mDocument);
+  finally
+    mDocument.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(mFound.Components)));
+  Assert.AreEqual('btnSave', mFound.Components[0].Name);
 end;
 
 initialization

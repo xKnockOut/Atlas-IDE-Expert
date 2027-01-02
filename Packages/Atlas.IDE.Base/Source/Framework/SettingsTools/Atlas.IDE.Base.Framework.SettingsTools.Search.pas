@@ -566,6 +566,15 @@ begin
   Result := LowerCase(Trim(AText)).Split([' '], TStringSplitOptions.ExcludeEmpty);
 end;
 
+/// <summary>Bereich, Unterpunkt und Seite der Einstellung AEntry, wie sie in der Sprache heißen.</summary>
+function PlaceText(ACatalog: TAtlasSettingsCatalog; AGroups: TAtlasSettingsGroups; const AEntry: TAtlasCatalogEntry;
+  AEnglish: Boolean): string;
+begin
+  Result := ACatalog.AreaCaption(AEntry.Area, AEnglish) + ' ' +
+    AGroups.NodeCaption(AGroups.NodeOf(AEntry.Name), AEnglish) + ' ' +
+    TAtlasSettingsPageNames.Caption(AEntry.Page, AEnglish);
+end;
+
 class function TAtlasSettingsSearch.Score(ACatalog: TAtlasSettingsCatalog; AGroups: TAtlasSettingsGroups;
   AIndex: Integer; const AText, ALabel: string): Integer;
 var
@@ -577,8 +586,7 @@ begin
   Result := 0;
   mEntry := ACatalog[AIndex];
   mInherited := InheritedKeywords(ACatalog, AGroups, mEntry.Name);
-  mPlace := ACatalog.AreaCaption(mEntry.Area, False) + ' ' + ACatalog.AreaCaption(mEntry.Area, True) + ' ' +
-    AGroups.NodeCaption(AGroups.NodeOf(mEntry.Name), False) + ' ' + mEntry.Page;
+  mPlace := PlaceText(ACatalog, AGroups, mEntry, False) + ' ' + PlaceText(ACatalog, AGroups, mEntry, True);
   for mWord in Words(AText) do
   begin
     mPoints := WordScore(mWord, mEntry, ALabel, mInherited, mPlace);

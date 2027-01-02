@@ -55,6 +55,7 @@ uses
   System.UITypes,
   Atlas.Text.CommandLine,
   Atlas.WinBase.Files,
+  Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.WinBase.Process;
 
 { TAtlasServerToolCall }
@@ -128,7 +129,7 @@ begin
     begin
       TerminateProcess(mInfo.hProcess, 1);
       WaitForSingleObject(mInfo.hProcess, cWaitMs);
-      AResult.Error := 'Zeitlimit';
+      AResult.Error := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ServerPageToolTimeout);
       Exit;
     end;
     GetExitCodeProcess(mInfo.hProcess, AResult.ExitCode);

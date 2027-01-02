@@ -57,6 +57,24 @@ type
     procedure Clear;
   end;
 
+  /// <summary>Codebereiche der geladenen Atlas-Module, lesbar aus dem Ausnahmebehandler des Systems: feste Plätze,
+  /// ohne Speicher und Sperren.</summary>
+  TAtlasModuleRanges = class
+  public const
+    /// <summary>Höchstzahl der Module; weitere bleiben unbeachtet.</summary>
+    cMaxModules = 64;
+  private
+    FStarts: array[0..cMaxModules - 1] of UInt64;
+    FEnds: array[0..cMaxModules - 1] of UInt64;
+    FCount: Integer;
+  public
+    /// <summary>Übernimmt aus AModules die Module, deren Name mit „Atlas“ beginnt. Nur im Hauptthread; währenddessen
+    /// kennt Holds kein Modul.</summary>
+    procedure Assign(const AModules: TArray<TAtlasModuleRange>);
+    /// <summary>Liegt AAddress in einem der übernommenen Module? Aus jedem Thread.</summary>
+    function Holds(AAddress: UInt64): Boolean;
+  end;
+
   TAtlasStackFrames = class
   public
     /// <summary>Eine Zeile je Rahmen, höchstens AMax; Rahmen in AMapModule mit Auflösung über AMap (nil = ohne).
@@ -178,6 +196,41 @@ begin
   for mIndex := 0 to cSlotCount - 1 do
   begin
     TInterlocked.Exchange(FSlots[mIndex].Sequence, 0);
+  end;
+end;
+
+{ TAtlasModuleRanges }
+
+procedure TAtlasModuleRanges.Assign(const AModules: TArray<TAtlasModuleRange>);
+var
+  mModule: TAtlasModuleRange;
+  mCount: Integer;
+begin
+  TInterlocked.Exchange(FCount, 0);
+  mCount := 0;
+  for mModule in AModules do
+  begin
+    if (mCount < cMaxModules) and mModule.Name.StartsWith('Atlas', True) then
+    begin
+      FStarts[mCount] := mModule.Base;
+      FEnds[mCount] := mModule.Base + mModule.Size;
+      Inc(mCount);
+    end;
+  end;
+  TInterlocked.Exchange(FCount, mCount);
+end;
+
+function TAtlasModuleRanges.Holds(AAddress: UInt64): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to FCount - 1 do
+  begin
+    if (AAddress >= FStarts[mIndex]) and (AAddress < FEnds[mIndex]) then
+    begin
+      Result := True;
+    end;
   end;
 end;
 

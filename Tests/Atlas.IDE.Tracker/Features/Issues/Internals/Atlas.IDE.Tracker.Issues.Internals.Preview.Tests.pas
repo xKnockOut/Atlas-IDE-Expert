@@ -366,6 +366,10 @@ begin
   Assert.AreEqual('bashrc', TAtlasAttachFile.SafeFileName('.bashrc'));
   Assert.AreEqual('anhang', TAtlasAttachFile.SafeFileName(' .. '));
   Assert.AreEqual(Integer(120), Integer(Length(TAtlasAttachFile.SafeFileName(StringOfChar('x', 300)))));
+  // #4629: Die Endung bleibt, sonst gilt der Anhang als riskant.
+  Assert.AreEqual(StringOfChar('x', 116) + '.png', TAtlasAttachFile.SafeFileName(StringOfChar('x', 300) + '.png'));
+  Assert.AreEqual(StringOfChar('x', 120),
+    TAtlasAttachFile.SafeFileName(StringOfChar('x', 130) + '.' + StringOfChar('y', 130)), 'zu lang für eine Endung');
 end;
 
 procedure TAtlasIssuePreviewTests.BrowseOnlyAllowedThroughShell;

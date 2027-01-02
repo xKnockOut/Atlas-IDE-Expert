@@ -36,18 +36,24 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.InterfaceStubs,
-  Atlas.Common.Documents.TextDocument;
+  Atlas.Common.Documents.TextDocument,
+  System.StrUtils;
 
 const
   cMaxRounds = 4;
   cMaxStubs = 60;
   cLineBreak = #13#10;
+  /// <summary>An derselben Stelle steht uses vor den Stummeln.</summary>
+  cUsesOrder = 0;
+  cStubOrder = 1;
 
 type
   TStubEdit = record
     StartOffset: Integer;
     EndOffset: Integer;
     Text: string;
+    /// <summary>Reihenfolge an derselben Stelle: kleinere zuerst.</summary>
+    Order: Integer;
   end;
 
   /// <summary>Was eine Runde an Stummeln brachte.</summary>
@@ -327,20 +333,19 @@ begin
   try
     for mName in AUnits do
     begin
-      if FVisited.ContainsKey(LowerCase(mName)) then
+      if not IsProjectUnit(mName, mUnit) then
       begin
-        Continue;
-      end;
-      FVisited.Add(LowerCase(mName), True);
-      if IsProjectUnit(mName, mUnit) then
+        // Auch eine Unit, die der Fall selbst nennt: Steht sie im uses der implementation, fehlt sie den Stummeln.
+        if (FRounds.Count > 0) and not MatchText(mName, FLibraryUnits.ToArray) then
+        begin
+          FLibraryUnits.Add(mName);
+        end;
+      end
+      else if not FVisited.ContainsKey(LowerCase(mName)) then
       begin
+        FVisited.Add(LowerCase(mName), True);
         FProjectUnits.Add(mName);
         Visit(mName, mRound, mNext);
-      end
-      else if FRounds.Count > 0 then
-      begin
-        // Jede Unit wird nur einmal besucht (FVisited): keine Doppelten.
-        FLibraryUnits.Add(mName);
       end;
     end;
     ANext := mNext.ToArray;
@@ -440,11 +445,12 @@ begin
   mEdit.StartOffset := mOffset;
   mEdit.EndOffset := mOffset;
   mEdit.Text := cLineBreak + AInsert;
+  mEdit.Order := cStubOrder;
   AEdits.Add(mEdit);
 end;
 
 /// <summary>Einträge der uses-Klausel AUses ohne Projekt-Units; im interface kommen die Bibliotheks-Units der
-/// Stummel dazu (ohne Doppelte).</summary>
+/// Stummel dazu (ohne Doppelte), in der implementation fallen sie weg (sonst E2004).</summary>
 function TStubBuilder.KeptUnits(AUses: TSyntaxNode; AInterface: Boolean): TArray<string>;
 var
   mSeen: TDictionary<string, Boolean>;
@@ -458,7 +464,8 @@ begin
     begin
       for mIndex := 0 to AUses.ChildCount - 1 do
       begin
-        if not FProjectUnits.Contains(AUses[mIndex].Name) then
+        if not FProjectUnits.Contains(AUses[mIndex].Name) and
+          (AInterface or not MatchText(AUses[mIndex].Name, FLibraryUnits.ToArray)) then
         begin
           mText := Copy(FText, AUses[mIndex].StartOffset + 1, AUses[mIndex].EndOffset - AUses[mIndex].StartOffset);
           mSeen.AddOrSetValue(LowerCase(mText), True);
@@ -484,6 +491,7 @@ end;
 function TStubBuilder.UsesEdit(ANode, AUses: TSyntaxNode; const AKept: TArray<string>): TStubEdit;
 begin
   Result := Default(TStubEdit);
+  Result.Order := cUsesOrder;
   if AUses <> nil then
   begin
     Result.StartOffset := AUses.StartOffset;
@@ -579,6 +587,10 @@ begin
     function(const ALeft, ARight: TStubEdit): Integer
     begin
       Result := ALeft.StartOffset - ARight.StartOffset;
+      if Result = 0 then
+      begin
+        Result := ALeft.Order - ARight.Order;
+      end;
     end));
   mBuilder := TStringBuilder.Create;
   try

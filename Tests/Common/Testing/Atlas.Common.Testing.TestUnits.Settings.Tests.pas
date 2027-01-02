@@ -21,6 +21,9 @@ type
     /// <summary>Eine Kopie der Einstellungen behält ihre Werte, wenn das Original neue bekommt.</summary>
     [Test]
     procedure CopiesKeepTheirValues;
+    /// <summary>#4613: Die Meldung zum fehlenden {unit} folgt der Sprache.</summary>
+    [Test]
+    procedure PatternIssueFollowsTheLanguage;
   end;
 
 implementation
@@ -29,6 +32,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Testing.TestUnits.Settings;
 
 { TTestingTestUnitsSettingsTests }
@@ -86,6 +90,22 @@ begin
   TTestUnitSettings.Default.StoreIn(mSettings);
   Assert.AreEqual('Tests', TTestUnitSettings.From(mCopy).Folder, 'Kopie');
   Assert.AreEqual('', TTestUnitSettings.From(mSettings).Folder, 'Original');
+end;
+
+procedure TTestingTestUnitsSettingsTests.PatternIssueFollowsTheLanguage;
+var
+  mIssues: TArray<TConfigurationIssue>;
+  mOld: TTextLanguage;
+begin
+  mOld := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Parse('{"testUnits": {"pattern": "Tests"}}', mIssues);
+  finally
+    TAtlasLocale.Use(mOld);
+  end;
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, '"testUnits.pattern" must contain {unit}');
 end;
 
 initialization

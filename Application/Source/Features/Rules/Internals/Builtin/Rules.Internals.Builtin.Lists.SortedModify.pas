@@ -3,7 +3,8 @@
 /// Regel sorted-list-modify (#3389, Gruppe Fehler finden, Fehler): Eine TStringList mit Sorted := True lehnt Insert,
 /// InsertObject, Move, Exchange und das Setzen von Strings[I] mit EStringListError "Operation not allowed on sorted
 /// list"
-/// ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist.
+/// ab, ebenso Values[Name] := Wert (setzt einen vorhandenen Eintrag über Strings[I]; der Wert '' löscht ihn nur); mit
+/// Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist.
 ///   Die Sortierung gilt nur, solange sie sicher ist: Der Lauf beginnt hinter X.Sorted := True bzw. X :=
 ///   TStringList.Create(
 ///   Duplicates, True, …) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code
@@ -64,7 +65,7 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen und der Korrektur in beiden Sprachen.</summary>
-  TSortedText = (Title, Modify, Duplicate, ReplaceInsert, ReplaceInsertObject, ElementWrite);
+  TSortedText = (Title, Modify, Duplicate, ReplaceInsert, ReplaceInsertObject, ElementWrite, ValuesWrite);
 
 const
   cTexts: array[TSortedText] of TAtlasText = (
@@ -80,7 +81,8 @@ const
       'does not allow duplicates).'),
     (De: 'Insert durch Add ersetzen'; En: 'Replace Insert with Add'),
     (De: 'InsertObject durch AddObject ersetzen'; En: 'Replace InsertObject with AddObject'),
-    (De: 'Strings[I] :='; En: 'Strings[I] :='));
+    (De: 'Strings[I] :='; En: 'Strings[I] :='),
+    (De: 'Values[Name] :='; En: 'Values[Name] :='));
 
 {$SCOPEDENUMS OFF}
 
@@ -102,6 +104,10 @@ type
     function ElementRole(AMention, AAccess: TSyntaxNode): TMentionRole;
     function AssignRole(AMember: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
     function AddRole(ACall: TSyntaxNode): TMentionRole;
+    /// <summary>Ist die Nennung AMention das X in X.Values[Name] := …? Dann ist AAccess X.Values[Name].</summary>
+    function WritesValue(AMention: TSyntaxNode; out AAccess: TSyntaxNode): Boolean;
+    /// <summary>Rolle der Zuweisung an AAccess (X.Values[Name]).</summary>
+    function ValuesRole(AAccess: TSyntaxNode): TMentionRole;
     function MemberRole(AMember: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
   protected
     function Mark: Integer; override;
@@ -278,13 +284,45 @@ begin
   end;
 end;
 
+function TSortedWalk.WritesValue(AMention: TSyntaxNode; out AAccess: TSyntaxNode): Boolean;
+var
+  mMember: TSyntaxNode;
+begin
+  AAccess := nil;
+  mMember := AMention.Parent;
+  Result := (mMember <> nil) and (mMember.Kind = TSyntaxKind.MemberAccess) and (mMember[0] = AMention) and
+    SameText(mMember.Name, 'Values') and (mMember.Parent <> nil) and
+    (mMember.Parent.Kind = TSyntaxKind.IndexAccess) and (mMember.Parent[0] = mMember);
+  if Result then
+  begin
+    AAccess := mMember.Parent;
+    Result := (AAccess.Parent <> nil) and (AAccess.Parent.Kind = TSyntaxKind.AssignStatement) and
+      (AAccess.Parent[0] = AAccess);
+  end;
+end;
+
+/// <summary>Values[Name] := '' löscht den Eintrag (wie Delete), jeder andere Wert schreibt über Strings[I].</summary>
+function TSortedWalk.ValuesRole(AAccess: TSyntaxNode): TMentionRole;
+begin
+  Result := TMentionRole.Violating;
+  if FScope.Text(TSyntaxNodes.Unparen(AAccess.Parent[1])) = '''''' then
+  begin
+    FAdded.Clear;
+    Result := TMentionRole.Harmless;
+  end;
+end;
+
 function TSortedWalk.RoleOf(AMention: TSyntaxNode; out AAccess: TSyntaxNode): TMentionRole;
 var
   mIndex: TSyntaxNode;
 begin
   AAccess := nil;
   Result := TMentionRole.Unknown;
-  if ElementOf(AMention, AAccess, mIndex) then
+  if WritesValue(AMention, AAccess) then
+  begin
+    Result := ValuesRole(AAccess);
+  end
+  else if ElementOf(AMention, AAccess, mIndex) then
   begin
     Result := ElementRole(AMention, AAccess);
   end
@@ -373,13 +411,18 @@ begin
   end;
 end;
 
-/// <summary>Was der Zugriff tut, für die Meldung: Insert, Move, Exchange oder Strings[I] :=.</summary>
+/// <summary>Was der Zugriff tut, für die Meldung: Insert, Move, Exchange, Strings[I] := oder
+/// Values[Name] :=.</summary>
 function TSortedRun.MemberLabel(AAccess: TSyntaxNode): string;
 begin
   Result := cTexts[TSortedText.ElementWrite].Text;
   if AAccess.Kind = TSyntaxKind.Call then
   begin
     Result := AAccess[0].Name;
+  end
+  else if (AAccess[0].Kind = TSyntaxKind.MemberAccess) and SameText(AAccess[0].Name, 'Values') then
+  begin
+    Result := cTexts[TSortedText.ValuesWrite].Text;
   end;
 end;
 

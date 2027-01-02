@@ -328,7 +328,8 @@ begin
   mValid := False;
   for mLock in ALocks do
   begin
-    mValid := mValid or (mLock.Change = Reason) or (mLock.Start = Reason) or (mLock.Review = Reason);
+    mValid := mValid or (mLock.Change = Reason) or (mLock.Move = Reason) or (mLock.Start = Reason) or
+      (mLock.Review = Reason);
   end;
   if not mValid then
   begin

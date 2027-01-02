@@ -25,6 +25,9 @@ type
     procedure NoDuplicateWithOtherRules;
     [Test]
     procedure OffInConfiguration;
+    /// <summary>#4621: Paint, Timer und Notifier meldet nur blocking-call-in-main-thread.</summary>
+    [Test]
+    procedure EntryPointsBelongToBlockingCall;
   end;
 
 implementation
@@ -166,6 +169,31 @@ procedure TSleepPollingLoopRuleTests.OffInConfiguration;
 begin
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TSleepPollingLoopRule.Create,
     InboxMethod('  while not FSignalled do'#10'    Sleep(25);'#10), '{"rules": {"sleep-polling-loop": "off"}}'))));
+end;
+
+procedure TSleepPollingLoopRuleTests.EntryPointsBelongToBlockingCall;
+const
+  cUnit = 'unit U;'#10'interface'#10'type'#10'  TDing = class(%s)'#10'    FFertig: Boolean;'#10 +
+    '    procedure %s;'#10'  end;'#10'implementation'#10'procedure TDing.%1:s;'#10'begin'#10 +
+    '  while not FFertig do'#10'    Sleep(10);'#10'end;'#10'%s'#10'end.';
+  cAssign = 'procedure Starte(AUhr: TTimer; ADing: TDing);'#10'begin'#10'  AUhr.OnTimer := ADing.Tick;'#10'end;';
+
+  procedure OnlyBlocking(const ABase, AMethod, ARest: string);
+  var
+    mSource: string;
+  begin
+    mSource := Format(cUnit, [ABase, AMethod, ARest]);
+    TRuleAssert.Reports(TBlockingCallInMainThreadRule.Create, mSource, 1);
+    TRuleAssert.Silent(TSleepPollingLoopRule.Create, mSource);
+  end;
+
+begin
+  OnlyBlocking('TCustomControl', 'Paint', '');
+  OnlyBlocking('TTimer', 'Timer', '');
+  OnlyBlocking('TObject', 'Tick', cAssign);
+  OnlyBlocking('TInterfacedObject, IOTAIDENotifier', 'AfterSave', '');
+  // Sonst bleibt die Schleife bei sleep-polling-loop.
+  TRuleAssert.Reports(TSleepPollingLoopRule.Create, Format(cUnit, ['TObject', 'Tick', '']), 1);
 end;
 
 initialization

@@ -14,7 +14,7 @@ interface
 type
   TShellUpdate = class
   public
-    /// <summary>Exit-Code: 0 Erfolg, 1 Fehler, 2 falscher Aufruf.</summary>
+    /// <summary>Exit-Code: 0 Erfolg oder Hilfe, 1 Fehler, 2 falscher Aufruf.</summary>
     class function Run: Integer; static;
   end;
 
@@ -43,11 +43,13 @@ const
     (De: 'Aufruf: AtlasUpdate install | prepare | apply --name Wert …'#13#10 +
     '  install  Atlas aus diesem Ordner in eine Delphi-IDE installieren'#13#10 +
     '  prepare  Update laden und prüfen (startet das Plugin)'#13#10 +
-    '  apply    Update nach dem Schließen der IDE einspielen (startet das Plugin)';
+    '  apply    Update nach dem Schließen der IDE einspielen (startet das Plugin)'#13#10 +
+    '  --help   diese Hilfe zeigen; ohne Befehl gilt install';
     En: 'Usage: AtlasUpdate install | prepare | apply --name value …'#13#10 +
     '  install  install Atlas from this folder into a Delphi IDE'#13#10 +
     '  prepare  download and verify an update (started by the plugin)'#13#10 +
-    '  apply    apply an update after the IDE has closed (started by the plugin)'));
+    '  apply    apply an update after the IDE has closed (started by the plugin)'#13#10 +
+    '  --help   show this help; without a command, install is assumed'));
 
 /// <summary>Update-System mit den Windows-Adaptern.</summary>
 function NewUpdateSystem(const ALogFile: string): TUpdateSystem;
@@ -108,7 +110,13 @@ begin
   SetTextCodePage(ErrOutput, CP_UTF8);
   TCoreBootstrap.UseTextLanguage('');
   mArgs := TUpdateArguments.Parse(CommandArgs);
-  if SameText(mArgs.Command, 'prepare') and (mArgs.Staging <> '') and (mArgs.ManifestUrl <> '') then
+  if mArgs.Help then
+  begin
+    // Vor allen Befehlen: --help ohne Befehl begänne sonst die Installation.
+    Say(cTexts[TShellUpdateText.Usage].Text);
+    Result := 0;
+  end
+  else if SameText(mArgs.Command, 'prepare') and (mArgs.Staging <> '') and (mArgs.ManifestUrl <> '') then
   begin
     Result := NewRuns(mArgs).Prepare;
   end

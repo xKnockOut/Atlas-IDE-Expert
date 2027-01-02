@@ -56,6 +56,9 @@ type
     procedure StabilityFileNameIsThatOfTheBook;
     [Test]
     procedure TakesMainThreadTimes;
+    /// <summary>#4608: Split liefert in Delphi für leeren Text ein leeres Array (unter FPC nicht).</summary>
+    [Test]
+    procedure EmptyInfoLeavesVersionEmpty;
   end;
 
 implementation
@@ -309,6 +312,16 @@ begin
   mResult := THangPackage.ReadFiles(['main-thread.json'], [THangSamples.Utf8('{}')]);
   Assert.AreNotEqual('', mResult.Problem);
   Assert.AreEqual('', THangPackage.Read(THangSamples.Package).MainThread);
+end;
+
+procedure THangPackageTests.EmptyInfoLeavesVersionEmpty;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.ReadFiles(['plugin/atlas.log', 'atlas-info.txt'],
+    [THangSamples.Utf8(THangSamples.AtlasLog), nil]);
+  Assert.AreEqual('', mResult.Version);
+  Assert.AreEqual('', mResult.Problem);
 end;
 
 initialization

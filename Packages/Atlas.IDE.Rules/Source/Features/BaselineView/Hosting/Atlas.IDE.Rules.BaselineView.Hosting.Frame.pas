@@ -467,7 +467,8 @@ end;
 procedure FillProjects(AFrame: TBaselineFrame);
 var
   mBox: TComboBox;
-  mProject: string;
+  mLabel: string;
+  mIndex: Integer;
 begin
   mBox := AFrame.FParts.Projects;
   if not CanFill(mBox) then
@@ -479,19 +480,19 @@ begin
     mBox.Items.BeginUpdate;
     try
       mBox.Items.Clear;
-      for mProject in AFrame.FState.Session.Projects do
+      for mLabel in AFrame.FState.Session.ProjectLabels do
       begin
-        mBox.Items.Add(ExtractFileName(mProject));
+        mBox.Items.Add(mLabel);
       end;
     finally
       mBox.Items.EndUpdate;
     end;
     mBox.ItemIndex := -1;
-    for mProject in AFrame.FState.Session.Projects do
+    for mIndex := 0 to High(AFrame.FState.Session.Projects) do
     begin
-      if TPathKeys.Same(mProject, AFrame.FState.Session.Project) then
+      if TPathKeys.Same(AFrame.FState.Session.Projects[mIndex], AFrame.FState.Session.Project) then
       begin
-        mBox.ItemIndex := mBox.Items.IndexOf(ExtractFileName(mProject));
+        mBox.ItemIndex := mIndex;
       end;
     end;
   finally

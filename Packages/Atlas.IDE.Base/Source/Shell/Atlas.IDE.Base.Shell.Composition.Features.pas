@@ -36,6 +36,7 @@ uses
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.Plugin.Diagnostics.StackCapture,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Editor.StructureSwitch,
@@ -267,6 +268,8 @@ begin
   begin
     ModuleHosting.OnChanged := RegisterFeatures;
   end;
+  // Ausnahmen aus einem neuen Modul gehören ab seinem Start mit ins Protokoll.
+  TAtlasIdeStackCapture.RefreshModules;
   for mFailure in Features.StopOffModules do
   begin
     TAtlasGuard.Log('Modul ausgeschaltet, Teil nicht sauber gestoppt: ' + mFailure);

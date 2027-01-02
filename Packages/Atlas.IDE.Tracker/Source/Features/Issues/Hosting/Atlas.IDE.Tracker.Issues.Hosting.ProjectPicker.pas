@@ -87,6 +87,7 @@ begin
   FLabel := TLabel.Create(AOwner);
   FLabel.Parent := ABar;
   FLabel.Align := alLeft;
+  FLabel.ShowAccelChar := False;
   FLabel.AlignWithMargins := True;
   TAtlasControlScaling.SetMargins(FLabel, cMargin, cMargin, cMargin, 0);
   FLabel.Cursor := crHandPoint;
@@ -124,7 +125,8 @@ var
   mItem: TMenuItem;
 begin
   mItem := TMenuItem.Create(FMenu);
-  mItem.Caption := ACaption;
+  // „&“ gilt im Menü sonst als Tastenkürzel.
+  mItem.Caption := ACaption.Replace('&', '&&');
   mItem.RadioItem := True;
   mItem.Checked := AChecked;
   mItem.Tag := Length(FKeys);

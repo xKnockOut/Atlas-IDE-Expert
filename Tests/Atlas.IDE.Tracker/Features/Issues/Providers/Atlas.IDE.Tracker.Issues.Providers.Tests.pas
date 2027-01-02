@@ -322,6 +322,11 @@ begin
   Assert.AreEqual('groesse-aendern-fuer', TAtlasTrackerNaming.ShortTitle('Größe ändern für Übersicht'));
   Assert.AreEqual('ueber-aerger-oel', TAtlasTrackerNaming.ShortTitle('ÜBER ÄRGER ÖL'));
   Assert.AreEqual('strasse-cafe-creme', TAtlasTrackerNaming.ShortTitle('Straße Café Crème brûlée'));
+  // #4630: auch die Großbuchstaben, Zeichen für Zeichen wie die kleinen.
+  Assert.AreEqual('angstroem', TAtlasTrackerNaming.ShortTitle('Ångström'));
+  Assert.AreEqual(TAtlasTrackerNaming.ShortTitle('àáâãåæçèéêëìíîï'),
+    TAtlasTrackerNaming.ShortTitle('ÀÁÂÃÅÆÇÈÉÊËÌÍÎÏ'));
+  Assert.AreEqual(TAtlasTrackerNaming.ShortTitle('ñòóôõøœùúûýÿ'), TAtlasTrackerNaming.ShortTitle('ÑÒÓÔÕØŒÙÚÛÝŸ'));
   Assert.AreEqual('', TAtlasTrackerNaming.ShortTitle('  …  '));
 end;
 

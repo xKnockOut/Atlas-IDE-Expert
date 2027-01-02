@@ -48,13 +48,15 @@ const
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TTestUnitSettingsText = (UnknownPlaceholderInTestUnitsFolder, TestUnitsProjectMustBeA);
+  TTestUnitSettingsText = (UnknownPlaceholderInTestUnitsFolder, TestUnitsProjectMustBeA,
+    TestUnitsPatternNeedsUnit);
 
 const
   cTexts: array[TTestUnitSettingsText] of TAtlasText = (
     (De: '"testUnits.folder" kennt nur die Platzhalter {path} und {namespace}';
      En: '"testUnits.folder" only knows the placeholders {path} and {namespace}'),
-    (De: '"testUnits.project" muss eine .dproj oder .dpr sein'; En: '"testUnits.project" must be a .dproj or .dpr'));
+    (De: '"testUnits.project" muss eine .dproj oder .dpr sein'; En: '"testUnits.project" must be a .dproj or .dpr'),
+    (De: '"testUnits.pattern" muss {unit} enthalten'; En: '"testUnits.pattern" must contain {unit}'));
 
 {$SCOPEDENUMS OFF}
 
@@ -91,7 +93,7 @@ begin
   // Ohne {unit} hätten alle Units dieselbe Testunit.
   if Pos('{unit}', mText) = 0 then
   begin
-    AReader.ReportNode(AValue, '"testUnits.pattern" muss {unit} enthalten');
+    AReader.ReportNode(AValue, cTexts[TTestUnitSettingsText.TestUnitsPatternNeedsUnit].Text);
   end
   else
   begin

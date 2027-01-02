@@ -469,6 +469,7 @@ begin
   end;
   FNotificationsSpec := TAtlasNotificationSources.WithMode(FNotificationsSpec, mKnown[FNotificationSource.Choice],
     TAtlasNotificationMode(FNotificationMode.Choice));
+  FPage.RefreshMarks;
 end;
 
 procedure TAtlasSettingsNotificationsPart.Build;

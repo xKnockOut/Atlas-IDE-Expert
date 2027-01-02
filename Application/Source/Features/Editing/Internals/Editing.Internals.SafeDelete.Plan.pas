@@ -399,7 +399,7 @@ var
       if (Target.Kind = TSafeDeleteKind.Method) and mItem.IsEvent and SameText(mItem.Value, mName) then
       begin
         AddUsage(mForm, mItem.NameRange.StartPos, Format('%s.%s = %s',
-          [AObject.Name, mItem.Name, mItem.Value]), 'form');
+          [AObject.DisplayName, mItem.Name, mItem.Value]), 'form');
       end
       else if (Target.Kind = TSafeDeleteKind.Property_) and ARoot and SameText(mItem.Name, mName) then
       begin

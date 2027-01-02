@@ -42,6 +42,12 @@ type
     procedure FormatMethodsOption;
     [Test]
     procedure OffAndExclude;
+    /// <summary>#4622: Ein Literal hat auch im Englischen kein „of type“ vor der Beschreibung.</summary>
+    [Test]
+    procedure EnglishLiteralIsNoType;
+    /// <summary>#4622: Ein Typ, dessen Name mit „Ein“ beginnt, bleibt ein Typ.</summary>
+    [Test]
+    procedure TypeNameLikeADescription;
   end;
 
 implementation
@@ -54,7 +60,8 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Localization.Texts;
 
 /// <summary>Unit Bericht mit Deklarationen ADecls vor der Prozedur Melden und deren Anweisungen ABody.</summary>
 function Source(const ADecls, ABody: string): string;
@@ -319,6 +326,35 @@ begin
     'Source/Bericht.pas'))));
   Assert.AreEqual(0, Integer(Length(Findings(mSource, '{"rules": {"format-args": {"exclude": ["Source/*.pas"]}}}',
     'Source/Bericht.pas'))));
+end;
+
+procedure TFormatArgsTests.EnglishLiteralIsNoType;
+var
+  mFound: TArray<TRuleFinding>;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mFound := Findings(Source('', '  S := Format(''%d %s %d'', [''Zehn'', 12, AName]);'#10));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual(3, Integer(Length(mFound)));
+  Assert.AreEqual('%d expects an integer, ''Zehn'' is a string: EConvertError at runtime.', mFound[0].Message);
+  Assert.AreEqual('%s expects a string, a character or a variant, 12 is a number: EConvertError at runtime.',
+    mFound[1].Message);
+  Assert.AreEqual('%d expects an integer, AName is of type string: EConvertError at runtime.', mFound[2].Message);
+end;
+
+procedure TFormatArgsTests.TypeNameLikeADescription;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(Source('  EinAus = (Ein, Aus);'#10, '  S := Format(''%d'', [Aus]);'#10));
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual('%d erwartet eine Ganzzahl, Aus ist vom Typ EinAus: EConvertError zur Laufzeit. Ord(Aus) ' +
+    'übergeben.', mFound[0].Message);
 end;
 
 initialization

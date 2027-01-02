@@ -44,8 +44,8 @@ type
     procedure Reset;
     /// <summary>Knöpfe vergessen: Fill liest sie beim nächsten Mal neu.</summary>
     procedure Forget;
-    /// <summary>Werte der Eigenschaft für jedes Steuerelement aus AControls; während Fill je Eigenschaft einmal.
-    /// </summary>
+    /// <summary>Werte der Eigenschaft für jedes Steuerelement aus AControls; während Fill je Eigenschaft einmal. Was
+    /// sich nicht lesen lässt, fehlt.</summary>
     function Props(const AControls: TArray<TControl>; const APath, AType: string): TArray<TAtlasBarProp>;
     /// <summary>Ohne gemerkte Knöpfe für ACount Einträge: Knopf je Index über AButtonOf.</summary>
     procedure Fill(ACount: Integer; const AButtonOf: TFunc<Integer, TAtlasBarButton>);
@@ -62,6 +62,7 @@ implementation
 uses
   System.TypInfo,
   System.Variants,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs;
 
 const
@@ -96,6 +97,26 @@ begin
     end;
   end;
   Result := (ATarget <> nil) and (AInfo <> nil);
+end;
+
+/// <summary>Wert von APath an AObject; ohne die Eigenschaft oder mit einer Ausnahme beim Lesen Missing. Die Leiste
+/// zeigt so ihre übrigen Knöpfe, statt je Takt am selben Wert zu scheitern.</summary>
+function PropOf(AObject: TObject; const APath, AType: string): TAtlasBarProp;
+var
+  mValue: string;
+begin
+  Result := TAtlasBarProp.Missing;
+  try
+    if TAtlasSelectionBarValues.Read(AObject, APath, AType, mValue) then
+    begin
+      Result := TAtlasBarProp.Create(mValue);
+    end;
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Log(Format('Schnellleiste: Lesefehler bei %s.%s (%s)', [AObject.ClassName, APath, E.ClassName]));
+    end;
+  end;
 end;
 
 { TAtlasSelectionBarValues }
@@ -157,7 +178,7 @@ function TAtlasSelectionBarValues.Props(const AControls: TArray<TControl>; const
   AType: string): TArray<TAtlasBarProp>;
 var
   mIndex: Integer;
-  mValue, mKey: string;
+  mKey: string;
 begin
   mKey := APath + #1 + AType;
   if (FProps <> nil) and FProps.TryGetValue(mKey, Result) then
@@ -168,14 +189,7 @@ begin
   SetLength(Result, Length(AControls));
   for mIndex := 0 to High(AControls) do
   begin
-    if Read(AControls[mIndex], APath, AType, mValue) then
-    begin
-      Result[mIndex] := TAtlasBarProp.Create(mValue);
-    end
-    else
-    begin
-      Result[mIndex] := TAtlasBarProp.Missing;
-    end;
+    Result[mIndex] := PropOf(AControls[mIndex], APath, AType);
   end;
   if FProps <> nil then
   begin
@@ -186,6 +200,7 @@ end;
 procedure TAtlasSelectionBarValues.Fill(ACount: Integer; const AButtonOf: TFunc<Integer, TAtlasBarButton>);
 var
   mActivity: IInterface;
+  mButtons: TArray<TAtlasBarButton>;
   mIndex: Integer;
 begin
   if Length(FButtons) = ACount then
@@ -196,12 +211,14 @@ begin
   FreeAndNil(FProps);
   FProps := TDictionary<string, TArray<TAtlasBarProp>>.Create;
   try
+    // Scheitert AButtonOf, bleibt FButtons leer, und der nächste Aufruf liest neu.
     FButtons := nil;
-    SetLength(FButtons, ACount);
+    SetLength(mButtons, ACount);
     for mIndex := 0 to ACount - 1 do
     begin
-      FButtons[mIndex] := AButtonOf(mIndex);
+      mButtons[mIndex] := AButtonOf(mIndex);
     end;
+    FButtons := mButtons;
   finally
     FreeAndNil(FProps);
   end;

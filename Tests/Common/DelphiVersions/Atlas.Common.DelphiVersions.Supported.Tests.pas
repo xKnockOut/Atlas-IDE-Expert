@@ -21,6 +21,9 @@ type
     procedure NamesAndSymbolsOfAVersion;
     [Test]
     procedure VersionDependentSymbols;
+    /// <summary>#4620: Delphi 2007 setzt VER185 und VER180.</summary>
+    [Test]
+    procedure Delphi2007DefinesVer180Too;
   end;
 
 implementation
@@ -132,5 +135,22 @@ begin
   Assert.IsFalse(TSupportedVersions.SymbolValue('VER', 36.0, mValue));
   Assert.IsFalse(TSupportedVersions.SymbolValue('MYLIB', 36.0, mValue));
 end;
+
+procedure TSupportedVersionsTests.Delphi2007DefinesVer180Too;
+var
+  mValue: Boolean;
+begin
+  Assert.IsTrue(TSupportedVersions.SymbolValue('VER180', 18.5, mValue));
+  Assert.IsTrue(mValue, 'VER180 in Delphi 2007');
+  Assert.IsTrue(TSupportedVersions.SymbolValue('VER185', 18.5, mValue));
+  Assert.IsTrue(mValue, 'VER185 in Delphi 2007');
+  Assert.IsTrue(TSupportedVersions.SymbolValue('VER185', 18.0, mValue));
+  Assert.IsFalse(mValue, 'VER185 nicht in Delphi 2006');
+  Assert.IsTrue(TSupportedVersions.SymbolValue('VER180', 20.0, mValue));
+  Assert.IsFalse(mValue, 'VER180 nicht in Delphi 2009');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TSupportedVersionsTests);
 
 end.

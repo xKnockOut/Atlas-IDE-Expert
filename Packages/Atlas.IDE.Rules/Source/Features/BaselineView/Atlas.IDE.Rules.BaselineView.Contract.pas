@@ -159,6 +159,8 @@ type
     Project: string;
     /// <summary>Projekte der Gruppe zur Wahl; höchstens eines: keine Auswahl.</summary>
     Projects: TArray<string>;
+    /// <summary>Beschriftung je Projekt für die Auswahl, in derselben Reihenfolge.</summary>
+    ProjectLabels: TArray<string>;
     Actions: TAtlasBaselineViewActions;
   end;
 

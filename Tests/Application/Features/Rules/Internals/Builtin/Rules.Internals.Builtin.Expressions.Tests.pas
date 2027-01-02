@@ -82,6 +82,9 @@ type
     procedure ConditionalExpressionVersionFixAll;
     [Test]
     procedure ConditionalExpressionVersionSilentCases;
+    /// <summary>#4621: Sicher für die Sammelkorrektur, wenn der Ausdruck der ganze Wert ist.</summary>
+    [Test]
+    procedure ConditionalExpressionVersionSafeFixes;
   end;
 
 implementation
@@ -757,6 +760,28 @@ begin
   Assert.IsTrue(TConditionalExpressionVersionRule.IsVersionDirective('{$IFDEF VER360}'));
   Assert.IsFalse(TConditionalExpressionVersionRule.IsVersionDirective('{$IFDEF SERVER360}'));
   Assert.IsFalse(TConditionalExpressionVersionRule.IsVersionDirective('{$IFDEF DEBUG}'));
+end;
+
+procedure TExpressionRulesTests.ConditionalExpressionVersionSafeFixes;
+
+  function IsSafe(const AStatements: string): Boolean;
+  var
+    mFindings: TArray<TRuleFinding>;
+  begin
+    mFindings := VersionFindings(Werte(AStatements), '23.0', '');
+    Assert.AreEqual(1, Integer(Length(mFindings)), AStatements);
+    Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)), AStatements);
+    Result := mFindings[0].Fixes[0].Safe;
+  end;
+
+begin
+  Assert.IsTrue(IsSafe('  Wert := if Fertig then 1 else 2;'#10), 'Zuweisung');
+  Assert.IsTrue(IsSafe('  Wert := (if Fertig then 1 else 2);'#10), 'Zuweisung in Klammern');
+  Assert.IsTrue(IsSafe('  Exit(if Fertig then 1 else 2);'#10), 'Exit');
+  Assert.IsTrue(IsSafe('  var Neu: Integer := if Fertig then 1 else 2;'#10), 'Inline-Variable');
+  // Als Argument kann jeder Zweig eine andere Überladung wählen; im größeren Ausdruck ebenso.
+  Assert.IsFalse(IsSafe('  Ausgeben(if Fertig then 1 else 2.5);'#10), 'Argument');
+  Assert.IsFalse(IsSafe('  Wert := Length(if Fertig then ''a'' else ''bc'');'#10), 'Argument in der Zuweisung');
 end;
 
 initialization

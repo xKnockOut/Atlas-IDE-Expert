@@ -104,6 +104,7 @@ begin
   mSession.CanCreate := ACanCreate;
   mSession.Project := AProject;
   mSession.Projects := ProjectsOf(AServices);
+  mSession.ProjectLabels := TAtlasBaselineReports.ProjectLabels(mSession.Projects);
   mSession.Actions := AActions;
   AServices.Show(mSession);
 end;
@@ -331,6 +332,7 @@ begin
   mSession.View := TAtlasBaselineViewModel.Create(mReport, HistoryOf(AServices, mProject));
   mSession.Project := mProject;
   mSession.Projects := ProjectsOf(AServices);
+  mSession.ProjectLabels := TAtlasBaselineReports.ProjectLabels(mSession.Projects);
   mSession.Actions := ActionsFor(AServices, mProject, mReport);
   AServices.Show(mSession);
 end;

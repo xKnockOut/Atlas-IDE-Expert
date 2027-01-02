@@ -190,6 +190,21 @@ begin
   end;
 end;
 
+/// <summary>Die Vorschläge mit Haken in AChecked (gleiche Reihenfolge wie APlans).</summary>
+function CheckedPlans(const APlans: TArray<TAnchorPlan>; const AChecked: TArray<Boolean>): TArray<TAnchorPlan>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(APlans) do
+  begin
+    if (mIndex <= High(AChecked)) and AChecked[mIndex] then
+    begin
+      Result := Result + [APlans[mIndex]];
+    end;
+  end;
+end;
+
 procedure SelectByName(const AName: string);
 var
   mEditor: IOTAFormEditor;
@@ -251,17 +266,20 @@ begin
   begin
     Exit;
   end;
+  // Ohne Haken ändert sich nichts: Rückgängig behält den vorigen Schritt, das Formular gilt nicht als geändert.
+  mPlans := CheckedPlans(mPlans, mChecked);
+  if Length(mPlans) = 0 then
+  begin
+    Exit;
+  end;
   FUndoFile := mEditor.FileName;
   FUndoNames := nil;
   FUndoAnchors := nil;
   for mIndex := 0 to High(mPlans) do
   begin
-    if (mIndex <= High(mChecked)) and mChecked[mIndex] then
-    begin
-      FUndoNames := FUndoNames + [mPlans[mIndex].Control.Name];
-      FUndoAnchors := FUndoAnchors + [mPlans[mIndex].Control.Anchors];
-      mPlans[mIndex].Control.Anchors := TAtlasIdeAnchors.ToAnchors(mPlans[mIndex].Suggestion.Anchors);
-    end;
+    FUndoNames := FUndoNames + [mPlans[mIndex].Control.Name];
+    FUndoAnchors := FUndoAnchors + [mPlans[mIndex].Control.Anchors];
+    mPlans[mIndex].Control.Anchors := TAtlasIdeAnchors.ToAnchors(mPlans[mIndex].Suggestion.Anchors);
   end;
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerAnchorsDone, [Length(FUndoNames)]));

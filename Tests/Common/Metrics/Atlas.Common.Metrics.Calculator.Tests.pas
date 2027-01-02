@@ -70,6 +70,9 @@ type
     procedure ExitsCountExitAndRaise;
     [Test]
     procedure ConditionsListedByPosition;
+    /// <summary>#4608: Eine lokale Routine in einer Assembler-Routine zählt nicht bei der Routine davor.</summary>
+    [Test]
+    procedure RoutineSpansLocalOfAsmRoutineCountsNowhere;
   end;
 
 implementation
@@ -444,6 +447,12 @@ begin
   Assert.AreEqual(3, mConditions[2].Operands);
   Assert.AreEqual(9, mConditions[2].Range.StartPos.Line);
   Assert.IsTrue(mConditions[0].StartOffset < mConditions[0].EndOffset);
+end;
+
+procedure TMetricsCalculatorTests.RoutineSpansLocalOfAsmRoutineCountsNowhere;
+begin
+  Assert.AreEqual('Davor 3/0;', SpansOf('procedure Davor;'#10'begin'#10'end;'#10'procedure Q;'#10'  procedure Inner;'#10 +
+    '  begin'#10'  end;'#10'asm'#10'  mov eax, 1'#10'end;'));
 end;
 
 initialization

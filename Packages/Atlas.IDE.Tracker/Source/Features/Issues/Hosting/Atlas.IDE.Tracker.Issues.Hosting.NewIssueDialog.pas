@@ -1369,6 +1369,9 @@ begin
   FParts.Buttons.CancelButton.Enabled := not FSending;
   FParts.Buttons.BrowseButton.Enabled := not FSending and mPlace.Ready and mPlace.IsGitHub and
     Assigned(FSetup.OnBrowse);
+  // Das Ziel steht beim Senden fest: ShowResult nennt es in der Meldung.
+  FParts.TrackerBox.Enabled := not FSending;
+  FParts.ProjectEdit.Enabled := not FSending;
   FParts.Content.CodeMemo.Enabled := FParts.Content.IncludeCodeBox.Checked;
   FParts.AssigneeBox.Enabled := not FParts.AssignToMeBox.Checked;
   FHints.Restart;

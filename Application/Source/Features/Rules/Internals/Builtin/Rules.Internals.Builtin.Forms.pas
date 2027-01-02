@@ -103,7 +103,8 @@ uses
   Atlas.Common.Findings.Contract,
   Rules.Internals.ResourceNames,
   Rules.Internals.Trees,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Pascal.SyntaxNodes;
 
 {$SCOPEDENUMS ON}
 
@@ -495,7 +496,9 @@ type
     function FreedAt(APosition: Integer): Boolean;
     function Handled(AFirst, ALast: Integer; const AName: string): Boolean;
     function IsCreateAssignment(APosition: Integer): Boolean;
-    function IsUnhandledForm(ARoutine: TSyntaxNode; AFirst, ALast: Integer; const AName: string): Boolean;
+    /// <summary>Gilt AName am Code-Token APosition der Routine ARoutine als Inline-Variable?</summary>
+    function IsInlineVariable(ARoutine: TSyntaxNode; APosition: Integer; const AName: string): Boolean;
+    function IsUnhandledForm(ARoutine: TSyntaxNode; AFirst, ALast, APosition: Integer; const AName: string): Boolean;
     procedure ReportCreate(APosition: Integer; AHasCall: Boolean; const ACall: TCreateFormCall);
     procedure CheckRoutine(ARoutine: TSyntaxNode);
     /// <summary>In der .dpr selbst: dieselbe Variable zweimal mit Application.CreateForm (#3487).</summary>
@@ -615,12 +618,29 @@ begin
     IsName(APosition + 4, 'Create');
 end;
 
+// Eine Inline-Variable gilt ab ihrer Deklaration bis zum Ende des Knotens, in dem sie steht (Block, for).
+function TFormAutoCreateAndManualScan.IsInlineVariable(ARoutine: TSyntaxNode; APosition: Integer;
+  const AName: string): Boolean;
+var
+  mNode: TSyntaxNode;
+  mOffset: Integer;
+begin
+  Result := False;
+  mOffset := Token(APosition).Offset;
+  for mNode in TSyntaxNodes.OfKinds(ARoutine, [TSyntaxKind.InlineVar]) do
+  begin
+    Result := Result or (DeclaresLocalName(mNode, AName) and (mNode.StartOffset <= mOffset) and
+      (mOffset < mNode.Parent.EndOffset));
+  end;
+end;
+
 // Ist AName ein automatisch erzeugtes Formular, das die Routine weder selbst deklariert noch prüft oder freigibt?
-function TFormAutoCreateAndManualScan.IsUnhandledForm(ARoutine: TSyntaxNode; AFirst, ALast: Integer;
+function TFormAutoCreateAndManualScan.IsUnhandledForm(ARoutine: TSyntaxNode; AFirst, ALast, APosition: Integer;
   const AName: string): Boolean;
 begin
   Result := MatchText(AName, FContext.AutoCreateForms) and not DeclaresLocally(ARoutine, AName) and
-    not IsMember(ARoutine, AName) and not Handled(AFirst, ALast, AName);
+    not IsInlineVariable(ARoutine, APosition, AName) and not IsMember(ARoutine, AName) and
+    not Handled(AFirst, ALast, AName);
 end;
 
 procedure TFormAutoCreateAndManualScan.ReportCreate(APosition: Integer; AHasCall: Boolean;
@@ -667,7 +687,7 @@ begin
     mName := Token(mPosition).Text;
     mHasCall := FindCall(mName, mCall);
     if (mHasCall and not SameText(mCall.TypeName, Token(mPosition + 2).Text)) or
-      not IsUnhandledForm(ARoutine, mFirst, mLast, mName) then
+      not IsUnhandledForm(ARoutine, mFirst, mLast, mPosition, mName) then
     begin
       Continue;
     end;

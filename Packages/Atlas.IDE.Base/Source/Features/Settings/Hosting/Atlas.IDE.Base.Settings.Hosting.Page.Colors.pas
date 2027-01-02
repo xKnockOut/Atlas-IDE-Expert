@@ -126,6 +126,7 @@ begin
     if mDialog.Execute then
     begin
       TShape(Sender).Brush.Color := mDialog.Color;
+      FPage.RefreshMarks;
     end;
   finally
     mDialog.Free;
@@ -138,6 +139,7 @@ begin
   ShowPairs(FDarkSwatches, TAtlasColors.Dark.Pairs);
   FNestedLight[0].Brush.Color := TColor(TAtlasColors.Light.NestedRoutine);
   FNestedDark[0].Brush.Color := TColor(TAtlasColors.Dark.NestedRoutine);
+  FPage.RefreshMarks;
 end;
 
 class procedure TAtlasSettingsColorsPart.ShowPairs(const ASwatches: array of TShape; const APairs: TAtlasPairColors);

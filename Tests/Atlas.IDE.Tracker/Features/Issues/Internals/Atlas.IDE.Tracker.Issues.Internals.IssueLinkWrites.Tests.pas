@@ -79,6 +79,9 @@ type
     /// <summary>Vor „Beginnen“: frischer Stand, sonst der letzte, sonst keiner.</summary>
     [Test]
     procedure BlockedUsesFreshThenCached;
+    /// <summary>#4630: Wird inzwischen ein anderes Issue gezeigt, entfällt die Meldung.</summary>
+    [Test]
+    procedure NoticeBelongsToItsIssue;
   end;
 
 implementation
@@ -298,8 +301,8 @@ begin
   FWrites.CreateSubtask;
   AwaitNotice;
   Assert.AreEqual('Unteraufgabe ATL-1 Neu|', mTracker.TakeLog);
-  Assert.AreEqual('Unteraufgabe ATL-9 angelegt.', FWrites.TakeNotice);
-  Assert.AreEqual('', FWrites.TakeNotice, 'nur einmal');
+  Assert.AreEqual('Unteraufgabe ATL-9 angelegt.', FWrites.TakeNotice(FContext.Shown));
+  Assert.AreEqual('', FWrites.TakeNotice(FContext.Shown), 'nur einmal');
 end;
 
 procedure TAtlasIdeIssueLinkWritesTests.FailedSubtaskNamesTheReason;
@@ -317,7 +320,7 @@ begin
   mTracker.Crashes := True;
   FWrites.CreateSubtask;
   Assert.AreEqual('Unteraufgabe nicht angelegt: Tracker nicht erreichbar.', AwaitNotice);
-  Assert.AreEqual('', FWrites.TakeNotice);
+  Assert.AreEqual('', FWrites.TakeNotice(FContext.Shown));
 end;
 
 procedure TAtlasIdeIssueLinkWritesTests.LinkReportsTheResult;
@@ -328,7 +331,7 @@ begin
   FWrites.AddLink;
   AwaitNotice;
   Assert.AreEqual('Verknüpfung ATL-1 #9|', mTracker.TakeLog);
-  Assert.AreEqual('ATL-1 mit #9 verknüpft.', FWrites.TakeNotice);
+  Assert.AreEqual('ATL-1 mit #9 verknüpft.', FWrites.TakeNotice(FContext.Shown));
   TakeLog;
   mTracker.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
   FWrites.AddLink;
@@ -346,7 +349,7 @@ begin
   FContext.Stop;
   FContext.ReleaseThreads(True);
   CheckSynchronize(50);
-  Assert.AreEqual('', FWrites.TakeNotice);
+  Assert.AreEqual('', FWrites.TakeNotice(FContext.Shown));
   Assert.IsFalse(FLog.Contains('neu geladen'), FLog);
 end;
 
@@ -368,6 +371,15 @@ begin
   Assert.AreEqual('gemerkt', Blocked, 'Ausnahme');
   FTransport := nil;
   Assert.AreEqual('gemerkt', Blocked, 'ohne Token');
+end;
+
+procedure TAtlasIdeIssueLinkWritesTests.NoticeBelongsToItsIssue;
+begin
+  UseTracker;
+  FWrites.CreateSubtask;
+  AwaitNotice;
+  Assert.AreEqual('', FWrites.TakeNotice(TAtlasIssueHistoryEntry.Create(YouTrackTarget, 'ATL-2')), 'anderes Issue');
+  Assert.AreEqual('', FWrites.TakeNotice(FContext.Shown), 'danach leer');
 end;
 
 initialization

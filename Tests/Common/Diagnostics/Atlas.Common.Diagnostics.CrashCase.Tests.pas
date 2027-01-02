@@ -44,6 +44,12 @@ type
     procedure ReplayScriptCallsServerWithReplay;
     [Test]
     procedure RedactRemovesUserInfoInArrays;
+    /// <summary>#4608: „Methode:“ folgt der Sprache.</summary>
+    [Test]
+    procedure EnglishStackTextNamesMethod;
+    /// <summary>#4608: cmd.exe liest das Skript in der OEM-Codepage; der Pfad steht als UTF-8 hinter der Umstellung.</summary>
+    [Test]
+    procedure ReplayScriptKeepsUmlautsInServerPath;
   end;
 
 implementation
@@ -52,6 +58,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.Localization.Texts,
   Atlas.Tests.TempFolder;
 
 { TCrashCaseTests }
@@ -265,6 +272,38 @@ begin
   Assert.IsTrue(Pos('https://host/x', mText) < Pos('7', mText), mText);
   Assert.IsTrue(Pos('7', mText) < Pos('https://host/y', mText), mText);
   Assert.IsTrue(Pos('https://host/y', mText) < Pos('"n"', mText), mText);
+end;
+
+procedure TCrashCaseTests.EnglishStackTextNamesMethod;
+var
+  mOld: TTextLanguage;
+  mText: string;
+begin
+  mOld := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TCrashCases.StackText(SampleCase);
+    Assert.IsTrue(Pos('Method: textDocument/hover', mText) > 0, mText);
+  finally
+    TAtlasLocale.Use(mOld);
+  end;
+end;
+
+procedure TCrashCaseTests.ReplayScriptKeepsUmlautsInServerPath;
+var
+  mCase: TCrashCase;
+  mBytes: TBytes;
+  mText: string;
+  mSwitch: Integer;
+begin
+  mCase := SampleCase;
+  mCase.ServerPath := 'C:\Prüfstände\AtlasServer.exe';
+  mBytes := TFile.ReadAllBytes(TPath.Combine(TCrashCases.Write(FRoot, mCase), TCrashCases.cReplayName));
+  Assert.AreEqual(Ord('@'), Integer(mBytes[0]), 'ohne BOM');
+  mText := TEncoding.UTF8.GetString(mBytes);
+  mSwitch := Pos('chcp 65001', mText);
+  Assert.IsTrue(mSwitch > 0, 'Codepage umgestellt');
+  Assert.IsTrue(Pos(mCase.ServerPath, mText) > mSwitch, 'Pfad hinter der Umstellung');
 end;
 
 initialization

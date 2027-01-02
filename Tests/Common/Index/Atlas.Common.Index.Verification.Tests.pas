@@ -77,6 +77,9 @@ type
     procedure JsonHasAllDeviations;
     [Test]
     procedure CleanRunSaysSo;
+    /// <summary>#4608: Zusätzliche Symbole im Index zählen nicht gegen die übereinstimmenden.</summary>
+    [Test]
+    procedure MatchingCountsSymbolsNotDeviations;
   end;
 
 implementation
@@ -448,6 +451,22 @@ begin
   mText := TIndexVerificationReport.Markdown(Run(Compare(cSource, cXml)));
   Assert.IsTrue(Pos('0 Abweichungen', mText) > 0, mText);
   Assert.IsTrue(Pos('Keine Abweichungen.', mText) > 0, mText);
+end;
+
+procedure TIndexVerificationTests.MatchingCountsSymbolsNotDeviations;
+var
+  mRun: TIndexVerificationRun;
+  mText: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.German);
+  // Der Compiler nennt nur eine Routine, der Index viele Symbole: mehr Abweichungen als verglichene Symbole.
+  mRun := Run(Compare(cSource, '<?xml version="1.0"?><namespace name="ProbeSamples">' +
+    '<function name="ProbeFree" visibility="public" line="24">' +
+    '<parameters><parameter name="AValue" type="string" paramflags="const"/></parameters>' +
+    '<retval type="Integer"/></function></namespace>'));
+  Assert.IsTrue(mRun.DeviationCount > mRun.ComparedCount, 'mehr Abweichungen als Symbole');
+  mText := TIndexVerificationReport.Markdown(mRun);
+  Assert.IsTrue(Pos('übereinstimmend: 1 Symbole', mText) > 0, mText);
 end;
 
 end.

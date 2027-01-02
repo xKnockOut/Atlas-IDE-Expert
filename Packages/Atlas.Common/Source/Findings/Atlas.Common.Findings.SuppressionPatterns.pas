@@ -148,7 +148,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Suppressions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Configuration.RuleAliases;
 
 {$SCOPEDENUMS ON}
 
@@ -247,7 +248,8 @@ begin
       end;
     TPass.CallValue:
       begin
-        Result.Valid := (F.Call <> '') and (F.Value <> '');
+        // Nur mit "#" steht die Zahl im Aufruf.
+        Result.Valid := (Pos('#', F.Call) > 0) and (F.Value <> '');
         Result.Key := 'call=' + F.Call + '|value=' + F.Value;
       end;
     TPass.ValueOnly:
@@ -611,7 +613,8 @@ var
   mCase: TSuppressionCase;
 begin
   mCase := Default(TSuppressionCase);
-  mCase.Rule := LowerCase(ARule);
+  // Eine frühere Kennung gehört zur heutigen Regel.
+  mCase.Rule := LowerCase(TRuleIdAliases.Current(ARule));
   mCase.Source := ASource;
   mCase.Path := StringReplace(APath, '\', '/', [rfReplaceAll]);
   mCase.Line := ALine;

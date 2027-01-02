@@ -293,6 +293,11 @@ begin
   mStatus.LocksChanged([Default(TAtlasBoardCardLock)]);
   Assert.AreEqual('Stand vom Montag', mStatus.Shown);
   mStatus.Refuse('Kein Recht');
+  mLock := Default(TAtlasBoardCardLock);
+  mLock.Move := 'Kein Recht';
+  mStatus.LocksChanged([mLock]);
+  Assert.AreEqual('Kein Recht', mStatus.Shown, '#4629: Grund fürs Verschieben');
+  mStatus.Refuse('Kein Recht');
   mStatus.Show('');
   Assert.AreEqual('', mStatus.Shown, 'der neue Text löst den Grund ab');
 end;

@@ -67,6 +67,9 @@ type
     procedure SelfFreeSilentCases;
     [Test]
     procedure SelfFreeOffAndExclude;
+    /// <summary>#4622: Eine Variable mit var im Rumpf ist lokal, aber nur in ihrem Block.</summary>
+    [Test]
+    procedure AutoCreateInlineVariableIsSilent;
   end;
 
 implementation
@@ -809,6 +812,25 @@ begin
     '{"rules": {"self-free-in-event-handler": "off"}}'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.ContextFindings(TSelfFreeInEventHandlerRule.Create, mContext,
     '{"rules": {"self-free-in-event-handler": {"exclude": ["Source/*.pas"]}}}'))));
+end;
+
+procedure TFormRulesTests.AutoCreateInlineVariableIsSilent;
+
+  function Count(const ABody: string): Integer;
+  begin
+    Result := Length(TRuleAssert.ContextFindings(TFormAutoCreateAndManualRule.Create, ProjectContext(HauptUnit('',
+      ABody), cProjektDpr), ''));
+  end;
+
+begin
+  Assert.AreEqual(0, Count('  var frmBericht := TfrmBericht.Create(nil);'#10'  frmBericht.ShowModal;'#10));
+  Assert.AreEqual(0, Count('  var frmBericht: TfrmBericht;'#10'  if Visible then'#10'  begin'#10 +
+    '    frmBericht := TfrmBericht.Create(nil);'#10'  end;'#10));
+  // Hinter dem Block meint der Name wieder die globale Variable, davor auch.
+  Assert.AreEqual(1, Count('  if Visible then'#10'  begin'#10'    var frmBericht := TfrmBericht.Create(nil);'#10 +
+    '  end;'#10'  frmBericht := TfrmBericht.Create(Application);'#10));
+  Assert.AreEqual(1, Count('  frmBericht := TfrmBericht.Create(Application);'#10 +
+    '  var frmBericht: TfrmBericht;'#10));
 end;
 
 initialization

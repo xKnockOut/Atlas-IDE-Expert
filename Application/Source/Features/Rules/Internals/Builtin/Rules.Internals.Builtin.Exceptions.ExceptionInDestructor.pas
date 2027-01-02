@@ -125,7 +125,8 @@ procedure TDestructorRaiseScan.ReportRaise(ANode: TSyntaxNode);
 var
   mMessage: string;
 begin
-  if ANode.StartOffset < FInheritedOffset then
+  // Ohne inherited im Destruktor wird auch keins übersprungen.
+  if (FInheritedOffset <> MaxInt) and (ANode.StartOffset < FInheritedOffset) then
   begin
     mMessage := cTexts[TExceptionsText.InheritedSkipped].Fmt([FRoutineName]);
   end

@@ -22,6 +22,9 @@ type
     procedure SafeCallsAreRoutinesOfWindows;
     [Test]
     procedure SafeBodiesHaveNoRisk;
+    /// <summary>#4622: Ein Zwischenergebnis aus der Rekursion zählt nicht für spätere Aufrufer.</summary>
+    [Test]
+    procedure MutualRecursionKeepsTheRisk;
   end;
 
 implementation
@@ -151,6 +154,17 @@ begin
     'end;'#10));
   Assert.AreEqual('AssignsAndCalls=call:Compute; ', Risks('procedure AssignsAndCalls;'#10'begin'#10 +
     '  GValue := Compute(1);'#10'  SafeCall;'#10'end;'#10));
+end;
+
+procedure TThrowRiskTests.MutualRecursionKeepsTheRisk;
+const
+  cMutual = 'procedure TX.Start;'#10'begin'#10'  A;'#10'end;'#10'procedure TX.A;'#10'begin'#10'  B;'#10'  %s;'#10 +
+    'end;'#10'procedure TX.B;'#10'begin'#10'  A;'#10'end;'#10'procedure TX.Later;'#10'begin'#10'  B;'#10'end;'#10;
+begin
+  // Start fragt A, A fragt B, B fragt das noch offene A: B darf deshalb nicht als sicher gelten.
+  Assert.AreEqual('TX.Start=call:A; TX.A=call:B; TX.B=call:A; TX.Later=call:B; ',
+    Risks(Format(cMutual, ['DoWork(1)'])));
+  Assert.AreEqual('TX.Start=none:; TX.A=none:; TX.B=none:; TX.Later=none:; ', Risks(Format(cMutual, ['SafeCall'])));
 end;
 
 initialization

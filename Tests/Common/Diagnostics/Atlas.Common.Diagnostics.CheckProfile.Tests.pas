@@ -58,6 +58,7 @@ uses
   Rules.Internals.Checker,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.CheckCache,
+  Atlas.Common.Localization.Texts,
   Atlas.Tests.RuleAssert;
 
 { TCheckProfileTests }
@@ -281,6 +282,7 @@ var
   mJson: TJSONObject;
   mUnits, mRules: TJSONArray;
   mMarkdown: string;
+  mOld: TTextLanguage;
 begin
   mProfiler := TCheckProfiler.Create;
   try
@@ -310,6 +312,15 @@ begin
   Assert.IsTrue(mMarkdown.Contains('Letzter Prüflauf: 1 Units in 30 ms'), mMarkdown);
   Assert.IsTrue(mMarkdown.Contains('| Haupt | 25.0 |'), mMarkdown);
   Assert.IsTrue(mMarkdown.Contains('| format-args | 1.5 | 1 |'), mMarkdown);
+  Assert.IsTrue(mMarkdown.Contains('(Summe Units 25.0 ms, Summe Regeln 1.5 ms)'), mMarkdown);
+  mOld := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mMarkdown := mProfile.ToMarkdown;
+  finally
+    TAtlasLocale.Use(mOld);
+  end;
+  Assert.IsTrue(mMarkdown.Contains('(sum of units 25.0 ms, sum of rules 1.5 ms)'), mMarkdown);
 end;
 
 procedure TCheckProfileTests.MarkdownEmptyBeforeFirstRun;

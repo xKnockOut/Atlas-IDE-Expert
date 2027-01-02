@@ -25,6 +25,9 @@ type
     procedure AnonymizesPathsUsersAndQuotedValues;
     [Test]
     procedure WithoutAnonymizationKeepsPaths;
+    /// <summary>#4608: Ohne Anfragen steht im englischen Bericht kein deutsches „Keine.“.</summary>
+    [Test]
+    procedure EnglishReportWithoutRequestsSaysNone;
   end;
 
 implementation
@@ -38,6 +41,7 @@ uses
   Atlas.Common.Diagnostics.Contract,
   Atlas.Common.JsonRpc.Statistics,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Diagnostics.BugReport;
 
 const
@@ -196,6 +200,22 @@ begin
   mText := TBugReport.Build(mReport);
   Assert.Contains(mText, cRoot + '\App.dproj');
   Assert.DoesNotContain(mText, 'anonymisiert');
+end;
+
+procedure TBugReportTests.EnglishReportWithoutRequestsSaysNone;
+var
+  mOld: TTextLanguage;
+  mText: string;
+begin
+  mOld := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TBugReport.Build(Input);
+    Assert.IsTrue(Pos(sLineBreak + 'None.' + sLineBreak, mText) > 0, mText);
+    Assert.AreEqual(0, Pos('Keine.', mText), mText);
+  finally
+    TAtlasLocale.Use(mOld);
+  end;
 end;
 
 initialization

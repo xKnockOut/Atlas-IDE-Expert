@@ -35,13 +35,13 @@ type
   end;
 
   /// <summary>Zug an einer Kante: AItems[Dragged] wird an Edge um Delta gezogen (Bildschirmpixel = Pixel im
-  /// Formular); Grid 0 = ohne Raster; Follow lässt die Nachbarn mitrücken.</summary>
+  /// Formular); Grid: Raster waagerecht und senkrecht, 0 = ohne; Follow lässt die Nachbarn mitrücken.</summary>
   TAtlasResizeDrag = record
     Dragged: Integer;
     Edge: TAtlasResizeEdge;
     Delta: TPoint;
     Mode: TAtlasResizeMode;
-    Grid: Integer;
+    Grid: TPoint;
     Follow: Boolean;
   end;
 

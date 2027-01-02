@@ -1341,11 +1341,11 @@ begin
   begin
     mRoot := Copy(mRoot, 1, Length(mRoot) - Length('.Strings'));
   end;
-  if SourceTouches(ATokens, AObject.Name + '.' + mRoot) then
+  if SourceTouches(ATokens, AObject.DisplayName + '.' + mRoot) then
   begin
     Exit;
   end;
-  for mHit in AFinder(mText, False, cTexts[TDatabaseText.InFormFile].Fmt([AObject.Name, mRoot])) do
+  for mHit in AFinder(mText, False, cTexts[TDatabaseText.InFormFile].Fmt([AObject.DisplayName, mRoot])) do
   begin
     mAnchor := FormAnchor(ATokens, AObject.Name, AFormClass);
     if mAnchor >= 0 then
@@ -1362,7 +1362,7 @@ var
   mProp: TDfmProperty;
   mChild: TDfmObject;
 begin
-  if AObject.Name <> '' then
+  if AObject.DisplayName <> '' then
   begin
     for mProp in AObject.Properties do
     begin

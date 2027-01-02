@@ -104,7 +104,8 @@ type
     class function Parse(const AText: string): TArray<TAtlasUndoObject>; static;
     /// <summary>Schritte von ACurrent nach ATarget.</summary>
     class function Plan(const ACurrent, ATarget: string): TAtlasUndoPlan; static;
-    /// <summary>Lesbarer Text der Änderung von AOld nach ANew; '' ohne Änderung.</summary>
+    /// <summary>Lesbarer Text der Änderung von AOld nach ANew; '' ohne Änderung, auch wenn nur Hilfswerte oder
+    /// die Reihenfolge anders sind.</summary>
     class function Describe(const AOld, ANew: string; const AWords: TAtlasUndoWords): string; static;
     /// <summary>Wert für Anzeigen: höchstens eine Zeile und 40 Zeichen; ADefault für ''.</summary>
     class function Shown(const AValue, ADefault: string): string; static;
@@ -919,6 +920,21 @@ begin
   end;
 end;
 
+/// <summary>Änderungen ohne solche, die nur Hilfswerte betreffen (Explicit…, DesignSize).</summary>
+function MeaningfulChanges(const AChanges: TArray<TAtlasUndoComponent>): TArray<TAtlasUndoComponent>;
+var
+  mChange: TAtlasUndoComponent;
+begin
+  Result := nil;
+  for mChange in AChanges do
+  begin
+    if Length(Meaningful(mChange)) > 0 then
+    begin
+      Result := Result + [mChange];
+    end;
+  end;
+end;
+
 class function TAtlasFormUndo.Describe(const AOld, ANew: string; const AWords: TAtlasUndoWords): string;
 var
   mPlan: TAtlasUndoPlan;
@@ -927,6 +943,7 @@ var
   mOld, mNew: TArray<TAtlasUndoObject>;
 begin
   mPlan := Plan(AOld, ANew);
+  mPlan.Changes := MeaningfulChanges(mPlan.Changes);
   mCreates := TopCreates(mPlan);
   mCount := Length(mPlan.Deletes) + Length(mPlan.Renames) + Length(mCreates) + Length(mPlan.Changes);
   Result := '';

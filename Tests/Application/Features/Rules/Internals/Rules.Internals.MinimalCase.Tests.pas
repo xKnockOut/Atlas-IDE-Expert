@@ -73,6 +73,12 @@ type
     /// <summary>Bezeichner in Direktiven heißen wie im Code, auch zwischen den Units einer uses-Klausel.</summary>
     [Test]
     procedure RenamesNamesInDirectivesLikeInCode;
+    /// <summary>#4620: Dieselbe Unit heißt in jedem uses-Zweig und als Qualifizierer gleich.</summary>
+    [Test]
+    procedure RenamingGivesTheSameUnitTheSameName;
+    /// <summary>#4620: Kein Bezeichner heißt wie eine umbenannte Unit, und keine Unit wie ein beibehaltener.</summary>
+    [Test]
+    procedure UnitNamesDoNotHitOtherNames;
   end;
 
   [TestFixture]
@@ -103,6 +109,16 @@ type
     procedure CountsLines;
     [Test]
     procedure StubsOfOtherUnitsMakeTheCaseSelfContained;
+    /// <summary>#4620: Verworfene Stummel stehen in Kept.</summary>
+    [Test]
+    procedure ReportsDiscardedStubs;
+    /// <summary>#4620: Ohne uses im interface steht die neue Klausel vor den Stummeln.</summary>
+    [Test]
+    procedure StubsFollowTheNewUsesClause;
+    /// <summary>#4620: Eine Unit, die ein Stummel braucht, wandert aus dem uses der implementation ins
+    /// interface.</summary>
+    [Test]
+    procedure StubsTakeTheirUnitIntoTheInterface;
   end;
 
 implementation
@@ -707,6 +723,25 @@ begin
   Assert.AreEqual(2, TMinimalCase.LineCount('a' + cNl + 'b' + cNl));
 end;
 
+/// <summary>Stummel für einen Fall mit AUses im implementation-Abschnitt; seine Unit Basis deklariert TZaehler mit
+/// einem Vorfahren aus System.Classes.</summary>
+function StubsInImplementation(const AUses: string): string;
+const
+  cBase = 'unit Basis; interface uses System.Classes; type TZaehler = class(TComponent) end; implementation end.';
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cBase, 'Basis.pas', nil));
+  Result := TMinimalCaseStubs.Substitute('unit Fall;' + cNl + 'interface' + cNl + 'implementation' + cNl +
+    'uses ' + AUses + ';' + cNl + 'procedure P(AZ: TZaehler);' + cNl + 'begin' + cNl + 'end;' + cNl + 'end.', mIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := SameText(AFileName, 'Basis.pas');
+      AText := cBase;
+    end);
+end;
+
 procedure TMinimalCaseTests.StubsOfOtherUnitsMakeTheCaseSelfContained;
 const
   cOther =
@@ -763,6 +798,71 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TMinimalCaseNeutralizerTests.RenamingGivesTheSameUnitTheSameName;
+begin
+  Assert.AreEqual('unit U1; interface uses {$IFDEF X}U2{$ELSE}U2, U3{$ENDIF}; implementation procedure A; begin ' +
+    'U2.B; U3.C; U1.A; A.U3; end; end.',
+    TMinimalCaseNeutralizer.RenameNames('unit Kunden; interface uses {$IFDEF X}Firma.Helfer{$ELSE}firma.helfer, ' +
+    'Basis{$ENDIF}; implementation procedure Buche; begin Firma.Helfer.Tu; Basis.Lies; Kunden.Buche; Buche.Basis; ' +
+    'end; end.', nil));
+end;
+
+procedure TMinimalCaseNeutralizerTests.UnitNamesDoNotHitOtherNames;
+var
+  mSource, mText: string;
+  mIndex: Integer;
+begin
+  Assert.AreEqual('unit U2; interface uses U1, U3; implementation end.',
+    TMinimalCaseNeutralizer.RenameNames('unit Kunden; interface uses U1, Helfer; implementation end.',
+    function(const AName: string): Boolean
+    begin
+      Result := SameText(AName, 'U1');
+    end));
+  mSource := 'unit Kunden; interface implementation begin';
+  for mIndex := 1 to 60 do
+  begin
+    mSource := mSource + ' Name' + IntToStr(mIndex) + ';';
+  end;
+  mText := TMinimalCaseNeutralizer.RenameNames(mSource + ' end.', nil);
+  Assert.AreEqual(1, CountOf(mText, ' U1;'), mText);
+end;
+
+procedure TMinimalCaseTests.ReportsDiscardedStubs;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build(cCustomers,
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, '.Free;') and not Contains(AText, 'Stummel');
+    end,
+    function(const AText: string): string
+    begin
+      Result := AText + '// Stummel';
+    end, nil, TMinimalCaseOptions.Default);
+  Assert.IsTrue(mResult.FiresStill);
+  Assert.IsTrue(TMinimalCaseStep.Stubs in mResult.Kept, 'verworfen');
+  Assert.IsFalse(TMinimalCaseStep.Stubs in mResult.Applied);
+end;
+
+procedure TMinimalCaseTests.StubsFollowTheNewUsesClause;
+var
+  mText: string;
+begin
+  mText := StubsInImplementation('Basis');
+  Assert.IsTrue(Contains(mText, 'interface' + cNl + 'uses System.Classes;' + cNl + 'type' + cNl), mText);
+  Assert.AreEqual(0, TTestSource.SyntaxErrors(mText), mText);
+end;
+
+procedure TMinimalCaseTests.StubsTakeTheirUnitIntoTheInterface;
+var
+  mText: string;
+begin
+  mText := StubsInImplementation('System.SysUtils, System.Classes, Basis');
+  Assert.IsTrue(Contains(mText, 'interface' + cNl + 'uses System.Classes;' + cNl + 'type' + cNl), mText);
+  Assert.IsTrue(Contains(mText, 'uses System.SysUtils;'), 'ohne doppeltes System.Classes: ' + mText);
 end;
 
 initialization

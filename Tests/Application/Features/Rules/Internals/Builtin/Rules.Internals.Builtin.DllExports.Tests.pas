@@ -27,6 +27,12 @@ type
     procedure UnitWithInterfaceDeclaration;
     [Test]
     procedure OffAndExclude;
+    /// <summary>#4621: Der Zusatz für Klassentypen steht in der Sprache der Oberfläche.</summary>
+    [Test]
+    procedure EnglishMessageOfObjects;
+    /// <summary>#4621: Nur die Klammer hinter array macht das Array statisch.</summary>
+    [Test]
+    procedure LengthOfElementIsNoArrayBound;
   end;
 
 implementation
@@ -39,7 +45,8 @@ uses
   Rules.Internals.Builtin.DllExports,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Localization.Texts;
 
 function Library_(const AUses, ADecls, AExports: string): string;
 begin
@@ -184,6 +191,41 @@ begin
   TConfigurationParser.Parse('{"rules": {"dll-export-unsafe": {"allowShareMem": "ja"}}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual('"allowShareMem" muss true oder false sein', mIssues[0].Message);
+end;
+
+procedure TExportRulesTests.EnglishMessageOfObjects;
+var
+  mFindings: TArray<TRuleFinding>;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mFindings := Found(Library_('', 'function Liste: TStringList; stdcall;'#10'begin'#10'  Result := nil;'#10 +
+      'end;'#10, 'Liste'));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('Exported function returns TStringList (object); callers from other languages or Delphi versions ' +
+    'crash.', mFindings[0].Message);
+end;
+
+procedure TExportRulesTests.LengthOfElementIsNoArrayBound;
+const
+  cExport = 'procedure Setze(N: TNamen); stdcall;'#10'begin'#10'end;'#10;
+
+  function CountOf(const AType: string): Integer;
+  begin
+    Result := Length(Found(Library_('', 'type'#10'  TNamen = ' + AType + ';'#10 + cExport, 'Setze')));
+  end;
+
+begin
+  Assert.AreEqual(1, CountOf('array of string[20]'));
+  Assert.AreEqual(1, CountOf('packed array of string[20]'));
+  Assert.AreEqual(1, CountOf('array { [0..3] } of Integer'));
+  Assert.AreEqual(0, CountOf('array[0..3] of string[20]'));
+  Assert.AreEqual(0, CountOf('packed array {fest} [0..3] of Integer'));
 end;
 
 initialization

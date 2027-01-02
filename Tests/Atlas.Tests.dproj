@@ -444,6 +444,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConditionalSyntax.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConflictSyntax.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclarationParts.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclaredTypes.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Destructors.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DirectiveNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DocComments.Tests.pas"/>
@@ -1294,6 +1295,7 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas"/>
@@ -3210,6 +3212,8 @@
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.ServerEdit.pas"/>
@@ -4702,6 +4706,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TokenWipe.pas"/>
@@ -8338,6 +8344,8 @@
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.OutParamRead.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.pas"/>
+        <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Tests.pas"/>

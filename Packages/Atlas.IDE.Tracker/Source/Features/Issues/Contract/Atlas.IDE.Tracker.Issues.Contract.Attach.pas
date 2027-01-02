@@ -174,6 +174,23 @@ const
   /// <summary>Höchstlänge des Dateinamens eines Anhangs.</summary>
   cMaxFileNameLength = 120;
 
+/// <summary>AName auf die Höchstlänge gekürzt; eine Endung bleibt, solange davor noch ein Zeichen passt.</summary>
+function ShortName(const AName: string): string;
+var
+  mExtension: string;
+begin
+  Result := AName;
+  if Length(AName) > cMaxFileNameLength then
+  begin
+    mExtension := ExtractFileExt(AName);
+    if Length(mExtension) >= cMaxFileNameLength then
+    begin
+      mExtension := '';
+    end;
+    Result := Copy(AName, 1, cMaxFileNameLength - Length(mExtension)) + mExtension;
+  end;
+end;
+
 class function TAtlasAttachFile.SafeFileName(const AName: string): string;
 var
   mIndex: Integer;
@@ -200,7 +217,7 @@ begin
   begin
     Result := 'anhang';
   end;
-  Result := Copy(Result, 1, cMaxFileNameLength);
+  Result := ShortName(Result);
 end;
 
 class function TAtlasAttachFile.CreateImage(AKind: TAtlasAttachKind; const AName: string;

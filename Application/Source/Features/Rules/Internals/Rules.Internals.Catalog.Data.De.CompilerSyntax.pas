@@ -62,7 +62,8 @@ const
     '      "name": "Bedingungsausdruck vor Delphi 13",',
     '      "description": "Den Bedingungsausdruck X := if C then A else B gibt es erst ab Delphi 13; ein Projekt, das noch mit Delphi 12 oder älter übersetzen muss, scheitert hier (wie E2029). Gemeldet wir' +
     'd der äußerste Ausdruck, nicht in Zweigen von {$IF}, die nach CompilerVersion, RTLVersion, VERnnn oder Declared fragen. Ohne bekannte Delphi-Version still. Korrektur (auch für die ganze Unit): in eine' +
-    ' if-Anweisung umwandeln, die Anweisung je Zweig wiederholt; nicht angeboten, wenn der Rest der Anweisung Seiteneffekte hat."',
+    ' if-Anweisung umwandeln, die Anweisung je Zweig wiederholt; nicht angeboten, wenn der Rest der Anweisung Seiteneffekte hat. Die Sammelkorrektur wandelt nur um, was der ganze Wert einer Zuweisung, eine' +
+    's Exit oder einer Inline-Variablen ist; als Argument könnte jeder Zweig eine andere Überladung wählen."',
     '    },',
     '{',
     '      "id": "comparison-as-statement",',

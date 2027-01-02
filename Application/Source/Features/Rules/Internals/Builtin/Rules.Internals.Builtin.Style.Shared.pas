@@ -19,7 +19,8 @@ type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TStyleText = (BoolCompareTitle, AssignedFreeTitle, ToFreeAndNil, RemoveCheck, AssignedFree, RaiseFinallyTitle,
     RaiseFinally, ParensTitle, Parens, RemoveParens, BeginEndTitle, BeginEnd, RemoveBeginEnd, WithHides, IfBoolTitle,
-    IfBool, CaseCompareTitle, CaseCompare, MagicTitle, IntroduceConstant, Magic, BoolCompare, ReplaceWith);
+    IfBool, CaseCompareTitle, CaseCompare, MagicTitle, IntroduceConstant, Magic, BoolCompare, ReplaceWith,
+    WithTitle);
 
 const
   cTexts: array[TStyleText] of TAtlasText = (
@@ -52,7 +53,8 @@ const
     (De: 'Zahl %s ohne Namen; als Konstante wird klar, was sie bedeutet.';
      En: 'Number %s without name; as a constant it becomes clear what it means.'),
     (De: 'Vergleich mit %s ist überflüssig'; En: 'Comparison with %s is superfluous'),
-    (De: 'Durch %s ersetzen'; En: 'Replace with %s'));
+    (De: 'Durch %s ersetzen'; En: 'Replace with %s'),
+    (De: 'with-Anweisung'; En: 'with statement'));
 
 {$SCOPEDENUMS OFF}
 

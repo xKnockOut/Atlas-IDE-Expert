@@ -52,12 +52,20 @@ uses
   System.Generics.Collections;
 
 type
+  /// <summary>Typ, der in einem anderen deklariert ist, mit dem Namen samt der äußeren (TAussen.TInnen).</summary>
+  TNestedType = record
+    Node: TSyntaxNode;
+    Name: string;
+  end;
+
   /// <summary>Was die Suche aus der Datei braucht: Mitglieder je Name und Namen auf Unit-Ebene.</summary>
   TFileNames = class
   private
     FMembers: TDictionary<string, string>;
     FMethods: TDictionary<string, Boolean>;
     FUnitNames: TDictionary<string, Boolean>;
+    /// <summary>Verschachtelte Typen, die AddMembers gefunden hat.</summary>
+    FNested: TList<TNestedType>;
     procedure AddMembers(AType: TSyntaxNode; const AOwner: string);
     procedure AddNames(const ANames: string; ATarget: TDictionary<string, Boolean>);
   public
@@ -103,6 +111,7 @@ begin
   FMembers := TDictionary<string, string>.Create;
   FMethods := TDictionary<string, Boolean>.Create;
   FUnitNames := TDictionary<string, Boolean>.Create;
+  FNested := TList<TNestedType>.Create;
   mPending := TStack<TSyntaxNode>.Create;
   try
     mPending.Push(ATree.Root);
@@ -132,10 +141,19 @@ begin
   finally
     mPending.Free;
   end;
+  // Erst nach allen äußeren Typen: Bei gleichen Namen nennt die Meldung den äußeren. AddMembers hängt tiefer
+  // verschachtelte Typen hinten an.
+  mIndex := 0;
+  while mIndex < FNested.Count do
+  begin
+    AddMembers(FNested[mIndex].Node, FNested[mIndex].Name);
+    Inc(mIndex);
+  end;
 end;
 
 destructor TFileNames.Destroy;
 begin
+  FNested.Free;
   FUnitNames.Free;
   FMethods.Free;
   FMembers.Free;
@@ -161,6 +179,7 @@ var
   mNode: TSyntaxNode;
   mIndex: Integer;
   mName: string;
+  mNested: TNestedType;
 begin
   mPending := TStack<TSyntaxNode>.Create;
   try
@@ -186,6 +205,12 @@ begin
       // Mitglieder verschachtelter Typen gehören nicht zu diesem Typ.
       if (mNode <> AType) and HasMembers(mNode) then
       begin
+        if mNode.Parent.Kind = TSyntaxKind.TypeDecl then
+        begin
+          mNested.Node := mNode;
+          mNested.Name := AOwner + '.' + mNode.Parent.Name;
+          FNested.Add(mNested);
+        end;
         Continue;
       end;
       for mIndex := mNode.ChildCount - 1 downto 0 do

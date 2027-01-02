@@ -25,6 +25,10 @@ type
     procedure PrefixesFromRules;
     [Test]
     procedure FolderNextToRoleOrFeature;
+    /// <summary>#4621: „Framework“ ist wie „Platform“ ein Ordner der Architektur und kein Name eines
+    /// Features.</summary>
+    [Test]
+    procedure FrameworkIsReserved;
   end;
 
 implementation
@@ -144,6 +148,14 @@ begin
     TAtlasArchitectureRole.Adapters, 'Http'), mFiles, 'C:\P'));
   Assert.AreEqual('C:\P\', TAtlasRoleUnit.FolderFor(Input('Atlas.Common', 'Lsp', TAtlasArchitectureRole.Root,
     'Hover'), mFiles, 'C:\P\'));
+end;
+
+procedure TAtlasRoleUnitTests.FrameworkIsReserved;
+begin
+  Expect(TAtlasRoleUnitProblem.ReservedFeature, TAtlasRoleUnit.Check(Input('Atlas.Common', 'Framework',
+    TAtlasArchitectureRole.Root, '')));
+  Expect(TAtlasRoleUnitProblem.ReservedThing, TAtlasRoleUnit.Check(Input('Atlas.Common', 'Rules',
+    TAtlasArchitectureRole.Root, 'Json.framework')));
 end;
 
 initialization

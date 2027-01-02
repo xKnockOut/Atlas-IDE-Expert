@@ -14,8 +14,8 @@
 /// - Im Quelltext nur in Kommentaren („//“, „{ }“, „(* *)“, damit auch in
 ///   TODO-Kommentaren) und in String-Literalen, die mit dem Commit-Präfix
 ///   (issues.commitPattern, #765, etwa „ATL-123 “) beginnen – das sind
-///   Commit-Nachrichten im Code. Compiler-Direktiven („{$…}“, „(*$…*)“) und
-///   Code zählen nicht.
+///   Commit-Nachrichten im Code. Compiler-Direktiven („{$…}“, „(*$…*)“),
+///   mehrzeilige Zeichenketten (Delphi 12) und Code zählen nicht.
 /// - Der Zustand am Zeilenanfang (in einem mehrzeiligen Kommentar oder nicht)
 ///   hängt von den Zeilen davor ab: States rechnet ihn für alle Zeilen in einem
 ///   Durchgang aus, LineMatches findet dann die Kennungen einer einzelnen
@@ -80,6 +80,10 @@ implementation
 
 uses
   System.Math;
+
+const
+  /// <summary>So viele Hochkommas begrenzen mindestens eine mehrzeilige Zeichenkette.</summary>
+  cMultiQuoteLength = 3;
 
 function IsAsciiLetter(AChar: Char): Boolean;
 begin
@@ -398,6 +402,14 @@ type
     function ClosesParen(AIndex: Integer): Boolean;
     function InBrace: Boolean;
     function InParen: Boolean;
+    /// <summary>In einer mehrzeiligen Zeichenkette: Sie endet in der Zeile, die mit drei Hochkommas beginnt; False in
+    /// jeder anderen.</summary>
+    function InMultiline: Boolean;
+    /// <summary>Beginnt am Hochkomma an Index eine mehrzeilige Zeichenkette (mindestens drei, ungerade viele
+    /// Hochkommas am Zeilenende)?</summary>
+    function OpensMultiline: Boolean;
+    /// <summary>Stelle hinter den Hochkommas ab AIndex.</summary>
+    function QuotesEnd(AIndex: Integer): Integer;
     procedure OpenBrace;
     procedure OpenParen;
     procedure ReadLiteral;
@@ -478,6 +490,37 @@ begin
   end;
 end;
 
+function TLineScanner.QuotesEnd(AIndex: Integer): Integer;
+begin
+  Result := AIndex;
+  while (Result <= Length(Line)) and (Line[Result] = '''') do
+  begin
+    Inc(Result);
+  end;
+end;
+
+function TLineScanner.InMultiline: Boolean;
+var
+  mStart, mEnd: Integer;
+begin
+  mStart := Length(Line) - Length(TrimLeft(Line)) + 1;
+  mEnd := QuotesEnd(mStart);
+  Result := mEnd - mStart >= cMultiQuoteLength;
+  if Result then
+  begin
+    State := TAtlasCodeLinkState.Code;
+    Index := mEnd;
+  end;
+end;
+
+function TLineScanner.OpensMultiline: Boolean;
+var
+  mEnd: Integer;
+begin
+  mEnd := QuotesEnd(Index);
+  Result := (mEnd - Index >= cMultiQuoteLength) and Odd(mEnd - Index) and (Trim(Copy(Line, mEnd, MaxInt)) = '');
+end;
+
 procedure TLineScanner.OpenBrace;
 begin
   if NextIs('$') then
@@ -536,8 +579,8 @@ begin
   Index := mClose + 1;
 end;
 
-/// <summary>Im Code: Anfang von Kommentar oder Literal erkennen; False beim Zeilenkommentar (Rest der Zeile).
-/// </summary>
+/// <summary>Im Code: Anfang von Kommentar oder Literal erkennen; False, wenn der Rest der Zeile dazu
+/// gehört (Zeilenkommentar, mehrzeilige Zeichenkette).</summary>
 function TLineScanner.InCode: Boolean;
 begin
   Result := True;
@@ -557,7 +600,15 @@ begin
     '(':
       OpenParen;
     '''':
-      ReadLiteral;
+      if OpensMultiline then
+      begin
+        State := TAtlasCodeLinkState.MultilineText;
+        Result := False;
+      end
+      else
+      begin
+        ReadLiteral;
+      end;
   else
     Inc(Index);
   end;
@@ -570,6 +621,8 @@ begin
       Result := InBrace;
     TAtlasCodeLinkState.ParenComment, TAtlasCodeLinkState.ParenDirective:
       Result := InParen;
+    TAtlasCodeLinkState.MultilineText:
+      Result := InMultiline;
   else
     Result := InCode;
   end;

@@ -167,7 +167,7 @@ function IsMessageCode(const ACode: string): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := (Length(ACode) = cCodeLength) and CharInSet(UpCase(ACode[1]), ['E', 'W', 'H', 'F']);
+  Result := (Length(ACode) = cCodeLength) and CharInSet(UpCase(ACode[1]), ['E', 'W', 'H', 'F', 'X']);
   for mIndex := 2 to Length(ACode) do
   begin
     Result := Result and CharInSet(ACode[mIndex], ['0'..'9']);
