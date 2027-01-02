@@ -444,6 +444,7 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConditionalSyntax.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.ConflictSyntax.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclarationParts.Tests.pas"/>
+        <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DeclaredTypes.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.Destructors.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DirectiveNames.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.DocComments.Tests.pas"/>
@@ -3210,6 +3211,8 @@
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnit.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.MissingUnitAction.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.SafeDelete.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.ServerEdit.pas"/>
