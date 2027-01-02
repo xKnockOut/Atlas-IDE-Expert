@@ -3171,6 +3171,7 @@ Rules.Providers.MinimalCase.Tests
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
 Atlas.Tests.StringAsserts.Tests
+Atlas.Tests.VcsTools.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
 Atlas.Common.RuntimeFiles.Hashes.Tests
 Core.RuntimeFiles.Tests

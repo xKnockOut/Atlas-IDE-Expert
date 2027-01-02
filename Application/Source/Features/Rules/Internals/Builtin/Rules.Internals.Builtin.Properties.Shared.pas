@@ -86,4 +86,7 @@ const
 
 implementation
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Properties.Shared', cTexts);
+
 end.

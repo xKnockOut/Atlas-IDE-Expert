@@ -58,9 +58,9 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.TempFolder,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Mcp.Internals.Server,
   Mcp.Internals.PromptSources,
   Shell.Composition.Platform,
@@ -302,7 +302,7 @@ var
   mGit: string;
   mRunner: IAtlasVcsRunner;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Mcp.Internals.CoChange.Tests');
   Result := mGit <> '';
   if not Result then
   begin

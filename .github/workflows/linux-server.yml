@@ -432,8 +432,9 @@ jobs:
         run: Tools/Linux/Build-AtlasServer.sh --no-download
 
       - name: Tests unter Free Pascal
-        # Ohne svn bestünden die Tests mit echter SVN-Ablage leer; die Variable macht sie dann rot.
+        # Ohne git oder svn bestünden die Tests mit echter Ablage leer; die Variablen machen sie dann rot.
         env:
+          ATLAS_TESTS_REQUIRE_GIT: 1
           ATLAS_TESTS_REQUIRE_SVN: 1
         run: Tools/Linux/Test-Fpc.sh
 

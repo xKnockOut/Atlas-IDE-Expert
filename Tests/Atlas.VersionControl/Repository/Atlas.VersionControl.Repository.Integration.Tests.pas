@@ -44,8 +44,8 @@ uses
   System.Classes,
   System.IOUtils,
   System.DateUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Switches,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Diagnostics.Guard,
@@ -203,7 +203,7 @@ var
   mChanges: TArray<TAtlasVcsChange>;
   mFirst: TAtlasVcsBlameLine;
 begin
-  mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
+  mGitExe := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Integration.Tests');
   if mGitExe = '' then
   begin
     // git nicht installiert; Prüfung übersprungen
@@ -243,14 +243,9 @@ end;
 /// <summary>svn und svnadmin; False, wenn eines fehlt.</summary>
 function SvnTools(out ASvnExe, ASvnAdmin: string): Boolean;
 begin
-  ASvnExe := TAtlasVcsTools.Find(TAtlasVcsKind.Svn);
-  ASvnAdmin := '';
-  Result := ASvnExe <> '';
-  if Result then
-  begin
-    ASvnAdmin := TPath.Combine(ExtractFilePath(ASvnExe), 'svnadmin.exe');
-    Result := TFile.Exists(ASvnAdmin);
-  end;
+  ASvnExe := TNeededVcsTools.Svn('Atlas.VersionControl.Repository.Integration.Tests');
+  ASvnAdmin := TNeededVcsTools.SvnAdminOf(ASvnExe);
+  Result := ASvnAdmin <> '';
 end;
 
 /// <summary>Ablage unter AFolder mit trunk und branches, Arbeitskopie von trunk in AWorkingCopy mit A.pas und
@@ -487,7 +482,7 @@ var
   mItem: TAtlasUnsavedItem;
   mNowUtc: TDateTime;
 begin
-  mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
+  mGitExe := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Integration.Tests');
   if mGitExe = '' then
   begin
     // git nicht installiert; Prüfung übersprungen
@@ -580,7 +575,7 @@ var
   mFound: TAtlasContinueIncoming;
   mNowUtc: TDateTime;
 begin
-  mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
+  mGitExe := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Integration.Tests');
   if mGitExe = '' then
   begin
     // git nicht installiert; Prüfung übersprungen
@@ -684,7 +679,7 @@ var
   mDeadline: UInt64;
   mGitExe: string;
 begin
-  mGitExe := TAtlasVcsTools.Find(TAtlasVcsKind.Git);
+  mGitExe := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Integration.Tests');
   if mGitExe = '' then
   begin
     // git nicht installiert; Prüfung übersprungen

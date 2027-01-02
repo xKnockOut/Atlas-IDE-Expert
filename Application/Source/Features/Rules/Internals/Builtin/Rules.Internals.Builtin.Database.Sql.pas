@@ -1406,4 +1406,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Database.Sql', cTexts);
+
 end.

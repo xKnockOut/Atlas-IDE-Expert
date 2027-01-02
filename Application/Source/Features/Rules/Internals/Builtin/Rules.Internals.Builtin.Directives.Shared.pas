@@ -150,4 +150,7 @@ begin
   Result := False;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Directives.Shared', cTexts);
+
 end.

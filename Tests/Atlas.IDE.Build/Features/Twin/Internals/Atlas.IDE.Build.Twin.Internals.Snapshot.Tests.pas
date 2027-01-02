@@ -109,9 +109,9 @@ uses
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.IDE.Build.Twin.Internals.CopyFiles,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.Files,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -467,7 +467,7 @@ var
   mGit, mRoot: string;
   mPrepared: TAtlasTwinPrepared;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Atlas.IDE.Build.Twin.Internals.Snapshot.Tests');
   if mGit = '' then
   begin
     Exit;

@@ -67,4 +67,7 @@ implementation
 uses
   System.SysUtils;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.TypeMismatch.Texts', cTexts);
+
 end.

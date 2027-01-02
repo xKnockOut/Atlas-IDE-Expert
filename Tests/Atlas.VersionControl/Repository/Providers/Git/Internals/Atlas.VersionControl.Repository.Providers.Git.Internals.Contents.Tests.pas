@@ -106,11 +106,11 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.TestSupport,
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.VersionControl.Repository.Providers.Git.Internals.Contents,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -202,7 +202,7 @@ procedure TAtlasGitContentsTests.Setup;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Contents-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(FFolder);
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  FGit := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Providers.Git.Internals.Contents.Tests');
   FRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
 end;
 

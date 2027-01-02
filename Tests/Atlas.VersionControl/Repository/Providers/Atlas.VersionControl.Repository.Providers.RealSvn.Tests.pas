@@ -70,11 +70,11 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Providers.Svn,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -133,7 +133,7 @@ procedure TAtlasVcsRealSvnTests.Setup;
 var
   mPath: string;
 begin
-  FSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  FSvn := TNeededVcsTools.Svn('Atlas.VersionControl.Repository.Providers.RealSvn.Tests');
   if SvnAdminOf(FSvn) = '' then
   begin
     FSvn := '';

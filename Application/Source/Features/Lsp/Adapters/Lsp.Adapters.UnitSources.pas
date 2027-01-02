@@ -108,4 +108,7 @@ begin
     TJsonRead.Strings(mOptions, 'units'), TJsonRead.Flag(mOptions, 'all')));
 end;
 
+initialization
+  TAtlasTextTables.Add('Lsp.Adapters.UnitSources', cTexts);
+
 end.

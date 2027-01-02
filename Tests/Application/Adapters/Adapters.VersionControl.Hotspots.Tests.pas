@@ -41,6 +41,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.DateUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
@@ -50,7 +51,6 @@ uses
   Atlas.Common.Hotspots.Analysis,
   Atlas.Common.Hotspots.Service,
   Shell.Composition.Platform,
-  Core.VersionControlChanges,
   Core.VersionControl.TestSupport,
   Adapters.VersionControl.Hotspots;
 
@@ -251,7 +251,7 @@ var
   mEntry: THotspotEntry;
   mFollowed: Integer;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.Hotspots.Tests');
   // Ohne git keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
   if mGit = '' then
   begin
@@ -289,8 +289,8 @@ end;
 /// <summary>git und svn; False, wenn eines (oder svnadmin) fehlt.</summary>
 function SvnTools(out AGit, ASvn: string): Boolean;
 begin
-  AGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
-  ASvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  AGit := TNeededVcsTools.Git('Adapters.VersionControl.Hotspots.Tests');
+  ASvn := TNeededVcsTools.Svn('Adapters.VersionControl.Hotspots.Tests');
   Result := (AGit <> '') and (SvnAdminOf(ASvn) <> '');
 end;
 

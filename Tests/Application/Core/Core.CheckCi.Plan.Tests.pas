@@ -281,11 +281,8 @@ var
   mEntry: TCheckCiTableEntry;
 begin
   mRoot := RepositoryRoot;
-  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
-  if mRoot = '' then
-  begin
-    Exit;
-  end;
+  // Alle Bauwege laufen im Repository: Ohne es prüfte der Test still nichts (#4340).
+  Assert.AreNotEqual('', mRoot, 'Repository über dem Programm nicht gefunden');
   mTable := TCheckCiPlan.ParseTable(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cTableFile.Replace('/', PathDelim)), TEncoding.UTF8));
   Assert.IsTrue(Length(mTable.Entries) > 5);
@@ -342,11 +339,8 @@ var
   mTable: TTextGeneratedTable;
 begin
   mRoot := RepositoryRoot;
-  // Außerhalb des Repositorys keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
-  if mRoot = '' then
-  begin
-    Exit;
-  end;
+  // Alle Bauwege laufen im Repository: Ohne es prüfte der Test still nichts (#4340).
+  Assert.AreNotEqual('', mRoot, 'Repository über dem Programm nicht gefunden');
   mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8));
   Assert.IsTrue(Length(mTable.Files) > 5);

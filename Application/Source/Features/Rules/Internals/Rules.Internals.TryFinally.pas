@@ -457,4 +457,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.TryFinally', cTexts);
+
 end.

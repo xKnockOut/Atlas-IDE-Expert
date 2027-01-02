@@ -84,4 +84,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Ownership.Shared', cTexts);
+
 end.

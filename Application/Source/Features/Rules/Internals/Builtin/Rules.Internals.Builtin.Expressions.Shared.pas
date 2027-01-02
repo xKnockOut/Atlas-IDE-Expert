@@ -86,4 +86,7 @@ implementation
 uses
   System.SysUtils;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Expressions.Shared', cTexts);
+
 end.

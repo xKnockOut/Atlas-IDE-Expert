@@ -70,11 +70,11 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Internals.SvnMerge.Tests,
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.VersionControl.Repository.Providers.Svn,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -244,7 +244,7 @@ var
   end;
 
 begin
-  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  mSvn := TNeededVcsTools.Svn('Atlas.VersionControl.Repository.LineOrigin.Tests');
   if SvnAdminOf(mSvn) = '' then
   begin
     Exit;
@@ -306,7 +306,7 @@ var
   end;
 
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Atlas.VersionControl.Repository.LineOrigin.Tests');
   if mGit = '' then
   begin
     Exit;

@@ -23,6 +23,9 @@ type
     destructor Destroy; override;
     /// <summary>Fügt den Arbeitsbereich „Ordner“ unter Root hinzu.</summary>
     procedure AddWorkspace;
+    /// <summary>Fügt den Arbeitsbereich AName für den Ordner ARoot hinzu und lädt ihn mit dem Text AGlobal der
+    /// globalen settings.json.</summary>
+    procedure LoadWorkspace(const ARoot, AName, AGlobal: string);
     /// <summary>Einstellungen der Arbeitsbereiche.</summary>
     property Settings: TCoreWorkspaceSettings read FSettings;
     /// <summary>Dienste für die Datenquellen.</summary>
@@ -108,11 +111,26 @@ begin
   inherited;
 end;
 
+/// <summary>Arbeitsbereich AName für den Ordner ARoot, noch ohne Einstellungen.</summary>
+function NewWorkspace(const ARoot, AName: string): TCoreWorkspace;
+begin
+  Result := TCoreWorkspace.Create(ARoot, AName, TCoreWorkspaceServices.Create(TDocumentStore.Create,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
+end;
+
 procedure TWorkspaceSourcesBench.AddWorkspace;
 begin
-  FRegistry.Add(TCoreWorkspace.Create(FRoot, 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
-    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil))));
+  FRegistry.Add(NewWorkspace(FRoot, 'Ordner'));
+end;
+
+procedure TWorkspaceSourcesBench.LoadWorkspace(const ARoot, AName, AGlobal: string);
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  mWorkspace := NewWorkspace(ARoot, AName);
+  FRegistry.Add(mWorkspace);
+  mWorkspace.Load(AGlobal);
 end;
 
 end.

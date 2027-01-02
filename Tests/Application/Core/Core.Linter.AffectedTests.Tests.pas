@@ -58,12 +58,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.Files,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
   Core.Linter.AffectedTests,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform,
   Shell.Linter;
 
@@ -140,7 +140,7 @@ function TLinterAffectedTestsTests.CommitProject(out AGit: string): Boolean;
 var
   mRunner: IAtlasVcsRunner;
 begin
-  AGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  AGit := TNeededVcsTools.Git('Core.Linter.AffectedTests.Tests');
   Result := AGit <> '';
   if not Result then
   begin

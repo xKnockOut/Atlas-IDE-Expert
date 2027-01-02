@@ -81,12 +81,12 @@ uses
   Atlas.Text.Files,
   Atlas.Common.Findings.Contract,
   Atlas.Common.History.ChangedFiles,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.Files,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine,
   Core.Linter.Changes,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform,
   Shell.Linter;
 
@@ -156,7 +156,7 @@ var
   mGit: string;
   mRunner: IAtlasVcsRunner;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.Linter.Changes.Tests');
   Result := mGit <> '';
   if not Result then
   begin
@@ -234,7 +234,7 @@ begin
   begin
     Exit;
   end;
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.Linter.Changes.Tests');
   mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
   WriteFile('Meine Units/B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
   for mSetting in TArray<string>.Create('atlas.test', 'diff.mnemonicPrefix', 'diff.noprefix') do
