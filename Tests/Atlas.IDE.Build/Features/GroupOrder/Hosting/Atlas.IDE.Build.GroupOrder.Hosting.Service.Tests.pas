@@ -370,7 +370,7 @@ begin
   Assert.AreEqual(0, Integer(FMessages.Count));
   Check(True);
   Assert.AreEqual(1, Integer(FMessages.Count));
-  Assert.IsTrue(Pos('Server', FMessages[0]) + Pos('server', FMessages[0]) > 0, FMessages[0]);
+  Assert.IsTrue(Pos('Grp.groupproj', FMessages[0]) > 0, FMessages[0]);
 end;
 
 end.

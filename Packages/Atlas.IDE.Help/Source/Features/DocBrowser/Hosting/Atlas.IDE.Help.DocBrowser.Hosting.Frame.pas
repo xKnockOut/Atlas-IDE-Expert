@@ -72,6 +72,15 @@ type
       SearchTimer: TTimer;
     end;
 
+    /// <summary>Oberste Ebene des Baums.</summary>
+    TRoots = record
+      /// <summary>Units, Projekte und Ordner bzw. Treffer der Suche.</summary>
+      Nodes: TArray<TAtlasDocNode>;
+      /// <summary>Flache Trefferliste? Dann hängt AddChildren nichts an, auch wenn FChildren die Kinder der Unit
+      /// aus der Ordneransicht noch kennt.</summary>
+      Flat: Boolean;
+    end;
+
     /// <summary>Ereignisse der Steuerelemente; gehört dem Frame.</summary>
     TEvents = class(TComponent)
     private
@@ -125,12 +134,9 @@ type
     FHandlers: TAtlasDocBrowserHandlers;
     /// <summary>Gezeigte Knoten; TTreeNode.Data ist die Nummer darin.</summary>
     FNodes: TList<TAtlasDocNode>;
-    /// <summary>Wurzeln (Units bzw. Treffer) und geladene Kinder je Schlüssel; daraus baut CreateWnd neu.</summary>
-    FRoots: TArray<TAtlasDocNode>;
+    /// <summary>Wurzeln und geladene Kinder je Schlüssel; daraus baut CreateWnd neu.</summary>
+    FRoots: TRoots;
     FChildren: TDictionary<string, TArray<TAtlasDocNode>>;
-    /// <summary>Zeigt der Baum die flache Trefferliste? Dann hängt AddChildren nichts an, auch wenn FChildren die
-    /// Kinder der Unit aus der Ordneransicht noch kennt.</summary>
-    FFlat: Boolean;
     FSelectedKey: string;
     FUpdating: Boolean;
     /// <summary>Maustasten 4 und 5 (WM_APPCOMMAND Zurück/Vor) blättern im Verlauf.</summary>
@@ -817,7 +823,7 @@ var
   mChild: TAtlasDocNode;
   mNode: TTreeNode;
 begin
-  if FFlat or not FChildren.TryGetValue(AKey, mChildren) then
+  if FRoots.Flat or not FChildren.TryGetValue(AKey, mChildren) then
   begin
     Exit;
   end;
@@ -895,7 +901,7 @@ begin
     RememberTree(Self, mExpanded, mTop);
     FParts.Tree.Items.Clear;
     FNodes.Clear;
-    for mRoot in FRoots do
+    for mRoot in FRoots.Nodes do
     begin
       AddChildren(AddNode(nil, mRoot), mRoot.Address.Key);
     end;
@@ -925,8 +931,8 @@ procedure TAtlasDocBrowserFrame.ShowLayout(const ALayout: TAtlasDocLayout);
 var
   mBranch: TAtlasDocBranch;
 begin
-  FFlat := False;
-  FRoots := Copy(ALayout.Roots);
+  FRoots.Flat := False;
+  FRoots.Nodes := Copy(ALayout.Roots);
   for mBranch in ALayout.Branches do
   begin
     FChildren.AddOrSetValue(mBranch.Node.Address.Key, Copy(mBranch.Children));
@@ -938,12 +944,12 @@ procedure TAtlasDocBrowserFrame.ShowHits(const ANodes: TArray<TAtlasDocNode>);
 var
   mIndex: Integer;
 begin
-  FFlat := True;
-  FRoots := Copy(ANodes);
+  FRoots.Flat := True;
+  FRoots.Nodes := Copy(ANodes);
   // Treffer stehen flach; aufklappen gibt es in der Trefferliste nicht.
-  for mIndex := 0 to High(FRoots) do
+  for mIndex := 0 to High(FRoots.Nodes) do
   begin
-    FRoots[mIndex].Expandable := False;
+    FRoots.Nodes[mIndex].Expandable := False;
   end;
   Rebuild;
 end;

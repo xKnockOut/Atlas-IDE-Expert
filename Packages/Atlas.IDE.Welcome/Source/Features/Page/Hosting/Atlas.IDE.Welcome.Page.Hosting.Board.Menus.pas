@@ -129,7 +129,7 @@ begin
   end;
 end;
 
-/// <summary>AText als Teil einer Menübeschriftung: Ein "&" erscheint, statt ein Tastenkürzel zu setzen.</summary>
+/// <summary>AText als Teil einer Menübeschriftung: Ein "&amp;" erscheint, statt ein Tastenkürzel zu setzen.</summary>
 function EscapedForMenu(const AText: string): string;
 begin
   Result := StringReplace(AText, '&', '&&', [rfReplaceAll]);
