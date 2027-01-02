@@ -38,6 +38,8 @@ type
   private
     FAllowMainThread: Boolean;
     FCancelled: TFunc<Boolean>;
+    /// <summary>stdout lesen und wegwerfen statt aufheben.</summary>
+    FDiscardOutput: Boolean;
     /// <summary>True, wenn gar nicht gestartet wird (Hauptthread, Programm fehlt, Abbruch); AOutcome sagt
     /// warum.</summary>
     function Refused(const AExecutable: string; out AOutcome: TAtlasVcsOutcome): Boolean;
@@ -50,6 +52,9 @@ type
     /// <summary>AAllowMainThread: Hauptthread erlauben (Kommandozeile, Tests). ACancelled: zusätzlicher
     /// Abbruch, z. B. TAtlasShutdown.Signalled; nil = keiner.</summary>
     constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>); overload;
+    /// <summary>Wie oben; ADiscardOutput: stdout wird gelesen und verworfen (Output bleibt leer), cMaxOutputBytes gilt
+    /// dann nicht. Für Programme, deren Ergebnis in einer Datei steht.</summary>
+    constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>; ADiscardOutput: Boolean); overload;
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -227,9 +232,16 @@ end;
 
 constructor TAtlasVcsProcessRunner.Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>);
 begin
+  Create(AAllowMainThread, ACancelled, False);
+end;
+
+constructor TAtlasVcsProcessRunner.Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>;
+  ADiscardOutput: Boolean);
+begin
   inherited Create;
   FAllowMainThread := AAllowMainThread;
   FCancelled := ACancelled;
+  FDiscardOutput := ADiscardOutput;
 end;
 
 function TAtlasVcsProcessRunner.Refused(const AExecutable: string; out AOutcome: TAtlasVcsOutcome): Boolean;
@@ -267,6 +279,8 @@ type
     FJob: TAtlasProcessJob;
     FProcess: TProcessInformation;
     FOutput: TPipeBuffer;
+    /// <summary>So viele Bytes von stdout hebt FOutput auf, den Rest verwirft Drain; 0 = nichts.</summary>
+    FOutputLimit: Integer;
     FErrors: TPipeBuffer;
     /// <summary>Legt FInput in eine temporäre Datei, die mit ihrem letzten Handle verschwindet, und öffnet sie am
     /// Anfang; False, wenn das nicht geht.</summary>
@@ -321,6 +335,7 @@ constructor TChildProcess.Create;
 begin
   inherited Create;
   FInputHandle := INVALID_HANDLE_VALUE;
+  FOutputLimit := TAtlasVcsProcessRunner.cMaxOutputBytes + 1;
 end;
 
 destructor TChildProcess.Destroy;
@@ -397,7 +412,7 @@ end;
 
 procedure TChildProcess.DrainAll;
 begin
-  Drain(FOutRead, FOutput, TAtlasVcsProcessRunner.cMaxOutputBytes + 1);
+  Drain(FOutRead, FOutput, FOutputLimit);
   Drain(FErrRead, FErrors, cMaxErrorBytes);
 end;
 
@@ -517,6 +532,10 @@ begin
   mChild := TChildProcess.Create;
   try
     mChild.FInput := AInput;
+    if FDiscardOutput then
+    begin
+      mChild.FOutputLimit := 0;
+    end;
     Result := mChild.Execute(Self, AExecutable, CommandLineOf(AExecutable, AArguments), AWorkingDir, ATimeoutMs,
       ABytes);
   finally

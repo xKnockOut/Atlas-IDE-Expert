@@ -84,7 +84,7 @@ type
   /// <summary>Texte des Abgleichs und des Berichts in beiden Sprachen (#1458).</summary>
   TVulnerabilityText = (Unreachable, Rejected, NoNetwork, Unreadable, TooManyPages, TimeLimit, NotChecked, NoneKnown,
     Incomplete, Unlisted, EndOfLife, Unreliable, WholeProduct, Stale, Counts, Unanswered, UnansweredType, NoRepository,
-    Unsupported);
+    NoUuid, Unsupported);
   /// <summary>Teile der Meldung zu einer Komponente (FindingText).</summary>
   TFindingText = (One, Several, More, Incomplete, Imprecise, WholeProduct, EndOfLife, Unreliable,
     LoadedBy, Stale);
@@ -118,6 +118,7 @@ const
       En: 'OSV.dev does not answer package URLs of type %s'),
     (De: 'die Package-URL nennt kein Repository bei %s mit einem Tag als Fassung';
      En: 'the package URL names no repository at %s with a tag as version'),
+    (De: 'der Package-URL fehlt der Qualifier uuid'; En: 'the package URL lacks the qualifier uuid'),
     (De: 'Von OSV.dev nicht zu beantworten: %d'; En: 'Not answerable by OSV.dev: %d'));
 
   cSeverityTexts: array[TSbomSeverity] of TAtlasText = (
@@ -327,9 +328,13 @@ begin
   begin
     Result := cTexts[TVulnerabilityText.NoRepository].Fmt([mHost]);
   end
+  else if TSbomPackageUrl.LacksUuid(APurl) then
+  begin
+    Result := cTexts[TVulnerabilityText.NoUuid].Text;
+  end
   else
   begin
-    Result := cTexts[TVulnerabilityText.UnansweredType].Fmt([mKind]);
+    Result := cTexts[TVulnerabilityText.UnansweredType].Fmt([TSbomPackageUrl.UnansweredKind(APurl)]);
   end;
 end;
 

@@ -44,6 +44,13 @@ type
     /// <summary>Gleicher Abstand: Prepare geht vor, davon die höchste Version (v2.10.0 nach v2.9.0).</summary>
     [Test]
     procedure HighestPrepareWins;
+    /// <summary>Zwei Prepare-Branches in verschiedenem Abstand (#4353): Es zählt der nähere, auch wenn es eine höhere
+    /// Version gibt; sonst gälten fremde Änderungen als eigene.</summary>
+    [Test]
+    procedure NearestPrepareBeatsHigherVersion;
+    /// <summary>Ein Prepare-Branch nur auf dem eigenen Rechner zählt neben denen unter origin.</summary>
+    [Test]
+    procedure LocalPrepareCountsBesideOrigin;
     /// <summary>Genannter Branch, der inzwischen weiter ist: Es zählt der Abzweig, nicht die Spitze.</summary>
     [Test]
     procedure NamedBranchMeansItsFork;
@@ -159,6 +166,40 @@ begin
   Assert.Contains(TCheckCi.Text(Check('')), '(origin/Prepare/v2.10.0)');
   FRepo.Git(['checkout', '-q', 'main-merging']);
   Assert.AreEqual('origin/Prepare/v2.10.0', Check('').Base.Origin);
+end;
+
+procedure TCheckCiBaseTests.NearestPrepareBeatsHigherVersion;
+var
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Git(['checkout', '-q', '-b', 'Prepare/v2.99.0', FRepo.Start]);
+  FRepo.Put('docs/Neu.md', 'nächste Version');
+  FRepo.Commit('Nächste Version');
+  FRepo.Publish('Prepare/v2.99.0');
+  FRepo.Git(['checkout', '-q', 'feature']);
+  mResult := Check('');
+  Assert.AreEqual(FRepo.Fork, mResult.Base.Commit);
+  Assert.AreEqual('origin/' + TCheckCiRepository.cPrepare, mResult.Base.Origin);
+  Assert.AreEqual(0, Integer(Length(mResult.Generated)), 'die erzeugten Dateien von Prepare sind keine eigenen');
+  // Umgekehrt zählt auf einem Branch der höheren Version diese.
+  FRepo.Git(['checkout', '-q', '-b', 'weiter', 'Prepare/v2.99.0']);
+  Assert.AreEqual('origin/Prepare/v2.99.0', Check('').Base.Origin);
+end;
+
+procedure TCheckCiBaseTests.LocalPrepareCountsBesideOrigin;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Git(['branch', 'Prepare/v2.0.0']);
+  FRepo.Put('docs/Neu.md', 'neu');
+  FRepo.Commit('Neu');
+  Assert.AreEqual('Prepare/v2.0.0', Check('').Base.Origin);
 end;
 
 procedure TCheckCiBaseTests.NamedBranchMeansItsFork;

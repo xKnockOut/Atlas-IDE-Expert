@@ -20,8 +20,9 @@ type
       static;
     /// <summary>Arbeitskopie des Projektordners AFolder; ihre Aufrufe enden mit dem Bau-Zwilling.</summary>
     class function OpenWorkingCopy(AFolder: string): IAtlasVersionControl; static;
-    /// <summary>Prozessläufer, dessen Prozesse mit ACancelled enden.</summary>
-    class function NewRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner; static;
+    /// <summary>Prozessläufer für Testprogramme: Seine Prozesse enden mit ACancelled, ihre Ausgabe verwirft er. Es
+    /// zählt nur der Bericht, und viel Ausgabe beendete sie sonst, bevor er geschrieben ist (#4353).</summary>
+    class function NewTestRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner; static;
   end;
 
 implementation
@@ -35,7 +36,8 @@ uses
 class function TAtlasBuildShellTwinCopies.OpenCancellable(const AFolder: string;
   const ACancelled: TFunc<Boolean>): IAtlasVersionControl;
 begin
-  Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, NewRunner(ACancelled));
+  Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto,
+    TAtlasVcsProcessRunner.Create(False, ACancelled));
 end;
 
 class function TAtlasBuildShellTwinCopies.OpenWorkingCopy(AFolder: string): IAtlasVersionControl;
@@ -43,9 +45,9 @@ begin
   Result := TAtlasVersionControl.Open(AFolder, TAtlasVcsProvider.Auto, TAtlasVcsProcessRunner.Create);
 end;
 
-class function TAtlasBuildShellTwinCopies.NewRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
+class function TAtlasBuildShellTwinCopies.NewTestRunner(const ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
 begin
-  Result := TAtlasVcsProcessRunner.Create(False, ACancelled);
+  Result := TAtlasVcsProcessRunner.Create(False, ACancelled, True);
 end;
 
 end.

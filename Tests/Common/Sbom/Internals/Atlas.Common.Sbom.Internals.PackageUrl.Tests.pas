@@ -35,6 +35,12 @@ type
     /// <summary>Paketregister gehen als Package-URL hinaus, ohne Unterpfad und Qualifier außer distro.</summary>
     [Test]
     procedure RegistriesAreAskedWithoutQualifiers;
+    /// <summary>Julia nur mit uuid (#4353): Ohne sie lehnt OSV.dev die Anfrage ab.</summary>
+    [Test]
+    procedure JuliaIsAskedWithItsUuid;
+    /// <summary>Alpine nie (#4353), andere Distributionen mit apk wie Wolfi schon.</summary>
+    [Test]
+    procedure AlpineIsNotAsked;
     /// <summary>Arten ohne Einträge bei OSV.dev und Texte, die keine Package-URL sind, werden nicht gefragt.</summary>
     [Test]
     procedure OtherKindsAreNotAsked;
@@ -125,6 +131,24 @@ begin
   Assert.AreEqual('pkg:deb/debian/curl@7.74.0-1.3?distro=debian-11',
     KeyOf('pkg:deb/debian/curl@7.74.0-1.3?arch=source&distro=debian-11'));
   Assert.AreEqual('pkg:npm/%40angular/core@17.0.1', KeyOf('pkg:npm/%40angular/core@17.0.1'));
+end;
+
+procedure TSbomPackageUrlTests.JuliaIsAskedWithItsUuid;
+const
+  cUuid = '?uuid=cd3eb016-35fb-5094-929b-558a96fad6f3';
+begin
+  Assert.AreEqual('pkg:julia/HTTP@1.0.0' + cUuid, KeyOf('pkg:julia/HTTP@1.0.0' + cUuid));
+  Assert.AreEqual('pkg:julia/HTTP@1.0.0' + cUuid,
+    KeyOf('pkg:julia/HTTP@1.0.0' + cUuid + '&repository_url=https://julia.firma.example#src'));
+  Assert.AreEqual('', KeyOf('pkg:julia/HTTP@1.0.0'));
+  Assert.AreEqual('', KeyOf('pkg:julia/HTTP@1.0.0?uuid='));
+end;
+
+procedure TSbomPackageUrlTests.AlpineIsNotAsked;
+begin
+  Assert.AreEqual('', KeyOf('pkg:apk/alpine/openssl@3.1.0-r0?distro=alpine-3.18'));
+  Assert.AreEqual('', KeyOf('pkg:apk/Alpine/openssl@3.1.0-r0'));
+  Assert.AreEqual('pkg:apk/wolfi/openssl@3.1.0-r0', KeyOf('pkg:apk/wolfi/openssl@3.1.0-r0?arch=x86_64'));
 end;
 
 procedure TSbomPackageUrlTests.OtherKindsAreNotAsked;

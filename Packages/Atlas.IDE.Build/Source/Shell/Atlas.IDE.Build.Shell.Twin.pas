@@ -232,7 +232,8 @@ end;
 /// Bau-Zwilling.</summary>
 function RunInBackground(const AWork, ADone: TProc): Boolean;
 begin
-  Result := (GBackground <> nil) and GBackground.Run(AWork, ADone);
+  // Schaltet die Sicherung die Funktion währenddessen ab, bliebe der Ablauf ohne ADone auf „läuft“ stehen (#4353).
+  Result := (GBackground <> nil) and GBackground.RunAndDeliver(AWork, ADone);
 end;
 
 /// <summary>Dienste für Kopie und Tests.</summary>
@@ -244,7 +245,7 @@ begin
   Result.Buffers := TAtlasTwinIdeBuffers.Create;
   Result.Background := RunInBackground;
   Result.OpenCopy := TAtlasBuildShellTwinCopies.OpenCancellable;
-  Result.NewRunner := TAtlasBuildShellTwinCopies.NewRunner;
+  Result.NewRunner := TAtlasBuildShellTwinCopies.NewTestRunner;
   Result.Message := HostMessage;
 end;
 

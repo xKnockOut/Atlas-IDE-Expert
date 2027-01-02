@@ -4,7 +4,8 @@
 /// Projekts, Marke der Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe,
 /// eigener Build oder Debugger) und lässt TAtlasTwinAuto entscheiden. Zu einer neuen Marke fragt
 /// TAtlasTwinRevisionWatch im Hintergrund nach Branch und Revision, der nächste Takt entscheidet damit. Ein Lauf auf
-/// Befehl (Start) gilt auch der Entscheidung als gebaut.</remarks>
+/// Befehl (Start) gilt auch der Entscheidung als gebaut; endet er schon in der Vorbereitung mit einem Fehler (eine
+/// andere IDE baut dieselbe Kopie), holt der Auslöser seinen Stand nach (#4353).</remarks>
 unit Atlas.IDE.Build.Twin.Providers.Triggers;
 
 interface
@@ -32,6 +33,11 @@ type
     FWatch: TAtlasTwinRevisionWatch;
     /// <summary>Speichervorgänge seit dem Anlegen.</summary>
     FSaves: Integer;
+    /// <summary>Ein Lauf auf Befehl begann, sein Ausgang ist noch nicht bewertet.</summary>
+    FByHand: Boolean;
+    /// <summary>Bewertet einen beendeten Lauf auf Befehl: Kam er nicht über die Vorbereitung hinaus, gilt sein Stand
+    /// nicht als gebaut. Bricht der Benutzer ihn ab, schon.</summary>
+    procedure SettleStart(const AFlow: IAtlasTwinFlow);
     /// <summary>Die Entscheidung passend zur Einstellung; bei geänderter Einstellung neu, ohne Gedächtnis.</summary>
     procedure FollowSetting;
     /// <summary>Was die Entscheidung über einen automatischen Lauf wissen muss.</summary>
@@ -85,6 +91,7 @@ begin
     Exit;
   end;
   FreeAndNil(FAuto);
+  FByHand := False;
   FTrigger := mTrigger;
   FAuto := TAtlasTwinAuto.Create(mTrigger, cQuietMs);
 end;
@@ -98,9 +105,27 @@ begin
   Result.Busy := FHost.Busy();
 end;
 
+procedure TAtlasTwinTriggers.SettleStart(const AFlow: IAtlasTwinFlow);
+var
+  mState: TAtlasTwinRunState;
+begin
+  if not FByHand or AFlow.Running then
+  begin
+    Exit;
+  end;
+  FByHand := False;
+  mState := AFlow.State;
+  // Erst nach der Vorbereitung beginnt ein Ziel.
+  if (mState.Target = 0) and (mState.Error <> '') and not mState.Cancelled then
+  begin
+    FAuto.Revoke;
+  end;
+end;
+
 procedure TAtlasTwinTriggers.Poll(const AFlow: IAtlasTwinFlow);
 begin
   FollowSetting;
+  SettleStart(AFlow);
   if FTrigger = TAtlasTwinTrigger.Manual then
   begin
     Exit;
@@ -118,12 +143,14 @@ var
 begin
   // Vor dem Start gelesen: Was sich danach ändert, ist noch nicht gebaut.
   FollowSetting;
+  SettleStart(AFlow);
   mState := ReadState;
   Result := AFlow.Start;
   if Result then
   begin
     // Sonst bräche der nächste Takt den Lauf ab oder baute denselben Stand noch einmal.
-    FAuto.Remember(mState);
+    FAuto.BeginByHand(mState);
+    FByHand := True;
   end;
 end;
 

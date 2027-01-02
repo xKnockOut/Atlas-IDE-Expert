@@ -52,9 +52,9 @@ const
     (De: 'nur diese Plugin-Packages (ganzer Name, z. B. Atlas.IDE.Designer); leer = alle geänderten';
     En: 'only these plugin packages (full name, e.g. Atlas.IDE.Designer); empty = all changed ones'),
     (De: 'Branch, Tag oder Commit, dessen Abzweig der Vergleichsstand ist; leer = nächster Abzweig von Prepare/v* ' +
-    '(höchste Version), main-merging oder main';
+    '(bei gleichem Abstand die höchste Version), main-merging oder main';
     En: 'Branch, tag or commit whose branch point is the base; empty = nearest branch point from Prepare/v* ' +
-    '(highest version), main-merging or main'),
+    '(at the same distance the highest version), main-merging or main'),
     (De: 'text (Vorgabe) oder json mit denselben Feldern'; En: 'text (default) or json with the same fields'),
     (De: 'Erzeugte Dateien (#3855): jede Datei, die die CI selbst schreibt (Regelkatalog, Einstellungs- und ' +
     'Konfigurationsdoku, Schema-Units; Liste Tools/CI/generated-files.json, dieselbe wie ' +

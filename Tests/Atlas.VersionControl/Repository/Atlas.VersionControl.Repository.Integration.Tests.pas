@@ -33,6 +33,10 @@ type
     procedure GitIncomingCommitsOnEditedFiles;
     [Test]
     procedure RunnerRefusesMainThreadAndHonoursTimeout;
+    /// <summary>Über der Grenze beendet der Läufer den Prozess; verwirft er die Ausgabe (#4353), läuft er zu Ende.
+    /// </summary>
+    [Test]
+    procedure DiscardedOutputDoesNotEndTheProcess;
     [Test]
     procedure WorkerRunsInBackgroundAndDeliversInMainThread;
   end;
@@ -643,6 +647,28 @@ begin
   mAnswer := mRunner.Run(mPing, ['-n', '1', '127.0.0.1'], '', 10000);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome);
   Assert.IsTrue(Length(mAnswer.Output) > 0, 'stdout gelesen');
+end;
+
+procedure TAtlasVcsIntegrationTests.DiscardedOutputDoesNotEndTheProcess;
+var
+  mRunner: IAtlasVcsRunner;
+  mPowerShell: string;
+  mArguments: TArray<string>;
+  mAnswer: TAtlasVcsRunResult;
+begin
+  mPowerShell := TPath.Combine(GetEnvironmentVariable('SystemRoot'), 'System32\WindowsPowerShell\v1.0\powershell.exe');
+  // 70 MB, mehr als TAtlasVcsProcessRunner.cMaxOutputBytes.
+  mArguments := TArray<string>.Create('-NoProfile', '-Command',
+    '$t = ''x'' * 1MB; 1..70 | ForEach-Object { [Console]::Out.Write($t) }; exit 3');
+  mRunner := TAtlasVcsProcessRunner.Create(True, nil);
+  mAnswer := mRunner.Run(mPowerShell, mArguments, '', 120000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mAnswer.Outcome, 'beendet');
+  Assert.IsTrue(mAnswer.OutputTooLarge);
+  mRunner := TAtlasVcsProcessRunner.Create(True, nil, True);
+  mAnswer := mRunner.Run(mPowerShell, mArguments, '', 120000);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mAnswer.Outcome, 'zu Ende gelaufen');
+  Assert.AreEqual(3, mAnswer.ExitCode);
+  Assert.AreEqual(0, Integer(Length(mAnswer.Output)));
 end;
 
 /// <summary>Arbeitskopie des Repositorys, in dem die Tests laufen, mit dem Läufer der IDE.</summary>

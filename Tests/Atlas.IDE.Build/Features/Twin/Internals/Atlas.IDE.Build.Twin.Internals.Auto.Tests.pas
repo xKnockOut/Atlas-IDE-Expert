@@ -65,6 +65,15 @@ type
     /// <summary>Der von Hand gebaute Stand löst nicht noch einmal aus.</summary>
     [Test]
     procedure RememberedStateDoesNotFire;
+    /// <summary>Kam ein Start von Hand nicht bis zum Bau (#4353), löst sein Stand aus; bis dahin nicht.</summary>
+    [Test]
+    procedure RevokedStartFiresAgain;
+    /// <summary>War derselbe Stand schon gebaut, bleibt er es auch nach einem gescheiterten Start.</summary>
+    [Test]
+    procedure RevokedStartKeepsWhatWasBuiltBefore;
+    /// <summary>Hat der Auslöser inzwischen selbst einen neueren Stand gebaut, gilt dieser.</summary>
+    [Test]
+    procedure RevokeAfterANewerStateDoesNothing;
     /// <summary>git gc, svn cleanup oder ein gelöschter anderer Branch ändern nur die Marke.</summary>
     [Test]
     procedure NewMarkerWithTheSameRevisionDoesNotFire;
@@ -127,6 +136,54 @@ begin
     begin
       Result := mAuto.Poll(mState) or Result;
     end;
+  finally
+    mAuto.Free;
+  end;
+end;
+
+procedure TAtlasTwinAutoTests.RevokedStartFiresAgain;
+var
+  mAuto: TAtlasTwinAuto;
+begin
+  mAuto := TAtlasTwinAuto.Create(TAtlasTwinTrigger.Commit, cQuietMs);
+  try
+    mAuto.Poll(State('1', 0, cQuietMs, False));
+    mAuto.BeginByHand(State('2', 0, cQuietMs, False));
+    Assert.IsFalse(mAuto.Poll(State('2', 0, cQuietMs, False)), 'der Lauf von Hand bereitet noch vor');
+    mAuto.Revoke;
+    Assert.IsTrue(mAuto.Poll(State('2', 0, cQuietMs, False)));
+    Assert.IsFalse(mAuto.Poll(State('2', 0, cQuietMs, False)), 'höchstens einmal');
+  finally
+    mAuto.Free;
+  end;
+end;
+
+procedure TAtlasTwinAutoTests.RevokedStartKeepsWhatWasBuiltBefore;
+var
+  mAuto: TAtlasTwinAuto;
+begin
+  mAuto := TAtlasTwinAuto.Create(TAtlasTwinTrigger.Commit, cQuietMs);
+  try
+    mAuto.Poll(State('1', 0, cQuietMs, False));
+    mAuto.BeginByHand(State('1', 0, cQuietMs, False));
+    mAuto.Revoke;
+    Assert.IsFalse(mAuto.Poll(State('1', 0, cQuietMs, False)));
+  finally
+    mAuto.Free;
+  end;
+end;
+
+procedure TAtlasTwinAutoTests.RevokeAfterANewerStateDoesNothing;
+var
+  mAuto: TAtlasTwinAuto;
+begin
+  mAuto := TAtlasTwinAuto.Create(TAtlasTwinTrigger.Commit, cQuietMs);
+  try
+    mAuto.Poll(State('1', 0, cQuietMs, False));
+    mAuto.BeginByHand(State('2', 0, cQuietMs, False));
+    Assert.IsTrue(mAuto.Poll(State('3', 0, cQuietMs, False)));
+    mAuto.Revoke;
+    Assert.IsFalse(mAuto.Poll(State('3', 0, cQuietMs, False)));
   finally
     mAuto.Free;
   end;

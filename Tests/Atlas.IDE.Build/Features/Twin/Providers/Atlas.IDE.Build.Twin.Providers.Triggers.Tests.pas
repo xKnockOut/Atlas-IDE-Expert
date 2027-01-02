@@ -17,6 +17,10 @@ type
     FStarts: Integer;
     FRetriggers: Integer;
     FRefuses: Boolean;
+    /// <summary>Läuft der Lauf noch?</summary>
+    FRunning: Boolean;
+    /// <summary>Stand, den er meldet.</summary>
+    FState: TAtlasTwinRunState;
   public
     /// <inheritdoc/>
     function Start: Boolean;
@@ -66,6 +70,14 @@ type
     procedure RefusedRunByHandDoesNotCount;
     [Test]
     procedure ChangedSettingForgetsTheState;
+    /// <summary>Ein Start von Hand scheitert an der belegten Kopie (#4353): Der Auslöser holt den Stand nach, aber
+    /// nicht, solange der Lauf noch vorbereitet.</summary>
+    [Test]
+    procedure FailedPreparationByHandIsMadeUpFor;
+    /// <summary>Scheitert der Lauf erst nach der Vorbereitung oder bricht der Benutzer ihn ab, gilt der Stand als
+    /// gebaut.</summary>
+    [Test]
+    procedure LaterFailureAndCancelCountAsBuilt;
   end;
 
 implementation
@@ -102,12 +114,12 @@ end;
 
 function TFakeTwinFlow.Running: Boolean;
 begin
-  Result := False;
+  Result := FRunning;
 end;
 
 function TFakeTwinFlow.State: TAtlasTwinRunState;
 begin
-  Result := Default(TAtlasTwinRunState);
+  Result := FState;
 end;
 
 { TAtlasTwinTriggersTests }
@@ -218,6 +230,38 @@ begin
   FTrigger := 'idle';
   FTriggers.Poll(FFlowRef);
   Assert.AreEqual(0, FFlow.FRetriggers, 'der erste Takt nach dem Wechsel merkt nur den Stand');
+end;
+
+procedure TAtlasTwinTriggersTests.FailedPreparationByHandIsMadeUpFor;
+begin
+  FTriggers.Poll(FFlowRef);
+  FTriggers.FileSaved;
+  Assert.IsTrue(FTriggers.Start(FFlowRef));
+  FFlow.FRunning := True;
+  FTriggers.Poll(FFlowRef);
+  Assert.AreEqual(0, FFlow.FRetriggers, 'derselbe Stand wird gerade vorbereitet');
+  FFlow.FRunning := False;
+  FFlow.FState.Error := 'Kopie belegt';
+  FTriggers.Poll(FFlowRef);
+  FTriggers.Poll(FFlowRef);
+  Assert.AreEqual(1, FFlow.FRetriggers);
+end;
+
+procedure TAtlasTwinTriggersTests.LaterFailureAndCancelCountAsBuilt;
+begin
+  FTriggers.Poll(FFlowRef);
+  FTriggers.FileSaved;
+  Assert.IsTrue(FTriggers.Start(FFlowRef));
+  FFlow.FState.Error := 'kein Ergebnis';
+  FFlow.FState.Target := 1;
+  FTriggers.Poll(FFlowRef);
+  Assert.AreEqual(0, FFlow.FRetriggers, 'die Vorbereitung gelang');
+  FTriggers.FileSaved;
+  Assert.IsTrue(FTriggers.Start(FFlowRef));
+  FFlow.FState := Default(TAtlasTwinRunState);
+  FFlow.FState.Cancelled := True;
+  FTriggers.Poll(FFlowRef);
+  Assert.AreEqual(0, FFlow.FRetriggers, 'abgebrochen heißt: nicht von selbst neu');
 end;
 
 initialization

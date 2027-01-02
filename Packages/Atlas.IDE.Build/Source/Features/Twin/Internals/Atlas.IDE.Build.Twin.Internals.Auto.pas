@@ -15,8 +15,9 @@
 /// Der erste Takt und jeder Takt mit einem anderen Projektordner merken sich nur den Stand: Der Start der IDE und das
 /// Öffnen, Wechseln oder Schließen eines Projekts bauen nicht. Läuft in der eigenen IDE ein Build oder der Debugger,
 /// wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus; auch ein
-/// Start von Hand merkt ihn als gebaut (Remember). Läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab
-/// und beginnt neu (IAtlasTwinFlow.Retrigger).
+/// Start von Hand merkt ihn (BeginByHand), nimmt ihn aber zurück, wenn der Lauf nicht bis zum Bau kommt (Revoke,
+/// #4353). Läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab und beginnt neu
+/// (IAtlasTwinFlow.Retrigger).
 /// </remarks>
 unit Atlas.IDE.Build.Twin.Internals.Auto;
 
@@ -58,6 +59,10 @@ type
     FRevision: string;
     /// <summary>Speichervorgänge im gemerkten Stand.</summary>
     FSaves: Integer;
+    /// <summary>Gemerkter Stand vor einem Start von Hand, den Revoke wiederherstellt.</summary>
+    FBefore: TAtlasTwinAutoState;
+    /// <summary>Gilt FBefore?</summary>
+    FHasBefore: Boolean;
     /// <summary>Übernimmt die Antwort zum gemerkten Stand; dieselbe Antwort zu einer neuen Marke heißt, dass AState
     /// noch der gemerkte Stand ist.</summary>
     procedure TakeAnswer(const AState: TAtlasTwinAutoState);
@@ -69,8 +74,13 @@ type
     constructor Create(ATrigger: TAtlasTwinTrigger; AQuietMs: Cardinal);
     /// <summary>True: jetzt bauen (bzw. den laufenden Bau neu beginnen); der Stand gilt dann als gebaut.</summary>
     function Poll(const AState: TAtlasTwinAutoState): Boolean;
-    /// <summary>Merkt AState als gebaut: Er löst nicht mehr aus. Auch für einen Start von Hand.</summary>
+    /// <summary>Merkt AState als gebaut: Er löst nicht mehr aus.</summary>
     procedure Remember(const AState: TAtlasTwinAutoState);
+    /// <summary>Ein Start von Hand baut AState: wie Remember, bis Revoke ihn zurücknimmt.</summary>
+    procedure BeginByHand(const AState: TAtlasTwinAutoState);
+    /// <summary>Der Start von Hand kam nicht bis zum Bau: Es gilt wieder der Stand davor. Wirkungslos, wenn seitdem ein
+    /// anderer Stand gemerkt wurde.</summary>
+    procedure Revoke;
     /// <summary>manual, commit oder idle (ohne Groß-/Kleinschreibung); sonst manual.</summary>
     class function ParseTrigger(const AText: string): TAtlasTwinTrigger; static;
   end;
@@ -133,8 +143,32 @@ begin
   end;
 end;
 
+procedure TAtlasTwinAuto.BeginByHand(const AState: TAtlasTwinAutoState);
+var
+  mBefore: TAtlasTwinAutoState;
+begin
+  mBefore := Default(TAtlasTwinAutoState);
+  mBefore.Folder := FFolder;
+  mBefore.Marker := FMarker;
+  mBefore.AnsweredMarker := FMarker;
+  mBefore.Revision := FRevision;
+  mBefore.Saves := FSaves;
+  Remember(AState);
+  FBefore := mBefore;
+  FHasBefore := True;
+end;
+
+procedure TAtlasTwinAuto.Revoke;
+begin
+  if FHasBefore then
+  begin
+    Remember(FBefore);
+  end;
+end;
+
 procedure TAtlasTwinAuto.Remember(const AState: TAtlasTwinAutoState);
 begin
+  FHasBefore := False;
   FFolder := AState.Folder;
   FMarker := AState.Marker;
   FRevision := '';
