@@ -119,7 +119,7 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint „Ä“'),
-      TAtlasSavedQuery.Create('2', 'Team', '#Unresolved', '', False)));
+      TAtlasSavedQuery.Create('2', 'Team', '#Unresolved', '', False)), True);
   finally
     mBook.Free;
   end;
