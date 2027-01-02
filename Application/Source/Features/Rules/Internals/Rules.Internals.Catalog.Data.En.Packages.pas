@@ -590,9 +590,9 @@ const
     'Ex goes into a field or a unit variable and neither the destructor, BeforeDestruction, the finalization section, a finally block nor a routine from the teardown option calls UnhookWindowsHookEx with i' +
     't; likewise a window procedure that is not set back to the saved one, even if a second control is restored. Routines of the unit that these call count too (up to four levels: Destroy → Cancel → Unhook' +
     '). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, in a program or library everything the main block or a routine it calls rel' +
-    'eases, window procedures of own controls (WndProc overridden, WindowProc := on Self; for the third finding also a method of the class assigned to WindowProc of a published component of the form or of ' +
-    'a field created with Create(Self): they die with the class). Outside packages the messages speak of the program instead of the IDE. Confidence medium. Quick fix for 1: run the body through the first g' +
-    'uard routine or wrap it in try … except with a message via an ILogger field; no quick fix for 2 and 3.",',
+    'eases, window procedures of own controls (WndProc overridden, WindowProc := on Self; for the third finding also a method of the class assigned to WindowProc of a published component of the form or its' +
+    ' base form or of a field created with Create(Self): they die with the class). Outside packages the messages speak of the program instead of the IDE. Confidence medium. Quick fix for 1: run the body th' +
+    'rough the first guard routine or wrap it in try … except with a message via an ILogger field; no quick fix for 2 and 3.",',
     '      "bad": "function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;\nbegin\n  if ACode = HC_ACTION then\n    GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);   // (1)\n  Re' +
     'sult := 1;                                   // (2) CallNextHookEx missing\nend;\n\nprocedure TPicker.Start;\nbegin\n  FHook := SetWindowsHookEx(WH_MOUSE_LL, @PickMouse, HInstance, 0);  // (3) never r' +
     'eleased\nend;",',
@@ -685,9 +685,9 @@ const
     'erface or a virtual method counts only with exactly one body. Every call in the entry point that reaches a call from modalCalls is reported with its shortest chain in the message, even if several call' +
     's get there through the same routine; a name with a dot also matches the type of the receiver (mDialog.Execute with mDialog: TTaskDialog). A field, a variable or a property with such a name is not a c' +
     'all. Silent: everything inside the call of a routine from deferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, ForceQueue and CreateAnonymousThread, TTask.Run, calls on a tim' +
-    'er); anonymous methods and method references passed there run after the event. Routines assigned to an event (On…) or a timer do not count as calls either; anonymous methods passed to other routines (' +
-    'guard routines such as TAtlasGuard.Run) do. The rule does not see conditions (a parameter that turns asking off), so the confidence is medium. No quick fix: ask after the event (queue it to the main t' +
-    'hread and remove it on unload) or before the build.",',
+    'er); anonymous methods and method references passed there run after the event, also an anonymous method from a local variable that is used nowhere else. Routines assigned to an event (On…) or a timer ' +
+    'do not count as calls either; anonymous methods passed to other routines (guard routines such as TAtlasGuard.Run) do. The rule does not see conditions (a parameter that turns asking off), so the confi' +
+    'dence is medium. No quick fix: ask after the event (queue it to the main thread and remove it on unload) or before the build.",',
     '      "bad": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // TrustedBeforeBuild → TAtlasTaskTrust.Check → AskTrus' +
     't → TTaskDialog.Execute\n  if not TrustedBeforeBuild(AProject, True) then\n    ACancel := True;\nend;",',
     '      "good": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // Decide without asking; ask after the event.\n  if n' +
