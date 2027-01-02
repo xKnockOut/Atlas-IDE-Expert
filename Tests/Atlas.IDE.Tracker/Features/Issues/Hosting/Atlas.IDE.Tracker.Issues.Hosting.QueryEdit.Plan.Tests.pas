@@ -33,6 +33,10 @@ type
     /// <summary>Wählen endet an den Rändern der Liste.</summary>
     [Test]
     procedure SelectionStaysInTheList;
+    /// <summary>Nach einem Feldnamen mit Doppelpunkt geht die Liste mit seinen Werten weiter, nach einem Wert
+    /// nicht.</summary>
+    [Test]
+    procedure FieldNameGoesOnWithItsValues;
   end;
 
   /// <summary>Fehlerstellen und ihr Ersatz.</summary>
@@ -261,6 +265,19 @@ begin
   Assert.AreEqual(0, TAtlasQueryEditPlan.Moved(TAtlasQueryKey.PageUp, 2, 3));
   Assert.AreEqual(1, TAtlasQueryEditPlan.Moved(TAtlasQueryKey.Close, 1, 3), 'keine Bewegung');
   Assert.AreEqual(-1, TAtlasQueryEditPlan.Moved(TAtlasQueryKey.Down, -1, 0), 'leere Liste');
+end;
+
+procedure TAtlasQueryListPlanTests.FieldNameGoesOnWithItsValues;
+var
+  mItem: TAtlasQuerySuggestion;
+begin
+  mItem := TAtlasQuerySuggestion.Create('Status', '', TAtlasQueryRange.Create(0, 2));
+  Assert.IsFalse(TAtlasQueryEditPlan.GoesOn(mItem));
+  mItem.Suffix := ': ';
+  Assert.IsTrue(TAtlasQueryEditPlan.GoesOn(mItem), 'Leerzeichen dahinter zählt nicht');
+  mItem.Suffix := '} ';
+  mItem.Prefix := 'Status: {';
+  Assert.IsFalse(TAtlasQueryEditPlan.GoesOn(mItem), 'Doppelpunkt nur davor');
 end;
 
 { TAtlasQueryErrorPlanTests }

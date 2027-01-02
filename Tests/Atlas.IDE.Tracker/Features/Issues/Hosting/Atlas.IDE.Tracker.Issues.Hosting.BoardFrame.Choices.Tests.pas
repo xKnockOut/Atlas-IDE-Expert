@@ -313,6 +313,9 @@ begin
   mLock.Review := 'R';
   Assert.AreEqual('Beginnen', TAtlasBoardMenuText.Caption(TAtlasBoardMenuCommand.Start));
   Assert.AreEqual('Mir zuweisen', TAtlasBoardMenuText.Caption(TAtlasBoardMenuCommand.Assign));
+  Assert.AreEqual('Vorschau', TAtlasBoardMenuText.Caption(TAtlasBoardMenuCommand.Preview));
+  Assert.AreEqual('Im Browser öffnen', TAtlasBoardMenuText.Caption(TAtlasBoardMenuCommand.Browse));
+  Assert.AreEqual('Kennung kopieren', TAtlasBoardMenuText.Caption(TAtlasBoardMenuCommand.Copy));
   Assert.AreEqual('S', TAtlasBoardMenuText.Lock(TAtlasBoardMenuCommand.Start, mLock));
   Assert.AreEqual('R', TAtlasBoardMenuText.Lock(TAtlasBoardMenuCommand.Review, mLock));
   Assert.AreEqual('C', TAtlasBoardMenuText.Lock(TAtlasBoardMenuCommand.Assign, mLock));
