@@ -48,9 +48,10 @@ type
 
   TIndexVerificationResult = record
     UnitName: string;
-    /// <summary>Zahl der verglichenen Schlüssel (Namen mit Umgebung); übereinstimmend = Compared minus die Schlüssel
-    /// mit Abweichung.</summary>
+    /// <summary>Zahl der verglichenen Schlüssel (Namen mit Umgebung), die der Compiler nennt.</summary>
     Compared: Integer;
+    /// <summary>Davon Schlüssel ohne jede Abweichung.</summary>
+    Matching: Integer;
     Deviations: TArray<TIndexDeviation>;
   end;
 
@@ -65,6 +66,8 @@ type
     function UnitCount: Integer;
     /// <summary>Summe der verglichenen Schlüssel aller Units.</summary>
     function ComparedCount: Integer;
+    /// <summary>Summe der Schlüssel ohne Abweichung aller Units.</summary>
+    function MatchingCount: Integer;
     /// <summary>Summe der Abweichungen aller Units.</summary>
     function DeviationCount: Integer;
     /// <summary>Zahl der Abweichungen einer Art.</summary>
@@ -100,7 +103,7 @@ type
     FCompiler: TObjectDictionary<string, TCompilerList>;
     FIndex: TObjectDictionary<string, TIndexList>;
     FInactive: TStringList;
-    FCompared: Integer;
+    FMatching: Integer;
     procedure Report(const ASymbol: string; AKind: TIndexDeviationKind; ALine: Integer; const ACompiler,
       AIndex: string);
     procedure AddCompiler(const ASymbol: TCompilerSymbol);
@@ -519,7 +522,7 @@ begin
   end;
   if FDeviations.Count = mBefore then
   begin
-    Inc(FCompared);
+    Inc(FMatching);
   end;
 end;
 
@@ -572,6 +575,7 @@ begin
   ReportOnlyInIndex;
   Result.UnitName := FUnitName;
   Result.Compared := FCompiler.Count;
+  Result.Matching := FMatching;
   Result.Deviations := FDeviations.ToArray;
   TArray.Sort<TIndexDeviation>(Result.Deviations, TComparer<TIndexDeviation>.Construct(
     function(const ALeft, ARight: TIndexDeviation): Integer
@@ -601,6 +605,17 @@ begin
   for mResult in Results do
   begin
     Inc(Result, mResult.Compared);
+  end;
+end;
+
+function TIndexVerificationRun.MatchingCount: Integer;
+var
+  mResult: TIndexVerificationResult;
+begin
+  Result := 0;
+  for mResult in Results do
+  begin
+    Inc(Result, mResult.Matching);
   end;
 end;
 

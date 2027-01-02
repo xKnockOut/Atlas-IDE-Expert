@@ -47,7 +47,7 @@ uses
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
   TSchemaCheckText = (MatchesNoneOfTheAllowed, Value, IsNotAllowed, LessThan, GreaterThan, Missing, UnknownKey,
-    BelongsInTheSettings, Expected, NotAValidJSONObject, SchemaNotReadable);
+    BelongsInTheSettings, Expected, NotAValidJSONObject, SchemaNotReadable, Root);
 {$SCOPEDENUMS OFF}
 
 const
@@ -62,7 +62,8 @@ const
     (De: 'gehört in die Einstellungen "'; En: 'belongs in the settings "'),
     (De: 'erwartet '; En: 'expected '),
     (De: 'kein gültiges JSON-Objekt'; En: 'not a valid JSON object'),
-    (De: 'Schema nicht lesbar'; En: 'schema not readable'));
+    (De: 'Schema nicht lesbar'; En: 'schema not readable'),
+    (De: '(Wurzel)'; En: '(root)'));
 
 function IsText(AValue: TJSONValue): Boolean;
 begin
@@ -177,7 +178,7 @@ begin
   mPath := APath;
   if mPath = '' then
   begin
-    mPath := '(Wurzel)';
+    mPath := cTexts[TSchemaCheckText.Root].Text;
   end;
   AIssues := AIssues + [mPath + ': ' + AMessage];
 end;

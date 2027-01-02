@@ -25,6 +25,9 @@ type
     procedure DescribeNamesModulesAndResolvesAtlasFrames;
     [Test]
     procedure SymbolizeAcceptsHangFrames;
+    /// <summary>#4608: Auch Rahmen der Modul-Packages zählen als Atlas.</summary>
+    [Test]
+    procedure ModuleRangesTakeAtlasModulesOnly;
   end;
 
 implementation
@@ -206,6 +209,36 @@ begin
       'Atlas.IDE.Expert370.bpl'));
   finally
     mMap.Free;
+  end;
+end;
+
+procedure TAtlasStackRingTests.ModuleRangesTakeAtlasModulesOnly;
+var
+  mBase, mEditor, mRtl: TAtlasModuleRange;
+  mRanges: TAtlasModuleRanges;
+begin
+  mBase := Default(TAtlasModuleRange);
+  mBase.Name := 'Atlas.IDE.Base370.bpl';
+  mBase.Base := $10000;
+  mBase.Size := $1000;
+  mEditor := mBase;
+  mEditor.Name := 'atlas.ide.editor370.bpl';
+  mEditor.Base := $20000;
+  mRtl := mBase;
+  mRtl.Name := 'rtl370.bpl';
+  mRtl.Base := $30000;
+  mRanges := TAtlasModuleRanges.Create;
+  try
+    Assert.IsFalse(mRanges.Holds($10000), 'anfangs leer');
+    mRanges.Assign([mBase, mRtl, mEditor]);
+    Assert.IsTrue(mRanges.Holds($10000), 'Base');
+    Assert.IsTrue(mRanges.Holds($20FFF), 'Modul');
+    Assert.IsFalse(mRanges.Holds($21000), 'hinter dem Modul');
+    Assert.IsFalse(mRanges.Holds($30010), 'fremdes Package');
+    mRanges.Assign([mBase]);
+    Assert.IsFalse(mRanges.Holds($20000), 'Modul entladen');
+  finally
+    mRanges.Free;
   end;
 end;
 

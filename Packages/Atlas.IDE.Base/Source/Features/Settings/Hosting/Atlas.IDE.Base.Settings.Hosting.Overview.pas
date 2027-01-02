@@ -284,7 +284,7 @@ begin
     FHitNames := FHitNames + [mHit.Name];
     FHitModules := FHitModules + [mHit.Module];
     FHitGlobals := FHitGlobals + [mHit.Global];
-    Inc(mTop, cHitHeight);
+    Inc(mTop, FHits.ScaleValue(cHitHeight));
   end;
   if (Length(mHits) = 0) and (Trim(FSearch.Text) <> '') then
   begin

@@ -570,6 +570,7 @@ class function TAtlasSettingsSearch.Score(ACatalog: TAtlasSettingsCatalog; AGrou
   AIndex: Integer; const AText, ALabel: string): Integer;
 var
   mEntry: TAtlasCatalogEntry;
+  mEnglish: Boolean;
   mWord, mPlace: string;
   mInherited: TArray<string>;
   mPoints: Integer;
@@ -577,8 +578,13 @@ begin
   Result := 0;
   mEntry := ACatalog[AIndex];
   mInherited := InheritedKeywords(ACatalog, AGroups, mEntry.Name);
-  mPlace := ACatalog.AreaCaption(mEntry.Area, False) + ' ' + ACatalog.AreaCaption(mEntry.Area, True) + ' ' +
-    AGroups.NodeCaption(AGroups.NodeOf(mEntry.Name), False) + ' ' + mEntry.Page;
+  mPlace := '';
+  for mEnglish := False to True do
+  begin
+    mPlace := mPlace + ' ' + ACatalog.AreaCaption(mEntry.Area, mEnglish) + ' ' +
+      AGroups.NodeCaption(AGroups.NodeOf(mEntry.Name), mEnglish) + ' ' +
+      TAtlasSettingsPageNames.Caption(mEntry.Page, mEnglish);
+  end;
   for mWord in Words(AText) do
   begin
     mPoints := WordScore(mWord, mEntry, ALabel, mInherited, mPlace);

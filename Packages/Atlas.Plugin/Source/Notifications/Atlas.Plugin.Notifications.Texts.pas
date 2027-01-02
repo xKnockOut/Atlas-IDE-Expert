@@ -52,7 +52,7 @@ type
   end;
 
 const
-  cSourceTexts: array[0..13] of TSourceText = (
+  cSourceTexts: array[0..18] of TSourceText = (
     (Source: TAtlasNotificationSources.cBuild; Id: TAtlasNotificationsTextId.NotificationsSourceBuild),
     (Source: TAtlasNotificationSources.cCheck; Id: TAtlasNotificationsTextId.NotificationsSourceCheck),
     (Source: TAtlasNotificationSources.cReload; Id: TAtlasNotificationsTextId.NotificationsSourceReload),
@@ -66,7 +66,12 @@ const
     (Source: TAtlasNotificationSources.cDebugFiles; Id: TAtlasNotificationsTextId.NotificationsSourceDebugFiles),
     (Source: TAtlasNotificationSources.cBranchSession; Id: TAtlasNotificationsTextId.NotificationsSourceBranchSession),
     (Source: TAtlasNotificationSources.cChangesCheck; Id: TAtlasNotificationsTextId.NotificationsSourceChangesCheck),
-    (Source: TAtlasNotificationSources.cNotes; Id: TAtlasNotificationsTextId.NotificationsSourceNotes));
+    (Source: TAtlasNotificationSources.cNotes; Id: TAtlasNotificationsTextId.NotificationsSourceNotes),
+    (Source: TAtlasNotificationSources.cRename; Id: TAtlasNotificationsTextId.NotificationsSourceRename),
+    (Source: TAtlasNotificationSources.cFuse; Id: TAtlasNotificationsTextId.NotificationsSourceFuse),
+    (Source: TAtlasNotificationSources.cMemory; Id: TAtlasNotificationsTextId.NotificationsSourceMemory),
+    (Source: TAtlasNotificationSources.cPackages; Id: TAtlasNotificationsTextId.NotificationsSourcePackages),
+    (Source: TAtlasNotificationSources.cEdition; Id: TAtlasNotificationsTextId.NotificationsSourceEdition));
 
 class function TAtlasNotificationTexts.SourceCaption(const ASource: string): string;
 var

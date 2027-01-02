@@ -145,6 +145,8 @@ type
 
   TUpdateArguments = record
     Command: string;
+    /// <summary>Hilfe verlangt: Befehl help oder irgendwo --help, -h, -? oder /?.</summary>
+    Help: Boolean;
     ManifestUrl: string;
     Version: string;
     /// <summary>Installierte Atlas-Version (für das Ergebnis „von … auf …“).</summary>
@@ -196,6 +198,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
@@ -544,6 +547,18 @@ end;
 
 { TUpdateArguments }
 
+/// <summary>Steht in AArgs einer der üblichen Schalter für die Hilfe?</summary>
+function AsksForHelp(const AArgs: TArray<string>): Boolean;
+var
+  mArg: string;
+begin
+  Result := False;
+  for mArg in AArgs do
+  begin
+    Result := Result or MatchText(mArg, ['--help', '-h', '-?', '/?']);
+  end;
+end;
+
 class function TUpdateArguments.Parse(const AArgs: TArray<string>): TUpdateArguments;
 var
   mIndex: Integer;
@@ -557,6 +572,7 @@ begin
     Result.Command := LowerCase(AArgs[0]);
     mIndex := 1;
   end;
+  Result.Help := (Result.Command = 'help') or AsksForHelp(AArgs);
   while mIndex < Length(AArgs) - 1 do
   begin
     mName := LowerCase(AArgs[mIndex]);

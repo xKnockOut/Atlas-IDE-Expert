@@ -36,6 +36,9 @@ type
     procedure KindKeysRoundTrip;
     [Test]
     procedure StructureJsonAndLensPart;
+    /// <summary>#4608: Zeilen, Parameter, lokale, Member und „weitere“ folgen der Sprache.</summary>
+    [Test]
+    procedure EnglishTextsHaveNoGermanWords;
   end;
 
 implementation
@@ -43,6 +46,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Metrics.Keys,
   Atlas.Common.Metrics.Report;
@@ -247,6 +251,45 @@ begin
   Assert.AreEqual('87 Member (> 40)', TMetricsReport.StructureLensPart(TStructureKind.ClassSize, 87, mLimits));
   Assert.AreEqual('12 Units im uses', TMetricsReport.StructureLensPart(TStructureKind.UsesCount, 12, mLimits));
   Assert.AreEqual('unitLength', TMetricsReport.StructureKey(TStructureKind.UnitLength));
+end;
+
+procedure TMetricsReportTests.EnglishTextsHaveNoGermanWords;
+var
+  mOld: TTextLanguage;
+  mLimits: TMetricLimits;
+  mValues: TMetricValues;
+  mItem: TStructureMetrics;
+  mFile: TFileMetrics;
+  mIndex: Integer;
+  mText: string;
+begin
+  mOld := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mLimits := TMetricLimits.Default;
+    mValues := Default(TMetricValues);
+    mValues[TMetricKind.MethodLength] := 12;
+    mValues[TMetricKind.ParameterCount] := 2;
+    mValues[TMetricKind.LocalCount] := 3;
+    Assert.AreEqual('12 lines · depth 0 · cyclomatic 0 · cognitive 0 · 2 parameters · operands 0 · 3 locals · 0 exits',
+      TMetricsReport.LensTitle(mValues, mLimits));
+    Assert.AreEqual('5 members', TMetricsReport.StructureLensPart(TStructureKind.ClassSize, 5, mLimits));
+    Assert.AreEqual('100 lines', TMetricsReport.StructureLensPart(TStructureKind.UnitLength, 100, mLimits));
+    mItem := Default(TStructureMetrics);
+    mItem.Kind := TStructureKind.ClassSize;
+    mItem.Value := 5;
+    mItem.UnitRoutines := 2;
+    Assert.AreEqual('5 members, 2 of them free routines of the unit', TMetricsReport.StructureLensPart(mItem, mLimits));
+    SetLength(mFile.Routines, TMetricsReport.cMaxRows + 3);
+    for mIndex := 0 to High(mFile.Routines) do
+    begin
+      mFile.Routines[mIndex] := Routine('P' + IntToStr(mIndex), mIndex, [500, 0, 1, 0, 0]);
+    end;
+    mText := TMetricsReport.Markdown([mFile], mLimits, '');
+    Assert.IsTrue(Pos('… and 3 more.', mText) > 0);
+  finally
+    TAtlasLocale.Use(mOld);
+  end;
 end;
 
 initialization

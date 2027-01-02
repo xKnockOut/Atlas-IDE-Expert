@@ -51,6 +51,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Updates,
   Atlas.Text.Zip.Reader,
@@ -77,7 +78,8 @@ var
   mFirst: string;
 begin
   Result := '';
-  mFirst := Trim(AInfo.Split([#10])[0]);
+  // Nicht Split: Delphi liefert für leeren Text ein leeres Array.
+  mFirst := Trim(TTextLines.SplitLines(AInfo)[0]);
   if mFirst.StartsWith(cInfoPrefix) then
   begin
     mFirst := Trim(Copy(mFirst, Length(cInfoPrefix) + 1, MaxInt));

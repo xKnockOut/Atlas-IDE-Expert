@@ -89,6 +89,9 @@ type
     /// <summary>Kommazahlen und zu große Zahlen werden gemeldet, die übrige Datei gilt (#4583).</summary>
     [Test]
     procedure FractionsAreReported;
+    /// <summary>#4614: Zugangsdaten melden auch formatFunctions, hidden und debugDisplayRules.</summary>
+    [Test]
+    procedure ReportsCredentialsInEverySection;
   end;
 
 implementation
@@ -711,6 +714,30 @@ begin
   Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'formatFunctions[0].formatIndex'));
   Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'formatFunctions[1].formatIndex'));
   Assert.AreEqual('F', mTeam.Naming[TAtlasNamingKind.Field]);
+end;
+
+procedure TAtlasTeamFileTests.ReportsCredentialsInEverySection;
+var
+  mTeam: TAtlasTeamSettings;
+  mIssue: TAtlasTeamIssue;
+  mCount: Integer;
+  mPlaces: string;
+begin
+  mTeam := Parsed('{"version": 1,' +
+    '"formatFunctions": [{"name": "Log", "formatIndex": 0, "extra": {"token": "x"}}],' +
+    '"hidden": [{"setting": "s", "file": "a.pas", "token": "x", "extra": {"password": "x"}}],' +
+    '"debugDisplayRules": {"TKunde": {"template": "{Name}", "token": "x", "extra": {"password": "x"}}}}');
+  mCount := 0;
+  mPlaces := '';
+  for mIssue in mTeam.Issues do
+  begin
+    if mIssue.Kind = TAtlasTeamIssueKind.Credential then
+    begin
+      Inc(mCount);
+    end;
+    mPlaces := mPlaces + mIssue.Path + ' ';
+  end;
+  Assert.AreEqual(5, mCount, mPlaces);
 end;
 
 initialization

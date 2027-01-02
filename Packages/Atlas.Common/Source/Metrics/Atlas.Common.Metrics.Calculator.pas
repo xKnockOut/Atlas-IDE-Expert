@@ -876,7 +876,7 @@ end;
 
 class function TMetricsCalculator.RoutineSpans(ATree: TSyntaxTree): TArray<TRoutineSpan>;
 var
-  mNode: TSyntaxNode;
+  mNode, mOuter, mCounted: TSyntaxNode;
   mHeader: TSyntaxNode;
   mSpan: TRoutineSpan;
 begin
@@ -885,11 +885,14 @@ begin
   begin
     Exit;
   end;
-  // FindRoutines liefert eine äußere Routine immer vor ihren lokalen.
+  mCounted := nil;
+  // FindRoutines liefert eine äußere Routine immer vor ihren lokalen, eine in Assembler aber gar nicht.
   for mNode in FindRoutines(ATree) do
   begin
-    if TSyntaxNodes.OutermostRoutine(mNode) = mNode then
+    mOuter := TSyntaxNodes.OutermostRoutine(mNode);
+    if mOuter = mNode then
     begin
+      mCounted := mNode;
       mHeader := mNode.FindChild(TSyntaxKind.RoutineHeader);
       mSpan := Default(TRoutineSpan);
       mSpan.Name := mNode.Name;
@@ -901,7 +904,7 @@ begin
       mSpan.Lines := ATree.CodeLines(mNode.StartOffset, mNode.EndOffset, nil);
       Result := Result + [mSpan];
     end
-    else if Result <> nil then
+    else if mOuter = mCounted then
     begin
       Inc(Result[High(Result)].LocalRoutines);
     end;

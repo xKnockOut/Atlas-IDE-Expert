@@ -43,6 +43,9 @@ type
     procedure ParsesHex;
     [Test]
     procedure OtherTextIsEmpty;
+    /// <summary>#4608: Eine Ziffernfolge über MaxInt bricht die Auswertung nicht ab.</summary>
+    [Test]
+    procedure MadExceptFrameIgnoresTooLargeLine;
   end;
 
 implementation
@@ -286,6 +289,17 @@ begin
   mReport := TCrashReports.Parse('unit Main;' + sLineBreak + 'interface' + sLineBreak + 'end.');
   Assert.IsTrue(mReport.IsEmpty);
   Assert.IsTrue(TCrashReports.Parse('').IsEmpty);
+end;
+
+procedure TCrashReportTests.MadExceptFrameIgnoresTooLargeLine;
+var
+  mFrame: TCrashFrame;
+begin
+  Assert.IsTrue(TCrashReports.ParseMadExceptFrame('0045a1b2 +012 Kunden.exe Main 99999999999 +1 TMainForm.FormCreate',
+    mFrame));
+  Assert.AreEqual(0, mFrame.Line, 'keine Zeilennummer');
+  Assert.AreEqual('Main', mFrame.UnitName);
+  Assert.AreEqual('TMainForm.FormCreate', mFrame.Routine);
 end;
 
 initialization

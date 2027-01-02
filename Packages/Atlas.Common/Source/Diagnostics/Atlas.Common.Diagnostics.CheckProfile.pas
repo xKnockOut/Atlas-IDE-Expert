@@ -172,7 +172,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCheckProfileText = (CheckRunInProgressFor, LastCheckRunUnitsIn, CheckUnitsInMs, SlowestRulesMsCalls, HeapEnd,
     Start, SlowestUnitsMs, AtlasCheckTimeProfile, SymbolIndexUnitsInMs, SymbolIndexNoneNoIndex, MemoryMB, Symbols,
-    LibraryUnits, Usages, HeapReady, HeapGroup, HeapPeak);
+    LibraryUnits, Usages, HeapReady, HeapGroup, HeapPeak, Sums);
 
 const
   cTexts: array[TCheckProfileText] of TAtlasText = (
@@ -192,7 +192,8 @@ const
     (De: '| Verwendungen | '; En: '| Usages | '),
     (De: '| Heap, Zielprojekt bereit | '; En: '| Heap, target project ready | '),
     (De: '| Heap, alle Projekte fertig | '; En: '| Heap, all projects done | '),
-    (De: '| Heap, Gipfel | '; En: '| Heap, peak | '));
+    (De: '| Heap, Gipfel | '; En: '| Heap, peak | '),
+    (De: ' (Summe Units %s ms, Summe Regeln %s ms)'; En: ' (sum of units %s ms, sum of rules %s ms)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -294,7 +295,7 @@ begin
     begin
       mBuilder.Append(cTexts[TCheckProfileText.Start].Text).Append(FormatDateTime('dd.mm.yyyy hh":"nn":"ss', Started));
     end;
-    mBuilder.Append(Format(' (Summe Units %s ms, Summe Regeln %s ms)', [MsText(UnitMs), MsText(RuleMs)]));
+    mBuilder.Append(cTexts[TCheckProfileText.Sums].Fmt([MsText(UnitMs), MsText(RuleMs)]));
     mBuilder.Append(#10);
     if Cache.Total > 0 then
     begin
