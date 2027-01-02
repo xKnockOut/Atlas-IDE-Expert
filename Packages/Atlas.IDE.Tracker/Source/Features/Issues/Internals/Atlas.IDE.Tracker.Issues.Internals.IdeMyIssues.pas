@@ -432,17 +432,6 @@ begin
   AView.CanNarrow := ACached.Target.Configured and not AContext.Selection.AllMode;
 end;
 
-/// <summary>Filter der Sprint-Kachel (#1277) in AView, wenn er für das Projekt gesetzt wurde. Nur in der Ansicht eines
-/// Projekts: Bei „Alle“ und „Alle zusammen“ nennt ihn nichts und hebt ihn nichts auf.</summary>
-procedure AddSprintFilter(AContext: TAtlasIdeIssuesContext; var AView: TAtlasIssuesView);
-begin
-  if TAtlasMyIssuesPlan.FilterApplies(AContext.Filter.Caption, AContext.Filter.Project, AView.Project) then
-  begin
-    AView.Filter := AContext.Filter.Caption;
-    AView.Items := AContext.Filter.Issues;
-  end;
-end;
-
 /// <summary>Sperren der Zeilen von AView nach den Rechten im Tracker (#2437); Tracker je Projekt nur einmal
 /// bestimmt.</summary>
 function LocksFor(AIssues: TAtlasIdeIssues; const AView: TAtlasIssuesView): TArray<TAtlasIssueRowLocks>;
@@ -509,6 +498,7 @@ end;
 
 function TAtlasIdeIssues.View: TAtlasIssuesView;
 var
+  mTile: TAtlasIssuesFilter;
   mReactions: Boolean;
 begin
   Result := Default(TAtlasIssuesView);
@@ -518,7 +508,13 @@ begin
     Exit;
   end;
   mReactions := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
-  Result := TAtlasMyIssuesPlan.InOrder(ViewOf(FContext.Selection.CurrentProject),
+  mTile := FContext.Filter;
+  if FContext.Selection.AllMode then
+  begin
+    // Der Filter einer Kachel gilt nur für ein einzeln gezeigtes Projekt.
+    mTile := Default(TAtlasIssuesFilter);
+  end;
+  Result := TAtlasMyIssuesPlan.SingleView(ViewOf(FContext.Selection.CurrentProject), mTile,
     TAtlasMyIssuesPlan.OrderOf(FContext.Selection.Order, mReactions), FContext.Selection.Filter);
   if FContext.Selection.TogetherMode then
   begin
@@ -527,10 +523,6 @@ begin
   else if FContext.Selection.AllMode then
   begin
     Result := AllView(Self, Result);
-  end
-  else
-  begin
-    AddSprintFilter(FContext, Result);
   end;
   Result.Locks := LocksFor(Self, Result);
   FContext.Selection.AddChoices(Result);

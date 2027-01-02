@@ -91,6 +91,10 @@ type
     /// </summary>
     [Test]
     procedure FullListIsNoCountedNumber;
+    /// <summary>Die späte Liste eines vorigen Trackers lässt die Zahlen des neuen stehen (#4343); eine andere Abfrage
+    /// desselben Trackers ist kein Wechsel.</summary>
+    [Test]
+    procedure LateListOfTheOldTrackerIsIgnored;
   end;
 
 implementation
@@ -554,6 +558,30 @@ begin
   mState.KeepCounts(mQueries, TArray<Integer>.Create(30, -1));
   Assert.AreEqual(10, mState.CountOf('B'), 'die gezählte Zehn bleibt');
   mQueries := nil;
+end;
+
+procedure TAtlasTrackerQueriesTests.LateListOfTheOldTrackerIsIgnored;
+var
+  mState: TAtlasIssuesState;
+  mOld, mNow: TAtlasTrackerTarget;
+begin
+  mOld := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://youtrack.firma.local', 'ALT', 'for: me');
+  mNow := mOld;
+  mNow.Project := 'NEU';
+  mState := TAtlasIssuesState.Empty;
+  mState.ListTaken(mNow, mNow, 'A', 4);
+  mState.ListTaken(mOld, mNow, 'A', 9);
+  Assert.AreEqual(4, mState.CountOf('A'));
+  mNow.Query := '#Sprint';
+  mOld := mNow;
+  mOld.Query := 'for: me';
+  mState.ListTaken(mOld, mNow, 'B', 2);
+  Assert.AreEqual(4, mState.CountOf('A'));
+  Assert.AreEqual(2, mState.CountOf('B'), 'inzwischen eine andere Abfrage gewählt');
+  mOld.Project := 'DRITTES';
+  mState.ListTaken(mOld, mOld, 'B', 1);
+  Assert.AreEqual(-1, mState.CountOf('A'), 'neu zugeordnet: alte Zahlen entfallen');
+  Assert.AreEqual(1, mState.CountOf('B'));
 end;
 
 initialization

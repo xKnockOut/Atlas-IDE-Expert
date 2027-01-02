@@ -23,7 +23,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Internals.MyIssues;
+  Atlas.IDE.Tracker.Issues.Internals.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan;
 
 { TAtlasIssuesVotes }
 
