@@ -16,6 +16,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Internals.IssueContext;
 
 type
@@ -42,6 +43,8 @@ type
     FRefresh: TProc;
     /// <summary>Meldung nach Anlegen bzw. Verknüpfen, gezeigt mit dem frisch geladenen Stand.</summary>
     FNotice: string;
+    /// <summary>Issue, zu dem FNotice gehört.</summary>
+    FNoticeEntry: TAtlasIssueHistoryEntry;
   public
     /// <summary>Über den Kontext AContext; ARefresh lädt das Issue danach neu.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const ARefresh: TProc);
@@ -50,8 +53,9 @@ type
     procedure CreateSubtask;
     /// <summary>„Verknüpfen …“ für das gezeigte Issue.</summary>
     procedure AddLink;
-    /// <summary>Meldung für den frisch geladenen Stand ('' ohne); danach leer.</summary>
-    function TakeNotice: string;
+    /// <summary>Meldung für den frisch geladenen Stand von AEntry ('' ohne oder für ein anderes Issue); danach leer.
+    /// </summary>
+    function TakeNotice(const AEntry: TAtlasIssueHistoryEntry): string;
     /// <summary>Verknüpfungen von AKey für die Warnung beim Beginnen (#1279): frisch im Hintergrund, ohne Antwort
     /// der letzte Stand; ADone im Hauptthread (sofort, wenn kein Transport da ist).</summary>
     procedure CheckBlocked(const ATarget: TAtlasTrackerTarget; const AKey: string;
@@ -67,7 +71,6 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Internals.Keys;
 
@@ -101,7 +104,8 @@ begin
   end;
 end;
 
-procedure Written(AOwner: TAtlasIdeIssueLinkWrites; const AText: string);
+/// <summary>AEntry ist geschrieben: neu laden und AText über dem neuen Stand zeigen.</summary>
+procedure Written(AOwner: TAtlasIdeIssueLinkWrites; const AEntry: TAtlasIssueHistoryEntry; const AText: string);
 begin
   if not AOwner.FContext.Started then
   begin
@@ -110,6 +114,7 @@ begin
   TAtlasGuard.Log('Issue-Vorschau: Verknüpfung geschrieben');
   // Neu laden: Der Baum zeigt die neue Unteraufgabe bzw. Verknüpfung, die Meldung steht darüber.
   AOwner.FNotice := AText;
+  AOwner.FNoticeEntry := AEntry;
   AOwner.FRefresh();
 end;
 
@@ -204,22 +209,22 @@ begin
 end;
 
 /// <summary>Meldung nach dem Anlegen einer Unteraufgabe unter AParent.</summary>
-procedure SubtaskDone(AOwner: TAtlasIdeIssueLinkWrites; ASucceeded: Boolean; const AKey, AParent: string;
-  AError: TAtlasCiFetchError);
+procedure SubtaskDone(AOwner: TAtlasIdeIssueLinkWrites; ASucceeded: Boolean; const AKey: string;
+  const AParent: TAtlasIssueHistoryEntry; AError: TAtlasCiFetchError);
 begin
   if ASucceeded then
   begin
-    Written(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskCreated, [AKey]));
+    Written(AOwner, AParent, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskCreated, [AKey]));
   end
   else if AKey <> '' then
   begin
     WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskNotLinked, [AKey,
-      TAtlasIssueMessages.FetchError(AError, AParent)]), AError);
+      TAtlasIssueMessages.FetchError(AError, AParent.Key)]), AError);
   end
   else
   begin
     WriteFailed(AOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSubtaskFailed,
-      [TAtlasIssueMessages.FetchError(AError, AParent)]), AError);
+      [TAtlasIssueMessages.FetchError(AError, AParent.Key)]), AError);
   end;
 end;
 
@@ -300,6 +305,7 @@ procedure TAtlasIdeIssueLinkWrites.CreateSubtask;
 var
   mTarget: TAtlasTrackerTarget;
   mParent, mProject, mTitle, mDescription: string;
+  mShown: TAtlasIssueHistoryEntry;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueLinkWrites;
 begin
@@ -307,6 +313,7 @@ begin
   begin
     Exit;
   end;
+  mShown := FContext.Shown;
   // Vorbelegt: das Projekt des übergeordneten Issues (GitHub owner/repo, YouTrack Kürzel).
   mProject := mTarget.Project;
   if mProject = '' then
@@ -330,7 +337,7 @@ begin
     begin
       if mKeep <> nil then
       begin
-        SubtaskDone(mOwner, ASucceeded, AKey, mParent, AError);
+        SubtaskDone(mOwner, ASucceeded, AKey, mShown, AError);
       end;
     end);
 end;
@@ -339,6 +346,7 @@ procedure TAtlasIdeIssueLinkWrites.AddLink;
 var
   mTarget: TAtlasTrackerTarget;
   mKey, mOther: string;
+  mShown: TAtlasIssueHistoryEntry;
   mKind: TAtlasTrackerLinkKind;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueLinkWrites;
@@ -347,6 +355,7 @@ begin
   begin
     Exit;
   end;
+  mShown := FContext.Shown;
   if not FContext.Environment.Views.Links.LinkIssue(mKey, TAtlasTrackerKeys.Form(mTarget.Provider), mKind, mOther) then
   begin
     Exit;
@@ -369,7 +378,7 @@ begin
       end;
       if ASucceeded then
       begin
-        Written(mOwner, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueLinkAdded, [mKey, mOther]));
+        Written(mOwner, mShown, TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueLinkAdded, [mKey, mOther]));
       end
       else
       begin
@@ -379,9 +388,13 @@ begin
     end);
 end;
 
-function TAtlasIdeIssueLinkWrites.TakeNotice: string;
+function TAtlasIdeIssueLinkWrites.TakeNotice(const AEntry: TAtlasIssueHistoryEntry): string;
 begin
-  Result := FNotice;
+  Result := '';
+  if FNoticeEntry.SameAs(AEntry) then
+  begin
+    Result := FNotice;
+  end;
   FNotice := '';
 end;
 

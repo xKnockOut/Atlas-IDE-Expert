@@ -187,7 +187,7 @@ begin
       mHandler := Default(TEventHandler);
       mHandler.Origin := TEventHandlerOrigin.Form;
       mHandler.FormClass := mModel.FormClass;
-      mHandler.Component := mEvent.Obj.Name;
+      mHandler.Component := mEvent.Obj.DisplayName;
       mHandler.ComponentClass := mEvent.Obj.TypeName;
       mHandler.Event := mEvent.Event.Name;
       mHandler.Handler := mEvent.Event.Value;

@@ -23,6 +23,9 @@ type
     /// <summary>Eingaben mit und ohne Einheit, deutsch und englisch; Unlesbares gilt nicht.</summary>
     [Test]
     procedure ParseDuration;
+    /// <summary>#4629: Stunden, deren Minuten nicht in die Zahl passen, sind keine Dauer.</summary>
+    [Test]
+    procedure HugeHoursAreRejected;
   end;
 
 implementation
@@ -91,6 +94,17 @@ begin
   Assert.IsFalse(TTextDurations.ParseDuration('viel', mMinutes));
   Assert.IsFalse(TTextDurations.ParseDuration('3 Tage', mMinutes));
   Assert.IsFalse(TTextDurations.ParseDuration('999 h', mMinutes), 'über eine Woche');
+  Assert.AreEqual(0, mMinutes);
+end;
+
+procedure TTextDurationsTests.HugeHoursAreRejected;
+var
+  mMinutes: Integer;
+begin
+  Assert.IsFalse(TTextDurations.ParseDuration('71582789:00', mMinutes));
+  Assert.IsFalse(TTextDurations.ParseDuration('35791394:08', mMinutes), 'eine Minute zu viel');
+  Assert.IsFalse(TTextDurations.ParseDuration('35791394:07', mMinutes), 'passt in die Zahl, ist aber zu lang');
+  Assert.IsFalse(TTextDurations.ParseDuration('71582789 h', mMinutes), 'auch mit Einheit');
   Assert.AreEqual(0, mMinutes);
 end;
 

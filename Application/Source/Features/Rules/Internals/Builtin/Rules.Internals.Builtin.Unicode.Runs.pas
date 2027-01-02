@@ -860,7 +860,7 @@ begin
   begin
     Exit;
   end;
-  Result := AObject.Name;
+  Result := AObject.DisplayName;
   if AProperty <> '' then
   begin
     Result := Result + '.' + AProperty;

@@ -49,6 +49,8 @@ type
     destructor Destroy; override;
     /// <summary>Dieses Objekt oder das erste darunter (Tiefensuche) mit dem Namen AName; nil ohne.</summary>
     function FindNamed(const AName: string): TDfmObject;
+    /// <summary>Name für Meldungen; item bei Collection-Einträgen, die keinen Namen haben.</summary>
+    function DisplayName: string;
     /// <summary>Unterobjekte in Dateireihenfolge; die Liste besitzt sie und gibt sie mit diesem Objekt frei.</summary>
     property Children: TObjectList<TDfmObject> read FChildren;
   end;
@@ -121,6 +123,15 @@ begin
     end;
   end;
   Result := nil;
+end;
+
+function TDfmObject.DisplayName: string;
+begin
+  Result := Name;
+  if Kind = TDfmObjectKind.Item then
+  begin
+    Result := 'item';
+  end;
 end;
 
 constructor TDfmObject.Create;

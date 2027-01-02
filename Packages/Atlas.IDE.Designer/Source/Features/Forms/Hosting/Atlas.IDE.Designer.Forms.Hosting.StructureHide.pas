@@ -35,7 +35,7 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
-    /// <summary>Wunsch merken; ausgeführt wird erst mit Apply.</summary>
+    /// <summary>Wunsch merken; ausgeführt wird erst mit Apply. Derselbe Wunsch noch einmal ändert nichts.</summary>
     procedure Want(AHidden: Boolean);
     /// <summary>Vorgemerktes Aus- bzw. Einblenden ausführen, wenn der Designer es zulässt; sonst vorgemerkt
     /// lassen (außer AFinal).</summary>
@@ -72,6 +72,10 @@ end;
 
 procedure TAtlasIdeStructureHide.Want(AHidden: Boolean);
 begin
+  if AHidden = FWanted then
+  begin
+    Exit;
+  end;
   FWanted := AHidden;
   FPending := FWanted <> FHid;
   // Der Designer muss ab jetzt zwei Takte lang derselbe sein.

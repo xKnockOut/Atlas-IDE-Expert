@@ -159,10 +159,10 @@ begin
   mDrag.Edge := FEdge;
   mDrag.Delta := ADelta;
   mDrag.Mode := Context.Layout.MultiResize.ModeOf(TAtlasDesignerSettings.Current.DesignerMultiResizeMode);
-  mDrag.Grid := 0;
+  mDrag.Grid := TPoint.Zero;
   if not (ssAlt in AShift) then
   begin
-    mDrag.Grid := TAtlasDesignerAccess.GridSize(not Context.Layout.MultiResize.Horizontal(FEdge));
+    mDrag.Grid := Point(TAtlasDesignerAccess.GridSize(False), TAtlasDesignerAccess.GridSize(True));
   end;
   mDrag.Follow := ssShift in AShift;
   mResult := Context.Layout.MultiResize.Apply(FItems, FNeighbourItems, mDrag);

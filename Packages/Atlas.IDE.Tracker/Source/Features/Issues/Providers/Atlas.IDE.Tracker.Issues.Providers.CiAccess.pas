@@ -195,17 +195,20 @@ begin
   begin
     Exit;
   end;
-  if (mUser = '') and (mToken = '') then
-  begin
-    Exit(Remove(AJob));
+  try
+    if (mUser = '') and (mToken = '') then
+    begin
+      Exit(Remove(AJob));
+    end;
+    if (mUser = '') or (mToken = '') then
+    begin
+      FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginIncomplete));
+      Exit;
+    end;
+    Result := FParts.Credentials.Write(AJob.CredentialTarget, mUser, mToken, '');
+  finally
+    WipeToken(mToken);
   end;
-  if (mUser = '') or (mToken = '') then
-  begin
-    FParts.Say(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.CiLoginIncomplete));
-    Exit;
-  end;
-  Result := FParts.Credentials.Write(AJob.CredentialTarget, mUser, mToken, '');
-  WipeToken(mToken);
   // Anonym: weder Server noch Benutzer.
   if Result then
   begin

@@ -79,7 +79,7 @@ uses
   Atlas.Text.PathKeys;
 
 /// <summary>Benannte Komponenten unter AObject; in Frames (inline) nur der Frame selbst, seine Komponenten
-/// sind keine Felder des Formulars.</summary>
+/// sind keine Felder des Formulars. Ein Objekt ohne Namen fehlt selbst, benannte darunter nicht.</summary>
 procedure CollectComponents(AObject: TDfmObject; AList: TList<TFormSnapshotComponent>);
 var
   mChild: TDfmObject;
@@ -87,13 +87,16 @@ var
 begin
   for mChild in AObject.Children do
   begin
-    if (mChild.Kind = TDfmObjectKind.Item) or (mChild.Name = '') or (mChild.TypeName = '') then
+    if (mChild.Kind = TDfmObjectKind.Item) or (mChild.TypeName = '') then
     begin
       Continue;
     end;
-    mComponent.Name := mChild.Name;
-    mComponent.TypeName := mChild.TypeName;
-    AList.Add(mComponent);
+    if mChild.Name <> '' then
+    begin
+      mComponent.Name := mChild.Name;
+      mComponent.TypeName := mChild.TypeName;
+      AList.Add(mComponent);
+    end;
     if mChild.Kind <> TDfmObjectKind.Inline_ then
     begin
       CollectComponents(mChild, AList);
@@ -116,7 +119,7 @@ begin
     if mProp.IsEvent then
     begin
       mHandler.ObjectIndex := mOwn;
-      mHandler.ObjectName := AObject.Name;
+      mHandler.ObjectName := AObject.DisplayName;
       mHandler.TypeName := AObject.TypeName;
       mHandler.MethodName := mProp.Value;
       AList.Add(mHandler);

@@ -3,7 +3,8 @@
 /// <remarks>
 /// Werte einer Formulardatei (.dfm/.fmx) für den Formularvergleich (#2583), so wie sie in der Datei stehen.
 ///
-/// - Vergleichen (Same, TDfmComparableValue): Umbrüche und Einrückung zählen nicht. Gleitkommawerte gelten nach ihrem
+/// - Vergleichen (Same, TDfmComparableValue): Umbrüche und Einrückung zählen nicht, Texte gelten nach ihrem Inhalt
+///   ('L'#246'schen' ist 'Löschen'). Gleitkommawerte gelten nach ihrem
 ///   Wert: Delphi schreibt sie in Text mit 16 gültigen Stellen und bis zu 18 Nachkommastellen, der binäre Stand trägt
 ///   den vollen Wert. Ganzzahlen bleiben Text, weil ein Int64 nicht in einen Double passt.
 /// - Anzeigen (DisplayText): aufeinanderfolgende Literale, Zeichencodes und Fortsetzungen mit + werden ein Literal in
@@ -17,7 +18,7 @@ type
   /// <summary>Wert, einmal zum Vergleichen aufbereitet: für Suchen, die denselben Wert oft vergleichen.</summary>
   TDfmComparableValue = record
   private
-    /// <summary>Wert ohne Umbrüche und Einrückung.</summary>
+    /// <summary>Wert ohne Umbrüche und Einrückung, jeder Text darin als ein Literal.</summary>
     FText: string;
     /// <summary>Ist FText eine Zahl, dann ihr Wert.</summary>
     FNumber: Double;
@@ -66,42 +67,6 @@ const
   cRelativeStep = 7E-16;
   /// <summary>Halber Abstand zweier Zahlen mit 18 Nachkommastellen, samt Rundung.</summary>
   cAbsoluteStep = 6E-19;
-
-/// <summary>AValue ohne Zeilenumbrüche: Leerraum außerhalb von Texten wird zu einem Leerzeichen, in Binärdaten
-/// entfällt er.</summary>
-function Normalized(const AValue: string): string;
-var
-  mIndex, mLength: Integer;
-  mQuoted, mSpace, mData: Boolean;
-begin
-  // Bilder sind viele Kilobyte lang: in einen Puffer schreiben statt Zeichen anzuhängen.
-  SetLength(Result, Length(AValue));
-  mLength := 0;
-  mQuoted := False;
-  mSpace := False;
-  mData := TDfmFormValue.IsData(AValue);
-  for mIndex := 1 to Length(AValue) do
-  begin
-    if AValue[mIndex] = '''' then
-    begin
-      mQuoted := not mQuoted;
-    end;
-    if not mQuoted and CharInSet(AValue[mIndex], cBlanks) then
-    begin
-      mSpace := not mData;
-      Continue;
-    end;
-    if mSpace and (mLength > 0) then
-    begin
-      Inc(mLength);
-      Result[mLength] := ' ';
-    end;
-    mSpace := False;
-    Inc(mLength);
-    Result[mLength] := AValue[mIndex];
-  end;
-  SetLength(Result, mLength);
-end;
 
 /// <summary>Setzt AIndex hinter den Leerraum ab AIndex; True, wenn darin ein Zeilenumbruch steht.</summary>
 function SkipBlanks(const AText: string; var AIndex: Integer): Boolean;
@@ -233,6 +198,49 @@ begin
     if mOpen then
     begin
       mTarget.Append('''');
+    end;
+    Result := mTarget.ToString;
+  finally
+    mTarget.Free;
+  end;
+end;
+
+/// <summary>AValue in einer Schreibweise zum Vergleichen: Leerraum zwischen den Teilen wird zu einem Leerzeichen, in
+/// Binärdaten entfällt er; Literale samt Zeichencodes und Fortsetzungen werden ein Literal.</summary>
+function Normalized(const AValue: string): string;
+var
+  mTarget: TStringBuilder;
+  mIndex: Integer;
+  mSpace, mData: Boolean;
+begin
+  mData := TDfmFormValue.IsData(AValue);
+  // Bilder sind viele Kilobyte lang: in einen Puffer schreiben statt Zeichen anzuhängen.
+  mTarget := TStringBuilder.Create(Length(AValue) + 1);
+  try
+    mSpace := False;
+    mIndex := 1;
+    while mIndex <= Length(AValue) do
+    begin
+      if CharInSet(AValue[mIndex], cBlanks) then
+      begin
+        mSpace := not mData;
+        Inc(mIndex);
+        Continue;
+      end;
+      if mSpace and (mTarget.Length > 0) then
+      begin
+        mTarget.Append(' ');
+      end;
+      mSpace := False;
+      if CharInSet(AValue[mIndex], cLiteralStarts) then
+      begin
+        mTarget.Append(Quoted(ReadLiteral(AValue, mIndex)));
+      end
+      else
+      begin
+        mTarget.Append(AValue[mIndex]);
+        Inc(mIndex);
+      end;
     end;
     Result := mTarget.ToString;
   finally
