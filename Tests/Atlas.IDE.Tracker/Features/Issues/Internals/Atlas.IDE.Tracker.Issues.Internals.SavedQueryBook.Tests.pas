@@ -36,6 +36,10 @@ type
     /// </summary>
     [Test]
     procedure DueFollowsTheClock;
+    /// <summary>Ohne Anmeldename bleibt bekannt, welche Suchen die eigenen sind, und der nächste Versuch kommt
+    /// bald.</summary>
+    [Test]
+    procedure UnknownOwnerKeepsMine;
     /// <summary>Eine unlesbare Datei zählt wie keine.</summary>
     [Test]
     procedure BrokenFileIsEmpty;
@@ -96,7 +100,7 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.AreEqual(0, Integer(Length(mBook.QueriesOf(YouTrackTarget))));
-    mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint')));
+    mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint')), True);
     mOther := YouTrackTarget;
     mOther.Project := 'KASSE';
     Assert.AreEqual(1, Integer(Length(mBook.QueriesOf(mOther))), 'anderes Projekt, gleiche Verbindung');
@@ -115,7 +119,7 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint „Ä“'),
-      TAtlasSavedQuery.Create('2', 'Team', '#Unresolved', '', False)));
+      TAtlasSavedQuery.Create('2', 'Team', '#Unresolved', '', False)), True);
   finally
     mBook.Free;
   end;
@@ -144,14 +148,14 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mQuery := Saved('1', 'Sprint');
-    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery)));
-    Assert.IsFalse(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery)), 'gleich');
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery), True));
+    Assert.IsFalse(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery), True), 'gleich');
     mQuery.Query := 'anders';
-    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery)), 'Suchtext geändert');
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery), True), 'Suchtext geändert');
     mQuery.Name := 'Neu';
-    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery)), 'umbenannt');
-    Assert.IsTrue(mBook.Keep(YouTrackTarget, nil), 'gelöscht');
-    Assert.IsFalse(mBook.Keep(YouTrackTarget, nil));
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery), True), 'umbenannt');
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, nil, True), 'gelöscht');
+    Assert.IsFalse(mBook.Keep(YouTrackTarget, nil, True));
   finally
     mBook.Free;
   end;
@@ -164,7 +168,7 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.IsTrue(mBook.Due(YouTrackTarget));
-    mBook.Keep(YouTrackTarget, nil);
+    mBook.Keep(YouTrackTarget, nil, True);
     Assert.IsFalse(mBook.Due(YouTrackTarget));
     Inc(FNow, 59 * cMinute);
     Assert.IsFalse(mBook.Due(YouTrackTarget));
@@ -174,10 +178,35 @@ begin
     Assert.IsFalse(mBook.Due(YouTrackTarget), 'nach einem Fehler nicht gleich wieder');
     Inc(FNow, 10 * cMinute);
     Assert.IsTrue(mBook.Due(YouTrackTarget));
-    mBook.Keep(YouTrackTarget, nil);
+    mBook.Keep(YouTrackTarget, nil, True);
     mBook.Expire;
     Assert.IsTrue(mBook.Due(YouTrackTarget), '„Aktualisieren“ lädt neu');
     Assert.IsFalse(mBook.Due(TAtlasTrackerTarget.Create('', '', '', '')), 'ohne Tracker nie');
+  finally
+    mBook.Free;
+  end;
+end;
+
+procedure TAtlasSavedQueryBookTests.UnknownOwnerKeepsMine;
+var
+  mBook: TAtlasSavedQueryBook;
+  mQueries: TArray<TAtlasSavedQuery>;
+begin
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
+  try
+    mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('2', 'Sprint')), True);
+    mQueries := TArray<TAtlasSavedQuery>.Create(Saved('1', 'Alle'), Saved('2', 'Sprint neu'));
+    mQueries[0].Mine := False;
+    mQueries[1].Mine := False;
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, mQueries, False));
+    mQueries := mBook.QueriesOf(YouTrackTarget);
+    Assert.AreEqual('Sprint neu', mQueries[0].Name, 'eigene zuerst');
+    Assert.IsTrue(mQueries[0].Mine);
+    Assert.IsFalse(mQueries[1].Mine);
+    Inc(FNow, 9 * cMinute);
+    Assert.IsFalse(mBook.Due(YouTrackTarget));
+    Inc(FNow, cMinute);
+    Assert.IsTrue(mBook.Due(YouTrackTarget), 'nicht erst nach einer Stunde');
   finally
     mBook.Free;
   end;
@@ -191,7 +220,7 @@ begin
   mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.AreEqual(0, Integer(Length(mBook.QueriesOf(YouTrackTarget))));
-    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint'))));
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint')), True));
   finally
     mBook.Free;
   end;

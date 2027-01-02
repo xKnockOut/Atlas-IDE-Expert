@@ -59,6 +59,10 @@ type
     /// <summary>Pfade: unter der Wurzel relativ mit Schrägstrichen, sonst ganz.</summary>
     [Test]
     procedure PathsAreRelativeToRoot;
+    /// <summary>Pfade der Dokumente und Include-Dateien und der Paketname gleichnamiger Units kommen in der
+    /// Schreibweise der Platte; außerhalb der Wurzel wird nicht gefragt.</summary>
+    [Test]
+    procedure PathsAreSpelledLikeOnDisk;
   end;
 
 implementation
@@ -91,7 +95,7 @@ begin
   FUnit := AddUnit(cHauptFile, 'unit Haupt;'#10'interface'#10'uses System.SYSUTILS, System.SysUtils;'#10'type'#10 +
     '  TWerk = class'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10'procedure twerk.LAUF;'#10'begin'#10 +
     'end;'#10'end.');
-  FTargets := TScipTargets.Create(FIndex, [cHauptFile], 'C:\P');
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile], 'C:\P', nil);
 end;
 
 procedure TScipTargetsTests.TearDown;
@@ -192,7 +196,7 @@ begin
   AddUnit(cZweiteFile, 'unit Andere;'#10'interface'#10'type'#10'  TAndere = class'#10'  end;'#10'const'#10 +
     '  {$I Teil.inc}'#10'implementation'#10'end.');
   FreeAndNil(FTargets);
-  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cZweiteFile], 'C:\P');
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cZweiteFile], 'C:\P', nil);
   FTargets.UnitChoice :=
     function(const AUnitName, AFromFile: string): string
     begin
@@ -218,7 +222,7 @@ procedure TScipTargetsTests.FilesOutsideTheRootAreExternal;
 begin
   Assert.AreEqual(0, FTargets.OutsideCount);
   FreeAndNil(FTargets);
-  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cAndereFile], 'C:\P');
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cAndereFile], 'C:\P', nil);
   Assert.AreEqual(1, FTargets.OutsideCount);
   Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit(cAndereFile, 'Andere'));
   Assert.AreEqual('Andere/ 30 Andere|', Externals);
@@ -247,7 +251,7 @@ begin
   for mOwnFirst := False to True do
   begin
     FreeAndNil(FTargets);
-    FTargets := TScipTargets.Create(FIndex, [cHauptFile, cLibFile], 'C:\P');
+    FTargets := TScipTargets.Create(FIndex, [cHauptFile, cLibFile], 'C:\P', nil);
     if mOwnFirst then
     begin
       FTargets.TableOf(mOwn);
@@ -277,6 +281,28 @@ begin
   Assert.IsFalse(TScipPaths.Relative('', 'X.pas', mPath));
   Assert.IsFalse(FTargets.IsIncludeDocument(cHauptFile, mPath), 'schon als Unit ein Dokument');
   Assert.IsTrue(FTargets.IsIncludeDocument('C:\P\Teil.inc', mPath));
+end;
+
+procedure TScipTargetsTests.PathsAreSpelledLikeOnDisk;
+const
+  cWrittenFile = 'C:\P\SOURCE\ANDERE.PAS';
+var
+  mPath: string;
+begin
+  AddUnit(cWrittenFile, 'unit Andere;'#10'interface'#10'implementation'#10'end.');
+  FreeAndNil(FTargets);
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile, cWrittenFile], 'C:\P',
+    function(const ARelativePath: string): string
+    begin
+      Result := ARelativePath.Replace('SOURCE/ANDERE.PAS', 'Source/Andere.pas').Replace('TEIL.INC', 'Teil.inc');
+    end);
+  Assert.IsTrue(FTargets.DocumentPath(cWrittenFile, mPath));
+  Assert.AreEqual('Source/Andere.pas', mPath, False);
+  Assert.IsTrue(FTargets.IsIncludeDocument('C:\P\TEIL.INC', mPath));
+  Assert.AreEqual('Teil.inc', mPath, False);
+  Assert.AreEqual('atlas delphi Source/Andere.pas . Andere/', FTargets.OfUnit(cWrittenFile, 'Andere'), False);
+  Assert.IsFalse(FTargets.DocumentPath('C:\Lib\TEIL.INC', mPath));
+  Assert.AreEqual('C:/Lib/TEIL.INC', mPath, False);
 end;
 
 initialization

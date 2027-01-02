@@ -73,6 +73,10 @@ type
     procedure ShowOpenFallsBackToTheBrowser;
     [Test]
     procedure ShowOpenReportsProblems;
+    /// <summary>Die Suchsprache kann die Version nicht nennen (Meilenstein mit Anführungszeichen): ihre Seite öffnen,
+    /// nicht „keine offenen Issues“ melden.</summary>
+    [Test]
+    procedure ShowOpenOfAnUnspeakableVersion;
     [Test]
     procedure ShowOpenDropsOtherProjects;
     /// <summary>Während der Abfrage zeigt „Meine Issues“ plötzlich ein anderes Projekt.</summary>
@@ -500,7 +504,8 @@ begin
     TTrackerVersions.Version('4', 'v4', 5, 5, 0)]);
   mSnapshot.Versions[1].ReleaseDate := EncodeDate(2026, 12, 24);
   mSnapshot.Versions[3].Counts := TAtlasTrackerVersionCounts.Unknown;
-  mSnapshot.More := 2;
+  mSnapshot.Later := TArray<TAtlasTrackerVersion>.Create(TTrackerVersions.Version('5', 'v5', 0, 0, 0),
+    TTrackerVersions.Version('6', 'v6', 0, 0, 0));
   FBench.Access.Snapshot := mSnapshot;
   Show;
   mView := FVersions.View;
@@ -620,6 +625,16 @@ begin
   FBench.Switch('FREMD');
   Show;
   FBench.NoToken := True;
+  FVersions.ShowOpen(RowOf('75-1'));
+  Settle;
+  Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=v2|', FDesk.TakeLog);
+  Assert.AreEqual('', FBench.Pages.Calls);
+end;
+
+procedure TAtlasIdeVersionsTests.ShowOpenOfAnUnspeakableVersion;
+begin
+  Show;
+  FBench.Access.NoSearch := True;
   FVersions.ShowOpen(RowOf('75-1'));
   Settle;
   Assert.AreEqual('Browser: https://firma.youtrack.cloud/issues?q=v2|', FDesk.TakeLog);

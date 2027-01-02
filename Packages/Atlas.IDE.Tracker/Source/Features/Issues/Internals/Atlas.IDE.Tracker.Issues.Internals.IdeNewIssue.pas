@@ -8,7 +8,9 @@
 ///   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.Internals.NewIssue.
 /// - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
 ///   dahinter die übrigen persönlichen Verbindungen (issues.connections).
-/// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
+/// - Dialog „Issue anlegen“: Angelegt wird nur mit „Anlegen“; die Suche nach
+///   ähnlichen Issues (issues.create.duplicates) sendet vorher Begriffe an
+///   den gewählten Tracker. Listen
 ///   (Typ, Priorität, Zuständig) und das Anlegen laufen im Hintergrund
 ///   (TAtlasIdeNewIssueRequests).
 /// - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),

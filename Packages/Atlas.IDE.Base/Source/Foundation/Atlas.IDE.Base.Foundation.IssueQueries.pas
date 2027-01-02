@@ -103,6 +103,9 @@ type
     /// der Abfrage), ohne Netz. Ein anderes heißt: Gemerkte Treffer gehören zu einer anderen Frage. Ein Hash ohne
     /// Zugangsdaten, darf in einer Datei stehen; '' nach dem Abmelden des Trackers.</summary>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <summary>Änderungsnummer der Zugänge: Nach jedem gespeicherten Token eine andere, gilt nur bis zum Ende der
+    /// Sitzung. Eine gescheiterte Anfrage lohnt sich dann wieder. 0 nach dem Abmelden des Trackers.</summary>
+    function AccessNumber: Integer;
   end;
 
 implementation

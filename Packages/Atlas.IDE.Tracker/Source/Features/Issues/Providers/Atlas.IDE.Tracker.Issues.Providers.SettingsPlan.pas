@@ -75,7 +75,7 @@ const
   cTrackerStateKeys: array[TAtlasTrackerTokenState] of string = ('missing', 'saved', 'verified', 'rejected',
     'unreachable', 'unexpected');
   cOutcomeKeys: array[TAtlasTrackerQueryOutcome] of string = ('found', 'empty', 'noToken', 'notConfigured',
-    'rejected', 'projectUnknown', 'queryRejected', 'unreadable', 'serverError', 'unreachable');
+    'rejected', 'projectUnknown', 'queryRejected', 'unreadable', 'serverError', 'unreachable', 'rateLimited');
 
 { TAtlasTrackerSettingsPlan }
 

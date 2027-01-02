@@ -211,19 +211,19 @@ end;
 
 procedure TAtlasTrackerVersionPlanTests.OrderedByDateThenTracker;
 var
-  mMore: Integer;
+  mMore: TArray<TAtlasTrackerVersion>;
 begin
   Assert.AreEqual('c,b,f,e,g,h,a,d', Ids(TAtlasTrackerVersionPlan.Pending(TArray<TAtlasTrackerVersion>.Create(
     Version('a', 'ohne', 0, 1), Version('b', 'x', cDay, 1), Version('c', 'früh', cDay - 1, 9),
     Version('d', 'ohne', 0, 2), Version('h', 'gleich', cDay, 3), Version('e', 'b', cDay, 2),
     Version('g', 'gleich', cDay, 3), Version('f', 'a', cDay, 2)), mMore)));
-  Assert.AreEqual(0, mMore);
+  Assert.AreEqual('', Ids(mMore));
 end;
 
 procedure TAtlasTrackerVersionPlanTests.ReleasedAndArchivedAreGone;
 var
   mReleased, mArchived: TAtlasTrackerVersion;
-  mMore: Integer;
+  mMore: TArray<TAtlasTrackerVersion>;
 begin
   mReleased := Version('r', '1.0', cDay, 1);
   mReleased.Released := True;
@@ -231,21 +231,27 @@ begin
   mArchived.Archived := True;
   Assert.AreEqual('n', Ids(TAtlasTrackerVersionPlan.Pending(TArray<TAtlasTrackerVersion>.Create(mReleased,
     Version('n', '1.1', cDay, 3), mArchived), mMore)));
-  Assert.AreEqual(0, mMore);
+  Assert.AreEqual('', Ids(mMore));
 end;
 
 procedure TAtlasTrackerVersionPlanTests.RestIsCounted;
 var
   mVersions: TArray<TAtlasTrackerVersion>;
-  mIndex, mMore: Integer;
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+  mIndex: Integer;
 begin
-  SetLength(mVersions, 9);
+  mSnapshot := Default(TAtlasTrackerVersionSnapshot);
+  SetLength(mVersions, 10);
   for mIndex := 0 to High(mVersions) do
   begin
     mVersions[mIndex] := Version(IntToStr(mIndex + 1), 'v' + IntToStr(mIndex + 1), 0, mIndex);
   end;
-  Assert.AreEqual('1,2,3,4,5,6,7,8', Ids(TAtlasTrackerVersionPlan.Pending(mVersions, mMore)));
-  Assert.AreEqual(1, mMore);
+  mSnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mVersions, mSnapshot.Later);
+  Assert.AreEqual('1,2,3,4,5,6,7,8', Ids(mSnapshot.Versions));
+  Assert.AreEqual('9,10', Ids(mSnapshot.Later));
+  Assert.AreEqual(2, mSnapshot.More);
+  Assert.AreEqual('8,9,10,1,2,3,4,5,6', Ids(TAtlasTrackerVersionPlan.Targets(mSnapshot, '7')),
+    'auch ungezählte Versionen sind Ziele');
 end;
 
 procedure TAtlasTrackerVersionPlanTests.TargetsStartAfterTheSource;

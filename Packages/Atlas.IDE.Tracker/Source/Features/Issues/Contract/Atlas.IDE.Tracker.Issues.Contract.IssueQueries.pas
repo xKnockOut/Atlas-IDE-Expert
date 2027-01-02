@@ -30,6 +30,8 @@ type
     /// <summary>Kennzeichen dessen, was ARequest jetzt fragt, ohne Netz und Zugangsdaten; '' nach dem Abmelden.
     /// </summary>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <summary>Änderungsnummer der Zugänge; 0 nach dem Abmelden.</summary>
+    function AccessNumber: Integer;
   end;
 
 implementation

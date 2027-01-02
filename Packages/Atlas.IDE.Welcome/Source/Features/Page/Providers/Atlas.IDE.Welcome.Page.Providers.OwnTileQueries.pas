@@ -9,7 +9,8 @@
 /// - Fragt dieselbe Anfrage inzwischen etwas anderes (Text der Abfrage geändert, Projekt einem anderen Tracker
 ///   zugeordnet), ist die Kachel gleich fällig; ihre Treffer bleiben bis zur Antwort. Das sagt nur der Tracker
 ///   (Fingerprint); solange er fehlt, gilt der gespeicherte Stand.
-/// - Bei einem Fehler bleiben die letzten Treffer stehen.
+/// - Bei einem Fehler bleiben die letzten Treffer stehen. Hat sich danach ein Token geändert (AccessNumber), ist die
+///   Kachel gleich wieder fällig.
 /// - Der Tracker ist ein anderes Modul und kann jederzeit gehen: Hier hält nichts einen Verweis auf ihn; er wird je
 ///   Aufruf erfragt. Seine Antworten erreichen die Verwaltung über eine Verbindung, die ihr Ende kappt.
 /// Alles im Hauptthread.</remarks>
@@ -81,6 +82,8 @@ type
       Hits: TAtlasOwnTileHits;
       /// <summary>Beginn des letzten Versuchs bzw. Zeitpunkt des gespeicherten Stands (UTC); 0 ohne.</summary>
       TriedAt: TDateTime;
+      /// <summary>Änderungsnummer der Zugänge beim letzten Versuch.</summary>
+      Access: Integer;
       /// <summary>Laufende Anfrage beim Tracker; 0 ohne.</summary>
       Run: Integer;
       /// <summary>Eigene Nummer des laufenden Versuchs; 0 ohne. Antworten mit einer anderen gelten nicht.</summary>
@@ -100,6 +103,10 @@ type
     /// <summary>Kennzeichen des Ziels von AEntry nach den jetzigen Einstellungen; ohne Tracker und bei seinem Fehler
     /// das gemerkte.</summary>
     function TargetOf(const AEntry: TEntry): string;
+    /// <summary>Änderungsnummer der Zugänge beim Tracker; ohne ihn AKnown.</summary>
+    function AccessOf(AKnown: Integer): Integer;
+    /// <summary>Ist AEntry gescheitert, und hat sich seitdem ein Token geändert?</summary>
+    function IsWorthRetrying(const AEntry: TEntry): Boolean;
     /// <summary>Ist AEntry fällig?</summary>
     function IsDue(const AEntry: TEntry): Boolean;
     /// <summary>Den letzten Versuch von AEntry vergessen; es zählt wieder der Stand, den die Kachel zeigt.</summary>
@@ -268,6 +275,23 @@ begin
   end;
 end;
 
+function TAtlasOwnTileQueries.AccessOf(AKnown: Integer): Integer;
+var
+  mProvider: IAtlasIssueQueries;
+begin
+  Result := AKnown;
+  mProvider := FAccess.Provider();
+  if mProvider <> nil then
+  begin
+    Result := mProvider.AccessNumber;
+  end;
+end;
+
+function TAtlasOwnTileQueries.IsWorthRetrying(const AEntry: TEntry): Boolean;
+begin
+  Result := (AEntry.Hits.Phase = TAtlasOwnTilePhase.Failed) and (AccessOf(AEntry.Access) <> AEntry.Access);
+end;
+
 function TAtlasOwnTileQueries.IsDue(const AEntry: TEntry): Boolean;
 var
   mNow: TDateTime;
@@ -276,7 +300,7 @@ begin
   // Sekunden statt ganzer Minuten: MinutesBetween schneidet ab und rundet Gleitkommareste.
   Result := (AEntry.TriedAt <= 0) or (mNow < AEntry.TriedAt) or
     (SecondsBetween(mNow, AEntry.TriedAt) >= AEntry.RefreshMinutes * SecsPerMin) or
-    (TargetOf(AEntry) <> AEntry.Target);
+    (TargetOf(AEntry) <> AEntry.Target) or IsWorthRetrying(AEntry);
 end;
 
 class procedure TAtlasOwnTileQueries.ForgetTry(var AEntry: TEntry);
@@ -400,6 +424,7 @@ begin
   mEntry.Serial := FSerial;
   mEntry.TriedAt := FAccess.NowUtc();
   mEntry.Target := TargetOf(mEntry);
+  mEntry.Access := AccessOf(mEntry.Access);
   mEntry.Hits.Phase := TAtlasOwnTilePhase.Loading;
   try
     mEntry.Run := mProvider.Load(mEntry.Request, DoneOf(FLink, AId, mEntry.Serial));

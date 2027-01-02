@@ -2,8 +2,9 @@
 /// <remarks>
 /// Die geplanten Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und
 /// check_code prüft jede geplante Datei gegen diese Kopie, Namen wie Regeln: Was die anderen geplanten Dateien
-/// deklarieren, gilt dort. Regeln, die in den Rümpfen anderer Units lesen (etwa unused-public-member), und
-/// gespeicherte Abfragen laufen nicht mit; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der
+/// deklarieren, gilt dort. Regeln, die in den Rümpfen anderer Units lesen (etwa unused-public-member, field-not-freed
+/// und virtual-call-in-constructor), und gespeicherte Abfragen laufen nicht mit, der Kopf des Berichts verweist dafür
+/// auf check_code; die Überlagerung hat nur Deklarationen, und auf der Platte steht noch der
 /// alte Text. Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten
 /// Units, die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
 /// (nicht mehr auflösbar oder nur noch privat, auch als Typ einer Deklaration), Aufrufe, deren Argumentzahl nur zur
@@ -184,10 +185,12 @@ const
     (De: 'Höchstens %d Dateien, angegeben sind %d'; En: 'At most %d files, %d are given'),
     (De: 'Datei %s steht mehrfach in files'; En: 'File %s is listed more than once in files'),
     (De: 'Jeder Eintrag in files braucht file und text'; En: 'Every entry in files needs file and text'),
-    (De: '%d geplante Dateien zusammen geprüft (nicht geprüft: Regeln über die Rümpfe anderer Units wie ' +
-      'unused-public-member und gespeicherte Abfragen):';
-     En: '%d planned files checked together (not checked: rules about the bodies of other units such as ' +
-      'unused-public-member, and saved queries):'),
+    (De: '%d geplante Dateien zusammen geprüft (nicht geprüft: Regeln, die auch Rümpfe anderer Units lesen, etwa ' +
+      'unused-public-member, field-not-freed und virtual-call-in-constructor, und gespeicherte Abfragen; ' +
+      'check_code prüft sie je Datei gegen den gespeicherten Stand):';
+     En: '%d planned files checked together (not checked: rules that also read bodies of other units, such as ' +
+      'unused-public-member, field-not-freed and virtual-call-in-constructor, and saved queries; check_code checks ' +
+      'them per file against the saved state):'),
     (De: 'Keine geänderten Deklarationen im interface.'; En: 'No changed declarations in the interface.'),
     (De: 'Geänderte Deklarationen im interface: %d'; En: 'Changed declarations in the interface: %d'),
     (De: '  %s: %s entfernt'; En: '  %s: %s removed'),

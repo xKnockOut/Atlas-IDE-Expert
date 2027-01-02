@@ -66,6 +66,8 @@ type
     Place: string;
     /// <summary>Ort im alten Stand, wenn er anders ist.</summary>
     OldPlace: string;
+    /// <summary>Renamed: Stellen, an denen der neue Name den alten ersetzt; 0, wenn unbekannt.</summary>
+    Places: Integer;
     /// <summary>Zeilen im alten Stand; leer bei Added.</summary>
     OldSpans: TArray<TAtlasCompareSpan>;
     /// <summary>Zeilen im neuen Stand; leer bei Removed.</summary>

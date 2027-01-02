@@ -70,7 +70,7 @@ begin
   FTarget := TAtlasTrackerTarget.Create('youtrack', 'https://firma.youtrack.cloud', 'ATL', '');
   FSettings := TAtlasTrackerIssuesSettings.Defaults;
   FSettings.IssuesQueries := '[{"name":"Fehler","query":"Type: Bug"}]';
-  FChoice.Saved.Keep(FTarget, [SprintQuery]);
+  FChoice.Saved.Keep(FTarget, [SprintQuery], True);
 end;
 
 procedure TAtlasQueryChoiceTests.TearDown;

@@ -22,6 +22,9 @@ type
     class function TypeText(const AIndex: ISymbolIndex; const AText, AOwnUnit: string): string; static;
     /// <summary>Punktkette AChain ohne das längste Präfix, das eine Unit ist.</summary>
     class function Chain(const AIndex: ISymbolIndex; const AChain, AOwnUnit: string): string; static;
+    /// <summary>Typtext AText, jede Punktkette darin auf ihren letzten Namen gekürzt: TList&lt;TOuter.TInner&gt; →
+    /// TList&lt;TInner&gt;.</summary>
+    class function WithoutQualifiers(const AText: string): string; static;
   end;
 
   /// <summary>Bildet Signaturschlüssel über die Teile der Namensauflösung.</summary>
@@ -52,8 +55,26 @@ begin
   Result := TResolverText.IsChainChar(AC) and not CharInSet(AC, ['0'..'9', '.']);
 end;
 
-/// <summary>Typtext AText, jede Punktkette darin auf ihren letzten Namen gekürzt.</summary>
-function WithoutQualifiers(const AText: string): string;
+/// <summary>Name und Parametertypen ohne Unit-Präfix, für den Vergleich von Methodensignaturen (#466).</summary>
+function SignatureKey(const AName: string; const AParamTypes: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := UpperCase(AName) + '(';
+  for mIndex := 0 to High(AParamTypes) do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + ';';
+    end;
+    Result := Result + UpperCase(TResolverUnqualify.WithoutQualifiers(AParamTypes[mIndex]));
+  end;
+  Result := Result + ')';
+end;
+
+{ TResolverUnqualify }
+
+class function TResolverUnqualify.WithoutQualifiers(const AText: string): string;
 var
   mIndex, mStart: Integer;
 begin
@@ -70,25 +91,6 @@ begin
     Inc(mIndex);
   end;
 end;
-
-/// <summary>Name und Parametertypen ohne Unit-Präfix, für den Vergleich von Methodensignaturen (#466).</summary>
-function SignatureKey(const AName: string; const AParamTypes: TArray<string>): string;
-var
-  mIndex: Integer;
-begin
-  Result := UpperCase(AName) + '(';
-  for mIndex := 0 to High(AParamTypes) do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + ';';
-    end;
-    Result := Result + UpperCase(WithoutQualifiers(AParamTypes[mIndex]));
-  end;
-  Result := Result + ')';
-end;
-
-{ TResolverUnqualify }
 
 class function TResolverUnqualify.TypeText(const AIndex: ISymbolIndex; const AText, AOwnUnit: string): string;
 var

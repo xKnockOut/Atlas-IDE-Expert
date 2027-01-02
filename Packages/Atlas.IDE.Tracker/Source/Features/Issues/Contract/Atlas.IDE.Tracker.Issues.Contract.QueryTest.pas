@@ -12,7 +12,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Ursache, der die Antwort des Trackers zugeordnet ist.</summary>
   TAtlasTrackerQueryOutcome = (Found, Empty, NoToken, NotConfigured, Rejected, ProjectUnknown, QueryRejected,
-    Unreadable, ServerError, Unreachable);
+    Unreadable, ServerError, Unreachable, RateLimited);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ergebnis einer Testabfrage.</summary>

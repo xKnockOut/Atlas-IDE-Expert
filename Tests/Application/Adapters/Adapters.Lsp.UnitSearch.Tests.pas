@@ -6,8 +6,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Process.Contract,
   Atlas.Common.Semantics.Contract,
+  Core.GitCall,
   Core.Workspace.Visits,
   Lsp.Contract.UnitSearch;
 
@@ -15,13 +15,13 @@ type
   [TestFixture]
   TUnitSearchSourceAdapterTests = class
   private
-    FProcess: IProcessRunner;
+    FGit: TGitCall;
     procedure VisitNone(const AVisit: TCoreWorkspacesProc);
     function NoText(const AFileName: string; out AText: string): Boolean;
     function NoUses(const AUri: string; out AContext: TUsesContext): Boolean;
     function NewSource: IUnitSearchSource;
-    /// <summary>Zeilen aus „git status“ zu dieser Datei mit einem Prozess, der AExitCode liefert.</summary>
-    function StatusWith(AExitCode: Integer; out ALines: TArray<string>): Boolean;
+    /// <summary>Zeilen aus „git status“ zu dieser Datei, wenn git mit AStatus endet.</summary>
+    function StatusWith(const AStatus: TToolResult; out ALines: TArray<string>): Boolean;
   public
     [TearDown]
     procedure TearDown;
@@ -29,10 +29,10 @@ type
     procedure IndexAnswersAncestorsAndFile;
     [Test]
     procedure GitStatusNeedsRepository;
-    /// <summary>Gesucht wird „git“; die Endung ergänzt die Suche im Suchpfad selbst (#4592).</summary>
+    /// <summary>Gefragt wird im Ordner der Datei, nur nach ihr (#4306).</summary>
     [Test]
-    procedure GitIsFoundInSearchPath;
-    /// <summary>Ohne Datei startet kein Prozess; ohne Git (Ausnahme) gibt es keinen Zustand.</summary>
+    procedure GitRunsInFolderOfFile;
+    /// <summary>Ohne Datei startet kein Prozess; ohne Git gibt es keinen Zustand.</summary>
     [Test]
     procedure GitStatusWithoutFileOrGit;
   end;
@@ -45,45 +45,9 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
-  Adapters.Lsp.UnitSearch,
-  Core.VersionControlChanges;
-
-type
-  /// <summary>Meldet eine Zeile und den Exit-Code; ein negativer löst eine Ausnahme aus.</summary>
-  TFixedProcess = class(TInterfacedObject, IProcessRunner)
-  private
-    FExitCode: Integer;
-  public
-    /// <summary>Programm des letzten Aufrufs.</summary>
-    Executable: string;
-    constructor Create(AExitCode: Integer);
-    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
-    procedure Cancel;
-  end;
-
-{ TFixedProcess }
-
-constructor TFixedProcess.Create(AExitCode: Integer);
-begin
-  inherited Create;
-  FExitCode := AExitCode;
-end;
-
-function TFixedProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
-begin
-  Executable := ARequest.Executable;
-  if FExitCode < 0 then
-  begin
-    raise EOSError.CreateFmt('kein Git', []);
-  end;
-  AOnLine(' M ' + ARequest.Arguments[High(ARequest.Arguments)]);
-  Result := FExitCode;
-end;
-
-procedure TFixedProcess.Cancel;
-begin
-  FExitCode := -1;
-end;
+  Atlas.Tests.FakeGit,
+  Atlas.VersionControl.Repository.Contract,
+  Adapters.Lsp.UnitSearch;
 
 { TUnitSearchSourceAdapterTests }
 
@@ -116,20 +80,22 @@ begin
   mServices.VisitWorkspaces := VisitNone;
   mServices.ReadText := NoText;
   mServices.UsesContextFor := NoUses;
-  mServices.Process :=
-    function: IProcessRunner
-    begin
-      Result := FProcess;
-    end;
+  mServices.Git := FGit;
   Result := TUnitSearchSourceAdapter.Create(mServices);
 end;
 
-function TUnitSearchSourceAdapterTests.StatusWith(AExitCode: Integer; out ALines: TArray<string>): Boolean;
+function TUnitSearchSourceAdapterTests.StatusWith(const AStatus: TToolResult; out ALines: TArray<string>): Boolean;
 var
+  mStatus: TToolResult;
   mSource: IUnitSearchSource;
   mContext: TUnitSearchContext;
 begin
-  FProcess := TFixedProcess.Create(AExitCode);
+  mStatus := AStatus;
+  FGit :=
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
+    begin
+      Result := mStatus;
+    end;
   mSource := NewSource;
   Assert.IsTrue(mSource.Read(mContext));
   Result := mContext.GitStatus(ParamStr(0), ALines);
@@ -137,7 +103,7 @@ end;
 
 procedure TUnitSearchSourceAdapterTests.TearDown;
 begin
-  FProcess := nil;
+  FGit := nil;
 end;
 
 procedure TUnitSearchSourceAdapterTests.IndexAnswersAncestorsAndFile;
@@ -159,9 +125,10 @@ procedure TUnitSearchSourceAdapterTests.GitStatusNeedsRepository;
 var
   mLines: TArray<string>;
 begin
-  Assert.IsTrue(StatusWith(0, mLines));
-  Assert.AreEqual(' M ' + ExtractFileName(ParamStr(0)), string.Join(',', mLines));
-  Assert.IsFalse(StatusWith(128, mLines));
+  Assert.IsTrue(StatusWith(TFakeGit.Ended(0, ' M A.pas'#10), mLines));
+  Assert.AreEqual(' M A.pas', mLines[0]);
+  Assert.IsFalse(StatusWith(TFakeGit.Ended(TGitCalls.cFatal, 'fatal: not a git repository'), mLines));
+  Assert.AreEqual(0, Integer(Length(mLines)));
 end;
 
 procedure TUnitSearchSourceAdapterTests.GitStatusWithoutFileOrGit;
@@ -170,27 +137,35 @@ var
   mContext: TUnitSearchContext;
   mLines: TArray<string>;
 begin
-  Assert.IsFalse(StatusWith(-1, mLines), 'ohne Git');
-  FProcess := nil;
+  Assert.IsFalse(StatusWith(TToolResult.From(TAtlasVcsRunResult.Make(TAtlasVcsOutcome.ToolMissing,
+    TToolResult.cNoExitCode, nil), 'git', 0), mLines), 'ohne Git');
+  FGit := nil;
   mSource := NewSource;
   Assert.IsTrue(mSource.Read(mContext));
   Assert.IsFalse(mContext.GitStatus('fehlt.pas', mLines), 'ohne Datei');
   Assert.AreEqual(0, Integer(Length(mLines)));
 end;
 
-procedure TUnitSearchSourceAdapterTests.GitIsFoundInSearchPath;
+procedure TUnitSearchSourceAdapterTests.GitRunsInFolderOfFile;
 var
   mLines: TArray<string>;
-  mProcess: TFixedProcess;
   mSource: IUnitSearchSource;
   mContext: TUnitSearchContext;
+  mFolder, mCommand: string;
 begin
-  mProcess := TFixedProcess.Create(0);
-  FProcess := mProcess;
+  FGit := TFakeGit.Call(
+    function(const AFolder: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      mFolder := AFolder;
+      mCommand := string.Join(' ', AArgs);
+      AOutput := '';
+      Result := True;
+    end);
   mSource := NewSource;
   Assert.IsTrue(mSource.Read(mContext));
   Assert.IsTrue(mContext.GitStatus(ParamStr(0), mLines));
-  Assert.AreEqual(TVcsChanges.FindProgram('git'), mProcess.Executable);
+  Assert.AreEqual(ExtractFileDir(ParamStr(0)), mFolder);
+  Assert.AreEqual('status --porcelain -- ' + ExtractFileName(ParamStr(0)), mCommand);
 end;
 
 initialization

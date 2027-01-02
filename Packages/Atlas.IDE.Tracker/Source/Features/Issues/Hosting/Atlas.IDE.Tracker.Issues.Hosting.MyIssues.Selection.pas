@@ -7,6 +7,8 @@
 /// - Eine andere Abfrage, ein anderes Projekt oder ein anderer Filter beginnt
 ///   mit leerer Auswahl: Niemand soll ändern, was er nicht mehr vor sich hat.
 ///   Dasselbe gilt, wenn das Projekt der Auswahl einen anderen Tracker bekommt.
+/// - Ein Klick, während „Alle Treffer“ laden, verwirft deren Antwort: Sie
+///   machte ihn sonst rückgängig (#4343).
 /// - Antworten, die danach noch kommen (alle Treffer, Ergebnis des Dialogs),
 ///   zählen nicht (Generation). Ihre Empfänger halten das Objekt als IInterface,
 ///   nicht die Kachel.</remarks>
@@ -103,6 +105,8 @@ type
     procedure Clear;
     /// <summary>Die Auswahl ist von Hand geändert: Hinweis und „alle“ gelten nicht mehr.</summary>
     procedure Touched;
+    /// <summary>Ein Klick, während „Alle Treffer“ laden: Er gilt, ihre Antwort zählt nicht mehr.</summary>
+    procedure DropLoading;
     /// <summary>Meldet OnChange.</summary>
     procedure Changed;
   public
@@ -285,6 +289,15 @@ begin
   FNote := '';
 end;
 
+procedure TAtlasIssuesSelection.DropLoading;
+begin
+  if FLoading then
+  begin
+    FLoading := False;
+    Inc(FGeneration);
+  end;
+end;
+
 procedure TAtlasIssuesSelection.Start;
 begin
   FActive := True;
@@ -316,6 +329,7 @@ begin
   begin
     Exit;
   end;
+  DropLoading;
   if IsChosen(AIndex) then
   begin
     // Eigene Kopie: Ein offener Dialog hält die alte Liste.
@@ -340,6 +354,7 @@ begin
   begin
     Exit;
   end;
+  DropLoading;
   mFrom := High(FRows);
   while (mFrom >= 0) and not ((FRows[mFrom].Place = FAnchor.Place) and
     SameText(FRows[mFrom].Issue.Key, FAnchor.Issue.Key)) do

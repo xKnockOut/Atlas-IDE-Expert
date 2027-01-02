@@ -33,7 +33,8 @@ type
   IAtlasTrackerSavedQueries = interface
     ['{B1D3F6A2-5C48-4E97-8F20-3A6D9C7E1B54}']
     /// <summary>Alle Suchen, die der angemeldete Benutzer sieht, die eigenen zuerst, je nach Name geordnet.
-    /// Läuft im Hintergrund.</summary>
+    /// True mit einem anderen AError als None: Die Suchen sind gelesen, aber wem sie gehören, blieb offen; Mine ist
+    /// dann überall False. Läuft im Hintergrund.</summary>
     function SavedQueries(const ACall: TAtlasTrackerCall; out AQueries: TArray<TAtlasSavedQuery>;
       out AError: TAtlasCiFetchError): Boolean;
   end;

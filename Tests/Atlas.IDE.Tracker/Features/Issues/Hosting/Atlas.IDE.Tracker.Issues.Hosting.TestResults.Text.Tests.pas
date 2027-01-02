@@ -47,7 +47,6 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Tracker.Issues.Internals.TestResults,
   Atlas.Plugin.Localization.Strings,

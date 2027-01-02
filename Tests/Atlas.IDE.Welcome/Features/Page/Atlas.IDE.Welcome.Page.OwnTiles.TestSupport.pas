@@ -26,6 +26,7 @@ type
     FOpened: string;
     FRaise: Boolean;
     FTarget: string;
+    FAccess: Integer;
   public
     /// <summary>Antwort AResult auf die Anfrage ARun (ab 1), auch wenn sie verworfen ist.</summary>
     procedure Answer(ARun: Integer; const AResult: TAtlasIssueQueryResult);
@@ -48,6 +49,10 @@ type
     procedure Open(const ARequest: TAtlasIssueQueryRequest; const AKey: string);
     /// <inheritdoc/>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <inheritdoc/>
+    function AccessNumber: Integer;
+    /// <summary>Gespeicherte Token bisher; AccessNumber.</summary>
+    property Access: Integer read FAccess write FAccess;
     /// <summary>Wohin die Abfragen gerade zeigen, z. B. ihr Text in den Einstellungen; Teil von Fingerprint.</summary>
     property Target: string read FTarget write FTarget;
     /// <summary>Bisherige Anfragen.</summary>
@@ -198,6 +203,11 @@ begin
     raise EInvalidOpException.Create('Tracker kaputt');
   end;
   Result := ARequest.Query.Name + '=' + FTarget;
+end;
+
+function TFakeIssueQueries.AccessNumber: Integer;
+begin
+  Result := FAccess;
 end;
 
 { TOwnTileTestLog }

@@ -76,7 +76,8 @@ const
     (De: 'Symbolindex: %d Units in %.1f s (%d aus dem Cache)';
     En: 'Symbol index: %d units in %.1f s (%d from the cache)'));
 
-/// <summary>Projektdatei, Cache-Ordner und Anmeldung am Index-Cache für „Prozesse am Projekt“ (#62).</summary>
+/// <summary>Projektdatei, Cache-Ordner, Speichergrenze und Anmeldung am Index-Cache für „Prozesse am Projekt“
+/// (#62).</summary>
 procedure Configure(AGroup: TCoreWorkspaceGroup; const AOptions: TCommandLineOptions);
 var
   mIdentity: TIndexProcessInfo;
@@ -89,6 +90,7 @@ begin
   begin
     AGroup.CacheRoot := ExcludeTrailingPathDelimiter(TPath.GetFullPath(AOptions.IndexCacheFolder));
   end;
+  AGroup.UnlimitedIndex := AOptions.ExportScipFile <> '';
   mIdentity := Default(TIndexProcessInfo);
   mIdentity.Pid := TServerPlatform.CurrentProcessId;
   mIdentity.Kind := TIndexProcessInfo.cKindCheck;

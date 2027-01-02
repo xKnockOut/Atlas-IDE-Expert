@@ -29,7 +29,8 @@ type
     /// <summary>Steht irgendwo in AText eine Adresse mit Zugangsdaten (HasUrlCredentials)? Für Fließtext: Geprüft
     /// wird Wort für Wort, sonst gälte eine E-Mail-Adresse hinter einem Link als dessen Benutzer. Wörter trennen
     /// Leerraum und Anführungszeichen; ein Parameter wie &amp;token=… zählt auch in einem Wort ohne Adresse, weil sie
-    /// ein Leerzeichen enthalten kann. JSON-Text vorher lesen: Darin sind Umbruch und Umlaut maskiert.</summary>
+    /// ein Leerzeichen enthalten kann, und ein Kennwort mit Leerzeichen bis zum „@“ derselben Zeile. JSON-Text vorher
+    /// lesen: Darin sind Umbruch und Umlaut maskiert.</summary>
     class function HasCredentialsInText(const AText: string): Boolean; static;
     /// <summary>Laufwerk („C:\“, „C:/“, „C:“) oder UNC-Pfad („\\server“, „//server“): ein Ort auf genau einem
     /// Rechner. Glob-Muster wie "/Generated/**" zählen nicht.</summary>
@@ -244,6 +245,48 @@ begin
   end;
 end;
 
+// Ist ARest (Text einer Zeile hinter "://") Benutzer, „:“ und ein Kennwort mit Leerzeichen vor „@“? Ein Port und
+// ein Doppelpunkt am Satzende sind kein Kennwort, sonst gälte eine E-Mail-Adresse hinter einem Link als Zugang.
+function StartsWithSpacedPassword(const ARest: string): Boolean;
+var
+  mAuthority, mPassword, mWord: string;
+  mColon, mPort: Integer;
+begin
+  Result := False;
+  // Der Trenner am Ende: Delphi zerlegt einen leeren Text in kein Stück.
+  mAuthority := (ARest + '/').Split(['/', '?', '#', '"'])[0];
+  mColon := Pos(':', mAuthority);
+  if (mColon = 0) or (Pos('@', mAuthority) < mColon) then
+  begin
+    Exit;
+  end;
+  mPassword := Copy(mAuthority, mColon + 1, MaxInt).Replace(#9, ' ');
+  mWord := (mPassword + ' ').Split([' '])[0];
+  Result := (Copy(mAuthority, 1, mColon - 1).IndexOfAny([' ', #9]) < 0) and (mWord <> '') and
+    (not TryStrToInt(mWord, mPort));
+end;
+
+// Steht in AText eine Adresse, deren Kennwort Leerzeichen enthält ("https://name:mein kennwort@server")?
+function HasSpacedPassword(const AText: string): Boolean;
+var
+  mLine: string;
+  mParts: TArray<string>;
+  mIndex: Integer;
+begin
+  Result := False;
+  for mLine in AText.Split([#10, #13], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    mParts := mLine.Split([cSchemeSeparator]);
+    for mIndex := 1 to High(mParts) do
+    begin
+      if StartsWithSpacedPassword(mParts[mIndex]) then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+end;
+
 class function TTextCheckin.HasCredentialsInText(const AText: string): Boolean;
 var
   mWord: string;
@@ -255,7 +298,7 @@ begin
       Exit(True);
     end;
   end;
-  Result := False;
+  Result := HasSpacedPassword(AText);
 end;
 
 class function TTextCheckin.IsMachinePath(const APath: string): Boolean;

@@ -151,7 +151,7 @@ type
     function CloseAt(AIndex: Integer; ARole: TNestingRole): Integer;
     procedure CloseAtSemicolon(AIndex: Integer);
     /// <summary>Letztes Token des Kopfs eines Typs ab class, record …; -1, wenn kein Rumpf folgt (class;, class of,
-    /// class procedure, Bedingung &lt;T: record>).</summary>
+    /// class procedure, Bedingung &lt;T: record>, of object).</summary>
     function HeadLast(AIndex: Integer): Integer;
   protected
     FTokens: TTokens;
@@ -440,7 +440,9 @@ end;
 
 function TNestedTokens.HeadLast(AIndex: Integer): Integer;
 begin
-  if not IsOneOf(AIndex - 1, ['=', ':']) and not IsWord(AIndex - 1, ['packed']) then
+  // Hinter of steht ein Rumpf in „array of record … end“, nicht aber in „procedure of object“.
+  if not IsOneOf(AIndex - 1, ['=', ':']) and not IsWord(AIndex - 1, ['packed']) and
+    not (IsWord(AIndex - 1, ['of']) and IsWord(AIndex, ['record'])) then
   begin
     Exit(-1);
   end;

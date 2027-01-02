@@ -69,7 +69,6 @@ uses
   Atlas.Text.IssueDraft,
   Atlas.Plugin.IssueDrafts.Contract,
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Internals.BugDraft,

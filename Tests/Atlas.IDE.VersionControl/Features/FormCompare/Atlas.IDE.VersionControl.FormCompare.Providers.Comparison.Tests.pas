@@ -99,7 +99,7 @@ begin
   Assert.AreEqual(8, Integer(Length(mChanges)));
   Assert.IsTrue(mChanges[0].Kind = TAtlasFormChangeKind.Added);
   Assert.AreEqual('KundenFrame', mChanges[0].Parent);
-  Assert.IsTrue(mChanges[1].IsEvent);
+  Assert.AreEqual('OnSelectItem', mChanges[1].PropertyName);
   Assert.IsTrue(mChanges[2].IsPosition and mChanges[2].IsInherited);
   Assert.IsTrue(mChanges[4].Kind = TAtlasFormChangeKind.PropertyAdded);
   Assert.AreEqual(Int64(12288), mChanges[6].OldSize);
@@ -146,6 +146,14 @@ begin
   Assert.IsTrue(FComparison.TryText(TEncoding.UTF8.GetBytes('object Form1'), mText, mReason));
   Assert.AreEqual('object Form1', mText);
   Assert.AreEqual('', mReason);
+  // BOM, dahinter ANSI: „Ä“ allein ist kein UTF-8.
+  mBytes := TEncoding.UTF8.GetPreamble + TBytes.Create(Ord('o'), $C4, Ord('b'));
+  Assert.IsTrue(FComparison.TryText(mBytes, mText, mReason), 'BOM und ANSI');
+  // Welches Zeichen daraus wird, hängt an der Codepage des Rechners.
+  Assert.AreEqual(3, Integer(Length(mText)));
+  Assert.IsTrue(mText.StartsWith('o') and mText.EndsWith('b'), mText);
+  Assert.IsTrue(FComparison.TryText(TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes('Ä'), mText, mReason));
+  Assert.AreEqual('Ä', mText);
   mBytes := TEncoding.ASCII.GetBytes(cBinary);
   Assert.IsTrue(FComparison.TryText(mBytes, mText, mReason));
   Assert.IsTrue(mText.Contains('Caption = ''Alt'''), mText);

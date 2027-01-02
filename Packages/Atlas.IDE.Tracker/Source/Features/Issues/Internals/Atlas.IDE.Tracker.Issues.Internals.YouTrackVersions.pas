@@ -97,6 +97,9 @@ const
   cDefaultTop = 42;
   /// <summary>Höchstens so viele Seiten eines Versionssatzes.</summary>
   cMaxValuePages = 20;
+  /// <summary>Um so viele Issues überlappen sich die Seiten offener Issues: Wird eines erledigt, während gelesen wird,
+  /// rücken die übrigen auf. Sortieren lässt sich nicht, das Schlüsselwort hängt an der Sprache des Servers.</summary>
+  cPageOverlap = 10;
   /// <summary>Mittag als Teil des Tages.</summary>
   cNoon = 0.5;
   /// <summary>Zeitgrenze einer Zählung.</summary>
@@ -224,6 +227,7 @@ function FieldOf(AItem: TJSONObject; out AField: TAtlasTrackerVersionField;
   out AValues: TArray<TAtlasTrackerVersion>): Boolean;
 var
   mField, mBundle: TJSONObject;
+  mItems: TJSONArray;
   mType: string;
   mValues: TList<TAtlasTrackerVersion>;
 begin
@@ -247,7 +251,12 @@ begin
   end;
   mValues := TList<TAtlasTrackerVersion>.Create;
   try
-    TakeVersions(TJsonRead.Items(mBundle, 'values'), mValues);
+    mItems := TJsonRead.Items(mBundle, 'values');
+    if mItems <> nil then
+    begin
+      AField.Listed := mItems.Count;
+    end;
+    TakeVersions(mItems, mValues);
     AValues := mValues.ToArray;
   finally
     mValues.Free;
@@ -333,9 +342,9 @@ begin
       AValues := mValues[mIndex];
     end;
   end;
-  if (Length(AValues) = cDefaultTop) and (AField.BundleId <> '') then
+  if (AField.Listed >= cDefaultTop) and (AField.BundleId <> '') then
   begin
-    // Genau die Vorgabe des Servers: Die Liste kann abgeschnitten sein, und dann fehlte still eine Version.
+    // Die Vorgabe des Servers: Die Liste kann abgeschnitten sein, und dann fehlte still eine Version.
     Result := ReadBundle(ARequest.Call, AWatch, AField.BundleId, AValues, AError);
     AError := ProjectError(AError);
   end;
@@ -551,9 +560,11 @@ begin
   end;
 end;
 
-/// <summary>Liest Kennung und Titel eines Issues aus AItems, bis AMax erreicht ist; False = genug. Personen fragt die
-/// Abfrage nicht ab, deshalb ohne Server für ihre Bilder.</summary>
-function TakeIssues(AItems: TJSONArray; AIssues: TList<TAtlasTrackerIssue>; AMax: Integer): Boolean;
+/// <summary>Liest Kennung und Titel eines Issues aus AItems, bis AMax erreicht ist; False = genug. Was in AKnown steht,
+/// kam schon mit einer früheren Seite. Personen fragt die Abfrage nicht ab, deshalb ohne Server für ihre Bilder.
+/// </summary>
+function TakeIssues(AItems: TJSONArray; AKnown: TDictionary<string, Boolean>; AIssues: TList<TAtlasTrackerIssue>;
+  AMax: Integer): Boolean;
 var
   mItem: TJSONValue;
   mIssue: TAtlasTrackerIssue;
@@ -561,7 +572,7 @@ begin
   for mItem in AItems do
   begin
     if (AIssues.Count < AMax) and (mItem is TJSONObject) and
-      TAtlasYouTrackParse.IssueOf(TJSONObject(mItem), '', mIssue) then
+      TAtlasYouTrackParse.IssueOf(TJSONObject(mItem), '', mIssue) and AKnown.TryAdd(mIssue.Key, True) then
     begin
       AIssues.Add(mIssue);
     end;
@@ -664,7 +675,7 @@ begin
   begin
     Exit;
   end;
-  ASnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mValues, ASnapshot.More);
+  ASnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mValues, ASnapshot.Later);
   ASnapshot.Field.Query := EarlierName(ARequest, ASnapshot.Field);
   if Assigned(ARequest.Count) then
   begin
@@ -691,6 +702,7 @@ function TAtlasYouTrackVersions.OpenIssues(const ACall: TAtlasTrackerCall; const
 var
   mProject, mBase: string;
   mIssues: TList<TAtlasTrackerIssue>;
+  mKnown: TDictionary<string, Boolean>;
 begin
   AIssues := nil;
   mProject := TAtlasYouTrackFlow.ProjectQuery(ACall.Target);
@@ -702,23 +714,26 @@ begin
   mBase := ACall.Target.Url + '/api/issues?query=' +
     TTextUris.PercentEncode(mProject + ' ' + OpenQuery(AField, AVersion)) + '&fields=' +
     TTextUris.PercentEncode('idReadable,summary') + '&$skip=';
+  mKnown := nil;
   mIssues := TList<TAtlasTrackerIssue>.Create;
   try
+    mKnown := TDictionary<string, Boolean>.Create;
     Result := TAtlasIssuePages.Read(ACall, TStopwatch.StartNew, MaxInt,
       function(APage: Integer): string
       begin
-        Result := mBase + IntToStr(APage * TAtlasIssuePages.cPageSize) + '&$top=' +
+        Result := mBase + IntToStr(APage * (TAtlasIssuePages.cPageSize - cPageOverlap)) + '&$top=' +
           IntToStr(TAtlasIssuePages.cPageSize);
       end,
       function(AItems: TJSONArray): Boolean
       begin
-        Result := TakeIssues(AItems, mIssues, AMax);
+        Result := TakeIssues(AItems, mKnown, mIssues, AMax);
       end, AError);
     if Result then
     begin
       AIssues := mIssues.ToArray;
     end;
   finally
+    mKnown.Free;
     mIssues.Free;
   end;
 end;

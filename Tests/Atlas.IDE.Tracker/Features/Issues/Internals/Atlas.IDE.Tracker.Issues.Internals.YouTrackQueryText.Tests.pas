@@ -21,6 +21,9 @@ type
     /// <summary>Anführungszeichen, Klammern und längere Wörter nennen kein Projekt.</summary>
     [Test]
     procedure OtherTextsNameNoProject;
+    /// <summary>Ein ausgeschlossenes Projekt legt keines fest: Die Abfrage bleibt im zugeordneten.</summary>
+    [Test]
+    procedure ExcludedProjectNamesNone;
     /// <summary>„or“ auf oberster Ebene käme sonst aus dem Projekt heraus.</summary>
     [Test]
     procedure OrIsBracketed;
@@ -63,8 +66,8 @@ var
   mQuery: string;
 begin
   for mQuery in TArray<string>.Create('project: KTR State: Open', 'State: Offen Projekt: KTR', 'in: Kotlin #Major',
-    'for: me -project: KTR', '#Unresolved in: KTR', 'for: me in: KTR', '#{In Arbeit} in: KTR',
-    'tag: a, b in: KTR', 'for: me and in: KTR', '(for: me) in: KTR', '-in: KTR', '(project: KTR for: me) or (project: ATL)') do
+    '#Unresolved in: KTR', 'for: me in: KTR', '#{In Arbeit} in: KTR', '-project: ATL in: KTR',
+    'tag: a, b in: KTR', 'for: me and in: KTR', '(for: me) in: KTR', '(project: KTR for: me) or (project: ATL)') do
   begin
     Assert.IsTrue(TAtlasYouTrackQueryText.NamesProject(mQuery), mQuery);
     Assert.AreEqual(mQuery, TAtlasYouTrackQueryText.InProject('ATL', mQuery));
@@ -81,6 +84,14 @@ begin
     Assert.IsFalse(TAtlasYouTrackQueryText.NamesProject(mQuery), mQuery);
     Assert.AreEqual('project: ATL ' + mQuery, TAtlasYouTrackQueryText.InProject('ATL', mQuery));
   end;
+end;
+
+procedure TAtlasYouTrackQueryTextTests.ExcludedProjectNamesNone;
+begin
+  Assert.AreEqual('project: ATL for: me -project: KTR',
+    TAtlasYouTrackQueryText.InProject('ATL', 'for: me -project: KTR'));
+  Assert.AreEqual('project: ATL -in: KTR', TAtlasYouTrackQueryText.InProject('ATL', '-in: KTR'));
+  Assert.IsFalse(TAtlasYouTrackQueryText.NamesProject('-Projekt: KTR'));
 end;
 
 procedure TAtlasYouTrackQueryTextTests.OrIsBracketed;

@@ -718,6 +718,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Source\Core\Core.LibraryNames.pas"/>
+        <DCCReference Include="Source\Core\Core.IndexResolutionDefines.pas"/>
         <DCCReference Include="Source\Core\Core.IndexResolutionStatus.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Architecture.pas"/>
@@ -726,6 +727,7 @@
         <DCCReference Include="Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ExportScip.pas"/>
+        <DCCReference Include="Source\Core\Core.DiskSpelling.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="Source\Core\Core.DocBrowser.TreeJob.pas"/>

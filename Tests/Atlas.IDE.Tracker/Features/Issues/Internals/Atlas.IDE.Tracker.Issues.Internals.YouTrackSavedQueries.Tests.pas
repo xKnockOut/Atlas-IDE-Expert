@@ -150,6 +150,7 @@ begin
   mPages.Answer(TAtlasYouTrackSavedQueries.ListUrl(CallOf(nil).Target), cQueries);
   Assert.IsTrue(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
   Assert.AreEqual(4, Integer(Length(mQueries)));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mError), 'gelesen, aber ohne Anmeldename');
   Assert.IsFalse(TAtlasYouTrackSavedQueries.Load(CallOf(nil), mQueries, mError));
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(mError));
 end;
@@ -168,6 +169,7 @@ begin
     '{"id":"10-1","name":"Meine","query":"for: me","owner":{"login":"marco"}}]');
   mPages.Answer(TAtlasYouTrackApi.MeUrl(CallOf(nil).Target), '{"login":"marco"}');
   Assert.IsTrue(TAtlasYouTrackSavedQueries.Load(CallOf(mTransport), mQueries, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.None), Ord(mError));
   Assert.AreEqual(101, Integer(Length(mQueries)));
   Assert.AreEqual('Meine', mQueries[0].Name);
   Assert.IsTrue(mQueries[0].Mine);

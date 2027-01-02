@@ -49,8 +49,6 @@ type
     NewValue: string;
     /// <summary>Geerbtes Objekt (inherited): gespeichert sind nur Abweichungen vom Vorfahr.</summary>
     IsInherited: Boolean;
-    /// <summary>Ereigniszuordnung wie OnClick.</summary>
-    IsEvent: Boolean;
     /// <summary>Reine Position oder Größe (Left, Top, Width, Height ...).</summary>
     IsPosition: Boolean;
     /// <summary>Binärdaten; dann stehen die Größen in OldSize und NewSize.</summary>

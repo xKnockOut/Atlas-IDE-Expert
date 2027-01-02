@@ -189,7 +189,7 @@ end;
 procedure TAtlasLineActions.Shelve(AChange: Integer);
 begin
   FServices.Shelf.Take(FData.FileName, FData.Base,
-    TAtlasHunkShelf.Capture(FData.Changes[AChange], FData.Lines, cContext),
+    TAtlasHunkShelf.Capture(FData.Changes[AChange], FData.Changes, FData.Lines, cContext),
     function: Boolean
     begin
       Result := Revert(AChange);

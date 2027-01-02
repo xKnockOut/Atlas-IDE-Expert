@@ -260,7 +260,7 @@ begin
   if (mArguments = nil) or not Assigned(FHost.RunBytes) then
   begin
     FNoAnsi := True;
-    FResult.AnsiMissed := TTextHistory.DependsOnEncoding(FQuery);
+    FResult.AnsiMissed := TTextHistory.NeedsBytes(FQuery);
     Exit;
   end;
   Result := FHost.RunBytes(mArguments, ProcessTimeout, mText);
@@ -328,7 +328,7 @@ begin
   if (ACount = 1) and (Result in [TTextHistoryRunOutcome.TooLarge, TTextHistoryRunOutcome.TimedOut]) then
   begin
     Result := ReadCommits(mRevisions, True, ProcessTimeout, mCommits);
-    FResult.AnsiMissed := FResult.AnsiMissed or TTextHistory.DependsOnEncoding(FQuery);
+    FResult.AnsiMissed := FResult.AnsiMissed or TTextHistory.NeedsBytes(FQuery);
   end
   else if Result = TTextHistoryRunOutcome.Ok then
   begin

@@ -95,9 +95,6 @@ type
     /// <summary>Abfrage vorbereiten; False, wenn aus, ohne Transport, ohne fälliges Projekt oder wenn eine
     /// läuft.</summary>
     function Prepare(AForce: Boolean; out AJob: TAtlasIssuesFetchJob): Boolean;
-    /// <summary>Gilt für das Projekt von AJob noch derselbe Tracker? Er kann während der Abfrage neu zugeordnet sein.
-    /// </summary>
-    function StillFits(const AJob: TAtlasIssuesFetchJob): Boolean;
     /// <summary>Ergebnis der Abfrage übernehmen und die Kachel nachziehen.</summary>
     procedure Fetched(const AJob: TAtlasIssuesFetchJob);
     /// <summary>Liste, Suchen und Zahlen gleich neu: „Jetzt abfragen“ und nach einem neuen Zugang.</summary>
@@ -212,7 +209,7 @@ begin
   FStatus := AStatus;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
   FInfoJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved);
+  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved, FServices.Counting);
   FTools := TAtlasIdeIssuesTools.Create(FContext, ToolsHooks);
   FToolsRef := FTools;
 end;
@@ -395,15 +392,6 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesQuery.StillFits(const AJob: TAtlasIssuesFetchJob): Boolean;
-var
-  mNow: TAtlasTrackerTarget;
-begin
-  mNow := FContext.CachedTargetOf(AJob.Project).Target;
-  mNow.Query := AJob.Target.Query;
-  Result := mNow.Key = AJob.Target.Key;
-end;
-
 procedure TAtlasIdeIssuesQuery.Fetched(const AJob: TAtlasIssuesFetchJob);
 var
   mState: TAtlasIssuesState;
@@ -425,12 +413,7 @@ begin
     begin
       FServices.Notify.KeepLogin(AJob.Target, AJob.Me, AJob.Access);
     end;
-    // Die späte Liste eines vorigen Trackers verwirft nicht die Zahlen des neuen.
-    if StillFits(AJob) then
-    begin
-      mState.CountFor(AJob.Target);
-      mState.ListCounted(AJob.QueryName, Length(AJob.Issues));
-    end;
+    mState.ListTaken(AJob.Target, FContext.CachedTargetOf(AJob.Project).Target, AJob.QueryName, Length(AJob.Issues));
     // Wieder geöffnete Issues (#2127): erledigt beendete, die jetzt offen in der Liste stehen.
     if FServices.Reopened <> nil then
     begin

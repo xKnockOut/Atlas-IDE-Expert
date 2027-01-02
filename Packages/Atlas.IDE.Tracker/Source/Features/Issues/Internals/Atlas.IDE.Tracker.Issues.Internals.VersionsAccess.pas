@@ -35,6 +35,8 @@ type
     BundleId: string;
     /// <summary>Mehrere Versionen je Issue (Feldtyp version[*]).</summary>
     Multi: Boolean;
+    /// <summary>Werte in der Antwort des Servers, auch unlesbare; nur beim Laden gefüllt.</summary>
+    Listed: Integer;
     /// <summary>Name, den der Server in Abfragen angenommen hat; '' = noch nicht probiert.</summary>
     Query: string;
     /// <summary>Anzeigename: LocalName, sonst Name.</summary>
@@ -53,14 +55,16 @@ type
     Field: TAtlasTrackerVersionField;
     /// <summary>Höchstens TAtlasTrackerVersionPlan.cMaxVersions, früheste zuerst.</summary>
     Versions: TArray<TAtlasTrackerVersion>;
-    /// <summary>Weitere Versionen, die nicht gelesen wurden.</summary>
-    More: Integer;
+    /// <summary>Weitere offene Versionen, ungezählt: nur Ziele beim Verschieben.</summary>
+    Later: TArray<TAtlasTrackerVersion>;
     /// <summary>Grund fehlender Zahlen; None = alle da oder nicht gezählt.</summary>
     CountsError: TAtlasCiFetchError;
     /// <summary>Abgerufen (UTC).</summary>
     Fetched: TDateTime;
     /// <summary>Platz der Version AId; -1 ohne.</summary>
     function IndexOf(const AId: string): Integer;
+    /// <summary>So viele weitere Versionen zeigt die Ansicht nicht (Later).</summary>
+    function More: Integer;
   end;
 
   /// <summary>Zählt die Treffer von AQuery, ohne sie zu laden. AQuery ist vollständig (mit „project: …“), nichts wird
@@ -120,7 +124,8 @@ type
     /// verborgenes Projekt ist Unauthorized.</summary>
     function Load(const ARequest: TAtlasTrackerVersionRequest; out ASnapshot: TAtlasTrackerVersionSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Abfrage „offene Issues der Version“ ohne Projekt, für TAtlasTrackerTarget.Query.</summary>
+    /// <summary>Abfrage „offene Issues der Version“ ohne Projekt, für TAtlasTrackerTarget.Query; '', wenn sich ihr
+    /// Name in der Suchsprache nicht schreiben lässt (dann Version.Page).</summary>
     function OpenQuery(const AField: TAtlasTrackerVersionField; const AVersion: TAtlasTrackerVersion): string;
     /// <summary>Kennung und Titel der offenen Issues von AVersion, höchstens AMax.</summary>
     function OpenIssues(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;
@@ -166,6 +171,11 @@ begin
     end;
   end;
   Result := -1;
+end;
+
+function TAtlasTrackerVersionSnapshot.More: Integer;
+begin
+  Result := Length(Later);
 end;
 
 end.

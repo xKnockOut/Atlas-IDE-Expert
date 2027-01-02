@@ -145,6 +145,10 @@ type
     /// <summary>Die Zeitgrenze gilt auch zwischen den Aufrufen eines Rumpfs; dessen Wirkungen davor bleiben.</summary>
     [Test]
     procedure TimeLimitStopsWithinBody;
+    /// <summary>Ein Rumpf aus lauter gewöhnlichen Aufrufen endet an der Zeitgrenze, auch ohne Zugriff und ohne Suche
+    /// nach Umsetzungen dazwischen (#4354).</summary>
+    [Test]
+    procedure TimeLimitStopsBetweenCalls;
     /// <summary>Ein abgebrochener Rumpf kommt nicht in den Zwischenspeicher: Der nächste Lauf untersucht ihn neu.
     /// </summary>
     [Test]
@@ -213,6 +217,10 @@ type
     procedure RoutineWithoutReadableBodyForbidsNoVcl;
     [Test]
     procedure PointerReadForItsResultIsIncomplete;
+    /// <summary>In Klammern und im Vergleich mit einem Wert läuft die Funktion hinter dem Zeiger ebenso; der Vergleich
+    /// mit nil und der weitergereichte Zeiger rufen nichts auf (#4354).</summary>
+    [Test]
+    procedure PointerInParensOrComparisonIsIncomplete;
     /// <summary>Eine Variable im Rumpf, eine Exception und with verdecken den Namen nur dort, wo sie gelten.</summary>
     [Test]
     procedure SameNameInOtherScopeIsResolvedAgain;
@@ -1320,8 +1328,9 @@ end;
 
 procedure TEffectTargetTests.TimeLimitStopsWithinBody;
 const
-  // Vor dem Rumpf und vor der ersten Suche; vor der zweiten ist die Zeit um.
-  cInTime = 2;
+  // Vor dem Rumpf, vor Sleep, vor M0 und dessen Suche, vor M1; vor der zweiten Suche ist die Zeit um.
+  cInTime = 5;
+  cMethods = 2;
 var
   mCounting: TCountingIndex;
   mIndex: ISymbolIndex;
@@ -1336,7 +1345,35 @@ begin
   mEffects := LimitedEffects(mIndex, ClockAfter(cInTime), nil);
   Assert.IsTrue(mEffects.Truncated);
   Assert.AreEqual('blockiert (Warten: Sleep) · unvollständig', mEffects.Summary);
-  Assert.AreEqual(mAll div cInTime, mCounting.Searches - mAll);
+  Assert.AreEqual(mAll div cMethods, mCounting.Searches - mAll);
+end;
+
+procedure TEffectTargetTests.TimeLimitStopsBetweenCalls;
+const
+  // Vor dem Rumpf und vor dem ersten Aufruf; vor dem zweiten ist die Zeit um.
+  cInTime = 2;
+var
+  mIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mSource: TEffectSource;
+  mEffects: TRoutineEffects;
+  mText: string;
+begin
+  mText := CaseUnit('  TBasis = class'#10'    procedure Alles;'#10'  end;'#10,
+    'procedure TBasis.Alles;'#10'begin'#10'  Sleep(1);'#10'  TFile.ReadAllText(''a'');'#10'end;'#10);
+  mIndex := TSymbolIndex.Create;
+  FillCase(mIndex, mText);
+  mResolver := TNameResolver.Create(mIndex);
+  try
+    mSource := TEffectSource.Create(mResolver, mIndex, TTestSource.Reader(cCaseFile, mText), nil,
+      TEffectAnalysis.cDefaultDepth);
+    mSource.Clock := ClockAfter(cInTime);
+    mEffects := TEffectAnalysis.Collect(mSource, SymbolAt(mIndex, mText, 'procedure TBasis.Alles'));
+  finally
+    mResolver.Free;
+  end;
+  Assert.IsTrue(mEffects.Truncated);
+  Assert.AreEqual('blockiert (Warten: Sleep) · unvollständig', mEffects.Summary);
 end;
 
 procedure TEffectTargetTests.CutBodyIsNotCached;
@@ -1621,6 +1658,15 @@ end;
 procedure TEffectAccessTests.PointerReadForItsResultIsIncomplete;
 begin
   CheckAfterSleep(cWaits + ' · unvollständig', ['if FPruefer then ;', 'FWert := FLeser;', 'Schreib(FLeser);']);
+end;
+
+procedure TEffectAccessTests.PointerInParensOrComparisonIsIncomplete;
+begin
+  CheckAfterSleep(cWaits + ' · unvollständig', ['if (FPruefer) then ;', 'if ((FPruefer)) and (FZahl = 1) then ;',
+    'if FPruefer = True then ;', 'if False <> (FPruefer) then ;', 'FWert := (FLeser);', 'Schreib((FLeser));',
+    'if FLeser = FWert then ;']);
+  CheckAfterSleep(cWaitsWithoutVcl, ['if @FLeser = nil then ;', 'if (@FLeser <> nil) then ;', 'FLeser := (FLeser);',
+    'Nimm((FLeser));']);
 end;
 
 procedure TEffectAccessTests.SameNameInOtherScopeIsResolvedAgain;

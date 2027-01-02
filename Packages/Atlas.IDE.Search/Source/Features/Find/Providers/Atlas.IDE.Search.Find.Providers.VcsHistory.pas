@@ -31,6 +31,8 @@ type
     /// <inheritdoc/>
     function Take(const AState: TAtlasVcsHistoryState; const AJson: string): TAtlasVcsHistoryState;
     /// <inheritdoc/>
+    function IsOver(const AState: TAtlasVcsHistoryState): Boolean;
+    /// <inheritdoc/>
     function CommitLine(const ACommit: TAtlasVcsHistoryCommit; const AMoved: string; AWithFile: Boolean): string;
     /// <inheritdoc/>
     function FileLine(const AFile: TAtlasVcsHistoryFile): string;
@@ -162,12 +164,28 @@ begin
     ((AAfter.PartSize > 0) and ((ABefore.PartSize = 0) or (AAfter.PartSize < ABefore.PartSize)));
 end;
 
+/// <summary>Hinweis der Zeitscheibe AAnswer in AState, das deren Commits schon hat. Was in ANSI-Units fehlen kann, gilt
+/// für die ganze Suche (#4352); jeder andere Hinweis nur, solange keine Zeitscheibe Treffer hat.</summary>
+procedure TakeHint(var AState: TAtlasVcsHistoryState; AAnswer: TJSONObject);
+var
+  mMissed: Boolean;
+begin
+  mMissed := TJsonRead.Flag(AAnswer, 'ansiMissed');
+  if mMissed or not AState.AnsiMissed then
+  begin
+    AState.Hint := '';
+    if mMissed or (AState.Commits = nil) then
+    begin
+      AState.Hint := TJsonRead.Text(AAnswer, 'hint');
+    end;
+  end;
+  AState.AnsiMissed := AState.AnsiMissed or mMissed;
+end;
+
 /// <summary>AState um die Antwort AAnswer einer gelungenen Zeitscheibe erweitern.</summary>
 procedure Extend(var AState: TAtlasVcsHistoryState; AAnswer: TJSONObject);
 var
   mBefore: TAtlasVcsHistoryState;
-  mCommits: TArray<TAtlasVcsHistoryCommit>;
-  mHint: string;
 begin
   // Nicht fertig und keine Commits: Schon ihre Liste hat das Zeitlimit überschritten, das nächste Mal wieder.
   if not TJsonRead.Flag(AAnswer, 'complete') and (TJsonRead.Int(AAnswer, 'total') = 0) then
@@ -176,14 +194,8 @@ begin
     Exit;
   end;
   mBefore := AState;
-  mCommits := CommitsOf(AAnswer);
-  mHint := TJsonRead.Text(AAnswer, 'hint');
-  if (AState.Commits = nil) or ((mCommits <> nil) and (mHint <> '')) then
-  begin
-    // Der Hinweis einer Zeitscheibe ohne Treffer gilt nur, solange keine andere welche hat.
-    AState.Hint := mHint;
-  end;
-  AState.Commits := AState.Commits + mCommits;
+  AState.Commits := AState.Commits + CommitsOf(AAnswer);
+  TakeHint(AState, AAnswer);
   AState.Start := TJsonRead.Text(AAnswer, 'start');
   AState.Checked := TJsonRead.Int(AAnswer, 'checked');
   AState.Total := TJsonRead.Int(AAnswer, 'total');
@@ -256,6 +268,11 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+function TAtlasFindVcsHistory.IsOver(const AState: TAtlasVcsHistoryState): Boolean;
+begin
+  Result := AState.Status in [TAtlasVcsHistoryStatus.Finished, TAtlasVcsHistoryStatus.NoVcs];
 end;
 
 function TAtlasFindVcsHistory.CommitLine(const ACommit: TAtlasVcsHistoryCommit; const AMoved: string;

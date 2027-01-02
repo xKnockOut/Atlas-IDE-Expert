@@ -75,6 +75,10 @@ type
     /// Stand behält die Folge der Abfrage, die übrigen Sortierungen auch.</summary>
     [Test]
     procedure OneProjectSortsByVotes;
+    /// <summary>Die Sortierung gilt auch für die Zeilen des Filters der Sprint- oder Versionen-Kachel (#4343); der
+    /// Filter eines anderen Projekts ändert nichts.</summary>
+    [Test]
+    procedure TileFilterIsSortedToo;
     /// <summary>issues.reactions aus (#2457): Die gewählte Sortierung „Stimmen“ gilt als „zuletzt geändert“, die
     /// übrigen
     /// bleiben.</summary>
@@ -722,6 +726,32 @@ begin
   Assert.AreEqual('A-1,A-2,A-3,A-4', KeysOf(mState), 'eigene Kopie der Zeilen');
   mView := TAtlasMyIssuesPlan.InOrder(mState, TAtlasMergeOrder.State, mFilter);
   Assert.AreEqual('A-1,A-2,A-3,A-4', KeysOf(mView), 'sonst die Folge der Abfrage');
+end;
+
+procedure TAtlasMyIssuesPlanTests.TileFilterIsSortedToo;
+var
+  mState, mView: TAtlasIssuesView;
+  mTile: TAtlasIssuesFilter;
+begin
+  mState := Default(TAtlasIssuesView);
+  mState.Project := 'C:\Kasse\Kasse.dproj';
+  mState.Items := TArray<TAtlasTrackerIssue>.Create(Issue('A-9'));
+  mTile.Caption := 'Sprint 7';
+  mTile.Project := 'c:\kasse\kasse.dproj';
+  mTile.Issues := TArray<TAtlasTrackerIssue>.Create(Issue('A-1'), Issue('A-2'), Issue('A-3'));
+  mTile.Issues[0].Votes := 1;
+  mTile.Issues[1].Votes := 5;
+  mTile.Issues[2].Votes := 3;
+  mView := TAtlasMyIssuesPlan.SingleView(mState, mTile, TAtlasMergeOrder.Votes, TAtlasMergeFilter.None);
+  Assert.AreEqual('A-2,A-3,A-1', KeysOf(mView));
+  Assert.AreEqual('Sprint 7', mView.Filter);
+  Assert.AreEqual(1, mTile.Issues[0].Votes, 'eigene Kopie der Zeilen');
+  mView := TAtlasMyIssuesPlan.SingleView(mState, mTile, TAtlasMergeOrder.Updated, TAtlasMergeFilter.None);
+  Assert.AreEqual('A-1,A-2,A-3', KeysOf(mView));
+  mTile.Project := 'C:\Lager\Lager.dproj';
+  mView := TAtlasMyIssuesPlan.SingleView(mState, mTile, TAtlasMergeOrder.Votes, TAtlasMergeFilter.None);
+  Assert.AreEqual('A-9', KeysOf(mView));
+  Assert.AreEqual('', mView.Filter);
 end;
 
 /// <summary>Zur gewählten Sortierung AOrder gilt AExpected; AReactions: issues.reactions.</summary>

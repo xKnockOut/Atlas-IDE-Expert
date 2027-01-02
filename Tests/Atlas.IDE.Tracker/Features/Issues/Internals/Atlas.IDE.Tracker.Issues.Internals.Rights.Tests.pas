@@ -98,7 +98,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.TestSupport;
 
 /// <summary>Frage zum Issue ATL-7, angelegt von AAuthor.</summary>

@@ -67,6 +67,9 @@ type
     /// <summary>Eine Antwort nach dem Wechsel der Abfrage zählt nicht.</summary>
     [Test]
     procedure LateHitsAreDropped;
+    /// <summary>Ein Klick während des Ladens gilt: Die Antwort macht ihn nicht rückgängig (#4343).</summary>
+    [Test]
+    procedure ClickWhileLoadingDropsTheHits;
     /// <summary>Ist die Liste beim Eintreffen der Treffer leer, gehören sie zum Tracker von vorher.</summary>
     [Test]
     procedure HitsSurviveAnEmptyList;
@@ -99,7 +102,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog;
 
 const
@@ -297,6 +299,29 @@ begin
   FPick.Finish;
   FPick.TakeAll(mTicket, TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-1', 'eins')), '');
   Assert.AreEqual('', Keys);
+  Assert.IsFalse(FPick.HasAll);
+end;
+
+procedure TAtlasIssuesSelectionTests.ClickWhileLoadingDropsTheHits;
+var
+  mTicket: Integer;
+  mHits: TArray<TAtlasBulkIssue>;
+begin
+  mHits := TArray<TAtlasBulkIssue>.Create(TAtlasBulkIssue.Create('ATL-1', 'eins'),
+    TAtlasBulkIssue.Create('ATL-2', 'zwei'));
+  FPick.Toggle(0);
+  FPick.Toggle(1);
+  mTicket := FPick.AskAll;
+  FPick.Toggle(3);
+  Assert.IsTrue(FPick.Loading, 'eine gesperrte Zeile ändert nichts');
+  FPick.Toggle(1);
+  Assert.IsFalse(FPick.Loading);
+  FPick.TakeAll(mTicket, mHits, '');
+  Assert.AreEqual('ATL-1', Keys, 'abgewählt bleibt abgewählt');
+  mTicket := FPick.AskAll;
+  FPick.ChooseTo(4);
+  FPick.TakeAll(mTicket, mHits, '');
+  Assert.AreEqual('ATL-1,ATL-2,KAS-3,ATL-5', Keys, 'Umschalt+Klick');
   Assert.IsFalse(FPick.HasAll);
 end;
 

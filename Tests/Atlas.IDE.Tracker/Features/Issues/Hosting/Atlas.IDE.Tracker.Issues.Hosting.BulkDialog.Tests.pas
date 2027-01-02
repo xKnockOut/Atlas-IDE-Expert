@@ -191,7 +191,7 @@ end;
 procedure TAtlasBulkCommandDialogTests.StartsWithSelection;
 begin
   Assert.AreEqual('Befehl auf mehrere Issues', FDialog.Caption);
-  Assert.AreEqual('3 Issues aus „Mir zugewiesen“', FDialog.Parts.Head.Caption);
+  Assert.StartsWith('3 Issues aus „Mir zugewiesen“. ', FDialog.Parts.Head.Caption);
   Assert.AreEqual(3, Integer(FDialog.Parts.List.Items.Count));
   Assert.AreEqual('ATL-2', FDialog.Parts.List.Items[1].Caption);
   Assert.AreEqual('Titel 2', FDialog.Parts.List.Items[1].SubItems[0]);

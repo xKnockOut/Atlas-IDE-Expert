@@ -42,6 +42,10 @@ type
     /// <summary>Wie TryTranslate; das Muster passt auch auf Text in ANSI, wenn git einzelne Bytes vergleicht.
     /// </summary>
     class function TryTranslateBytes(const APattern: string; out AGitPattern: string): Boolean; static;
+    /// <summary>Kann APattern auf ein Zeichen außerhalb von ASCII passen, auch ohne eins zu nennen (Punkt, „[^…]“,
+    /// \w, \S)? In einer ANSI-Unit findet git eine solche Stelle nur beim Vergleich einzelner Bytes. False auch, wenn
+    /// sich APattern nicht übersetzen lässt.</summary>
+    class function MatchesNonAscii(const APattern: string): Boolean; static;
   end;
 
 implementation
@@ -95,6 +99,8 @@ type
     FOpened: Integer;
     /// <summary>Zeichen außerhalb von ASCII passen in jeder Kodierung (cAnyBytes).</summary>
     FBytes: Boolean;
+    /// <summary>Eine Stelle des Musters passt auch auf Zeichen außerhalb von ASCII.</summary>
+    FWide: Boolean;
     /// <summary>Zeichen AOffset hinter der aktuellen Stelle; #0 hinter dem Ende.</summary>
     function Ahead(AOffset: Integer): Char;
     /// <summary>Hält die nächsten ALength Zeichen als unbekannt fest; die Übersetzung endet.</summary>
@@ -128,6 +134,8 @@ type
     destructor Destroy; override;
     /// <summary>Übersetzt das ganze Muster; False mit der Stelle in ARejected.</summary>
     function Run(out AGitPattern, ARejected: string): Boolean;
+    /// <summary>Nach Run: Passt das Muster auch auf Zeichen außerhalb von ASCII?</summary>
+    property Wide: Boolean read FWide;
   end;
 
 { TBracketContent }
@@ -241,6 +249,7 @@ end;
 
 procedure TPatternTranslator.WideSet(const ASet: string; AAnyByte: Boolean; ANext: Integer);
 begin
+  FWide := True;
   // „.*“ läuft auch ohne die Bytes eines Zeichens zusammenzuhalten darüber und kostet git viel weniger Zeit.
   if not FBytes or (AAnyByte and CharInSet(Ahead(ANext), ['*', '+'])) then
   begin
@@ -677,6 +686,19 @@ var
   mRejected: string;
 begin
   Result := Translated(APattern, True, AGitPattern, mRejected);
+end;
+
+class function TGitRegex.MatchesNonAscii(const APattern: string): Boolean;
+var
+  mTranslator: TPatternTranslator;
+  mPattern, mRejected: string;
+begin
+  mTranslator := TPatternTranslator.Create(APattern, True);
+  try
+    Result := mTranslator.Run(mPattern, mRejected) and mTranslator.Wide;
+  finally
+    mTranslator.Free;
+  end;
 end;
 
 end.

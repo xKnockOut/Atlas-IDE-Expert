@@ -139,7 +139,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Internals.BulkTexts,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;
@@ -367,6 +366,10 @@ begin
   Check(cCommand);
   RunWork;
   Assert.AreEqual(TAtlasBulkMessages.Text(TAtlasBulkMessageId.CheckFailed), FCheck.Problem);
+  Prepare(TAtlasHttpStatus.cNotFound, '{"error_description":"ATL-2 not found"}');
+  Check(cCommand);
+  RunWork;
+  Assert.AreEqual('ATL-2 not found', FCheck.Problem, 'in den Worten des Trackers');
   Prepare(TAtlasHttpStatus.cOk, cValid).OnSend :=
     procedure
     begin
@@ -374,7 +377,7 @@ begin
     end;
   Check('x');
   RunWork;
-  Assert.AreEqual('Sprint 42=False;Sprint 42=False;x=False;', FLog, 'eine Ausnahme kommt nicht durch');
+  Assert.AreEqual('Sprint 42=False;Sprint 42=False;Sprint 42=False;x=False;', FLog, 'eine Ausnahme kommt nicht durch');
   Assert.AreEqual(TAtlasBulkMessages.Text(TAtlasBulkMessageId.CheckFailed), FCheck.Problem);
 end;
 

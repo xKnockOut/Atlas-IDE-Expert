@@ -140,6 +140,10 @@ type
     /// <summary>Die Liste der Abfrage AKey hat ALength Zeilen: Trefferzahl merken. Eine volle Liste ist nur ein
     /// Teil der Treffer und ersetzt keine größere gezählte Zahl (#2440).</summary>
     procedure ListCounted(const AKey: string; ALength: Integer);
+    /// <summary>Die bei AAsked gefragte Liste der Abfrage AKey mit ALength Zeilen ist da; das Projekt gehört jetzt zu
+    /// ANow. Ist es ein anderer Tracker, ändert sich nichts: Die späte Liste des vorigen verwirft nicht die Zahlen des
+    /// neuen.</summary>
+    procedure ListTaken(const AAsked, ANow: TAtlasTrackerTarget; const AKey: string; ALength: Integer);
     /// <summary>Gezählte Trefferzahlen ACounts der Abfragen AQueries (gleicher Index; -1 = unbekannt, die alte
     /// bleibt); Zahlen anderer Abfragen entfallen. Ganz ohne Zahl ändert sich nichts.</summary>
     procedure KeepCounts(const AQueries: TArray<TAtlasTrackerQuery>; const ACounts: TArray<Integer>);
@@ -752,6 +756,20 @@ begin
   begin
     // Eine volle Liste heißt „mindestens so viele“ und stünde neben gezählten Zahlen als genaue da.
     SetCount(AKey, -1);
+  end;
+end;
+
+procedure TAtlasIssuesState.ListTaken(const AAsked, ANow: TAtlasTrackerTarget; const AKey: string; ALength: Integer);
+var
+  mNow: TAtlasTrackerTarget;
+begin
+  mNow := ANow;
+  // Eine andere Abfrage desselben Trackers ist kein Wechsel.
+  mNow.Query := AAsked.Query;
+  if mNow.Key = AAsked.Key then
+  begin
+    CountFor(AAsked);
+    ListCounted(AKey, ALength);
   end;
 end;
 

@@ -37,7 +37,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.Documentation.Layout,
   Atlas.Plugin.Documentation.Typeset,
   Atlas.Plugin.Markdown.Contract,

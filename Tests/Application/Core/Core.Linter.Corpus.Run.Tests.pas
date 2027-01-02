@@ -30,6 +30,10 @@ type
     /// weggefallenen Regeln und werden einmal genannt; ihre Treffer jetzt zählen mit.</summary>
     [Test]
     procedure CompareUsesSharedProjects;
+    /// <summary>Ein Projekt, das nur in einem der Läufe einen Symbolindex hatte, zählt nicht und ist genannt: Sonst
+    /// erschienen alle Regeln, die ihn brauchen, als neu bzw. weggefallen (#4354).</summary>
+    [Test]
+    procedure CompareSkipsProjectsWithChangedIndex;
     /// <summary>Statt eines gescheiterten Projekts steht der letzte gute Stand mit dem Datum seines Laufs in der
     /// Ablage, auch über mehrere Läufe; der nächste Vergleich nennt es.</summary>
     [Test]
@@ -183,6 +187,28 @@ begin
   Assert.AreEqual(3, mComparison.Rules[0].Current);
   Assert.AreEqual(2, mComparison.Rules[0].Before);
   Assert.AreEqual(0, mComparison.Rules[0].Delta);
+end;
+
+procedure TCorpusRunTests.CompareSkipsProjectsWithChangedIndex;
+var
+  mPrevious, mNow: TCorpusRun;
+  mComparison: TCorpusComparison;
+begin
+  mPrevious := SampleRun;
+  mPrevious.Projects[1].WithoutIndex := True;
+  mNow := SampleRun;
+  mNow.Projects[1].Findings := mNow.Projects[1].Findings + [CorpusFinding('Indy', 'a.pas', 'index-rule', 1)];
+  mComparison := TCorpusRuns.Compare(mNow, mPrevious, True);
+  Assert.AreEqual('Indy', string.Join(',', mComparison.IndexChangedProjects));
+  Assert.AreEqual('', string.Join(',', mComparison.SkippedProjects));
+  Assert.AreEqual('', string.Join(',', mComparison.NewRules));
+  mComparison := TCorpusRuns.Compare(mPrevious, mNow, True);
+  Assert.AreEqual('Indy', string.Join(',', mComparison.IndexChangedProjects), 'Index weggefallen');
+  Assert.AreEqual('', string.Join(',', mComparison.DroppedRules));
+  mNow.Projects[1].WithoutIndex := True;
+  mComparison := TCorpusRuns.Compare(mNow, mPrevious, True);
+  Assert.AreEqual('', string.Join(',', mComparison.IndexChangedProjects), 'beide ohne');
+  Assert.AreEqual('index-rule', string.Join(',', mComparison.NewRules));
 end;
 
 procedure TCorpusRunTests.KeepFailedKeepsLastGoodState;

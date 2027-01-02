@@ -25,12 +25,12 @@
 ///   nur, wenn es für die Art keine sichere gibt. Bleibt eine Umsetzung offen (Bibliothek, ohne Rumpf, zu viele), zählt
 ///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
 /// - Methodenzeiger werden nicht geraten, sondern gezählt, mit und ohne Klammern (AProc(); AProc; FProcs[0]();
-///   if FFilter then).
+///   if FFilter then; if (FFilter) or FFilter = True then), nicht im Vergleich mit nil.
 /// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated, ebenso sobald Cancelled True liefert (die
-///   Anfrage ist abgebrochen). Zeit und Abbruch gelten vor jedem Rumpf, vor jedem
-///   Zugriff, der aufzulösen ist (gleiche Namen je Rumpf einmal), und vor jeder Suche nach Umsetzungen, die je Methode
-///   nur einmal läuft. Bleibt unterhalb von Depth eine Routine ungelesen, die auch kein kürzerer Weg erreicht:
-///   DepthReached. Was je Rumpf gefunden wurde, hält TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
+///   Anfrage ist abgebrochen). Zeit und Abbruch gelten vor jedem Rumpf, vor jedem Aufruf, vor jedem Zugriff, der
+///   aufzulösen ist (gleiche Namen je Rumpf einmal), und vor jeder Suche nach Umsetzungen, die je Methode nur einmal
+///   läuft. Bleibt unterhalb von Depth eine Routine ungelesen, die auch kein kürzerer Weg erreicht: DepthReached. Was
+///   je Rumpf gefunden wurde, hält TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
 unit Atlas.Common.Semantics.EffectAnalysis;
 
 interface
@@ -119,6 +119,7 @@ uses
   System.Diagnostics,
   Atlas.Common.Index.ImplementationSites,
   Atlas.Common.Pascal.PropertyAccessors,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.Hierarchies,
@@ -894,6 +895,12 @@ begin
   begin
     Exit;
   end;
+  // Ein erzeugter Rumpf kann aus Tausenden Aufrufen bestehen; jedes Auflösen kostet.
+  if Lookup.IsTimeUp then
+  begin
+    Facts.Cut := True;
+    Exit;
+  end;
   if not Resolve(ACallee, mResolved) then
   begin
     // „inherited;“ ohne gleichnamige Methode im Vorfahren ruft nichts auf.
@@ -924,12 +931,13 @@ const
   cValueRoutines: array[0..12] of string = ('Abs', 'Chr', 'Concat', 'Copy', 'Length', 'Odd', 'Ord', 'Pred', 'Round',
     'Succ', 'Trunc', 'Write', 'Writeln');
 var
-  mParent: TSyntaxNode;
+  mNode, mParent: TSyntaxNode;
   mSymbol, mType: TResolvedSymbol;
   mTypeFound: Boolean;
   mTypeName: string;
 begin
-  mParent := ANode.Parent;
+  mNode := TSyntaxNodes.OuterParens(ANode);
+  mParent := mNode.Parent;
   mTypeName := '';
   case mParent.Kind of
     TSyntaxKind.AssignStatement:
@@ -939,7 +947,7 @@ begin
       end;
     TSyntaxKind.Call:
       begin
-        mTypeName := TExpectedTypes.At(Resolver, Tree, FileName, ANode.StartPos);
+        mTypeName := TExpectedTypes.At(Resolver, Tree, FileName, mNode.StartPos);
         if (mTypeName = '') and MatchText(mParent[0].Name, cValueRoutines) then
         begin
           Exit(TExpectedValue.Plain);
@@ -960,8 +968,8 @@ begin
           mTypeName := mParent[0].Name;
         end;
       end;
-    // In Klammern, Mengen und Array-Literalen steht der erwartete Typ weiter außen.
-    TSyntaxKind.ParenExpr, TSyntaxKind.SetConstructor, TSyntaxKind.IfExpr:
+    // In Mengen und Array-Literalen steht der erwartete Typ weiter außen.
+    TSyntaxKind.SetConstructor, TSyntaxKind.IfExpr:
       ;
   else
     Exit(TExpectedValue.Plain);
@@ -997,14 +1005,34 @@ begin
     (ExpectedValue(ANode) = TExpectedValue.Procedural);
 end;
 
+/// <summary>Steht ANode in einem Vergleich mit nil? Der fragt den Zeiger und ruft nichts auf.</summary>
+function IsComparedWithNil(ANode: TSyntaxNode): Boolean;
+var
+  mParent, mOther: TSyntaxNode;
+begin
+  mParent := ANode.Parent;
+  Result := (mParent.Kind = TSyntaxKind.BinaryExpr) and MatchText(mParent.Name, ['=', '<>']);
+  if Result then
+  begin
+    mOther := mParent[0];
+    if mOther = ANode then
+    begin
+      mOther := mParent[mParent.ChildCount - 1];
+    end;
+    Result := SameText(TSyntaxNodes.Unparen(mOther).Name, 'nil');
+  end;
+end;
+
 /// <summary>Ruft der Wert ANode von ASymbol eine Routine auf, weil ihr Ergebnis gebraucht wird und nicht der Zeiger
 /// (if FFilter then)? Ist unbekannt, was die Stelle erwartet, gilt der Zeiger als weitergereicht.</summary>
 function TEffectScan.IsPointerCall(ANode: TSyntaxNode; const ASymbol: TResolvedSymbol): Boolean;
+var
+  mNode: TSyntaxNode;
 begin
   Result := False;
-  if (ANode.Parent <> nil) and (UseOf(ANode) in [TAccessUse.Value, TAccessUse.Receiver]) and
-    not ((ANode.Parent.Kind = TSyntaxKind.BinaryExpr) and MatchText(ANode.Parent.Name, ['=', '<>'])) and
-    Lookup.IsProcedural(ASymbol.TypeName) then
+  mNode := TSyntaxNodes.OuterParens(ANode);
+  if (mNode.Parent <> nil) and (UseOf(mNode) in [TAccessUse.Value, TAccessUse.Receiver]) and
+    not IsComparedWithNil(mNode) and Lookup.IsProcedural(ASymbol.TypeName) then
   begin
     Result := ExpectedValue(ANode) = TExpectedValue.Plain;
   end;

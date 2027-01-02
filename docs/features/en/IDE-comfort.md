@@ -30,6 +30,7 @@ Back to the [README](../../../README.md)
   - **Numbers**: errors, warnings, passed tests and open TODOs of the active project, without network
 - Create them under *Tools › Options › Atlas › Welcome page › Own tiles*: “New ▾”, “Edit …”, “Copy”, “Remove”, “Up”, “Down”, a check mark to show them
 - On the page, drag, hide and add them again like the built-in ones; context menu “Edit …”, “Hide”, “Refresh”
+- Hits, check boxes and links also with arrow keys, Enter and Space
 - Every layout remembers which own tiles it shows
 - Queries load only while the tile is visible, one after the other; after the start the last state is there at once, a changed query loads again immediately
 - Tiles for everyone in the team are stored in the project file `.atlas` under `welcomeTiles`; everyone can hide or copy them:

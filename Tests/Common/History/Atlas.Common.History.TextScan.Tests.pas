@@ -779,6 +779,7 @@ end;
 
 procedure TTextHistoryScanTests.HostWithoutBytesIsNamed;
 var
+  mQuery: TTextHistoryQuery;
   mHost: TTextHistoryHost;
   mResult: TTextHistoryResult;
 begin
@@ -790,6 +791,11 @@ begin
   Assert.IsTrue(mResult.AnsiMissed);
   Assert.IsTrue(TTextHistoryScan.Run(Query, mHost, mResult));
   Assert.IsFalse(mResult.AnsiMissed, 'ohne Umlaute fehlt nichts');
+  mQuery := Query;
+  mQuery.Text := 'Gr.ße';
+  mQuery.Mode := TTextHistoryMode.Regex;
+  Assert.IsTrue(TTextHistoryScan.Run(mQuery, mHost, mResult));
+  Assert.IsTrue(mResult.AnsiMissed);
 end;
 
 procedure TTextHistoryScanTests.TooLargeBytesAreSplit;

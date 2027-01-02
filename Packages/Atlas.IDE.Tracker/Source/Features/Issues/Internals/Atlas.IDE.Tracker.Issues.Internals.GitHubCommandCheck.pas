@@ -108,18 +108,21 @@ begin
   end;
 end;
 
-/// <summary>Nimmt AOption für die Stelle APlace in AAnswer auf; mit Leerzeichen in Anführungszeichen.</summary>
+/// <summary>Nimmt AOption für die Stelle APlace in AAnswer auf, so wie der Befehl sie braucht.</summary>
 procedure Offer(var AAnswer: TAtlasQueryAnswer; const AOption: string; const APlace: TAtlasQueryRange);
 var
   mSuggestion: TAtlasQuerySuggestion;
+  mQuoted: string;
 begin
   if Length(AAnswer.Suggestions) = TAtlasGitHubCommandCheck.cMaxSuggestions then
   begin
     Exit;
   end;
+  mQuoted := TAtlasGitHubCommandText.Quoted(AOption);
   mSuggestion := TAtlasQuerySuggestion.Create(AOption, '', APlace);
-  if Pos(' ', AOption) > 0 then
+  if mQuoted <> AOption then
   begin
+    mSuggestion := TAtlasQuerySuggestion.Create(Copy(mQuoted, 2, Length(mQuoted) - 2), '', APlace);
     mSuggestion.Prefix := cQuote;
     mSuggestion.Suffix := cQuote;
   end;
@@ -181,8 +184,8 @@ begin
   begin
     Exit;
   end;
-  mTyped := Trim(StringReplace(Copy(AAnswer.Text, mPart.ValuePlace.Start + 1,
-    AAnswer.Caret - mPart.ValuePlace.Start), cQuote, '', [rfReplaceAll]));
+  mTyped := TAtlasGitHubCommandText.Unquoted(Copy(AAnswer.Text, mPart.ValuePlace.Start + 1,
+    AAnswer.Caret - mPart.ValuePlace.Start));
   if mPart.Kind = TAtlasGitHubCommandKind.Unknown then
   begin
     OfferKeys(AAnswer, mTyped, mPart.ValuePlace);

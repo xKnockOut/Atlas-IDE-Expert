@@ -6,7 +6,8 @@
 /// - diff-tree nennt je geänderter Datei die Blobs beider Bäume. Die Blöcke des Plans müssen genau dazu passen und der
 ///   Inhalt auf der Platte zu dem, den der Benutzer gesehen hat (Stamp), sonst haben sich die Dateien geändert.
 /// - Bevor sich etwas ändert, liegen der Index als Datei cSavedIndex im git-Ordner und die Sicherung unter BackupRef:
-///   ein Commit mit HEAD und dem Index als Eltern. Die Merkdatei nennt vor jedem Schritt, wo HEAD steht.
+///   ein Commit mit HEAD und dem Index als Eltern. Seine Nachricht nennt, was git nicht aufnehmen konnte; Undo liest
+///   es dort. Die Merkdatei nennt vor jedem Schritt, wo HEAD steht.
 /// - Je Commit entsteht der Stand jeder Datei aus Zeilen beider Blobs (TAtlasVcsSplitContent), kommt mit hash-object
 ///   und update-index in den Index und wird mit "commit -F" übernommen, mit den Hooks des Repositorys. Ist eine Datei
 ///   vollständig, gilt der Blob der Sicherung selbst. Kein git apply: Es verschöbe Blöcke und stolperte über CR LF.
@@ -42,6 +43,8 @@ type
     /// <summary>Warum sich das letzte Aufteilen nicht zurücknehmen lässt; None oder Interrupted, wenn es geht.
     /// </summary>
     function StateOfUndo(AGit: TAtlasGitSplitCalls): TAtlasVcsSplitProblem;
+    /// <summary>Dateien und Ordner, die laut der Nachricht des Sicherungs-Commits ABackup darin fehlen.</summary>
+    function MissingIn(AGit: TAtlasGitSplitCalls; const ABackup: string): TArray<string>;
     /// <summary>Nimmt das letzte Aufteilen zurück, nachdem StateOfUndo es erlaubt hat.</summary>
     procedure TakeBack(AGit: TAtlasGitSplitCalls; var AResult: TAtlasVcsSplitResult);
   public
@@ -81,6 +84,9 @@ const
   /// </summary>
   cIndexMessage = 'Atlas: index before splitting commits';
   cTreeMessage = 'Atlas: working tree before splitting commits';
+  /// <summary>Trennt in einem Commit-Objekt Kopf und Nachricht, in der Nachricht den Titel und die Liste der Pfade.
+  /// </summary>
+  cBlankLine = #10#10;
   /// <summary>So viele Zeichen ihres Hashs stehen im Namen einer Sicherung, die ein neuer Lauf behält.</summary>
   cKeptHash = 8;
 
@@ -315,10 +321,13 @@ end;
 
 procedure TSplitRun.Backup;
 var
-  mIndex, mBackup: string;
+  mIndex, mBackup, mMessage: string;
 begin
+  mMessage := TPath.Combine(FTemp, 'backup');
+  TFile.WriteAllBytes(mMessage, TEncoding.UTF8.GetBytes(Trim(cTreeMessage + cBlankLine +
+    string.Join(#10, FNotInBackup))));
   mIndex := FGit.Line(['commit-tree', FIndexTree, '-p', FHead, '-m', cIndexMessage]);
-  mBackup := FGit.Line(['commit-tree', FBackupTree, '-p', FHead, '-p', mIndex, '-m', cTreeMessage]);
+  mBackup := FGit.Line(['commit-tree', FBackupTree, '-p', FHead, '-p', mIndex, '-F', mMessage]);
   if FileExists(FGit.SavedIndex) then
   begin
     TFile.Copy(FGit.SavedIndex, TPath.Combine(FTemp, TAtlasGitSplitCalls.cSavedIndex));
@@ -861,6 +870,22 @@ begin
   end;
 end;
 
+function TAtlasGitCommitSplitPart.MissingIn(AGit: TAtlasGitSplitCalls; const ABackup: string): TArray<string>;
+var
+  mText: string;
+  mAt: Integer;
+begin
+  Result := nil;
+  // Das Objekt selbst statt git log: log wandelte die Nachricht nach i18n.commitEncoding um.
+  mText := VcsUtf8(AGit.Run(['cat-file', 'commit', ABackup]));
+  mAt := mText.IndexOf(cBlankLine + cTreeMessage + cBlankLine);
+  if mAt >= 0 then
+  begin
+    Result := mText.Substring(mAt + Length(cBlankLine + cTreeMessage + cBlankLine)).Split([#10],
+      TStringSplitOptions.ExcludeEmpty);
+  end;
+end;
+
 procedure TAtlasGitCommitSplitPart.TakeBack(AGit: TAtlasGitSplitCalls; var AResult: TAtlasVcsSplitResult);
 var
   mHead, mBackup: string;
@@ -868,6 +893,7 @@ begin
   mHead := AGit.Resolve('HEAD');
   mBackup := AGit.Resolve(AGit.BackupRef);
   AResult.Backup := AGit.BackupRef;
+  AResult.NotInBackup := MissingIn(AGit, mBackup);
   // Ab hier lässt sich ein Abbruch fortsetzen.
   AGit.Announce(mHead, '');
   AGit.Writes := True;
@@ -886,6 +912,7 @@ begin
   begin
     AGit.Run(['update-ref', '-d', AGit.BackupRef]);
     AResult.Backup := '';
+    AResult.NotInBackup := nil;
   end;
   if FileExists(AGit.SavedIndex) then
   begin

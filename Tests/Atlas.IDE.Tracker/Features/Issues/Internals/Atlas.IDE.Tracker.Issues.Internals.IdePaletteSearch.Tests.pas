@@ -87,7 +87,6 @@ implementation
 uses
   System.Classes,
   System.Diagnostics,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.StoreIo,

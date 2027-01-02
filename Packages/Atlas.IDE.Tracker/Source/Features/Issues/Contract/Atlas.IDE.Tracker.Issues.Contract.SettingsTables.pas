@@ -204,6 +204,9 @@ type
     function Taken: TArray<string>;
     /// <summary>Verweise auf die Verbindung AOld auf ANew umstellen.</summary>
     procedure RenameConnection(const AOld, ANew: string);
+    /// <summary>Jetziger Name der Abfrage, die beim Laden AName hieß; AName, wenn es sie nicht gab oder nicht mehr
+    /// gibt.</summary>
+    function NameNow(const AName: string): string;
     /// <summary>Abfragen.</summary>
     property Items: TArray<TAtlasTrackerQuery> read GetItems;
     /// <summary>Namen der wählbaren Verbindungen.</summary>
@@ -252,8 +255,8 @@ type
     procedure Load(const ARead: TAtlasTrackerReadValue);
     /// <summary>Tabellen über AWrite in die Einstellungen schreiben.</summary>
     procedure Save(const AWrite: TAtlasTrackerWriteValue);
-    /// <summary>Umbenannte Verbindungen in den eigenen Kacheln der Willkommensseite nachziehen: gelesen über ARead
-    /// beim Speichern, geschrieben über AWrite nur, wenn eine Kachel betroffen ist.</summary>
+    /// <summary>Umbenannte Verbindungen und Abfragen in den eigenen Kacheln der Willkommensseite nachziehen: gelesen
+    /// über ARead beim Speichern, geschrieben über AWrite nur, wenn eine Kachel betroffen ist.</summary>
     procedure SaveTiles(const ARead: TAtlasTrackerReadValue; const AWrite: TAtlasTrackerWriteValue);
     /// <summary>Verbindungsnamen an Projekte und Abfragen (Auswahl der Zeilen).</summary>
     procedure ShareNames;

@@ -102,6 +102,10 @@ type
     /// Sicherung, die gebraucht wird, nennt das Ergebnis ihn.</summary>
     [Test]
     procedure ForeignRepositoryDoesNotBlock;
+    /// <summary>Auch beim Zurücknehmen nennt das Ergebnis, was in der Sicherung fehlt, wenn sie stehen bleibt
+    /// (#4352).</summary>
+    [Test]
+    procedure UndoNamesWhatTheBackupMisses;
     /// <summary>core.safecrlf lehnt nur Dateien ab, die in einen Commit sollen.</summary>
     [Test]
     procedure UnrelatedMixedLineEndingsDoNotBlock;
@@ -876,6 +880,28 @@ begin
   mResult := Apply(TAtlasVcsSplitProblem.None);
   Assert.AreEqual(0, Integer(Length(mResult.NotInBackup)));
   Assert.AreEqual('?? Fremd/', Git(['status', '--porcelain']));
+end;
+
+procedure TAtlasGitCommitSplitTests.UndoNamesWhatTheBackupMisses;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  ChangeThreeFiles;
+  ForceDirectories(TPath.Combine(FFolder, 'Fremdes Gerät'));
+  InitGit(FRunner, FGit, TPath.Combine(FFolder, 'Fremdes Gerät'), 'Andere');
+  Write('Fremdes Gerät/Text.txt', 'x'#10);
+  Apply(TAtlasVcsSplitProblem.None);
+  Write('Neu.pas', cNeu + '// danach'#10);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.Undo(mResult));
+  Assert.AreEqual(1, Integer(Length(mResult.ChangedFiles)));
+  Assert.AreNotEqual('', mResult.Backup);
+  Assert.AreEqual(1, Integer(Length(mResult.NotInBackup)));
+  Assert.AreEqual(IncludeTrailingPathDelimiter(TPath.Combine(FFolder, 'Fremdes Gerät')), mResult.NotInBackup[0]);
+  Assert.AreEqual('Atlas: working tree before splitting commits', Git(['log', '-1', '--format=%s', mResult.Backup]));
 end;
 
 procedure TAtlasGitCommitSplitTests.UnrelatedMixedLineEndingsDoNotBlock;

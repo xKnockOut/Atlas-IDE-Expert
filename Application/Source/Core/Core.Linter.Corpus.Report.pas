@@ -45,7 +45,7 @@ uses
 
 type
   TCorpusReportText = (Summary, ProjectLine, WithoutIndex, ProjectError, Rule, Current, Before, Change, Sample,
-    SampleWrong, SampleRight, Changes, Skipped, Older, NoPrevious, Peaks, Ratings, RatingsFailed,
+    SampleWrong, SampleRight, Changes, Skipped, IndexChanged, Older, NoPrevious, Peaks, Ratings, RatingsFailed,
     RatingsUnknown);
 
 {$SCOPEDENUMS OFF}
@@ -66,6 +66,8 @@ const
     (De: '%d von %d echt'; En: '%d of %d true'),
     (De: 'Neu in diesem Lauf: %d Regeln%s · Wegfall: %d%s'; En: 'New in this run: %d rules%s · dropped: %d%s'),
     (De: 'Nicht verglichen (nicht in beiden Läufen geprüft): %s'; En: 'Not compared (not checked in both runs): %s'),
+    (De: 'Nicht verglichen (Symbolindex nur in einem der beiden Läufe): %s';
+    En: 'Not compared (symbol index in only one of the two runs): %s'),
     (De: 'Mit einem älteren Lauf verglichen (im letzten gescheitert): %s';
     En: 'Compared with an older run (failed in the last one): %s'),
     (De: 'Kein Vorlauf zum Vergleich'; En: 'No previous run to compare with'),
@@ -202,6 +204,7 @@ begin
   Result := cTexts[TCorpusReportText.Changes].Fmt([Length(AComparison.NewRules), NamesText(AComparison.NewRules),
     Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak +
     ProjectListText(TCorpusReportText.Skipped, AComparison.SkippedProjects) +
+    ProjectListText(TCorpusReportText.IndexChanged, AComparison.IndexChangedProjects) +
     ProjectListText(TCorpusReportText.Older, AComparison.OlderProjects);
 end;
 

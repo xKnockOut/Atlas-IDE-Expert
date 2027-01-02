@@ -229,6 +229,35 @@ begin
   Request.Call.Transport := nil;
 end;
 
+/// <summary>AVersions als JSON; der Aufrufer gibt es frei.</summary>
+function VersionsJson(const AVersions: TArray<TAtlasTrackerVersion>): TJSONArray;
+var
+  mVersion: TAtlasTrackerVersion;
+begin
+  Result := TJSONArray.Create;
+  for mVersion in AVersions do
+  begin
+    Result.AddElement(VersionJson(mVersion));
+  end;
+end;
+
+/// <summary>Versionen mit Kennung aus der Liste AName von ARoot.</summary>
+function VersionsOf(ARoot: TJSONObject; const AName: string): TArray<TAtlasTrackerVersion>;
+var
+  mItem: TJSONObject;
+  mVersion: TAtlasTrackerVersion;
+begin
+  Result := nil;
+  for mItem in TJsonRead.Objects(ARoot, AName) do
+  begin
+    mVersion := VersionOf(mItem);
+    if mVersion.Id <> '' then
+    begin
+      Result := Result + [mVersion];
+    end;
+  end;
+end;
+
 { TAtlasTrackerVersionState }
 
 procedure TAtlasTrackerVersionState.Restore(const AFiles: IAtlasTrackerFiles; const AFolder: string;
@@ -340,8 +369,6 @@ end;
 class function TAtlasTrackerVersionLoad.ToJson(const ASnapshot: TAtlasTrackerVersionSnapshot): string;
 var
   mRoot: TJSONObject;
-  mList: TJSONArray;
-  mVersion: TAtlasTrackerVersion;
 begin
   mRoot := TJSONObject.Create;
   try
@@ -349,15 +376,10 @@ begin
     mRoot.AddPair('kind', cKindKeys[ASnapshot.Kind]);
     mRoot.AddPair('setting', ASnapshot.Setting);
     mRoot.AddPair('fetched', TAtlasTrackerBoard.TimeText(ASnapshot.Fetched));
-    mRoot.AddPair('more', TJSONNumber.Create(ASnapshot.More));
     mRoot.AddPair('countsError', TAtlasCiBuild.ErrorKey(ASnapshot.CountsError));
     mRoot.AddPair('field', FieldJson(ASnapshot.Field));
-    mList := TJSONArray.Create;
-    mRoot.AddPair('versions', mList);
-    for mVersion in ASnapshot.Versions do
-    begin
-      mList.AddElement(VersionJson(mVersion));
-    end;
+    mRoot.AddPair('versions', VersionsJson(ASnapshot.Versions));
+    mRoot.AddPair('later', VersionsJson(ASnapshot.Later));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
@@ -367,8 +389,7 @@ end;
 class function TAtlasTrackerVersionLoad.FromJson(const AJson: string;
   out ASnapshot: TAtlasTrackerVersionSnapshot): Boolean;
 var
-  mRoot, mItem: TJSONObject;
-  mVersion: TAtlasTrackerVersion;
+  mRoot: TJSONObject;
 begin
   ASnapshot := Default(TAtlasTrackerVersionSnapshot);
   mRoot := TJsonRead.ParseObject(AJson);
@@ -384,17 +405,10 @@ begin
     end;
     ASnapshot.Setting := TJsonRead.Text(mRoot, 'setting');
     ASnapshot.Fetched := TAtlasTrackerBoard.TimeValue(TJsonRead.Text(mRoot, 'fetched'));
-    ASnapshot.More := TJsonRead.Int(mRoot, 'more');
     ASnapshot.CountsError := TAtlasCiBuild.ErrorOf(TJsonRead.Text(mRoot, 'countsError'));
     ASnapshot.Field := FieldOf(TJsonRead.Obj(mRoot, 'field'));
-    for mItem in TJsonRead.Objects(mRoot, 'versions') do
-    begin
-      mVersion := VersionOf(mItem);
-      if mVersion.Id <> '' then
-      begin
-        ASnapshot.Versions := ASnapshot.Versions + [mVersion];
-      end;
-    end;
+    ASnapshot.Versions := VersionsOf(mRoot, 'versions');
+    ASnapshot.Later := VersionsOf(mRoot, 'later');
   finally
     mRoot.Free;
   end;

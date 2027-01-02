@@ -38,14 +38,17 @@ type
 
   TAtlasHunkShelf = class
   public
-    /// <summary>Block AChange aus den Pufferzeilen ALines mit höchstens AContext Kontextzeilen je Seite.</summary>
-    class function Capture(const AChange: TAtlasLineChange; const ALines: TArray<string>;
-      AContext: Integer): TAtlasShelvedHunk; static;
+    /// <summary>Block AChange aus den Pufferzeilen ALines mit höchstens AContext Kontextzeilen je Seite. Die Umgebung
+    /// endet am nächsten anderen Block aus AChanges: Dessen Zeilen können bis zum Wiedereinsetzen andere sein
+    /// (#4305).</summary>
+    class function Capture(const AChange: TAtlasLineChange; const AChanges: TAtlasLineChangeList;
+      const ALines: TArray<string>; AContext: Integer): TAtlasShelvedHunk; static;
     /// <summary>Vereinigter Diff des Blocks ("--- a/AFileName", "+++ b/AFileName", Kopf, Zeilen) vom alten zum
     /// beiseitegelegten Stand.</summary>
     class function Patch(const AHunk: TAtlasShelvedHunk; const AFileName: string): TArray<string>; static;
     /// <summary>Zeile in ALines, an der der alte Stand des Blocks samt Umgebung steht; bei mehreren die nächste
-    /// zur alten Zeile. Eine ganze Datei passt nur in eine leere. -1 bei Conflict.</summary>
+    /// zur alten Zeile. Mit gekürzter Umgebung gilt eine andere Zeile nur, wenn es die einzige passende ist. Eine
+    /// ganze Datei passt nur in eine leere. -1 bei Conflict.</summary>
     class function Locate(const AHunk: TAtlasShelvedHunk; const ALines: TArray<string>;
       out ALine: Integer): TAtlasShelfFit; static;
     /// <summary>Textänderung, die den Block in ALines wieder einsetzt; ALineBreak trennt die eingefügten Zeilen.
@@ -92,6 +95,18 @@ begin
   Result := True;
 end;
 
+// Zahl der Stellen in ALines, an denen APattern steht.
+function MatchCount(const ALines, APattern: TArray<string>): Integer;
+var
+  mStart: Integer;
+begin
+  Result := 0;
+  for mStart := 0 to Length(ALines) - Length(APattern) do
+  begin
+    Inc(Result, Ord(MatchesAt(ALines, APattern, mStart)));
+  end;
+end;
+
 // Ist AHunk eine ganze Datei: keine alten Zeilen und keine Umgebung, an der sich eine Stelle erkennen ließe?
 function IsWholeFile(const AHunk: TAtlasShelvedHunk): Boolean;
 begin
@@ -100,18 +115,36 @@ end;
 
 { TAtlasHunkShelf }
 
-class function TAtlasHunkShelf.Capture(const AChange: TAtlasLineChange; const ALines: TArray<string>;
-  AContext: Integer): TAtlasShelvedHunk;
+class function TAtlasHunkShelf.Capture(const AChange: TAtlasLineChange; const AChanges: TAtlasLineChangeList;
+  const ALines: TArray<string>; AContext: Integer): TAtlasShelvedHunk;
 var
-  mFirst: Integer;
+  mStart, mEnd, mFirst, mLast: Integer;
+  mOther: TAtlasLineChange;
 begin
   Result := Default(TAtlasShelvedHunk);
   Result.Line := AChange.Line;
   Result.OldLines := Copy(AChange.OldLines);
   Result.NewLines := Copy(ALines, AChange.Line, AChange.Count);
-  mFirst := Max(AChange.Line - Max(AContext, 0), 0);
+  mEnd := AChange.Line + AChange.Count;
+  mStart := Max(AChange.Line - Max(AContext, 0), 0);
+  mLast := Min(mEnd + Max(AContext, 0), Length(ALines));
+  mFirst := mStart;
+  for mOther in AChanges do
+  begin
+    // Zwischen zwei Blöcken steht immer eine unveränderte Zeile; AChange selbst trifft keine der beiden Fragen.
+    if mOther.Line + mOther.Count < AChange.Line then
+    begin
+      mFirst := Max(mFirst, mOther.Line + mOther.Count);
+    end
+    else if (mOther.Line > mEnd) and (mOther.Line < mLast) then
+    begin
+      mLast := mOther.Line;
+      Result.Truncated := True;
+    end;
+  end;
+  Result.Truncated := Result.Truncated or (mFirst > mStart);
   Result.Before := Copy(ALines, mFirst, AChange.Line - mFirst);
-  Result.After := Copy(ALines, AChange.Line + AChange.Count, Max(AContext, 0));
+  Result.After := Copy(ALines, mEnd, mLast - mEnd);
 end;
 
 class function TAtlasHunkShelf.Patch(const AHunk: TAtlasShelvedHunk; const AFileName: string): TArray<string>;
@@ -146,6 +179,13 @@ begin
   end;
   mPattern := AHunk.Before + AHunk.OldLines + AHunk.After;
   mExpected := AHunk.Line - Length(AHunk.Before);
+  ALine := -1;
+  Result := TAtlasShelfFit.Conflict;
+  if AHunk.Truncated and not MatchesAt(ALines, mPattern, mExpected) and (MatchCount(ALines, mPattern) <> 1) then
+  begin
+    // Wenige Zeilen Umgebung stehen leicht mehrmals da; lieber ein Konflikt als die falsche Stelle.
+    Exit;
+  end;
   // Von der alten Stelle aus abwechselnd darüber und darunter suchen.
   for mDistance := 0 to Max(mExpected, Length(ALines) - Length(mPattern) - mExpected) do
   begin
@@ -164,8 +204,6 @@ begin
       Exit(TAtlasShelfFit.Shifted);
     end;
   end;
-  ALine := -1;
-  Result := TAtlasShelfFit.Conflict;
 end;
 
 class function TAtlasHunkShelf.Reapply(const AHunk: TAtlasShelvedHunk; const ALines: TArray<string>;

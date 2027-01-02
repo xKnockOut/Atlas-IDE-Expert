@@ -119,6 +119,18 @@ const
   /// <summary>Trennt Wirkungen, Kennungen und Zahlen.</summary>
   cSeparator = ', ';
 
+/// <summary>Anzahl der Issues in AItems, für die der Befehl noch aussteht.</summary>
+function NotDone(const AItems: TArray<TAtlasBulkItem>): Integer;
+var
+  mItem: TAtlasBulkItem;
+begin
+  Result := 0;
+  for mItem in AItems do
+  begin
+    Inc(Result, Ord(not mItem.Done));
+  end;
+end;
+
 /// <summary>Kennungen von AItems an den Stellen ARows.</summary>
 function KeysAt(const AItems: TArray<TAtlasBulkItem>; const ARows: TArray<Integer>): TArray<string>;
 var
@@ -162,7 +174,7 @@ begin
   mCount := 0;
   for mIndex := 0 to High(FItems) do
   begin
-    if (FItems[mIndex].Outcome <> TAtlasBulkOutcome.Changed) and (mCount < cAtlasBulkMaxIssues) then
+    if not FItems[mIndex].Done and (mCount < cAtlasBulkMaxIssues) then
     begin
       Result[mCount] := mIndex;
       Inc(mCount);
@@ -200,7 +212,7 @@ begin
   mCount := 0;
   for mItem in FItems do
   begin
-    if mItem.Outcome <> TAtlasBulkOutcome.Changed then
+    if not mItem.Done then
     begin
       Result[mCount] := mItem.Key;
       Inc(mCount);
@@ -211,7 +223,7 @@ end;
 
 function TAtlasBulkDialogPlan.HasPending: Boolean;
 begin
-  Result := CountOf(TAtlasBulkOutcome.Changed) < Length(FItems);
+  Result := NotDone(FItems) > 0;
 end;
 
 function TAtlasBulkDialogPlan.CanApply(const ACommand: string): Boolean;
@@ -281,7 +293,7 @@ function TAtlasBulkDialogPlan.HeadText: string;
 var
   mPending: Integer;
 begin
-  mPending := Integer(Length(FItems)) - CountOf(TAtlasBulkOutcome.Changed);
+  mPending := NotDone(FItems);
   if mPending > cAtlasBulkMaxIssues then
   begin
     Result := TAtlasBulkDialogStrings.Fmt(TAtlasBulkDialogTextId.HeadLimit, [cAtlasBulkMaxIssues, mPending]);
@@ -298,6 +310,11 @@ begin
   else
   begin
     Result := TAtlasBulkDialogStrings.Fmt(TAtlasBulkDialogTextId.HeadManyFrom, [Length(FItems), FRequest.Source]);
+  end;
+  // Sobald ein Teil erledigt ist, gilt der nächste Lauf nur noch dem Rest; den nennt der Knopf.
+  if (mPending > 1) and (mPending <= cAtlasBulkMaxIssues) and (mPending = Length(FItems)) then
+  begin
+    Result := Result + '. ' + TAtlasBulkDialogStrings.Text(TAtlasBulkDialogTextId.AppliesToAll);
   end;
 end;
 
@@ -367,7 +384,7 @@ var
   mText: TAtlasBulkDialogTextId;
   mCount: Integer;
 begin
-  mCount := Integer(Length(FItems)) - CountOf(TAtlasBulkOutcome.Changed);
+  mCount := NotDone(FItems);
   if mCount = 0 then
   begin
     Exit('');
@@ -393,10 +410,11 @@ end;
 
 function TAtlasBulkDialogPlan.SummaryText: string;
 const
-  cOutcomes: array[0..3] of TAtlasBulkOutcome = (TAtlasBulkOutcome.Changed, TAtlasBulkOutcome.Rejected,
-    TAtlasBulkOutcome.Unclear, TAtlasBulkOutcome.Open);
-  cTextIds: array[0..3] of TAtlasBulkDialogTextId = (TAtlasBulkDialogTextId.CountChanged,
-    TAtlasBulkDialogTextId.CountRejected, TAtlasBulkDialogTextId.CountUnclear, TAtlasBulkDialogTextId.CountOpen);
+  cOutcomes: array[0..4] of TAtlasBulkOutcome = (TAtlasBulkOutcome.Changed, TAtlasBulkOutcome.Unchanged,
+    TAtlasBulkOutcome.Rejected, TAtlasBulkOutcome.Unclear, TAtlasBulkOutcome.Open);
+  cTextIds: array[0..4] of TAtlasBulkDialogTextId = (TAtlasBulkDialogTextId.CountChanged,
+    TAtlasBulkDialogTextId.CountUnchanged, TAtlasBulkDialogTextId.CountRejected, TAtlasBulkDialogTextId.CountUnclear,
+    TAtlasBulkDialogTextId.CountOpen);
 var
   mParts: TArray<string>;
   mIndex, mCount: Integer;
@@ -421,9 +439,11 @@ end;
 function TAtlasBulkDialogPlan.ResultText(ARow: Integer; const AReason: string): string;
 const
   cWithReason: array[TAtlasBulkOutcome] of TAtlasBulkDialogTextId = (TAtlasBulkDialogTextId.Changed,
-    TAtlasBulkDialogTextId.Changed, TAtlasBulkDialogTextId.Rejected, TAtlasBulkDialogTextId.Unclear);
+    TAtlasBulkDialogTextId.Changed, TAtlasBulkDialogTextId.Rejected, TAtlasBulkDialogTextId.Unclear,
+    TAtlasBulkDialogTextId.Unchanged);
   cPlain: array[TAtlasBulkOutcome] of TAtlasBulkDialogTextId = (TAtlasBulkDialogTextId.Changed,
-    TAtlasBulkDialogTextId.Changed, TAtlasBulkDialogTextId.RejectedPlain, TAtlasBulkDialogTextId.UnclearPlain);
+    TAtlasBulkDialogTextId.Changed, TAtlasBulkDialogTextId.RejectedPlain, TAtlasBulkDialogTextId.UnclearPlain,
+    TAtlasBulkDialogTextId.Unchanged);
 var
   mOutcome: TAtlasBulkOutcome;
 begin

@@ -118,7 +118,8 @@ const
   cMoved = '{"state":"moved","move":"down","kind":"field","owner":"TFoo","name":"FA","old":[3,3],"new":[5,5]}';
   cChanged = '{"state":"changed","kind":"routine","owner":"TFoo","name":"Go(string)","place":"public",' +
     '"oldPlace":"private","old":[4,4,12,14],"new":[3,3,12,15]}';
-  cFree = '{"state":"renamed","kind":"routine","name":"LineOf","oldName":"LineAt","old":[20,22],"new":[21,23]}';
+  cFree = '{"state":"renamed","kind":"routine","name":"LineOf","oldName":"LineAt","places":4,' +
+    '"old":[20,22],"new":[21,23]}';
   cRemoved = '{"state":"removed","kind":"routine","name":"Old","old":[30,31]}';
 
 { TAtlasUnitComparePlanTests }
@@ -204,6 +205,8 @@ begin
   Assert.AreEqual(Ord(TAtlasCompareKind.Routine), Ord(mEntry.Kind));
   Assert.AreEqual('TFoo.Go(string) private>public', mEntry.Owner + '.' + mEntry.Name + ' ' + mEntry.OldPlace + '>' +
     mEntry.Place);
+  Assert.AreEqual(0, mEntry.Places);
+  Assert.AreEqual(4, mUnit.Entries[2].Places);
   Assert.AreEqual(2, Integer(Length(mEntry.NewSpans)));
   Assert.AreEqual(12, mEntry.NewSpans[1].First);
   Assert.AreEqual(15, mEntry.NewSpans[1].Last);

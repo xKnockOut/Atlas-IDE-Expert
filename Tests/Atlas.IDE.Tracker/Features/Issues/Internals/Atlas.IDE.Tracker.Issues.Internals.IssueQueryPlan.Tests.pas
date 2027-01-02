@@ -506,6 +506,10 @@ procedure TAtlasIssueQueryPlanTests.ErrorsWithReasonAndStatus;
 begin
   Assert.AreEqual('Unauthorized: the tracker rejects the token (HTTP 401).', AnswerOf(401, ''));
   Assert.AreEqual('Unauthorized: the tracker rejects the token (HTTP 403).', AnswerOf(403, ''));
+  Assert.AreEqual('Failed: the rate limit of the tracker is reached; try again in a few minutes (HTTP 403).',
+    AnswerOf(403, '{"message":"API rate limit exceeded"}'));
+  Assert.AreEqual('Failed: the rate limit of the tracker is reached; try again in a few minutes (HTTP 429).',
+    AnswerOf(429, ''));
   Assert.AreEqual('NotFound: the tracker does not know the project (HTTP 404).', AnswerOf(404, ''));
   Assert.AreEqual('Failed: the tracker rejects the query (HTTP 400): Die Abfrage enthält einen Fehler: Unbekannter ' +
     'Wert „mee“ für das Feld assignee.', AnswerOf(400, Fixture('YouTrack', 'query-400.json')));

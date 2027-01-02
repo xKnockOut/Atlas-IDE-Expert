@@ -718,7 +718,7 @@ begin
     Exit(TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBulk));
   end;
   Result := RightLock(ATarget, TAtlasTrackerRightsPlan.AssignRight(ATarget));
-  if (Result = '') and (Length(ASnapshot.Versions) < cNeeded) then
+  if (Result = '') and (Length(ASnapshot.Versions) + ASnapshot.More < cNeeded) then
   begin
     Result := NoTargetText(ASnapshot.Kind);
   end;

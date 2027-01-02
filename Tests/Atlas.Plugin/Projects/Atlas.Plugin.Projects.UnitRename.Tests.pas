@@ -25,6 +25,13 @@ type
     procedure ReadsAnswerAndCountsPerScope;
     [Test]
     procedure OffersProjectAndLargerGroup;
+    /// <summary>Lehnt der Server die Projektgruppe ab (Merge-Konflikt), wird das Projekt allein angefragt (#4354).
+    /// </summary>
+    [Test]
+    procedure RejectedGroupFallsBackToProject;
+    /// <summary>Kein zweiter Versuch, wenn er nichts ändern kann: Zeitgrenze, Gruppe aus nur diesem Projekt.</summary>
+    [Test]
+    procedure OtherFailuresAskOnce;
   end;
 
 implementation
@@ -149,6 +156,74 @@ begin
   Assert.AreEqual<TAtlasUnitRenameScope>(TAtlasUnitRenameScope.Group, mScopes[0]);
   Assert.AreEqual(2, TAtlasUnitRename.ShownCount(2, 5));
   Assert.AreEqual(4, TAtlasUnitRename.ShownCount(0, 4), 'ohne Treffer im Projekt die Zahl der Gruppe');
+end;
+
+/// <summary>Server, der alle Anfragen mit mehr als AMaxFiles Dateien mit AError scheitern lässt und ihre Zahl in ACalls
+/// zählt.</summary>
+function AskUpTo(AMaxFiles: Integer; const AError: string; ARejected: Boolean; const ACalls: TList<Integer>):
+  TAtlasUnitRenameAsk;
+begin
+  Result :=
+    function(const AFiles: TArray<string>): TAtlasUnitRenameReply
+    begin
+      Result := Default(TAtlasUnitRenameReply);
+      ACalls.Add(Length(AFiles));
+      if Length(AFiles) > AMaxFiles then
+      begin
+        Result.Error := AError;
+        Result.Rejected := ARejected;
+      end
+      else
+      begin
+        Result.Answer.Enabled := True;
+        Result.Answer.Files := Copy(AFiles);
+      end;
+    end;
+end;
+
+const
+  cGroupFiles: array[0..1] of string = ('C:\P\A.pas', 'C:\P\B.pas');
+
+procedure TAtlasUnitRenameTests.RejectedGroupFallsBackToProject;
+var
+  mCalls: TList<Integer>;
+  mAnswer: TAtlasUnitRenameAnswer;
+  mErrors: TArray<string>;
+begin
+  mCalls := TList<Integer>.Create;
+  try
+    Assert.IsTrue(TAtlasUnitRename.Ask([cGroupFiles[0], cGroupFiles[1]], [cGroupFiles[0]],
+      AskUpTo(1, 'Konflikt in B.pas', True, mCalls), mAnswer, mErrors));
+    Assert.AreEqual(2, Integer(mCalls.Count));
+    Assert.AreEqual('C:\P\A.pas', string.Join('|', mAnswer.Files));
+    Assert.AreEqual('Konflikt in B.pas', string.Join('|', mErrors));
+    // Liegt der Konflikt im Projekt, steht die Meldung nur einmal da.
+    Assert.IsFalse(TAtlasUnitRename.Ask([cGroupFiles[0], cGroupFiles[1]], [cGroupFiles[0]],
+      AskUpTo(0, 'Konflikt in A.pas', True, mCalls), mAnswer, mErrors));
+    Assert.AreEqual('Konflikt in A.pas', string.Join('|', mErrors));
+  finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitRenameTests.OtherFailuresAskOnce;
+var
+  mCalls: TList<Integer>;
+  mAnswer: TAtlasUnitRenameAnswer;
+  mErrors: TArray<string>;
+begin
+  mCalls := TList<Integer>.Create;
+  try
+    Assert.IsFalse(TAtlasUnitRename.Ask([cGroupFiles[0], cGroupFiles[1]], [cGroupFiles[0]],
+      AskUpTo(1, 'Zeit um', False, mCalls), mAnswer, mErrors));
+    Assert.AreEqual(1, Integer(mCalls.Count), 'Zeitgrenze');
+    Assert.AreEqual('Zeit um', string.Join('|', mErrors));
+    Assert.IsFalse(TAtlasUnitRename.Ask([cGroupFiles[0]], [cGroupFiles[0]], AskUpTo(0, 'Konflikt', True, mCalls),
+      mAnswer, mErrors));
+    Assert.AreEqual(2, Integer(mCalls.Count), 'nur ein Projekt');
+  finally
+    mCalls.Free;
+  end;
 end;
 
 initialization

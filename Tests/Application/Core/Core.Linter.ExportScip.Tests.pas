@@ -76,6 +76,14 @@ type
     [TestCase('Ordner', 'False')]
     [TestCase('Projektgruppe', 'True')]
     procedure SameNamedUnitsStaySeparate(AWithGroup: Boolean);
+    /// <summary>Projektgruppe als Ziel: je Unit und Programm ihrer Projekte ein Dokument, für die Gruppendatei selbst
+    /// keins.</summary>
+    [Test]
+    procedure ProjectGroupExportsItsProjects;
+    /// <summary>memoryBudgetMb gilt für den Export nicht: Auch Routinen, die nur im implementation-Abschnitt stehen,
+    /// behalten in einer großen Unit ihren globalen Namen.</summary>
+    [Test]
+    procedure MemoryBudgetDropsNoSymbols;
   end;
 
 implementation
@@ -447,6 +455,66 @@ begin
       Assert.AreEqual(mPackage + 'Main/', mFile.SymbolAt(mName + '/' + mName + '.dpr', 5, 2));
       Assert.AreEqual(mPackage + 'Main/Run().', mFile.SymbolAt(mName + '/' + mName + '.dpr', 5, 7));
     end;
+  finally
+    mFile.Free;
+  end;
+end;
+
+procedure TLinterExportScipTests.ProjectGroupExportsItsProjects;
+var
+  mName: string;
+  mFile: TScipTestFile;
+begin
+  WriteFolderSource('Gruppe/Alle.groupproj', '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">' +
+    '<ItemGroup><Projects Include="App\App.dproj"/><Projects Include="Two\Two.dproj"/></ItemGroup></Project>'#10);
+  for mName in TArray<string>.Create('App', 'Two') do
+  begin
+    WriteFolderSource('Gruppe/' + mName + '/' + mName + '.dproj', ProjectText(mName + '.dpr', ['M' + mName + '.pas',
+      '..\Gemeinsam.pas']));
+    WriteFolderSource('Gruppe/' + mName + '/' + mName + '.dpr', 'program ' + mName + ';'#10'uses'#10'  M' + mName +
+      ' in ''M' + mName + '.pas'','#10'  Gemeinsam in ''..\Gemeinsam.pas'';'#10'begin'#10'  Run;'#10'end.'#10);
+    WriteFolderSource('Gruppe/' + mName + '/M' + mName + '.pas', 'unit M' + mName + ';'#10'interface'#10 +
+      'procedure Run;'#10'implementation'#10'procedure Run;'#10'begin'#10'end;'#10'end.'#10);
+  end;
+  WriteFolderSource('Gruppe/Gemeinsam.pas', 'unit Gemeinsam;'#10'interface'#10'implementation'#10'end.'#10);
+  mFile := ExportOf('Gruppe/Alle.groupproj');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('App/App.dpr|App/MApp.pas|Gemeinsam.pas|Two/MTwo.pas|Two/Two.dpr', mFile.Paths);
+    Assert.AreEqual('. . MTwo/Run().', mFile.SymbolAt('Two/Two.dpr', 5, 2));
+  finally
+    mFile.Free;
+  end;
+end;
+
+procedure TLinterExportScipTests.MemoryBudgetDropsNoSymbols;
+const
+  cRoutines = 4000;
+var
+  mText: TStringBuilder;
+  mIndex: Integer;
+  mFile: TScipTestFile;
+begin
+  WriteFolderSource('appdata/Atlas/settings.json', '{"memoryBudgetMb": 1}');
+  WriteFolderSource('Gross/App.dproj', ProjectText('App.dpr', ['Viel.pas']));
+  WriteFolderSource('Gross/App.dpr', 'program App;'#10'uses'#10'  Viel in ''Viel.pas'';'#10'begin'#10'end.'#10);
+  mText := TStringBuilder.Create;
+  try
+    mText.Append('unit Viel;'#10'interface'#10'implementation'#10);
+    for mIndex := 1 to cRoutines do
+    begin
+      mText.Append(Format('procedure LangerName%d(AErster, AZweiter: Integer);'#10'begin'#10'end;'#10, [mIndex]));
+    end;
+    mText.Append('end.'#10);
+    WriteFolderSource('Gross/Viel.pas', mText.ToString);
+  finally
+    mText.Free;
+  end;
+  mFile := ExportOf('Gross');
+  try
+    Assert.AreEqual('', mFile.Problems);
+    Assert.AreEqual('D . . Viel/LangerName1().', mFile.SymbolAt('Viel.pas', 3, 10));
+    Assert.AreEqual(Format('D . . Viel/LangerName%d().', [cRoutines]), mFile.SymbolAt('Viel.pas', 3 * cRoutines, 10));
   finally
     mFile.Free;
   end;
