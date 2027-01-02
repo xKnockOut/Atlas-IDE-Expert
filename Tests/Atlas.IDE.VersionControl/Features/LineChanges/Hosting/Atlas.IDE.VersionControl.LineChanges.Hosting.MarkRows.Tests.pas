@@ -45,6 +45,10 @@ type
     procedure EditorsOfTheSameFileStayApart;
     [Test]
     procedure HiddenRowTakesNoClick;
+    /// <summary>Nach dem Neuzeichnen steht ein Block an derselben Stelle; nach Bildlauf oder in einem anderen
+    /// Editor nicht.</summary>
+    [Test]
+    procedure BlockKeepsItsPlaceUntilScrolled;
   end;
 
 implementation
@@ -229,6 +233,33 @@ begin
   FRows.Put(cTopRow, mRow);
   Assert.IsFalse(FRows.At(cEditor, 44, 5, cTopRow, mHit));
   Assert.IsTrue(FRows.Block(cEditor, 0, cTopRow, mBlock), 'Lage für den Inline-Diff am Cursor');
+end;
+
+procedure TAtlasLineMarkRowsTests.BlockKeepsItsPlaceUntilScrolled;
+var
+  mFirst: TAtlasMarkBlock;
+  mNext: TAtlasMarkBlock;
+begin
+  Paint(cTopRow + 3, 1, cTopRow);
+  Assert.IsTrue(FRows.Block(cEditor, 1, cTopRow, mFirst));
+  Paint(cTopRow + 3, 1, cTopRow);
+  Assert.IsTrue(FRows.Block(cEditor, 1, cTopRow, mNext));
+  Assert.IsTrue(mNext.SameAs(mFirst), 'neu gezeichnet');
+  Paint(cTopRow + 4, 1, cTopRow);
+  Assert.IsTrue(FRows.Block(cEditor, 1, cTopRow, mNext));
+  Assert.IsFalse(mNext.SameAs(mFirst), 'eine Zeile mehr');
+  Paint(cTopRow + 3, 1, cTopRow + 1);
+  Assert.IsTrue(FRows.Block(cEditor, 1, cTopRow + 1, mNext));
+  Assert.IsFalse(mNext.SameAs(mFirst), 'Bildlauf');
+  PaintIn(cOtherEditor, cTopRow + 3, 1, cTopRow);
+  Assert.IsTrue(FRows.Block(cOtherEditor, 1, cTopRow, mNext));
+  Assert.IsFalse(mNext.SameAs(mFirst), 'anderer Editor');
+  mNext := mFirst;
+  Dec(mNext.TextLeft);
+  Assert.IsFalse(mNext.SameAs(mFirst), 'waagrecht gerollt');
+  mNext := mFirst;
+  Dec(mNext.Top);
+  Assert.IsFalse(mNext.SameAs(mFirst), 'oben eine angeschnittene Zeile mehr');
 end;
 
 initialization

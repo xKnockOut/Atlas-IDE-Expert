@@ -33,12 +33,19 @@ type
     /// <summary>Kann die IDE nicht vorübergehend öffnen, öffnet der Auftrag das Projekt wie gewohnt.</summary>
     [Test]
     procedure TemporaryBuildWithoutServiceOpensNormally;
+    /// <summary>Statusfeld entfernen heißt: gleiche Kennung, leerer Text.</summary>
+    [Test]
+    procedure ClearStatusSendsEmptyText;
+    /// <summary>Ohne IDE (kein Dienst gesetzt) bleiben Meldung und Statusfeld still.</summary>
+    [Test]
+    procedure MissingServicesStaySilent;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Build.Contract.Requests;
 
 /// <summary>Auftrag für das Projekt Alt der Gruppe Alle.</summary>
@@ -111,6 +118,37 @@ begin
   mClose := mServices.OpenForBuild(RequestFor(True));
   Assert.IsFalse(Assigned(mClose));
   Assert.AreEqual('auf Alt.dproj in Alle.groupproj;', FLog);
+end;
+
+procedure TAtlasAccessServicesTests.ClearStatusSendsEmptyText;
+var
+  mServices: TAtlasAccessServices;
+begin
+  mServices := Recording;
+  mServices.StatusItem :=
+    procedure(const AExtra: TAtlasStatusExtra)
+    begin
+      FLog := FLog + AExtra.Id + '=' + AExtra.Text + ';';
+    end;
+  mServices.ClearStatus('assistants.pause');
+  Assert.AreEqual('assistants.pause=;', FLog);
+end;
+
+procedure TAtlasAccessServicesTests.MissingServicesStaySilent;
+var
+  mServices: TAtlasAccessServices;
+begin
+  mServices := Recording;
+  mServices.ClearStatus('assistants.pause');
+  mServices.Say('verloren');
+  Assert.AreEqual('', FLog);
+  mServices.Message :=
+    procedure(AText: string)
+    begin
+      FLog := FLog + AText;
+    end;
+  mServices.Say('angekommen');
+  Assert.AreEqual('angekommen', FLog);
 end;
 
 initialization

@@ -8,6 +8,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Clicks;
 
 type
@@ -76,6 +77,12 @@ type
     /// <summary>Kommt bei offenem Menü eine neue Liste, gelten die Sperren weiter dem Issue.</summary>
     [Test]
     procedure MenuLocksFollowIssue;
+    /// <summary>Ein Treffer auf einem Chip findet genau dessen Tag.</summary>
+    [Test]
+    procedure TagHitFindsItsTag;
+    /// <summary>Andere Treffer und inzwischen verschwundene Zeilen oder Tags liefern keinen.</summary>
+    [Test]
+    procedure VanishedTagIsNotFound;
   end;
 
 implementation
@@ -329,6 +336,37 @@ begin
   Assert.AreEqual(cReason, TAtlasIssuesMenuState.Create(FView, mTarget, False).Locks.Start);
   Assert.AreEqual(cReason, TAtlasIssuesMenuState.Create(FView, mTarget, False).Locks.Review);
   Assert.AreEqual('', MenuOf(0).Locks.Start, 'neues Menü, andere Zeile');
+end;
+
+procedure TAtlasIssuesClicksTests.TagHitFindsItsTag;
+var
+  mTag: TAtlasIssueTag;
+begin
+  SetLength(FView.Items[1].Tags, 2);
+  FView.Items[1].Tags[0].Name := 'ui';
+  FView.Items[1].Tags[1].Name := 'server';
+  Assert.IsTrue(TAtlasIssuesHit.OfTag(1, 1).TagIn(FView, mTag));
+  Assert.AreEqual('server', mTag.Name);
+  Assert.IsTrue(TAtlasIssuesHit.OfTag(1, 0).TagIn(FView, mTag));
+  Assert.AreEqual('ui', mTag.Name);
+  Assert.AreEqual(Ord(TAtlasIssuesClickKind.FilterTag),
+    Ord(TAtlasIssuesClick.Decide(FRules, FView, TAtlasIssuesHit.OfTag(1, 0), False).Kind));
+end;
+
+procedure TAtlasIssuesClicksTests.VanishedTagIsNotFound;
+var
+  mTag: TAtlasIssueTag;
+begin
+  SetLength(FView.Items[1].Tags, 1);
+  FView.Items[1].Tags[0].Name := 'ui';
+  mTag.Name := 'alt';
+  Assert.IsFalse(TAtlasIssuesHit.OfTag(1, 1).TagIn(FView, mTag), 'Tag entfernt');
+  Assert.AreEqual('', mTag.Name);
+  Assert.IsFalse(TAtlasIssuesHit.OfTag(0, 0).TagIn(FView, mTag), 'Zeile ohne Tags');
+  Assert.IsFalse(TAtlasIssuesHit.OfTag(2, 0).TagIn(FView, mTag), 'Liste ist kürzer');
+  Assert.IsFalse(TAtlasIssuesHit.OfTag(-1, 0).TagIn(FView, mTag));
+  Assert.IsFalse(TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Tag, 1).TagIn(FView, mTag), 'ohne Tag');
+  Assert.IsFalse(TAtlasIssuesHit.Create(TAtlasIssuesHitKind.Key, 1).TagIn(FView, mTag), 'Kennung');
 end;
 
 end.
