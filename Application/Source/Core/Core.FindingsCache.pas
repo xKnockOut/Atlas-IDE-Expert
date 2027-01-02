@@ -15,9 +15,13 @@
 ///   .editorconfig): Sie bestimmen Defines, Auto-Create-Formulare und Package-Zugehörigkeit.
 /// Stand je Datei (TFindingsCacheState): Schlüssel der Datei (Text, Formular- und Include-Dateien, sichtbarer Teil der
 /// uses-Hülle, erreichte Bibliotheks-Units), Stand des Projekts (Inhalt aller Projekt-Units und aller .pas, .inc, .dfm
-/// und .fmx in den Ordnern, Lizenzdateien und Git-Stand der Bibliotheken) und Stand der Deklarationen (dasselbe ohne
-/// die Rümpfe der Projekt-Units).
-/// Zeitstempel zählen nur beim Programm des Servers: Ein frischer Checkout mit gleichem Inhalt übernimmt alles.
+/// und .fmx in den Ordnern, Lizenzdateien, Git-Stand und Map-Dateien der Stücklisten) und Stand der Deklarationen
+/// (dasselbe ohne die Rümpfe der Projekt-Units).
+/// Zeitstempel zählen nur beim Programm des Servers und bei Map-Dateien: Ein frischer Checkout mit gleichem Inhalt
+/// übernimmt alles, wenn er im selben Ordner liegt. In einem anderen Ordner übernimmt er nichts (#4338): Schon die
+/// Index-Caches, neben denen der Befund-Cache liegt, heißen nach dem vollen Pfad des Projekts, und die Befunde selbst
+/// nennen Dateien mit vollem Pfad (verwandte Stellen, Korrekturen, Meldungstexte). Ein CI-Läufer mit wechselndem
+/// Arbeitsordner prüft deshalb über einen festen Verweis auf den Checkout.
 ///
 /// Complete übernimmt alle Befunde, UnitOnly und BodiesOnly lassen die Regeln neu rechnen, die mehr als die Hülle bzw.
 /// fremde Rümpfe lesen (Rules.Internals.Scopes). Gleichen ihre Befunde denen im Cache, bleibt der ganze Eintrag; sonst prüft der
@@ -38,6 +42,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
@@ -81,6 +86,8 @@ type
     Lookup: IUnitLookup;
     /// <summary>Such-, Bibliotheks- und Browsing-Pfade: Dort liegen die Bibliotheken der Stückliste.</summary>
     LibraryFolders: TArray<string>;
+    /// <summary>Variablen für die Auswertung der Projekte ohne eigenen Arbeitsbereich.</summary>
+    Variables: TArray<TPair<string, string>>;
     /// <summary>True, wenn er seine Komponenten mit OSV.dev abgleicht.</summary>
     ComparesComponents: Boolean;
     /// <summary>Angaben von AWorkspace. Liest nichts von der Platte: Der Server ruft unter der Sperre seiner
@@ -217,7 +224,6 @@ uses
   System.IOUtils,
   System.Hash,
   System.StrUtils,
-  System.Generics.Collections,
   Atlas.Text.Files,
   Atlas.Text.Product.Version,
   Atlas.Common.Index.IdeProject,
@@ -324,6 +330,7 @@ begin
     'includes|' + string.Join(';', AWorkspace.State.IncludePaths));
   Result.Lookup := AWorkspace.State.UnitLookup;
   Result.LibraryFolders := AWorkspace.State.IncludePaths + AWorkspace.State.Install.BrowsingPaths;
+  Result.Variables := AWorkspace.State.Install.Variables;
   Result.ComparesComponents := TSbomSettings.From(AWorkspace.Configuration.Settings).Vulnerabilities <>
     TSbomVulnerabilitySource.Off;
   if AWorkspace.State.Project(Result.Project) then
@@ -364,6 +371,7 @@ begin
     if not mUnit.Library_ then
     begin
       FLibraries.AddFolder(TProjectPaths.DirectoryOf(mUnit.FileName));
+      FLibraries.AddSource(mUnit.FileName);
     end;
   end;
 end;
@@ -405,6 +413,8 @@ begin
   begin
     FLibraries.AddFolder(mFolder);
   end;
+  FLibraries.AddProject(AWorkspace.ProjectFile);
+  FLibraries.AddVariables(AWorkspace.Variables);
   FComparesComponents := FComparesComponents or AWorkspace.ComparesComponents;
 end;
 
@@ -426,11 +436,17 @@ begin
     MatchText(ExtractFileName(AFileName), cStampedNames) then
   begin
     FRun.Add(ExtractRelativePath(ARoot, AFileName) + '|' + FStamps.StampOf(AFileName));
+    if SameText(ExtractFileExt(AFileName), '.dproj') then
+    begin
+      // Auch Programme ohne eigenen Arbeitsbereich haben Bibliotheken; deren Suchpfade kennt sonst niemand.
+      FLibraries.AddProject(AFileName);
+    end;
   end
   else if MatchText(ExtractFileExt(AFileName), cSourceExtensions) then
   begin
     mName := ExtractRelativePath(ARoot, AFileName);
     FProject.Add(mName + '|' + FStamps.StampOf(AFileName));
+    FLibraries.AddSource(AFileName);
     if FKeys.Knows(AFileName) then
     begin
       FDeclarations.Add(mName);
@@ -451,7 +467,7 @@ begin
   begin
     FCheckpoint();
   end;
-  // Auch Programme ohne eigenen Arbeitsbereich haben Bibliotheken; deren Ordner kennt sonst niemand.
+  // Eine Bibliothek kann im geprüften Ordner liegen.
   FLibraries.AddFolder(AFolder);
   mPrefix := IncludeTrailingPathDelimiter(AFolder);
   if FindFirst(mPrefix + '*', TTextFiles.cAnyEntry, mSearch) <> 0 then

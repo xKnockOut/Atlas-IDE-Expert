@@ -10,6 +10,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Core.Workspace;
 
 type
@@ -27,6 +28,10 @@ type
     class function StageFrom(const ASettings: TServerSettings; const ACacheFile: string): TLibraryNameStage; static;
     /// <summary>Stand des Arbeitsbereichs AWorkspace für den Bericht.</summary>
     class function StageOf(AWorkspace: TCoreWorkspace): TLibraryNameStage; static;
+    /// <summary>Findet der Compiler über ALookup eine Unit, die AFileName (absolut) einbindet (#4338)? Nur ein
+    /// sicheres Nein ergibt False. Nil ohne ALookup und solange der Katalog der Unit-Dateien nicht gelesen ist: Dann
+    /// hielte das erste Lesen der Ordner die Anfrage auf.</summary>
+    class function UsableFunc(const ALookup: IUnitLookup; const AFileName: string): TUnitUsableFunc; static;
   end;
 
 implementation
@@ -141,6 +146,22 @@ end;
 class function TCoreLibraryNames.StageOf(AWorkspace: TCoreWorkspace): TLibraryNameStage;
 begin
   Result := StageFrom(AWorkspace.Configuration.Settings, CacheFileOf(AWorkspace, DefinesOf(AWorkspace)));
+end;
+
+class function TCoreLibraryNames.UsableFunc(const ALookup: IUnitLookup; const AFileName: string): TUnitUsableFunc;
+var
+  mCatalog: IUnitFileCatalog;
+  mFiles: TArray<TUnitFileEntry>;
+begin
+  Result := nil;
+  if Supports(ALookup, IUnitFileCatalog, mCatalog) and mCatalog.TryUnitFiles(mFiles) then
+  begin
+    Result :=
+      function(const AUnitName: string): Boolean
+      begin
+        Result := ALookup.Find(AUnitName, '', AFileName, [TUnitSource.Project]) <> TUnitAnswer.Missing;
+      end;
+  end;
 end;
 
 end.

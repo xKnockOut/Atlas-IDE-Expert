@@ -13,6 +13,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Editing.Contract,
   Editing.Contract.CommandServices,
   Editing.Composition.Completion,
@@ -63,6 +64,8 @@ type
     UnitFilesFor: TCompletionUnitFilesFunc;
     /// <summary>Namensindex der Bibliothek zum Dokument (#4020).</summary>
     LibraryNamesFor: TCompletionLibraryNamesFunc;
+    /// <summary>Findet der Compiler eine Unit der Bibliothek (#4338)?</summary>
+    UnitUsableFor: TUnitUsableForFunc;
     /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579).</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;
   end;
@@ -171,6 +174,7 @@ begin
   FCompletion.Hooks.IdeTypesFor := FServices.IdeTypesFor;
   FCompletion.Hooks.UnitFilesFor := FServices.UnitFilesFor;
   FCompletion.Hooks.LibraryNamesFor := FServices.LibraryNamesFor;
+  FCompletion.Hooks.UnitUsableFor := FServices.UnitUsableFor;
   FCompletion.Hooks.FormatRoutinesFor := FServices.FormatRoutinesFor;
   FCompletion.Hooks.ServerSettingsFor := FServices.SettingsFor;
   FCompletion.Hooks.DocCommentsFor := FServices.DocCommentsFor;

@@ -129,6 +129,9 @@ type
     function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
     /// <summary>Namensindex der Bibliothek zu AUri aus FLibraryNames, wie UnitFilesFor.</summary>
     function LibraryNamesFor(const AUri: string): TLibraryNames;
+    /// <summary>Findet der Compiler eine Unit, die das Dokument AUri einbindet (TCoreLibraryNames.UsableFunc)?
+    /// </summary>
+    function UnitUsableFor(const AUri: string): TUnitUsableFunc;
     /// <summary>Namensindex der Bibliothek des Projekts, das ohne Datei gilt, für die Symbolsuche.</summary>
     function PreferredLibraryNames: TLibraryNames;
   public
@@ -402,6 +405,7 @@ begin
   Result.IdeTypesFor := FServices.IdeTypesFor;
   Result.UnitFilesFor := UnitFilesFor;
   Result.LibraryNamesFor := LibraryNamesFor;
+  Result.UnitUsableFor := UnitUsableFor;
   Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
   Result.SettingsFor := mCore.LspSettings();
   Result.DocCommentsFor :=
@@ -457,6 +461,7 @@ begin
   Result.WorkspaceOf := CodeActionWorkspaceOf;
   Result.UnitFileOf := TCoreUsesContext.UnitFileFunc(FCore.Workspaces);
   Result.LibraryNamesFor := LibraryNamesFor;
+  Result.UnitUsableFor := UnitUsableFor;
   Result.SlashHost := FServices.Editing.SlashHost;
 end;
 
@@ -627,6 +632,27 @@ end;
 function TShellCodeArea.LibraryNamesFor(const AUri: string): TLibraryNames;
 begin
   Result := FLibraryNames.NamesFor(AUri);
+end;
+
+function TShellCodeArea.UnitUsableFor(const AUri: string): TUnitUsableFunc;
+var
+  mWorkspace: TCoreWorkspace;
+  mLookup: IUnitLookup;
+  mFileName: string;
+begin
+  mFileName := TDocumentUris.ToPath(AUri);
+  mLookup := nil;
+  System.TMonitor.Enter(FCore.Workspaces.Lock);
+  try
+    mWorkspace := FCore.Workspaces.Pick(mFileName);
+    if mWorkspace <> nil then
+    begin
+      mLookup := mWorkspace.State.UnitLookup;
+    end;
+  finally
+    System.TMonitor.Exit(FCore.Workspaces.Lock);
+  end;
+  Result := TCoreLibraryNames.UsableFunc(mLookup, mFileName);
 end;
 
 function TShellCodeArea.PreferredLibraryNames: TLibraryNames;

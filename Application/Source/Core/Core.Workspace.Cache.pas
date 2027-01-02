@@ -133,17 +133,24 @@ end;
 procedure TCoreWorkspaceCache.Housekeep(const AKeep: TArray<string>; const ASettings: TServerSettings);
 var
   mRemoved: Integer;
+  mLocks: TIndexCacheLocks;
 begin
   // Im Log nur Anzahlen, keine Pfade (anonymes Server-Log).
-  if ASettings.IndexRemoveOrphans then
-  begin
-    LogRemoved(TIndexCacheDirectory.RemoveOrphans(FSetup.CacheRoot, AKeep),
-      '%d verwaiste Index-Caches gelöscht (Projekt nicht mehr vorhanden)');
+  // Jeder Schritt fragte sonst alle Caches anderer Prozesse noch einmal nach ihrer Sperre.
+  mLocks := TIndexCacheLocks.Create;
+  try
+    if ASettings.IndexRemoveOrphans then
+    begin
+      LogRemoved(TIndexCacheDirectory.RemoveOrphans(FSetup.CacheRoot, AKeep, mLocks),
+        '%d verwaiste Index-Caches gelöscht (Projekt nicht mehr vorhanden)');
+    end;
+    LogRemoved(TIndexCacheDirectory.RemoveUnused(FSetup.CacheRoot, ASettings.IndexCacheMaxAgeDays, AKeep, mLocks),
+      '%d Index-Caches gelöscht (länger als ' + IntToStr(ASettings.IndexCacheMaxAgeDays) + ' Tage nicht benutzt)');
+    mRemoved := TIndexCacheDirectory.Cleanup(FSetup.CacheRoot,
+      TIndexCacheHousekeeping.MaxBytesOf(ASettings.IndexCacheMaxMb), AKeep, mLocks);
+  finally
+    mLocks.Free;
   end;
-  LogRemoved(TIndexCacheDirectory.RemoveUnused(FSetup.CacheRoot, ASettings.IndexCacheMaxAgeDays, AKeep),
-    '%d Index-Caches gelöscht (länger als ' + IntToStr(ASettings.IndexCacheMaxAgeDays) + ' Tage nicht benutzt)');
-  mRemoved := TIndexCacheDirectory.Cleanup(FSetup.CacheRoot,
-    TIndexCacheHousekeeping.MaxBytesOf(ASettings.IndexCacheMaxMb), AKeep);
   if mRemoved > 0 then
   begin
     FLogger.Info(Format('%d alte Index-Caches gelöscht (Höchstgröße %d MB)', [mRemoved, ASettings.IndexCacheMaxMb]));

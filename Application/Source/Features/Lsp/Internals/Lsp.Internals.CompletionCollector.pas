@@ -1022,7 +1022,7 @@ begin
       end;
       mHelper := mUnitInfo.Symbols[mEntry.SymbolPos];
       mDepth := HelperDepth(mHelper.Ancestors[High(mHelper.Ancestors)], ATypes);
-      if mDepth < 0 then
+      if (mDepth < 0) or (mUnitInfo.Library_ and not LibraryUnitUsable(mUnitInfo.UnitName)) then
       begin
         Continue;
       end;

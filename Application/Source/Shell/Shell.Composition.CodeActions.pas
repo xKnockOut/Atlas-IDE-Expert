@@ -12,6 +12,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Editing.Contract,
   Editing.Contract.CodeActions,
   Rules.Contract.CheckContext,
@@ -65,6 +66,8 @@ type
     UnitFileOf: TCoreUsesUnitFileFunc;
     /// <summary>Namensindex der Bibliothek (#4020) für „Unit einbinden“; nil = nur der Index.</summary>
     LibraryNamesFor: TCompletionLibraryNamesFunc;
+    /// <summary>Findet der Compiler eine Unit der Bibliothek (#4338)?</summary>
+    UnitUsableFor: TUnitUsableForFunc;
     /// <summary>Für die Einstellungen der Erzeuger; nil ohne.</summary>
     SlashHost: ISlashHost;
   end;
@@ -167,6 +170,7 @@ begin
   Result.Index := FServices.Index;
   Result.EnsureUnit := FServices.EnsureUnit;
   Result.UnitFileOf := FServices.UnitFileOf;
+  Result.UnitUsableFor := FServices.UnitUsableFor;
   mWorkspaceOf := FServices.WorkspaceOf;
   Result.WorkspaceOf :=
     function(const AUri: string): TCoreUsesWorkspace

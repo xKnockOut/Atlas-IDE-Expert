@@ -28,6 +28,8 @@ type
     LibraryPaths: TArray<string>;
     /// <summary>Ordner, in denen die IDE nur Quelltext sucht (Browsing-Pfad).</summary>
     BrowsingPaths: TArray<string>;
+    /// <summary>Variablen der Installation und der Umgebung für die Auswertung weiterer .dproj-Dateien.</summary>
+    Variables: TArray<TPair<string, string>>;
   end;
 
   /// <summary>Was der Indexaufbau über die Dateien des Projekts festlegt.</summary>
