@@ -28,7 +28,8 @@
 ///      was dieselbe Routine wieder löst (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen
 ///      Variablen. In Programmen und Bibliotheken (.dpr) zählt der Hauptblock mit zum Abbau: Er reicht bis zum Ende.
 ///      Hängt eine Klasse ihre eigene Methode in WindowProc eines Steuerelements, das ihr gehört (published-Feld
-///      eines Formulars, mit Create(Self) angelegt), bleibt die Regel ebenfalls still: Es stirbt mit der Klasse.
+///      eines Formulars oder seines Basisformulars, mit Create(Self) angelegt), bleibt die Regel ebenfalls still: Es
+///      stirbt mit der Klasse.
 ///      Zurückgesetzt ist nur, was die Variable mit der alten Prozedur genau dieses Fensters bekommt; lässt sie sich
 ///      in der einsetzenden Routine nicht zuordnen, genügt jede gemerkte alte Prozedur.
 /// Von der IDE sprechen die Meldungen nur in Packages und ohne bekanntes Projekt, vom Entladen auch in Bibliotheken.
@@ -59,8 +60,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Configuration.RuleOptions,
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Severity.Contract,
@@ -717,6 +721,10 @@ type
     /// <summary>Weist die Klasse AClass ihrem Feld AField etwas anderes zu als T.Create(Self) oder nil? ACreated:
     /// mindestens einmal T.Create(Self).</summary>
     function AssignsForeign(const AClass, AField: string; out ACreated: Boolean): Boolean;
+    /// <summary>Steht das Feld AField in seiner Klasse AOwner published oder vor der ersten Sichtbarkeit?</summary>
+    function IsStreamedIn(const AOwner: TSymbolLocation; const AField: TIndexSymbol): Boolean;
+    /// <summary>Erbt AClass ein Feld AField, das die Formulardatei füllt?</summary>
+    function InheritsStreamed(const AClass, AField: string): Boolean;
     /// <summary>Hängt die Klasse eine eigene Methode in ein Steuerelement, das ihr gehört und mit ihr stirbt?</summary>
     function OwnsControl(const AInstall: TWindowsHookInstall): Boolean;
     /// <summary>Lebt das Handle bzw. Steuerelement nur in der Routine oder mit der Klasse?</summary>
@@ -1219,6 +1227,57 @@ begin
   end;
 end;
 
+// Der Index führt Felder ohne Sichtbarkeit wie public; was von beidem gilt, steht nur in der Unit des Vorfahren. Lässt
+// sie sich nicht lesen, bleibt die Regel still.
+function TWindowsHookScan.IsStreamedIn(const AOwner: TSymbolLocation; const AField: TIndexSymbol): Boolean;
+var
+  mTree: TSyntaxTree;
+  mBody: TSyntaxNode;
+  mBytes: TBytes;
+  mFormat: TFileFormat;
+begin
+  Result := AField.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published];
+  if AField.Visibility <> TIndexVisibility.Public then
+  begin
+    Exit;
+  end;
+  if AOwner.FileName = '' then
+  begin
+    mBody := FindTypeBody(FContext.Tree.Root, AOwner.Symbol.Name);
+    Exit((mBody <> nil) and IsStreamedField(mBody, AField.Name));
+  end;
+  if not Assigned(FContext.ReadFile) or not FContext.ReadFile(AOwner.FileName, mBytes) then
+  begin
+    Exit;
+  end;
+  mTree := TSyntaxTreeCache.ParseFile(AOwner.FileName, TFileEncoding.Decode(mBytes, mFormat), FContext.SourceOf);
+  try
+    mBody := FindTypeBody(mTree.Root, AOwner.Symbol.Name);
+    Result := (mBody = nil) or IsStreamedField(mBody, AField.Name);
+  finally
+    mTree.Free;
+  end;
+end;
+
+function TWindowsHookScan.InheritsStreamed(const AClass, AField: string): Boolean;
+var
+  mOwner: TSymbolLocation;
+  mMember: TIndexSymbol;
+  mComplete, mObjectMissing: Boolean;
+begin
+  for mOwner in FAncestry.Ancestors(AClass, mComplete, mObjectMissing) do
+  begin
+    for mMember in FAncestry.Members(mOwner) do
+    begin
+      if SameText(mMember.Name, AField) then
+      begin
+        Exit((mMember.Kind = TIndexSymbolKind.Field) and IsStreamedIn(mOwner, mMember));
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
 function TWindowsHookScan.OwnsControl(const AInstall: TWindowsHookInstall): Boolean;
 var
   mClass, mField: string;
@@ -1240,7 +1299,8 @@ begin
     Exit;
   end;
   mBody := FindTypeBody(FContext.Tree.Root, ShortName(mClass));
-  Result := mCreated or ((mBody <> nil) and IsStreamedField(mBody, mField) and IsStreamedClass(FAncestry, mClass));
+  Result := mCreated or (((mBody <> nil) and IsStreamedField(mBody, mField) or InheritsStreamed(mClass, mField)) and
+    IsStreamedClass(FAncestry, mClass));
 end;
 
 function TWindowsHookScan.NeedsNoRelease(const AInstall: TWindowsHookInstall): Boolean;
