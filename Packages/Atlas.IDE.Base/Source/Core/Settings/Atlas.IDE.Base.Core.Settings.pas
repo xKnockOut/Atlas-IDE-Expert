@@ -17,7 +17,8 @@
 /// das erste Lesen einmal in die Datei.
 /// Zwei IDEs benutzen dieselbe Registry und dieselbe Datei: Update liest beide
 /// vor dem Speichern neu und behält, was die andere IDE geändert hat
-/// (TAtlasSettingsMerge.Rebased).
+/// (TAtlasSettingsMerge.Rebased). Lesen, Zusammenführen und Schreiben laufen
+/// unter einer Sperre für alle IDEs (#4347, Atlas.IDE.Base.Adapters.SettingsLock).
 /// Abgesicherter Start (#722): Vor jeder gespeicherten Änderung kommt der alte
 /// Stand in die Einstellungsstände (%APPDATA%\Atlas\settings-history.json),
 /// höchstens safeMode.keepSettingsHistory; Restore setzt auf einen davon zurück.
@@ -54,6 +55,9 @@ type
   /// IAtlasSettingsNames unterstützen.</summary>
   TAtlasSettingsStoreFactory = reference to function(AWrite: Boolean): IAtlasSettingsStore;
 
+  /// <summary>Führt AWork aus, während keine andere IDE ihre Einstellungen speichert.</summary>
+  TAtlasSettingsLock = reference to procedure(const AWork: TProc);
+
   /// <summary>Gelesene und wirksame Einstellungen des Plugins samt Sitzungswerten, Schaltern und gemerkten
   /// Ständen. Ein Objekt je IDE, angelegt von der Kompositionswurzel von Base
   /// (Atlas.IDE.Base.Shell.Composition.PluginSettings); Module lesen über TAtlasSettings.</summary>
@@ -73,6 +77,7 @@ type
   private
     FOnChanged: TProc;
     FStoreFactory: TAtlasSettingsStoreFactory;
+    FLock: TAtlasSettingsLock;
     FStored: TAtlasPluginSettings;
     /// <summary>Stand in Registry und settings.json, wie ihn diese IDE zuletzt gelesen hat. Anders als FStored, wenn
     /// sich etwas nicht speichern ließ.</summary>
@@ -119,10 +124,14 @@ type
     /// <summary>Merkt den eben gelesenen oder geschriebenen Stand für den nächsten Vergleich; war die Datei nicht
     /// lesbar, bleibt der bisherige.</summary>
     procedure RememberPersisted;
+    /// <summary>Übernimmt ASettings samt allem, was eine andere IDE inzwischen gespeichert hat, und speichert das
+    /// Ergebnis. Läuft unter FLock.</summary>
+    procedure MergeAndSave(const ASettings: TAtlasPluginSettings);
   public
     /// <summary>AStoreFactory legt die Ablage in der Registry an (Atlas.IDE.Base.Adapters.RegistryStore); nil: leere
-    /// Ablage im Speicher, nichts landet in der Registry. Gelesen wird erst beim ersten Zugriff.</summary>
-    constructor Create(const AStoreFactory: TAtlasSettingsStoreFactory);
+    /// Ablage im Speicher, nichts landet in der Registry. ALock hält beim Speichern andere IDEs fern
+    /// (Atlas.IDE.Base.Adapters.SettingsLock); nil: ohne Sperre. Gelesen wird erst beim ersten Zugriff.</summary>
+    constructor Create(const AStoreFactory: TAtlasSettingsStoreFactory; const ALock: TAtlasSettingsLock);
     destructor Destroy; override;
     /// <summary>Wirksame Werte: gespeichert, darüber die Sitzungswerte der Schnellschalter (#604).</summary>
     function Current: TAtlasPluginSettings;
@@ -191,10 +200,12 @@ end;
 
 { TAtlasIdeSettings }
 
-constructor TAtlasIdeSettings.Create(const AStoreFactory: TAtlasSettingsStoreFactory);
+constructor TAtlasIdeSettings.Create(const AStoreFactory: TAtlasSettingsStoreFactory;
+  const ALock: TAtlasSettingsLock);
 begin
   inherited Create;
   FStoreFactory := AStoreFactory;
+  FLock := ALock;
 end;
 
 destructor TAtlasIdeSettings.Destroy;
@@ -379,13 +390,34 @@ end;
 
 procedure TAtlasIdeSettings.Update(const ASettings: TAtlasPluginSettings);
 var
+  mSettings: TAtlasPluginSettings;
+begin
+  EnsureLoaded;
+  if Assigned(FLock) then
+  begin
+    mSettings := ASettings;
+    FLock(
+      procedure
+      begin
+        MergeAndSave(mSettings);
+      end);
+  end
+  else
+  begin
+    MergeAndSave(ASettings);
+  end;
+  // Ohne Sperre: Wer zuhört, darf selbst speichern oder ein Fenster zeigen.
+  Changed;
+end;
+
+procedure TAtlasIdeSettings.MergeAndSave(const ASettings: TAtlasPluginSettings);
+var
   mContent: TAtlasTextFileContent;
   mReadable: Boolean;
   mRouted: TAtlasRoutedSettingsStore;
   mStore: IAtlasSettingsStore;
   mNext, mForeign: TAtlasPluginSettings;
 begin
-  EnsureLoaded;
   mNext := ASettings;
   mNext.Normalize;
   if ReadPersisted(mForeign) then
@@ -415,7 +447,6 @@ begin
     TAtlasGlobalSettingsFile.Save(mContent, mRouted.Text);
   end;
   RememberPersisted;
-  Changed;
 end;
 
 function TAtlasIdeSettings.Session: TAtlasToggleSession;
