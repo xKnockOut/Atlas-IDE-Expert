@@ -166,6 +166,11 @@ type
     /// </summary>
     [Test]
     procedure UncertainWriteWithoutAnswer;
+    /// <summary>Scheitert nach der Rückkehr zum Issue auch das Nachlesen, nennt die Sperre den Grund, statt für immer
+    /// „Wird geladen“ zu zeigen (#4333).</summary>
+    [TestCase('Kein Netz', 'True')]
+    [TestCase('Kein Token', 'False')]
+    procedure UncertainWriteAfterReturningShowsTheReason(AHasToken: Boolean);
     /// <summary>Nach einem Übergang ist das Neuladen abgebrochen: Der Zustand bleibt gesperrt, nennt aber, dass nichts
     /// mehr lädt.</summary>
     [Test]
@@ -1050,6 +1055,32 @@ begin
   Assert.AreEqual('schreiben ATL-1 prio=N|lesen ATL-1|', FBench.Tracker.Calls);
   Assert.AreEqual(TAtlasWorkflowMessages.WriteError(cIssue, NoNetwork), FBench.Row(cPrio).Problem);
   Assert.IsFalse(FBench.Row(cPrio).Locked);
+end;
+
+procedure TAtlasIssueFieldsWriteTests.UncertainWriteAfterReturningShowsTheReason(AHasToken: Boolean);
+begin
+  FBench.Tracker.WriteResult := NoNetwork;
+  FBench.Tracker.ReadResult := NoNetwork;
+  Pick(cPrio, 'N');
+  FBench.Select(cOtherIssue);
+  FBench.Select(cIssue);
+  FBench.Fields.Load;
+
+  Assert.AreEqual(cLoading, FBench.Row(cPrio).Hint, 'aus dem Zwischenspeicher');
+
+  FBench.WithToken := AHasToken;
+  FBench.RunAt(0);
+  FBench.RunAll;
+
+  if AHasToken then
+  begin
+    Assert.AreEqual(ReadProblem(TAtlasCiFetchError.Network), FBench.Row(cPrio).Hint);
+  end
+  else
+  begin
+    Assert.AreEqual(TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NoToken), FBench.Row(cPrio).Hint);
+  end;
+  Assert.IsTrue(FBench.Row(cPrio).Locked);
 end;
 
 procedure TAtlasIssueFieldsWriteTests.CancelledReloadAfterTransition;

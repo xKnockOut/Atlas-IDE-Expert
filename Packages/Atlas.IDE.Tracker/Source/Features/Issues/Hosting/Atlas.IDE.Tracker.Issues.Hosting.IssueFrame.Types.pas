@@ -155,6 +155,8 @@ type
     FieldTasks: TArray<TAtlasIssueFieldTaskLink>;
     /// <summary>Textfeld zur Zeile „Punkt hinzufügen …“ ASender; '' ohne.</summary>
     function FieldOf(ASender: TObject): string;
+    /// <summary>Adressen aller Bilder, die noch keine Grafik haben.</summary>
+    function MissingImages: TArray<string>;
   end;
 
 implementation
@@ -171,6 +173,20 @@ begin
     if mLine.Link = ASender then
     begin
       Result := mLine.Field;
+    end;
+  end;
+end;
+
+function TAtlasIssueFrameContent.MissingImages: TArray<string>;
+var
+  mImage: TAtlasIssueImageBox;
+begin
+  Result := nil;
+  for mImage in Images do
+  begin
+    if (mImage.Url <> '') and (mImage.Graphic = nil) then
+    begin
+      Result := Result + [mImage.Url];
     end;
   end;
 end;

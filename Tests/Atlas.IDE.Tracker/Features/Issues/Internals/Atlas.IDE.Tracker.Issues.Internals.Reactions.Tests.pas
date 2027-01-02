@@ -60,6 +60,14 @@ type
     /// <summary>Ist der gewünschte Stand schon da, ändert sich nichts.</summary>
     [Test]
     procedure ToggleTwiceKeepsState;
+    /// <summary>YouTrack nennt Personen mit dem Anzeigenamen: Zurückgenommen verschwindet der, nicht der Anmeldename
+    /// (#4333).</summary>
+    [Test]
+    procedure ToggleOffRemovesTheDisplayName;
+    /// <summary>Anzeigename aus einer eigenen Reaktion oder einem eigenen Kommentar, sonst der Anmeldename, wo der
+    /// Tracker ihn zeigt (#4333).</summary>
+    [Test]
+    procedure PersonNameIsKnownFromTheIssue;
     /// <summary>Die übergebene Liste bleibt, damit eine Ablehnung den alten Stand zurückholen kann.</summary>
     [Test]
     procedure ToggleKeepsOriginal;
@@ -299,6 +307,37 @@ begin
   Assert.AreEqual('eyes=1 Anna', Shown(TAtlasReactions.Toggled([Reaction('eyes', 1, ['Anna'])], 'eyes', False,
     'Ich')), 'fremde Reaktion bleibt');
   Assert.AreEqual('eyes=1 Anna', Shown(TAtlasReactions.Toggled([Reaction('eyes', 1, ['Anna'])], '+1', False, 'Ich')));
+end;
+
+procedure TAtlasReactionsTests.ToggleOffRemovesTheDisplayName;
+var
+  mOwn: TAtlasTrackerReaction;
+begin
+  mOwn := Reaction('+1', 2, ['Anna Berger', 'Ben']);
+  mOwn.Own := True;
+  mOwn.OwnName := 'Anna Berger';
+  Assert.AreEqual('+1=1 Ben', Shown(TAtlasReactions.Toggled([mOwn], '+1', False, 'anna')));
+  Assert.AreEqual('', TAtlasReactions.Toggled([mOwn], '+1', False, 'anna')[0].OwnName);
+  Assert.AreEqual('Anna', TAtlasReactions.Toggled(nil, '+1', True, 'Anna')[0].OwnName);
+end;
+
+procedure TAtlasReactionsTests.PersonNameIsKnownFromTheIssue;
+var
+  mOwn: TAtlasTrackerReaction;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mDetails := Details(nil);
+  Assert.AreEqual('', TAtlasReactions.PersonName(mDetails, 'anna', False), 'unbekannt: lieber kein Name');
+  Assert.AreEqual('anna', TAtlasReactions.PersonName(mDetails, 'anna', True));
+  mDetails.Comments[1].User.Login := 'Anna';
+  mDetails.Comments[1].Author := 'Anna B.';
+  Assert.AreEqual('', TAtlasReactions.PersonName(mDetails, '', False), 'nicht angemeldet');
+  Assert.AreEqual('Anna B.', TAtlasReactions.PersonName(mDetails, 'anna', False));
+  mOwn := Reaction('+1', 1, ['Anna Berger']);
+  mOwn.Own := True;
+  mOwn.OwnName := 'Anna Berger';
+  mDetails.Comments[0].Reactions := [mOwn];
+  Assert.AreEqual('Anna Berger', TAtlasReactions.PersonName(mDetails, 'anna', False));
 end;
 
 procedure TAtlasReactionsTests.ToggleKeepsOriginal;

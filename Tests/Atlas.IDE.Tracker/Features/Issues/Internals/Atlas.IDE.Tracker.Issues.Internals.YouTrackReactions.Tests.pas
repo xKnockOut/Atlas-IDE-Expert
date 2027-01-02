@@ -323,6 +323,8 @@ begin
     ReactionsText(Sample('MARCO').Comments[0].Reactions));
   Assert.AreEqual('thumbs-up 3 (Ben Kurz, Marco B.)|red-heart 1 (Anna Berger) 251-2|party-blob 1 (carl)|',
     ReactionsText(Sample('anna').Comments[0].Reactions));
+  Assert.AreEqual('Anna Berger', Sample('anna').Comments[0].Reactions[1].OwnName, 'Name wie in People');
+  Assert.AreEqual('', Sample('anna').Comments[0].Reactions[0].OwnName);
 end;
 
 procedure TAtlasYouTrackReactionsTests.PeopleAreLimited;

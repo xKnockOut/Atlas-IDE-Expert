@@ -198,6 +198,7 @@ begin
   mThumb.Count := 3;
   mThumb.Own := True;
   mThumb.OwnId := '27-5';
+  mThumb.OwnName := 'Carla';
   mThumb.People := TArray<string>.Create('Ben', 'Carla');
   mParrot := Default(TAtlasTrackerReaction);
   mParrot.Name := 'party-parrot';
@@ -238,6 +239,7 @@ begin
   Assert.AreEqual(3, mReactions[0].Count);
   Assert.IsTrue(mReactions[0].Own);
   Assert.AreEqual('27-5', mReactions[0].OwnId);
+  Assert.AreEqual('Carla', mReactions[0].OwnName);
   Assert.AreEqual('Ben,Carla', string.Join(',', mReactions[0].People));
   Assert.AreEqual('party-parrot', mReactions[1].Name);
   Assert.IsFalse(mReactions[1].Own);

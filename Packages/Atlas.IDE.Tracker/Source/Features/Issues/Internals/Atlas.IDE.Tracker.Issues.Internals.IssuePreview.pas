@@ -145,6 +145,9 @@ type
     /// <summary>Laden des Issues, Zustände der Kennungen im Text (#2645) und Suche in den Reitern „Entwicklung“ und
     /// „Verlauf“ abbrechen.</summary>
     procedure CancelLoading;
+    /// <summary>Felder, Verlauf und Zustände der Kennungen im Text nachholen, deren Laden beim Verbergen abbrach.
+    /// </summary>
+    procedure CatchUp;
     /// <summary>„Prüfen …“ (#2126) und „★ Beobachten“ (#2435) für das gezeigte Issue.</summary>
     procedure AddHeadEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Beginnen, Beenden, Browser, Kennung kopieren, Anhängen und Beobachten.</summary>
@@ -410,10 +413,22 @@ begin
     begin
       if mKeep <> nil then
       begin
-        mOwner.FParts.Fields.CatchUp;
-        mOwner.FParts.History.CatchUp;
+        mOwner.CatchUp;
       end;
     end;
+end;
+
+procedure TAtlasIdeIssuePreview.CatchUp;
+var
+  mView: IAtlasIssueView;
+begin
+  FParts.Fields.CatchUp;
+  FParts.History.CatchUp;
+  mView := FParts.Context.View;
+  if (mView <> nil) and mView.State.HasDetails and FParts.Context.Shown.SameAs(FParts.Context.Current) then
+  begin
+    FParts.TextLinks.CatchUp(mView.State.Details);
+  end;
 end;
 
 procedure TAtlasIdeIssuePreview.CancelLoading;

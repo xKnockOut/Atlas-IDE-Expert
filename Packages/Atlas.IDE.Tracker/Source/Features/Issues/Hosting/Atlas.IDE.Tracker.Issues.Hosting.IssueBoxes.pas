@@ -207,6 +207,14 @@ type
     class function Absolute(ATime: TDateTime): string; static;
   end;
 
+  /// <summary>Werte des Trackers als Tooltip.</summary>
+  TAtlasIssueHintText = class
+  public
+    /// <summary>AText, den die VCL vollständig zeigt: Ab „|“ schnitte sie ihn ab; der durchbrochene Strich liest sich
+    /// gleich.</summary>
+    class function Whole(const AText: string): string; static;
+  end;
+
 implementation
 
 uses
@@ -827,6 +835,13 @@ begin
   finally
     ATree.Items.EndUpdate;
   end;
+end;
+
+{ TAtlasIssueHintText }
+
+class function TAtlasIssueHintText.Whole(const AText: string): string;
+begin
+  Result := AText.Replace('|', '¦');
 end;
 
 { TAtlasIssueTimeText }

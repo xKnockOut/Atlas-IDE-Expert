@@ -82,6 +82,7 @@ type
 implementation
 
 uses
+  System.Math,
   System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -666,11 +667,37 @@ begin
   Result.Values := mValues;
 end;
 
+/// <summary>Sind ALeft und ARight dieselbe neutral geschriebene Zahl, auch mit verschieden vielen Nullen?</summary>
+function SameNumber(const ALeft, ARight: string): Boolean;
+var
+  mLeft, mRight: Double;
+begin
+  Result := TryStrToFloat(ALeft, mLeft, TFormatSettings.Invariant) and
+    TryStrToFloat(ARight, mRight, TFormatSettings.Invariant) and SameValue(mLeft, mRight);
+end;
+
+/// <summary>Gilt in ANow die Eingabe von AChange? Wochen und Tage rechnet nur der Tracker in Minuten um: Dann heißt
+/// ein anderer Stand als vor dem Schreiben übernommen.</summary>
+function TookSimple(const AChange: TAtlasIssueFieldChange; const ANow: TAtlasIssueField): Boolean;
+var
+  mMinutes: Integer;
+begin
+  Result := ANow.Raw = AChange.Raw;
+  if not Result and (ANow.Kind = TAtlasIssueFieldType.Decimal) then
+  begin
+    Result := SameNumber(ANow.Raw, AChange.Raw);
+  end
+  else if not Result and (ANow.Kind = TAtlasIssueFieldType.Period) and (AChange.Raw <> '') then
+  begin
+    Result := not TryStrToInt(AChange.Raw, mMinutes) and (ANow.Raw <> AChange.Field.Raw);
+  end;
+end;
+
 class function TAtlasIssueFieldRows.Took(const AChange: TAtlasIssueFieldChange; const ANow: TAtlasIssueField): Boolean;
 begin
   if ANow.IsSimple then
   begin
-    Result := ANow.Raw = AChange.Raw;
+    Result := TookSimple(AChange, ANow);
   end
   else if ANow.Kind = TAtlasIssueFieldType.StateMachine then
   begin

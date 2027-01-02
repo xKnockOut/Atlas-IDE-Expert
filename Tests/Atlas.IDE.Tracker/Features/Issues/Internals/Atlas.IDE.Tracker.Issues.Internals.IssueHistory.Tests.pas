@@ -761,7 +761,7 @@ begin
   Answer([Comment('3', 3)], 'c3');
   Answer([Comment('4', 4)], 'c4');
   Finish;
-  Assert.AreEqual(cLoading, LastShown, '„Noch keine Änderungen“ wäre falsch');
+  Assert.AreEqual(' Felder älter lädt', LastShown, 'der Filter bleibt (#4333), ohne „Kein Feld geändert“');
   Finish;
   Finish;
   Finish;

@@ -983,7 +983,12 @@ begin
     mSource := Connect;
     if FEnabled and (mSource.Transport <> nil) then
     begin
-      Ask(mSource, True);
+      // Nur freie Felder lesen still nach: Gesperrte stünden nach einem Fehler sonst für immer auf „Wird geladen“.
+      Ask(mSource, FState.Reason = '');
+    end
+    else if FEnabled and (FState.Reason <> '') then
+    begin
+      Lock(TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NoToken));
     end;
   end;
 end;

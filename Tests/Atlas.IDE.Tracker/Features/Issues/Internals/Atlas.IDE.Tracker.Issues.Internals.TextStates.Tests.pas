@@ -46,6 +46,13 @@ type
     /// <summary>Nach Cancel oder für ein anderes Issue zählen alte Antworten nicht.</summary>
     [Test]
     procedure IgnoresOldAnswers;
+    /// <summary>Ein Abbruch mitten im Nachladen ist genau einmal nachzuholen; was schon da war, zeigt Atlas dann auch
+    /// (#4307).</summary>
+    [Test]
+    procedure CancelledLoadIsCaughtUp;
+    /// <summary>Ein neues Load erledigt den früheren Abbruch.</summary>
+    [Test]
+    procedure NextLoadForgetsTheCancel;
   end;
 
 implementation
@@ -256,6 +263,40 @@ begin
   Answer('Neu');
   Assert.AreEqual('#1', Asked);
   Assert.AreEqual(0, FChanged);
+end;
+
+procedure TAtlasIssueTextStatesTests.CancelledLoadIsCaughtUp;
+begin
+  Assert.IsFalse(FStates.Missed);
+  FStates.Load(Links(2));
+  Answer('Neu');
+  FStates.Cancel;
+  FStates.Cancel;
+  Assert.IsTrue(FStates.Missed);
+  Answer('Alt');
+  Assert.AreEqual(0, FChanged, 'nach dem Abbruch meldet sich nichts');
+  FStates.CatchUp(Links(2));
+  Assert.IsFalse(FStates.Missed);
+  Assert.AreEqual('#1 #2', Asked, '#2 kam nach dem Abbruch noch im Zwischenspeicher an');
+  Assert.AreEqual(1, FChanged, 'beide noch nicht gezeigt');
+  FStates.Cancel;
+  Assert.IsFalse(FStates.Missed, 'nichts lief mehr');
+  FStates.CatchUp(Links(3));
+  Assert.AreEqual('#1 #2', Asked, 'nichts nachzuholen');
+end;
+
+procedure TAtlasIssueTextStatesTests.NextLoadForgetsTheCancel;
+begin
+  FStates.Load(Links(1));
+  FStates.Cancel;
+  FStates.Load(Links(1));
+  Answer('Alt');
+  Answer('Neu');
+  Assert.IsFalse(FStates.Missed);
+  Assert.AreEqual(1, FChanged);
+  FStates.Load(Links(2));
+  FStates.Reset;
+  Assert.IsFalse(FStates.Missed, 'anderes Issue');
 end;
 
 initialization

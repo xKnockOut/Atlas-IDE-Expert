@@ -59,7 +59,7 @@ type
   /// <summary>Grund, warum am Issue AKey niemand auf Kommentare reagieren darf, z. B. ein fehlendes Recht; '' = frei.
   /// </summary>
   TAtlasIssueReactionsLock = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
-  /// <summary>Eigener Name bei ATarget, wie ihn TAtlasTrackerReaction.People nennt; '' unbekannt.</summary>
+  /// <summary>Eigener Anmeldename bei ATarget; '' unbekannt.</summary>
   TAtlasIssueReactionsMe = reference to function(const ATarget: TAtlasTrackerTarget): string;
   /// <summary>Das Issue AKey bei ATarget hat jetzt ACount Stimmen.</summary>
   TAtlasIssueVotesHook = reference to procedure(const ATarget: TAtlasTrackerTarget; const AKey: string;
@@ -77,7 +77,7 @@ type
     Now: TFunc<TDateTime>;
     /// <summary>Grund, warum das Reagieren gesperrt ist; nil = nie.</summary>
     ReactLock: TAtlasIssueReactionsLock;
-    /// <summary>Eigener Name für den sofort gezeigten Tooltip; nil = unbekannt.</summary>
+    /// <summary>Eigener Anmeldename für den sofort gezeigten Tooltip; nil = unbekannt.</summary>
     Me: TAtlasIssueReactionsMe;
     /// <summary>Zahl der Stimmen eines Issues gelesen bzw. durch eine eigene Stimme geändert, für Listen außerhalb des
     /// Fensters; nil = niemand fragt danach.</summary>
@@ -745,7 +745,9 @@ begin
   mJob.Before := FDetails;
   if Assigned(FHooks.Me) then
   begin
-    mJob.Me := FHooks.Me(FEntry.Target);
+    // YouTrack nennt Personen mit dem Anzeigenamen: Der Anmeldename stünde dort wie eine zweite Person.
+    mJob.Me := TAtlasReactions.PersonName(FDetails, FHooks.Me(FEntry.Target),
+      SameText(FEntry.Target.Provider, TAtlasTrackerTarget.cGitHub));
   end;
   mJob.Reactions := ASource.Reactions;
   mJob.Call := TAtlasTrackerCall.Create(FEntry.Target, ASource.Transport, cTimeoutMs);
