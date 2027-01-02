@@ -479,6 +479,22 @@ type
 
 { TRaisingRoutines }
 
+/// <summary>Steht in ABody selbst raise oder ein Aufruf von Abort? Ohne beides kann die Routine nicht immer
+/// auslösen.</summary>
+function MayRaise(ABody: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  for mNode in OwnNodes(ABody, [TSyntaxKind.RaiseStatement, TSyntaxKind.CallStatement]) do
+  begin
+    if (mNode.Kind = TSyntaxKind.RaiseStatement) or SameText(StatementWord(mNode), 'Abort') then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 constructor TRaisingRoutines.Create(ATree: TSyntaxTree);
 var
   mRoutines: TList<TSyntaxNode>;
@@ -511,8 +527,7 @@ begin
     for mRoutine in mRoutines do
     begin
       mBody := TSyntaxNodes.BlockOf(mRoutine);
-      // Vorfilter: Ohne raise und Abort im eigenen Rumpf kann die Routine nicht immer auslösen.
-      if Length(OwnNodes(mBody, [TSyntaxKind.RaiseStatement])) = 0 then
+      if not MayRaise(mBody) then
       begin
         Continue;
       end;

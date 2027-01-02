@@ -82,7 +82,8 @@ begin
   TMonitor.Enter(FLock);
   try
     // Hat sich der Index inzwischen geändert, gehört die Antwort zum alten Stand.
-    if AIndex.Generation = FGeneration then
+    // FGeneration allein reicht nicht: Ein anderer Aufruf kann sie schon weitergestellt haben.
+    if (mGeneration = FGeneration) and (AIndex.Generation = mGeneration) then
     begin
       FValues.AddOrSetValue(AKey, Result);
     end;

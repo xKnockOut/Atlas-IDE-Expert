@@ -31,6 +31,8 @@ type
     procedure SelectionShowsGrowthAndClearResets;
     [Test]
     procedure HoverTextShowsValueBefore;
+    [Test]
+    procedure MarkNeedsRunningMeasurement;
   end;
 
 implementation
@@ -168,6 +170,31 @@ begin
     Assert.IsTrue(mFrame.Chart.HoverText(0).EndsWith(': 10'), mFrame.Chart.HoverText(0));
     Assert.IsTrue(mFrame.Chart.HoverText(mFrame.Chart.Width).EndsWith(': 30'),
       mFrame.Chart.HoverText(mFrame.Chart.Width));
+  finally
+    mFrame.Free;
+    mTimeline := nil;
+  end;
+end;
+
+procedure TAtlasDebugMemoryFrameTests.MarkNeedsRunningMeasurement;
+var
+  mFrame: TAtlasDebugMemoryFrame;
+  mTimeline: IAtlasMemoryTimeline;
+begin
+  mTimeline := TAtlasMemoryTimeline.Create;
+  mFrame := TAtlasDebugMemoryFrame.Create(nil);
+  mFrame.Debug := TestDebugLogic;
+  try
+    mTimeline.AddSample(Sample(0, 1000, 10));
+    mFrame.SetTimeline(mTimeline);
+    Assert.IsTrue(mFrame.MarkButton.Enabled);
+    mFrame.Measuring := False;
+    Assert.IsFalse(mFrame.MarkButton.Enabled, 'Sitzung beendet');
+    Assert.IsTrue(mFrame.CopyCsvButton.Enabled, 'der Verlauf bleibt');
+    mFrame.Refresh;
+    Assert.IsFalse(mFrame.MarkButton.Enabled);
+    mFrame.Measuring := True;
+    Assert.IsTrue(mFrame.MarkButton.Enabled);
   finally
     mFrame.Free;
     mTimeline := nil;

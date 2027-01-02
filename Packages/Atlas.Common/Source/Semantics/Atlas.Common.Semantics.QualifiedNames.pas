@@ -72,7 +72,29 @@ begin
   Result := (A.Line < B.Line) or ((A.Line = B.Line) and (A.Character < B.Character));
 end;
 
-/// <summary>Namen der Routinen mit Rumpf, in denen APosition liegt, von außen nach innen.</summary>
+/// <summary>Liegt APosition im Inhalt von ARoutine, also ab der Parameterliste bzw. ohne Parameter hinter dem Kopf? Der
+/// Name der Routine gehört nicht dazu.</summary>
+function InsideRoutine(ARoutine: TSyntaxNode; const APosition: TTextPosition): Boolean;
+var
+  mHeader, mParameters: TSyntaxNode;
+begin
+  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
+  if mHeader = nil then
+  begin
+    Exit(APosition.Line > ARoutine.StartPos.Line);
+  end;
+  mParameters := mHeader.FindChild(TSyntaxKind.Parameters);
+  if mParameters <> nil then
+  begin
+    Result := not Before(APosition, mParameters.StartPos);
+  end
+  else
+  begin
+    Result := not Before(APosition, mHeader.EndPos);
+  end;
+end;
+
+/// <summary>Namen der Routinen, in denen APosition liegt, von außen nach innen.</summary>
 function EnclosingRoutines(ANode: TSyntaxNode; const APosition: TTextPosition): TArray<string>;
 var
   mIndex: Integer;
@@ -92,9 +114,7 @@ begin
         Break;
       end;
     end;
-    // Der Name der Routine selbst gehört nicht zu ihrem Inhalt: erst ab dem Rumpf bzw. den Deklarationen.
-    if (mChild <> nil) and (mChild.Kind = TSyntaxKind.RoutineDecl) and (mChild.FindChild(TSyntaxKind.Block) <> nil) and
-      (APosition.Line > mChild.StartPos.Line) then
+    if (mChild <> nil) and (mChild.Kind = TSyntaxKind.RoutineDecl) and InsideRoutine(mChild, APosition) then
     begin
       Result := Result + [mChild.Name];
     end;

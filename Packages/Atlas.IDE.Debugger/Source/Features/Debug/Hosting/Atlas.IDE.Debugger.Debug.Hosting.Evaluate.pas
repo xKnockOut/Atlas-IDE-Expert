@@ -638,6 +638,10 @@ procedure TAtlasIdeDebugEvaluateView.SessionResumed;
 begin
   // Die Werte bleiben grau stehen bis zum nächsten Halt; nur laufende Auswertungen enden.
   CancelWork;
+  if Frame(FOwner.FEvaluateWindow) <> nil then
+  begin
+    Frame(FOwner.FEvaluateWindow).Detail.CancelLines;
+  end;
 end;
 
 procedure TAtlasIdeDebugEvaluateView.SessionEnded;

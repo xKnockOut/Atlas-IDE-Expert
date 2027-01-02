@@ -106,7 +106,7 @@ begin
   end;
   if not mProjects.HasConfiguration(mRequest.ProjectFile, mRequest.Config) then
   begin
-    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitConfigNotFound, [mRequest.Config,
+    AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MissingUnitConfigNotFound, [mLabel,
       ExtractFileName(mRequest.ProjectFile)]));
     Exit;
   end;

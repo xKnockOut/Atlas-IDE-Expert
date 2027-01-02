@@ -113,7 +113,7 @@ const
      'Thread',
      'Noch keine Exception in dieser Debug-Sitzung.'#13#10#13#10 +
      'Hier sammelt Atlas jede Exception, die der Debugger beim Lauf Ihres Programms meldet, auch abgefangene. ' +
-     'Gleiche Exceptions (Klasse, Meldung, Ort) stehen in einer Zeile mit Anzahl.'#13#10#13#10 +
+     'Exceptions derselben Klasse am selben Ort stehen in einer Zeile mit Anzahl und der letzten Meldung.'#13#10#13#10 +
      'Oben filtern Sie nach Text oder Klasse. Ein Doppelklick springt zur Stelle im Quelltext, darunter steht der ' +
      'Aufrufstapel der gewählten Exception. Über das Kontextmenü ignorieren Sie eine Klasse künftig (Atlas setzt ' +
      'dann still fort), lassen den Debugger bei ihr wieder anhalten, kopieren Klasse, Meldung und Aufrufstapel oder ' +
@@ -256,7 +256,8 @@ const
      'Thread',
      'No exception in this debug session yet.'#13#10#13#10 +
      'Atlas collects every exception the debugger reports while your program runs, including handled ones. ' +
-     'Identical exceptions (class, message, location) share one row with a count.'#13#10#13#10 +
+     'Exceptions of the same class at the same location share one row with a count and the latest message.'#13#10 +
+     #13#10 +
      'Filter by text or class at the top. A double-click goes to the source location; below, you see the call stack ' +
      'of the selected exception. The context menu ignores a class from now on (Atlas then continues silently), ' +
      'stops on it again, copies class, message and call stack, or clears the history.',

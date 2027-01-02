@@ -49,6 +49,9 @@ type
     procedure KeywordsFilterExits;
     [Test]
     procedure MethodWithClassAncestor;
+    /// <summary>Eine Routine, die immer mit Abort endet, löst immer aus (#4632).</summary>
+    [Test]
+    procedure RoutineEndingWithAbortAlwaysRaises;
   end;
 
 implementation
@@ -354,6 +357,15 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TExitPointsTests.RoutineEndingWithAbortAlwaysRaises;
+var
+  mSource: string;
+begin
+  mSource := Lines(['unit U;', 'implementation', 'procedure Stop;', 'begin', '  Foo;', '  Abort;', 'end;',
+    'procedure P(A: Boolean);', 'begin', '  if A then', '    Exit;', '  Stop;', 'end;', 'end.']);
+  Assert.AreEqual('exit@10:4 call@11:2', Query(mSource, 10, 5));
 end;
 
 initialization

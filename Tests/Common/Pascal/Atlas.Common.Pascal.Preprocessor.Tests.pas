@@ -94,6 +94,12 @@ type
     /// (#4609).</summary>
     [Test]
     procedure ElseNegatesWholeCondition;
+    /// <summary>Zahlen mit Ziffertrennern und über 32 Bit in $IF (#4631).</summary>
+    [Test]
+    procedure SeparatedAndLargeNumbers;
+    /// <summary>Meldungen zu $ELSE, $ENDIF und $POPOPT ohne Gegenstück in der Sprache von Atlas (#4631).</summary>
+    [Test]
+    procedure IssuesInEnglish;
   end;
 
 implementation
@@ -106,7 +112,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.Preprocessor.Run,
-  Atlas.Common.Pascal.Preprocessor.Shared;
+  Atlas.Common.Pascal.Preprocessor.Shared,
+  Atlas.Common.Localization.Texts;
 
 function Options(const ADefines: array of string): TPreprocessorOptions;
 var
@@ -815,6 +822,27 @@ begin
   Assert.AreEqual('not (CompilerVersion >= 36)', ElseOf('CompilerVersion >= 36'));
   Assert.AreEqual('(Defined(A) or Defined(B))', ElseOf('not (Defined(A) or Defined(B))'));
   Assert.AreEqual('not (Defined(A) or Defined(B))', ElseOf('(Defined(A) or Defined(B))'));
+end;
+
+procedure TPascalPreprocessorTests.SeparatedAndLargeNumbers;
+begin
+  Assert.AreEqual('a', Words(Run('{$IF 1_000 = 1000} a {$ELSE} b {$ENDIF}', [])));
+  Assert.AreEqual('a', Words(Run('{$IF $1_0000_0000 > 5} a {$ELSE} b {$ENDIF}', [])));
+end;
+
+procedure TPascalPreprocessorTests.IssuesInEnglish;
+var
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('$ELSE without $IF', Run('{$ELSE}', []).Issues[0].Message);
+    Assert.AreEqual('$ENDIF without $IF', Run('{$ENDIF}', []).Issues[0].Message);
+    Assert.AreEqual('$POPOPT without $PUSHOPT', Run('{$POPOPT}', []).Issues[0].Message);
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 initialization

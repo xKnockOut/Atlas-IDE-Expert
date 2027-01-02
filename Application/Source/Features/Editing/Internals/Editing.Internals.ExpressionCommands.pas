@@ -974,8 +974,8 @@ var
   mSource: TCommandSource;
   mRoutine: TSyntaxNode;
   mKinds: TModernizations;
-  mLines: TArray<string>;
-  mCount: Integer;
+  mOriginal, mLines: TArray<string>;
+  mCount, mFreed: Integer;
 begin
   AEdits := nil;
   if not ModernKinds(AContext, mKinds) then
@@ -989,14 +989,17 @@ begin
     begin
       Exit(Fail(cTexts[TExpressionCommandsText.ModernOnlyAppliesInThe].Text, AReason));
     end;
-    mLines := TModernizer.Apply(RoutineLines(mSource, mRoutine), mKinds, mCount);
+    mOriginal := RoutineLines(mSource, mRoutine);
+    mLines := TModernizer.Apply(mOriginal, mKinds, mCount);
     if mCount = 0 then
     begin
       Exit(Fail(cTexts[TExpressionCommandsText.ThereIsNothingToModernize].Text, AReason));
     end;
     AEdits := [TTextEdit.Create(TTextRange.Create(mRoutine.StartPos.Line, 0, mRoutine.EndPos.Line + 1, 0),
       JoinLines(mLines, mSource.LineBreak))];
-    if TModernization.FreeAndNilCall in mKinds then
+    // System.SysUtils nur, wenn auch ein FreeAndNil dazukommt.
+    TModernizer.Apply(mOriginal, mKinds * [TModernization.FreeAndNilCall], mFreed);
+    if mFreed > 0 then
     begin
       AddUses(mSource, AContext, mRoutine.StartPos.Line, ['System.SysUtils'], AEdits);
     end;

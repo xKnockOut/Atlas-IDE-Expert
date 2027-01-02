@@ -45,6 +45,23 @@ const
   cCell = 8;
   /// <summary>Dunkles Feld des Schachbretts.</summary>
   cCheckerDark = TColor($00E0E0E0);
+  /// <summary>Größter Wert eines Pixels ohne Alpha.</summary>
+  cMaxWithoutAlpha = $00FFFFFF;
+
+/// <summary>Enthalten die Pixel ($AARRGGBB) einen Alphakanal? Steht er überall auf 0, hat das Bild keinen.</summary>
+function HasAlpha(const APixels: TArray<Cardinal>): Boolean;
+var
+  mPixel: Cardinal;
+begin
+  Result := False;
+  for mPixel in APixels do
+  begin
+    if mPixel > cMaxWithoutAlpha then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
 
 { TAtlasDebugViewerImage }
 
@@ -104,6 +121,11 @@ begin
     for mRow := 0 to AHeight - 1 do
     begin
       Move(APixels[mRow * AWidth], FBitmap.ScanLine[mRow]^, AWidth * SizeOf(Cardinal));
+    end;
+    // Erst nach dem Füllen: Die VCL rechnet die Farben dabei für AlphaBlend um. Sonst zeichnete Draw ohne Transparenz.
+    if HasAlpha(APixels) then
+    begin
+      FBitmap.AlphaFormat := afDefined;
     end;
     FPaintBox.SetBounds(0, 0, AWidth, AHeight);
   end

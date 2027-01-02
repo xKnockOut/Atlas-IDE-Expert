@@ -86,6 +86,11 @@ type
   TAtlasStepJump = record
     Running: Boolean;
     SeenRunning: Boolean;
+    /// <summary>StopCount der Sitzung beim Start des Sprungs.</summary>
+    StartStop: Integer;
+    /// <summary>StopCount der Sitzung jetzt; weicht er von StartStop ab, ist das Programm gelaufen, auch wenn der
+    /// Takt es nie laufen sah.</summary>
+    Stop: Integer;
     StartFile: string;
     StartLine: Integer;
     Caption: string;

@@ -38,6 +38,12 @@ type
     procedure UnitNameAlone;
     [Test]
     procedure NoSymbolGivesError;
+    /// <summary>Parameter in der Kopfzeile der Routine (#4633).</summary>
+    [Test]
+    procedure HeaderParameterWithRoutine;
+    /// <summary>Lokale Variable und Parameter einer Routine mit asm-Rumpf (#4633).</summary>
+    [Test]
+    procedure AsmRoutineInPath;
   end;
 
 implementation
@@ -109,6 +115,12 @@ const
     '  Zaehler := 1;'#10 +
     '  C.Paint;'#10 +
     '  Rechne(Zaehler, ''x'');'#10 +
+    'end;'#10 +
+    'procedure Maschine(D: Integer);'#10 +
+    'var'#10 +
+    '  Stand: Integer;'#10 +
+    'asm'#10 +
+    '  mov eax, D'#10 +
     'end;'#10 +
     'end.';
 
@@ -201,6 +213,18 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TQualifiedNamesTests.HeaderParameterWithRoutine;
+begin
+  Assert.AreEqual('Haupt.Aussen.C', NameAt('C: TControl', 1));
+  Assert.AreEqual('Haupt.Aussen', NameAt('Aussen(C', 1), 'der Name selbst');
+end;
+
+procedure TQualifiedNamesTests.AsmRoutineInPath;
+begin
+  Assert.AreEqual('Haupt.Maschine.Stand', NameAt('Stand: Integer', 1));
+  Assert.AreEqual('Haupt.Maschine.D', NameAt('D: Integer', 1));
 end;
 
 initialization

@@ -2298,6 +2298,7 @@
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Viewer.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ViewerImage.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ViewerImage.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Stop.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.AccessViolation.Tests.pas"/>

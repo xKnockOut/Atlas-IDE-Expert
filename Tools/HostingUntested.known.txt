@@ -215,7 +215,6 @@ Atlas.IDE.Debugger.Debug.Hosting.VariablesLists
 Atlas.IDE.Debugger.Debug.Hosting.VariablesStore
 Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches
 Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow
-Atlas.IDE.Debugger.Debug.Hosting.ViewerImage
 Atlas.IDE.Debugger.Debug.Hosting.Visualizers
 Atlas.IDE.Debugger.Debug.Hosting.WhyHere
 Atlas.IDE.Debugger.Debug.Hosting.WithQualify

@@ -34,7 +34,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TPreprocessorText = (InvalidIFExpression, InvalidIFOPTSwitch, IncludeFileMissing, IncludeFileNotFound,
     IncludeFileIncludesItself, AndText, AfterELSE, ENDIFMissing, InLineText, InLineText2, IncludeFilesNestedTooDeeply,
-    Unknown, CompilerDefault);
+    Unknown, CompilerDefault, WithoutIF, POPOPTWithoutPUSHOPT);
 
 const
   cTexts: array[TPreprocessorText] of TAtlasText = (
@@ -50,7 +50,9 @@ const
     (De: '{$%s} in %s, Zeile %d'; En: '{$%s} in %s, line %d'),
     (De: 'Include-Dateien zu tief verschachtelt'; En: 'Include files nested too deeply'),
     (De: 'unbekannt'; En: 'unknown'),
-    (De: '(Vorgabe des Compilers)'; En: '(compiler default)'));
+    (De: '(Vorgabe des Compilers)'; En: '(compiler default)'),
+    (De: '$%s ohne $IF'; En: '$%s without $IF'),
+    (De: '$POPOPT ohne $PUSHOPT'; En: '$POPOPT without $PUSHOPT'));
 
 /// <summary>Herkunft eines Schalters ohne Eintrag in der .dproj.</summary>
 function DefaultSuffix: string;
@@ -905,7 +907,7 @@ var
 begin
   if FStack.Count = 0 then
   begin
-    FRun.AddIssue(FFileIndex, AToken, Format('$%s ohne $IF', [AName]));
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.WithoutIF].Fmt([AName]));
     Exit;
   end;
   mState := FStack.Pop;
@@ -947,7 +949,7 @@ var
 begin
   if FStack.Count = 0 then
   begin
-    FRun.AddIssue(FFileIndex, AToken, Format('$%s ohne $IF', [AName]));
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.WithoutIF].Fmt([AName]));
     Exit;
   end;
   mState := FStack.Pop;
@@ -991,7 +993,7 @@ begin
   end
   else if (AName = 'POPOPT') and (FRun.FSwitchStack.Count = 0) then
   begin
-    FRun.AddIssue(FFileIndex, AToken, '$POPOPT ohne $PUSHOPT');
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.POPOPTWithoutPUSHOPT].Text);
   end
   else if AName = 'POPOPT' then
   begin

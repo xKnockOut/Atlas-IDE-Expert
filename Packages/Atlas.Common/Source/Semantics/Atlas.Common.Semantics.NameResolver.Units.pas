@@ -183,6 +183,10 @@ begin
   begin
     FQualifierAnswers.Clear;
   end;
+  if FChoices <> nil then
+  begin
+    FChoices.Clear;
+  end;
 end;
 
 function TResolverUnits.SearchChoice(const AChoice: TUnitChoiceFunc; const AName: string): string;

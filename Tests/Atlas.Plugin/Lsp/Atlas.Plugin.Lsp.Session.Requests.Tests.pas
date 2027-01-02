@@ -88,6 +88,9 @@ type
     /// <summary>Fundorte tragen die Art des Zugriffs (atlasAccess) (#4592).</summary>
     [Test]
     procedure ReferencesCarryTheirAccess;
+    /// <summary>Auch eine Fehlerantwort mit leerer Meldung ist ein Fehler (#4633).</summary>
+    [Test]
+    procedure ErrorWithoutMessageRaises;
   end;
 
 implementation
@@ -101,7 +104,8 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.Session.Base,
   Atlas.Plugin.Lsp.Session.Requests,
-  Atlas.Plugin.Lsp.Internals.Framing;
+  Atlas.Plugin.Lsp.Internals.Framing,
+  Atlas.Tests.LspSessionFake;
 
 /// <summary>Methode und Parameter der gerahmten Nachricht ABytes.</summary>
 function MessageOf(const ABytes: TBytes; out AId: Integer; out AParams: string): string;
@@ -546,6 +550,22 @@ begin
   mLocations := TLspSessionRequests(FSession).References(cFile, 2, 5);
   Assert.AreEqual(1, Integer(Length(mLocations)));
   Assert.AreEqual<TAtlasAccess>(TAtlasAccess.Write, mLocations[0].Access);
+end;
+
+procedure TLspSessionRequestsTests.ErrorWithoutMessageRaises;
+var
+  mFake: TAtlasLspSessionFake;
+begin
+  mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":""}');
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        mFake.Session.Impact('C:\P\U.pas', 1, 1, 1);
+      end, ELspResponseError);
+  finally
+    mFake.Free;
+  end;
 end;
 
 initialization

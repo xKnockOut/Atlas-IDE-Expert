@@ -64,6 +64,8 @@ type
     procedure FirstLineSkipsTryLabelsAndDeclarations;
     [Test]
     procedure ReadsRequestAndWritesAnswer;
+    [Test]
+    procedure GenericParameterTypesStayWhole;
   end;
 
 implementation
@@ -659,6 +661,19 @@ begin
   Assert.AreEqual(2, Integer(Length(mHits)));
   Assert.AreEqual(LineOf('paar-ohne'), mHits[0].Line);
   Assert.AreEqual(LineOf('paar-mit'), mHits[1].Line);
+end;
+
+procedure TLspMethodBreakpointsTests.GenericParameterTypesStayWhole;
+var
+  mPattern: TMethodPattern;
+begin
+  Assert.IsTrue(TMethodPattern.Parse('TKunde.Lade(TDictionary<string, Integer>; const B: TPaar<A, TListe<B, C>>)',
+    FIndex, mPattern));
+  Assert.AreEqual(2, Integer(Length(mPattern.ParamTypes)));
+  Assert.AreEqual('TDictionary<string, Integer>', mPattern.ParamTypes[0]);
+  Assert.AreEqual('TPaar<A, TListe<B, C>>', mPattern.ParamTypes[1]);
+  Assert.IsFalse(TMethodPattern.Parse('TKunde.Lade(Integer,)', FIndex, mPattern), 'leerer Typ');
+  mPattern := Default(TMethodPattern);
 end;
 
 initialization

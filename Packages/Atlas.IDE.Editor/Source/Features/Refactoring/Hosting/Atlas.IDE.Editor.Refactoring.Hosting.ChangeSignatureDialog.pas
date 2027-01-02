@@ -482,8 +482,7 @@ var
   mIndex: Integer;
 begin
   mIndex := FModel.Add(Selected,
-    TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.SigNewName) + IntToStr(FModel.Count + 1), 'Integer',
-    '', '0');
+    FModel.NewName(TAtlasRefactoringUiStrings.Text(TAtlasRefactoringUiTextId.SigNewName)), 'Integer', '', '0');
   FillList(mIndex);
   FName.SetFocus;
   FName.SelectAll;

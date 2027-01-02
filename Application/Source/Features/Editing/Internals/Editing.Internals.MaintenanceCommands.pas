@@ -45,7 +45,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Documents.ConflictGuard,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesGroups,
   Atlas.Common.Semantics.UsesActions,
@@ -322,7 +321,6 @@ end;
 function DefaultOwner(const AContext: TSlashContext): string;
 var
   mHost: ISlashHost;
-  mFolder: string;
 begin
   mHost := AContext.Host;
   Result := Trim(mHost.Setting(AContext.Uri, TSlashSettings.cTodoOwner));
@@ -330,12 +328,7 @@ begin
   begin
     Exit;
   end;
-  mFolder := '';
-  if AContext.Uri <> '' then
-  begin
-    mFolder := ExtractFileDir(TDocumentUris.ToPath(AContext.Uri));
-  end;
-  Result := TGitUser.NameOrLogin(mFolder,
+  Result := TGitUser.NameForDocument(AContext.Uri,
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := mHost.ReadFile(AFileName, AText);

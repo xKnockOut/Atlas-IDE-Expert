@@ -117,14 +117,15 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TTypesText = (PrivateOrProtected, ProcedureFunctionPropertyOrVar, Identifier, FieldName);
+  TTypesText = (PrivateOrProtected, ProcedureFunctionPropertyOrVar, Identifier, FieldName, TypeWord);
 
 const
   cTexts: array[TTypesText] of TAtlasText = (
     (De: '"private" oder "protected"'; En: '"private" or "protected"'),
     (De: '"procedure", "function", "property" oder "var"'; En: '"procedure", "function", "property" or "var"'),
     (De: 'Bezeichner'; En: 'identifier'),
-    (De: 'Feldname'; En: 'field name'));
+    (De: 'Feldname'; En: 'field name'),
+    (De: 'Typ'; En: 'type'));
 
 {$SCOPEDENUMS OFF}
 
@@ -461,7 +462,7 @@ begin
   end
   else
   begin
-    DiagnoseUnexpected('Typ');
+    DiagnoseUnexpected(cTexts[TTypesText.TypeWord].Text);
   end;
 end;
 
@@ -508,7 +509,7 @@ begin
   else
   begin
     Result := '';
-    DiagnoseUnexpected('Typ');
+    DiagnoseUnexpected(cTexts[TTypesText.TypeWord].Text);
   end;
   repeat
     if IsSym('<') and LooksLikeGenericArgs(True) then

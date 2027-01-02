@@ -244,17 +244,21 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.Chars,
   Atlas.Text.Names,
   Atlas.Text.PathKeys;
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TSymbolsText = (Field, PropertyText);
+  TSymbolsText = (Field, PropertyText, Parameter, LocalVariable, Method);
 
 const
   cTexts: array[TSymbolsText] of TAtlasText = (
     (De: 'Feld '; En: 'field '),
-    (De: 'Eigenschaft '; En: 'property '));
+    (De: 'Eigenschaft '; En: 'property '),
+    (De: 'Parameter '; En: 'parameter '),
+    (De: 'lokale Variable '; En: 'local variable '),
+    (De: 'Methode '; En: 'method '));
 
 const
   // Eingebaute Typen, die nicht als Symbol im Index stehen.
@@ -270,7 +274,6 @@ const
   cCharTypes: array[0..2] of string = ('Char', 'WideChar', 'AnsiChar');
   /// <summary>Nehmen ein String-Literal und nil an (#498).</summary>
   cPCharTypes: array[0..2] of string = ('PChar', 'PWideChar', 'PAnsiChar');
-  cWordChars = ['A'..'Z', 'a'..'z', '_', '0'..'9', '.'];
   // Eingebaute Aliase der Unit System als Paare Alias, Ziel. LongInt und LongWord sind unter Windows dieselben
   // Typen wie Integer und Cardinal.
   cBuiltinAliases: array[0..33] of string = (
@@ -352,11 +355,11 @@ begin
   begin
     if IsParameter then
     begin
-      Result := 'Parameter ' + Name;
+      Result := cTexts[TSymbolsText.Parameter].Text + Name;
     end
     else
     begin
-      Result := 'lokale Variable ' + Name;
+      Result := cTexts[TSymbolsText.LocalVariable].Text + Name;
     end;
   end
   else if Container <> '' then
@@ -364,7 +367,7 @@ begin
     case SymbolKind of
       TIndexSymbolKind.Field: Result := cTexts[TSymbolsText.Field].Text;
       TIndexSymbolKind.Property_: Result := cTexts[TSymbolsText.PropertyText].Text;
-      TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_: Result := 'Methode ';
+      TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_: Result := cTexts[TSymbolsText.Method].Text;
     else
       Result := '';
     end;
@@ -565,6 +568,12 @@ begin
   end;
 end;
 
+/// <summary>Gehört AChar zu einem (qualifizierten) Typnamen? Umlaute zählen mit.</summary>
+function IsNamePart(AChar: Char): Boolean;
+begin
+  Result := (AChar = '.') or TTextChars.IsIdentChar(AChar);
+end;
+
 class function TResolverText.Substitute(const AText: string; const ABindings: TArray<string>): string;
 var
   mIndex, mStart: Integer;
@@ -577,10 +586,10 @@ begin
   mIndex := 1;
   while mIndex <= Length(AText) do
   begin
-    if CharInSet(AText[mIndex], cWordChars) then
+    if IsNamePart(AText[mIndex]) then
     begin
       mStart := mIndex;
-      while (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cWordChars) do
+      while (mIndex <= Length(AText)) and IsNamePart(AText[mIndex]) do
       begin
         Inc(mIndex);
       end;

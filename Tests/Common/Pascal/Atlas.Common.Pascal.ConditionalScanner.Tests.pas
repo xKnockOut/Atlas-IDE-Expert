@@ -31,6 +31,9 @@ type
     procedure DefinedListIsDistinct;
     [Test]
     procedure SplitNamesTheDirective;
+    /// <summary>Zwischen Direktive und Name dürfen Tabs und Zeilenumbrüche stehen (#4631).</summary>
+    [Test]
+    procedure TabsAndLineBreaksSeparateNames;
   end;
 
 implementation
@@ -207,6 +210,18 @@ begin
   Assert.AreEqual(0, Integer(Length(mNames)));
   mNames := nil;
   mStarts := nil;
+end;
+
+procedure TConditionalScannerTests.TabsAndLineBreaksSeparateNames;
+var
+  mScan: TConditionalScan;
+begin
+  mScan := TConditionalScanner.Scan('{$IFDEF'#9'DEBUG}' + cCrLf + '{$ENDIF}' + cCrLf + '{$IFDEF' + cCrLf + 'TEST}' +
+    cCrLf + '{$ENDIF}' + cCrLf + '{$IF Defined'#9'('#9'NEU)}' + cCrLf + '{$ENDIF}', '', nil);
+  Assert.AreEqual(3, Integer(Length(mScan.Sites)), Describe(mScan));
+  Assert.AreEqual('DEBUG', mScan.Sites[0].Name);
+  Assert.AreEqual('TEST', mScan.Sites[1].Name);
+  Assert.AreEqual('NEU', mScan.Sites[2].Name);
 end;
 
 end.

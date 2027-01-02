@@ -51,6 +51,9 @@ type
     procedure FixedEventAllowsOnlyRename;
     [Test]
     procedure RequestJsonCarriesOriginsAndMode;
+    /// <summary>Der vorgeschlagene Name ist frei, auch wenn vorher ein Parameter wegfiel (#4624).</summary>
+    [Test]
+    procedure NewNameIsFree;
   end;
 
 implementation
@@ -281,6 +284,17 @@ begin
   finally
     mRequest.Free;
   end;
+end;
+
+procedure TSignatureModelTests.NewNameIsFree;
+var
+  mModel: IAtlasSignatureModel;
+begin
+  mModel := Prepared(cBasis);
+  Assert.AreEqual('Param3', mModel.NewName('Param'));
+  mModel.Add(1, 'param3', 'Integer', '', '0');
+  mModel.Remove(0);
+  Assert.AreEqual('Param4', mModel.NewName('Param'));
 end;
 
 initialization

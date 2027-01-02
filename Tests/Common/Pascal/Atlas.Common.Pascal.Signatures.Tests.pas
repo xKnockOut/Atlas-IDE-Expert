@@ -23,6 +23,12 @@ type
     procedure FindsParameterUses;
     [Test]
     procedure FindsHeaderName;
+    /// <summary>Beim Tippen ist die spitze Klammer noch offen: kein Zugriff vor dem ersten Token (#4632).</summary>
+    [Test]
+    procedure HeaderNameWithOpenGenericBracket;
+    /// <summary>Nur das Schlüsselwort einer Direktive wird klein geschrieben, nicht ihr Text (#4623).</summary>
+    [Test]
+    procedure DirectiveTextKeepsCase;
   end;
 
 implementation
@@ -124,6 +130,30 @@ begin
   Assert.AreEqual('Teile', mTokens[TPascalSignatures.HeaderNameToken(mTokens, 0)].Text);
   Assert.AreEqual('Create', mTokens[TPascalSignatures.HeaderNameToken(mTokens, Pos('constructor', cText) - 1)].Text);
   Assert.AreEqual(-1, TPascalSignatures.HeaderNameToken(mTokens, Pos('X :=', cText) - 1));
+end;
+
+procedure TPascalSignaturesTests.HeaderNameWithOpenGenericBracket;
+const
+  cText = 'procedure TListe<T';
+var
+  mTokens: TArray<TPascalToken>;
+begin
+  mTokens := TPascalLexer.Tokenize(cText);
+  Assert.AreEqual('TListe', mTokens[TPascalSignatures.HeaderNameToken(mTokens, 0)].Text);
+end;
+
+procedure TPascalSignaturesTests.DirectiveTextKeepsCase;
+const
+  cText = 'procedure Alt; Overload; DEPRECATED ''Bitte Neu nehmen'';';
+var
+  mTokens: TArray<TPascalToken>;
+  mHeader: TSignatureHeader;
+begin
+  mTokens := TPascalLexer.Tokenize(cText);
+  Assert.IsTrue(TPascalSignatures.ReadHeader(cText, mTokens, TPascalTest.TokenOf(mTokens, 'Alt', 1), mHeader));
+  Assert.AreEqual(2, Integer(Length(mHeader.Directives)));
+  Assert.AreEqual('overload', mHeader.Directives[0]);
+  Assert.AreEqual('deprecated ''Bitte Neu nehmen''', mHeader.Directives[1]);
 end;
 
 initialization
