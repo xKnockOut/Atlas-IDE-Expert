@@ -163,6 +163,7 @@ begin
   begin
     Plugins.Remove(LowerCase(FId));
     ServiceGone := True;
+    TAtlasGuard.Log(Format('Welcome: IDE freed plugin %s while registered', [FId]));
   end;
   DestroyView;
   FWatch.FPlugin := nil;
@@ -327,6 +328,11 @@ begin
         mClient.Free;
       end;
     end;
+  end;
+  if Plugins <> nil then
+  begin
+    TAtlasGuard.Log(Format('Welcome: module stops, %d plugins registered, IDE page gone: %s',
+      [Plugins.Count, BoolToStr(ServiceGone, True)]));
   end;
   for mId in Registered do
   begin

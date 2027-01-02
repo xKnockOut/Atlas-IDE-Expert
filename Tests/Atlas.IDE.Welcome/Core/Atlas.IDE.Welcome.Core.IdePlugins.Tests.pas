@@ -28,6 +28,9 @@ type
     procedure StaleAreRegisteredButNotWanted;
     [Test]
     procedure MarkCollectsEachIdOnce;
+    /// <summary>Zeile für atlas.log (#4720): was der Abgleich bei der IDE ab- und angemeldet hat.</summary>
+    [Test]
+    procedure ChangeTextNamesRemovedAndAdded;
     /// <summary>Umbenannte eigene Kacheln (#3807) bekommen als Bereich der IDE ihren neuen Titel; für die übrigen
     /// Bereiche bleibt es beim Titel vom Anmelden.</summary>
     [Test]
@@ -103,6 +106,13 @@ begin
   Assert.IsTrue(TAtlasWelcomePlugins.NeedsSync(mIds), 'Meldung für alle');
   Assert.AreEqual(2, Integer(Length(mIds)));
   mIds := nil;
+end;
+
+procedure TAtlasWelcomePluginsTests.ChangeTextNamesRemovedAndAdded;
+begin
+  Assert.AreEqual('', TAtlasWelcomePlugins.ChangeText(nil, nil), 'nichts geändert');
+  Assert.AreEqual('removed 1 (a), added 2 (b, c)', TAtlasWelcomePlugins.ChangeText(['a'], ['b', 'c']));
+  Assert.AreEqual('removed 0, added 1 (b)', TAtlasWelcomePlugins.ChangeText(nil, ['b']));
 end;
 
 initialization
