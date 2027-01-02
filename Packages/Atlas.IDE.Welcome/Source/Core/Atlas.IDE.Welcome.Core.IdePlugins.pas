@@ -32,6 +32,9 @@ type
     class function NeedsNewTitle(const APluginId, AOld, ANew: string): Boolean; static;
     /// <summary>AId zu AIds hinzufügen, wenn sie dort noch fehlt; False, wenn sie schon da war.</summary>
     class function Mark(var AIds: TArray<string>; const AId: string): Boolean; static;
+    /// <summary>Was ein Abgleich bei der IDE geändert hat, für atlas.log: 'removed 1 (a), added 2 (b, c)'; '' ohne
+    /// Änderung (#4720).</summary>
+    class function ChangeText(const ARemoved, AAdded: TArray<string>): string; static;
   end;
 
 implementation
@@ -134,6 +137,25 @@ begin
   if Result then
   begin
     AIds := AIds + [AId];
+  end;
+end;
+
+class function TAtlasWelcomePlugins.ChangeText(const ARemoved, AAdded: TArray<string>): string;
+
+  function Part(const AVerb: string; const AIds: TArray<string>): string;
+  begin
+    Result := Format('%s %d', [AVerb, Integer(Length(AIds))]);
+    if Length(AIds) > 0 then
+    begin
+      Result := Format('%s (%s)', [Result, string.Join(', ', AIds)]);
+    end;
+  end;
+
+begin
+  Result := '';
+  if Length(ARemoved) + Length(AAdded) > 0 then
+  begin
+    Result := Part('removed', ARemoved) + ', ' + Part('added', AAdded);
   end;
 end;
 

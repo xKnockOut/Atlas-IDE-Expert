@@ -3,32 +3,35 @@
 /// welcomePage.openWhenNoProject (#761, Vorgabe an): Beobachter der IDE für
 /// geschlossene Projekte und Projektgruppen. Ist danach kein Projekt mehr offen
 /// (und die IDE wird nicht beendet), öffnet er das Fenster „Atlas-Start“ über
-/// die Steuerung.</remarks>
+/// die Steuerung. Geprüft wird erst im Leerlauf der IDE: Beim Beenden schließt
+/// sie die Projekte, bevor sie sonst etwas davon zeigt (#4720).</remarks>
 unit Atlas.IDE.Welcome.Shell.ProjectWatch;
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Welcome.Shell.IdleWork;
 
 type
   TAtlasIdeWelcomeProjectWatch = class
   private
-    // Beobachter der IDE; außer der IDE hält ihn nur eine eingereihte Prüfung.
+    // Beobachter der IDE; nur sie hält ihn.
     FNotifier: TObject;
     FIndex: Integer;
-    // Prüfung „noch ein Projekt offen?“ ist eingereiht.
-    FQueued: Boolean;
+    // Wartet auf den Leerlauf; gehört der Steuerung.
+    FIdleWork: TAtlasIdeWelcomeIdleWork;
     FOnOpenStart: TProc;
     FStartVisible: TFunc<Boolean>;
-    /// <summary>Ein Projekt wird geschlossen: einmal danach über die Nachrichtenschleife prüfen.</summary>
+    /// <summary>Ein Projekt wird geschlossen: einmal danach im Leerlauf prüfen.</summary>
     procedure Closing;
     /// <summary>Öffnet „Atlas-Start“, wenn kein Projekt mehr offen ist und die IDE weiterläuft.</summary>
     procedure Check;
   public
-    /// <summary>AOnOpenStart: Fenster „Atlas-Start“ öffnen; AStartVisible: ist es schon zu sehen? Meldet den
-    /// Beobachter an.</summary>
-    constructor Create(const AOnOpenStart: TProc; const AStartVisible: TFunc<Boolean>);
+    /// <summary>AIdleWork: Leerlauf der Steuerung, sie leert ihn vor dem Abbau; AOnOpenStart: Fenster „Atlas-Start“
+    /// öffnen; AStartVisible: ist es schon zu sehen? Meldet den Beobachter an.</summary>
+    constructor Create(AIdleWork: TAtlasIdeWelcomeIdleWork; const AOnOpenStart: TProc;
+      const AStartVisible: TFunc<Boolean>);
     /// <summary>Meldet den Beobachter ab.</summary>
     destructor Destroy; override;
   end;
@@ -40,7 +43,6 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Shell.Settings,
@@ -115,13 +117,14 @@ end;
 
 { TAtlasIdeWelcomeProjectWatch }
 
-constructor TAtlasIdeWelcomeProjectWatch.Create(const AOnOpenStart: TProc;
+constructor TAtlasIdeWelcomeProjectWatch.Create(AIdleWork: TAtlasIdeWelcomeIdleWork; const AOnOpenStart: TProc;
   const AStartVisible: TFunc<Boolean>);
 var
   mServices: IOTAServices;
   mNotifier: TClosedNotifier;
 begin
   inherited Create;
+  FIdleWork := AIdleWork;
   FOnOpenStart := AOnOpenStart;
   FStartVisible := AStartVisible;
   FIndex := -1;
@@ -155,42 +158,32 @@ begin
 end;
 
 procedure TAtlasIdeWelcomeProjectWatch.Closing;
-var
-  mCheck: TThreadProcedure;
-  mNotifier: TClosedNotifier;
-  mKeep: IInterface;
+const
+  cWork = 'start';
 begin
   // ofnFileClosing kommt, bevor das Projekt weg ist; eine Gruppe schließt mehrere Projekte nacheinander.
-  // Darum einmal danach über die Nachrichtenschleife prüfen.
-  if FQueued then
-  begin
-    Exit;
-  end;
-  FQueued := True;
-  // Lebt der Beobachter noch, wenn die Prüfung drankommt? Das weiß sein Gegenüber bei der IDE (FOwner).
-  mNotifier := TClosedNotifier(FNotifier);
-  mKeep := mNotifier;
-  mCheck :=
+  // Darum einmal danach prüfen, und erst im Leerlauf: Beim Beenden kommt er nicht mehr (#4720).
+  FIdleWork.Put(cWork,
     procedure
     begin
-      if (mKeep <> nil) and (mNotifier.FOwner <> nil) then
-      begin
-        mNotifier.FOwner.Check;
-      end;
-    end;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage, mCheck);
+      TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+        procedure
+        begin
+          Check;
+        end);
+    end);
 end;
 
 procedure TAtlasIdeWelcomeProjectWatch.Check;
 var
   mCurrent: TAtlasPluginSettings;
 begin
-  FQueued := False;
   mCurrent := TAtlasSettings.Current;
   if TAtlasWelcomeAutoOpen.AfterProjectClosed(mCurrent.WelcomePage,
     TAtlasWelcomeSettings.From(mCurrent).WelcomePageOpenWhenNoProject, OpenProjectCount, IdeRunning,
     FStartVisible()) and Assigned(FOnOpenStart) then
   begin
+    TAtlasGuard.Log('Welcome: no project left, opening Atlas Start');
     FOnOpenStart();
   end;
 end;

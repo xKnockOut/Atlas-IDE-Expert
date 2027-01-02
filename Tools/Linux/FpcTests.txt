@@ -459,6 +459,7 @@ Atlas.IDE.Welcome.Shell.PageAccess.Tests
 Atlas.IDE.Welcome.Page.Internals.Discover.Tests
 Atlas.IDE.Welcome.Page.Providers.Sections.Tests
 Atlas.IDE.Welcome.Core.IdePlugins.Tests
+Atlas.IDE.Welcome.Core.IdleQueue.Tests
 Atlas.IDE.Welcome.Foundation.Registry.Tests
 Atlas.IDE.Welcome.Page.Internals.Layout.Tests
 Atlas.IDE.Welcome.Page.Internals.Greeting.Tests
