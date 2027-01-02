@@ -843,6 +843,8 @@ contains
   Atlas.ToolsApi.Undo.Changes in '..\Atlas.ToolsApi\Source\Undo\Atlas.ToolsApi.Undo.Changes.pas',
   Atlas.Plugin.Updates.Contract in '..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Contract.pas',
   Atlas.Plugin.Updates.Check in '..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Check.pas',
+  Atlas.Plugin.Updates.Internals.Attempts in '..\Atlas.Plugin\Source\Updates\Internals\Atlas.Plugin.Updates.Internals.Attempts.pas',
+  Atlas.Plugin.Updates.NetFailure in '..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.NetFailure.pas',
   Atlas.Plugin.Updates.Providers.HttpSource in '..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Providers.HttpSource.pas',
   Atlas.Plugin.Updates.Install in '..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Install.pas',
   Atlas.Vcl.Updates.Internals.Consent in '..\Atlas.Vcl\Source\Updates\Internals\Atlas.Vcl.Updates.Internals.Consent.pas',

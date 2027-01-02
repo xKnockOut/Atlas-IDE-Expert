@@ -3,7 +3,8 @@
 /// Texte der Update-Installation (#1519): Fehlercodes von AtlasUpdate.exe,
 /// Stand der Vorbereitung für die Zeile „Version“ (#754, auch „wartet auf
 /// Bestätigung zum Bauen“), Gründe, warum das
-/// Plugin nicht selbst installiert, und das Ergebnis nach dem Neustart.</remarks>
+/// Plugin nicht selbst installiert, das Ergebnis nach dem Neustart und der Grund einer
+/// gescheiterten Prüfung.</remarks>
 unit Atlas.Plugin.Updates.Texts;
 
 interface
@@ -17,6 +18,9 @@ type
   public
     /// <summary>Text zu einem Fehlercode aus state.json bzw. result.json; ADetail in Klammern dahinter.</summary>
     class function ErrorText(const ACode, ADetail: string): string; static;
+    /// <summary>Grund einer gescheiterten Update-Prüfung für die Anzeige: „Verbindung abgebrochen (12030)“ statt
+    /// „WinHTTP 12030“, andere Gründe unverändert.</summary>
+    class function CheckFailureText(const AError: string): string; static;
     /// <summary>Kurzer Stand für die Zeile „Version“; '' ohne Vorbereitung.</summary>
     class function StageText(const AStage: TUpdateStage): string; static;
     /// <summary>Grund ABlock, warum das Plugin nicht selbst installiert, als Text.</summary>
@@ -33,9 +37,17 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Plugin.Updates.NetFailure,
   Atlas.Plugin.Updates.Strings;
 
 const
+  // WinHTTP-Codes mit eigenem Text (ERROR_WINHTTP_TIMEOUT, …_NAME_NOT_RESOLVED, …_CANNOT_CONNECT,
+  // …_CONNECTION_ERROR, …_SECURE_FAILURE).
+  cNetTimeout = 12002;
+  cNetNoHost = 12007;
+  cNetNoConnection = 12029;
+  cNetAborted = 12030;
+  cNetSecure = 12175;
   // cUnexpected steht vorletzt: Unbekannte Kennungen zeigen seinen Text.
   cCodes: array[0..21] of string = (TUpdateErrors.cManifest, TUpdateErrors.cVersionChanged, TUpdateErrors.cNoPackage,
     TUpdateErrors.cNoCompiler, TUpdateErrors.cDownload, TUpdateErrors.cHash, TUpdateErrors.cArchive,
@@ -73,6 +85,33 @@ begin
   begin
     Result := Result + ' (' + ADetail + ')';
   end;
+end;
+
+class function TAtlasUpdateTexts.CheckFailureText(const AError: string): string;
+var
+  mCode: Integer;
+  mId: TAtlasUpdatesTextId;
+begin
+  mCode := TAtlasNetFailure.CodeOf(AError);
+  if mCode = 0 then
+  begin
+    Exit(AError);
+  end;
+  case mCode of
+    cNetTimeout:
+      mId := TAtlasUpdatesTextId.UpdatesNetTimeout;
+    cNetNoHost:
+      mId := TAtlasUpdatesTextId.UpdatesNetNoHost;
+    cNetNoConnection:
+      mId := TAtlasUpdatesTextId.UpdatesNetNoConnection;
+    cNetAborted:
+      mId := TAtlasUpdatesTextId.UpdatesNetAborted;
+    cNetSecure:
+      mId := TAtlasUpdatesTextId.UpdatesNetSecure;
+  else
+    mId := TAtlasUpdatesTextId.UpdatesNetOther;
+  end;
+  Result := TAtlasUpdatesStrings.Fmt(mId, [mCode]);
 end;
 
 class function TAtlasUpdateTexts.StageText(const AStage: TUpdateStage): string;
