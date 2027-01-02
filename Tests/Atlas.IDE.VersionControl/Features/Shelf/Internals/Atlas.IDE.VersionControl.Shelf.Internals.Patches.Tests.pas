@@ -21,6 +21,9 @@ type
     procedure KeepsEveryField;
     [Test]
     procedure KeepsLinesThatLookLikeMarks;
+    /// <summary>Die Kürzung steht nur da, wenn es sie gibt (#4305).</summary>
+    [Test]
+    procedure KeepsTruncation;
     [Test]
     procedure KeepsDeletionAndAddition;
     [Test]
@@ -102,6 +105,19 @@ begin
   Assert.AreEqual('- minus|+ plus', string.Join('|', mEntry.Hunk.OldLines));
   Assert.AreEqual('@@ |File: y', string.Join('|', mEntry.Hunk.NewLines));
   Assert.AreEqual(cFile, mEntry.FileName);
+end;
+
+procedure TAtlasShelfPatchesTests.KeepsTruncation;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  mEntry := Sample;
+  Assert.DoesNotContain(TAtlasShelfPatches.ToText(mEntry, cGroup), 'Truncated');
+  Assert.IsFalse(RoundTrip(mEntry).Hunk.Truncated);
+  mEntry.Hunk.Truncated := True;
+  mEntry := RoundTrip(mEntry);
+  Assert.IsTrue(mEntry.Hunk.Truncated);
+  Assert.AreEqual('begin', string.Join('|', mEntry.Hunk.Before));
 end;
 
 procedure TAtlasShelfPatchesTests.KeepsDeletionAndAddition;

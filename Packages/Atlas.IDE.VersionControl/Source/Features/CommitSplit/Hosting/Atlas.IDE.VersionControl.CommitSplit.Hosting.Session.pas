@@ -5,7 +5,8 @@
 ///   zurücknehmen lässt. Jedes Laden zählt RunCount weiter; Antworten von davor verfallen. Bis zum Vorschlag steht der
 ///   Fortschritt des Servers im Fenster, und Stop bricht ab.
 /// - Beim erneuten Zeigen und nach dem Zurücknehmen vergleicht der Server die Dateien. Haben sie sich geändert, ersetzt
-///   der neue Vorschlag die Aufteilung; eine von Hand geänderte bleibt mit einer Warnung stehen.
+///   der neue Vorschlag die Aufteilung; eine von Hand geänderte bleibt mit einer Warnung stehen. Das gilt auch, wenn
+///   erst das Nachrechnen es merkt, weil der Server neu gestartet ist (#4352).
 /// - Jede Änderung steht sofort im Fenster. Nachrichten und Abhängigkeiten rechnet danach der Server neu; bis dahin ist
 ///   „Commits anlegen“ gesperrt. Es läuft höchstens eine Anfrage: Ändert sich inzwischen etwas, verfällt ihre Antwort,
 ///   und es folgt eine neue. Rechnet der Server dann noch, bricht er ab.
@@ -459,7 +460,8 @@ end;
 procedure TAtlasCommitSplitSession.KeepEdited;
 begin
   FNote := WarningNote(TAtlasCommitSplitTextId.StaleKept);
-  if FView.Data.Dirty then
+  // Kam das beim Nachrechnen heraus, käme auf eine weitere Anfrage dieselbe Antwort.
+  if FChecking and FView.Data.Dirty then
   begin
     Ask(False);
   end;
@@ -477,7 +479,7 @@ begin
     Exit;
   end;
   mAnswer := FServices.Plan.Read(AJson);
-  if FChecking and FEdited and mAnswer.Stale then
+  if FEdited and mAnswer.Stale then
   begin
     KeepEdited;
     Exit;

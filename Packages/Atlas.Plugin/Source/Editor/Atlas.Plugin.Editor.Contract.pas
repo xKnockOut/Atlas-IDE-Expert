@@ -177,6 +177,8 @@ type
     OldLines: TArray<string>;
     /// <summary>Beiseitegelegte Zeilen des Puffers.</summary>
     NewLines: TArray<string>;
+    /// <summary>Die Umgebung endet an einem benachbarten Block, nicht erst nach der üblichen Zahl von Zeilen.</summary>
+    Truncated: Boolean;
   end;
 
   /// <summary>Nicht geöffnete Dateien: im Editor öffnen oder auf die Platte schreiben.</summary>

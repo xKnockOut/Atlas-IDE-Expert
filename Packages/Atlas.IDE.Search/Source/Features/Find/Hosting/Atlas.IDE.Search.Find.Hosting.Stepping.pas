@@ -91,8 +91,9 @@ type
     /// einzeilig markierter Text wird der Suchtext (F3 im Editor); aus der Leiste False, dort gilt ihr Text.
     /// </summary>
     function TryNext(ABackward, AFollowMarked: Boolean): Boolean;
-    /// <summary>Alle Treffer der Leiste in den Reiter „Atlas-Suche“.</summary>
-    procedure List;
+    /// <summary>Alle Treffer der Leiste in den Reiter „Atlas-Suche“. ARenew: Eine fertige Suche im Verlauf beginnt neu.
+    /// </summary>
+    procedure List(ARenew: Boolean);
     /// <summary>Treffer von AQuery im Text AText der Datei AFileName in den Reiter schreiben (List; „Neu suchen“
     /// einer festgehaltenen Liste, #2292). Der Bereich gilt wie beim Suchen: Unit ganz, Methode um den Anfang des
     /// gemerkten Bereichs, Auswahl wie gemerkt.</summary>
@@ -551,7 +552,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeSearchSteps.List;
+procedure TAtlasIdeSearchSteps.List(ARenew: Boolean);
 var
   mView: IOTAEditView;
   mListed: Boolean;
@@ -570,7 +571,7 @@ begin
   mListed := True;
   if FindVcsHistory.IsHistory(FSession.Last.Scope) then
   begin
-    mListed := FHistory.List;
+    mListed := FHistory.List(ARenew);
   end
   // Über Dateien (#893): die laufende bzw. fertige Suche auflisten, sonst eine neue beginnen.
   else if not FindLogic.SpansFiles(FSession.Last.Scope) then

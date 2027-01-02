@@ -260,7 +260,7 @@ class function TTextHistoryReport.EncodingHint(const AQuery: TTextHistoryQuery;
   const AResult: TTextHistoryResult): string;
 begin
   Result := '';
-  if TTextHistory.DependsOnEncoding(AQuery) and (AResult.AnsiMissed or (Length(AResult.Commits) = 0)) then
+  if AResult.AnsiMissed or (TTextHistory.DependsOnEncoding(AQuery) and (Length(AResult.Commits) = 0)) then
   begin
     Result := cTexts[TTextReportText.Encoding].Text;
   end;
@@ -382,6 +382,7 @@ begin
       mRoot.AddPair('error', FailureText(AResult));
     end;
     TJsonBuild.AddText(mRoot, 'hint', EncodingHint(AQuery, AResult));
+    TJsonBuild.AddFlag(mRoot, 'ansiMissed', AResult.AnsiMissed);
     mLast := TTextHistory.LastRemoved(AResult.Commits);
     if mLast >= 0 then
     begin

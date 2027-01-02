@@ -72,12 +72,14 @@ type
     class function LogArguments(const AQuery: TTextHistoryQuery; const ARevisions: TArray<TTextHistoryRevision>;
       ANamesOnly: Boolean): TArray<string>; static;
     /// <summary>Wie LogArguments, aber mit einem losen Muster, das den Suchtext auch in ANSI-Units trifft; für git mit
-    /// LC_ALL=C und EvaluateBytes. Leer, wenn der Suchtext nur ASCII enthält oder sich kein Muster bilden
-    /// lässt.</summary>
+    /// LC_ALL=C und EvaluateBytes. Leer ohne NeedsBytes oder wenn sich kein Muster bilden lässt.</summary>
     class function BytesArguments(const AQuery: TTextHistoryQuery;
       const ARevisions: TArray<TTextHistoryRevision>): TArray<string>; static;
     /// <summary>Hängt es von der Kodierung einer Unit ab, ob git den Suchtext findet (Umlaute)?</summary>
     class function DependsOnEncoding(const AQuery: TTextHistoryQuery): Boolean; static;
+    /// <summary>Kann AQuery auf Umlaute treffen? Wie DependsOnEncoding, dazu reguläre Ausdrücke, die keinen nennen,
+    /// aber auf einen passen („Gr.ße“, „[^;]“). Dann braucht es den zweiten Aufruf mit BytesArguments.</summary>
+    class function NeedsBytes(const AQuery: TTextHistoryQuery): Boolean; static;
     /// <summary>Auswahl der Commits für AText als ganzes Wort: --pickaxe-regex und -S mit Wortgrenzen.</summary>
     class function WordArguments(const AText: string): TArray<string>; static;
     /// <summary>Auswahl der Commits, die eine Zeile mit AText als ganzem Wort ändern (-G mit Wortgrenzen), auch
@@ -595,13 +597,19 @@ begin
   Result := TGitRegex.HasNonAscii(AQuery.Text);
 end;
 
+class function TTextHistory.NeedsBytes(const AQuery: TTextHistoryQuery): Boolean;
+begin
+  Result := DependsOnEncoding(AQuery) or
+    ((AQuery.Mode = TTextHistoryMode.Regex) and TGitRegex.MatchesNonAscii(AQuery.Text));
+end;
+
 class function TTextHistory.BytesArguments(const AQuery: TTextHistoryQuery;
   const ARevisions: TArray<TTextHistoryRevision>): TArray<string>;
 var
   mPattern: string;
 begin
   Result := nil;
-  if not DependsOnEncoding(AQuery) or not Valid(AQuery) or (Rejection(AQuery) <> '') then
+  if not NeedsBytes(AQuery) or not Valid(AQuery) or (Rejection(AQuery) <> '') then
   begin
     Exit;
   end;

@@ -11,15 +11,12 @@ unit Atlas.Text.Diff;
 
 interface
 
+uses
+  Atlas.Text.Diff.Contract;
+
 type
-  /// <summary>Geänderter Zeilenblock: im alten Text ab OldStart OldCount Zeilen, im neuen ab NewStart
-  /// NewCount Zeilen (0-basiert).</summary>
-  TTextLineHunk = record
-    OldStart: Integer;
-    OldCount: Integer;
-    NewStart: Integer;
-    NewCount: Integer;
-  end;
+  /// <summary>Geänderter Zeilenblock, auch für Aufrufer, die nur diese Unit einbinden.</summary>
+  TTextLineHunk = Atlas.Text.Diff.Contract.TTextLineHunk;
 
   /// <summary>Überschriften der Blöcke von ChangedLines in der Sprache des Aufrufers; %d ist die Zeilennummer
   /// ab 1.</summary>
@@ -45,8 +42,8 @@ type
       ANewCount: Integer); overload; static;
     /// <summary>Geänderte Blöcke von AOld nach ANew, aufsteigend, dazwischen je mindestens eine gleiche Zeile (LCS der
     /// Mitte). Ist die Mitte größer als cMaxCells, teilen Zeilen sie auf, die auf beiden Seiten genau einmal vorkommen,
-    /// und jedes Stück wird für sich verglichen; nur ein Stück ohne solche Zeilen über der Grenze ist ein
-    /// Block.</summary>
+    /// und jedes Stück wird für sich verglichen; ein Stück über der Grenze ohne solche Zeilen vergleicht
+    /// TTextLinearDiff.</summary>
     class function Hunks(const AOld, ANew: TArray<string>): TArray<TTextLineHunk>; static;
     /// <summary>Bei gleicher Zeilenzahl je geänderte Zeile ALabels.Line, "- alt", "+ neu"; sonst
     /// ALabels.FromLine und der geänderte Block. Höchstens AMaxLines Einträge, dann "…". Leer, wenn gleich.
@@ -71,7 +68,8 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Diff.Linear;
 
 const
   /// <summary>Platz, um den die Ergebniszeilen mindestens wachsen.</summary>
@@ -219,6 +217,8 @@ type
     procedure Compare(const ARange: TTextLineHunk);
     /// <summary>Vergleicht ARange über die längste gemeinsame Teilfolge.</summary>
     procedure CompareExactly(const ARange: TTextLineHunk);
+    /// <summary>Vergleicht ARange, zu groß für den genauen Vergleich und ohne Anker, mit TTextLinearDiff.</summary>
+    procedure CompareLinear(const ARange: TTextLineHunk);
     /// <summary>Vergleicht die Stücke von ARange vor, zwischen und hinter den Ankern AAnchors.</summary>
     procedure CompareBetween(const ARange: TTextLineHunk; const AAnchors: TArray<TLineAnchor>);
   end;
@@ -392,22 +392,36 @@ begin
   begin
     CompareExactly(mRange);
   end
-  else if (mRange.OldCount > 0) or (mRange.NewCount > 0) then
+  else if (mRange.OldCount > 0) and (mRange.NewCount > 0) then
   begin
-    mAnchors := nil;
-    if (mRange.OldCount > 0) and (mRange.NewCount > 0) then
-    begin
-      mAnchors := LongestRising(UniqueLines(mRange));
-    end;
+    mAnchors := LongestRising(UniqueLines(mRange));
     if mAnchors = nil then
     begin
-      // Nur auf einer Seite etwas oder nichts, woran sich das Stück teilen lässt: ein Block.
-      Add(mRange);
+      CompareLinear(mRange);
     end
     else
     begin
       CompareBetween(mRange, mAnchors);
     end;
+  end
+  else if (mRange.OldCount > 0) or (mRange.NewCount > 0) then
+  begin
+    // Nur auf einer Seite etwas: ein Block.
+    Add(mRange);
+  end;
+end;
+
+procedure TLineComparison.CompareLinear(const ARange: TTextLineHunk);
+var
+  mHunk, mMoved: TTextLineHunk;
+begin
+  for mHunk in TTextLinearDiff.Hunks(Copy(OldLines, ARange.OldStart, ARange.OldCount),
+    Copy(NewLines, ARange.NewStart, ARange.NewCount)) do
+  begin
+    mMoved := mHunk;
+    Inc(mMoved.OldStart, ARange.OldStart);
+    Inc(mMoved.NewStart, ARange.NewStart);
+    Add(mMoved);
   end;
 end;
 

@@ -310,6 +310,14 @@ begin
   mResult.AnsiMissed := True;
   Assert.Contains(AnswerOf(mResult, mQuery, False), 'Umlaute findet git in ANSI-Units nicht immer.');
   Assert.Contains(AnswerOf(mResult, mQuery, True), '"hint":"Umlaute');
+  Assert.Contains(AnswerOf(mResult, mQuery, True), '"ansiMissed":true');
+  Assert.DoesNotContain(Answer(nil, mQuery, True), 'ansiMissed', 'nur ohne Treffer');
+  mQuery.Text := 'Gr.ße';
+  mQuery.Mode := TTextHistoryMode.Regex;
+  Assert.Contains(AnswerOf(mResult, mQuery, True), '"hint":"Umlaute', 'der Punkt trifft Umlaute');
+  mQuery.Text := 'Gr.n';
+  Assert.Contains(AnswerOf(mResult, mQuery, True), '"hint":"Umlaute');
+  Assert.DoesNotContain(Answer(nil, mQuery, True), 'hint', 'ohne Treffer, aber vollständig durchsucht');
 end;
 
 procedure TTextHistoryReportTests.UncountedCommitIsNamed;

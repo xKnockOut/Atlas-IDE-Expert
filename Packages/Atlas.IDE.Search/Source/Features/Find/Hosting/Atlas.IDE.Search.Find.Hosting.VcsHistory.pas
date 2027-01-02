@@ -68,6 +68,7 @@ type
     FRenewed: TArray<IAtlasHistoryRun>;
     // Nummer der letzten Anfrage nach einem Unterschied: Nur ihre Antwort öffnet das Fenster.
     FChangeRequest: Integer;
+    FClock: TFunc<UInt64>;
     /// <summary>Knopf „Zuletzt entfernt“ der Leiste zum Lauf ARun (nil = keiner).</summary>
     procedure ShowLastRemovedButton(const ARun: IAtlasHistoryRun);
     /// <summary>Knöpfe „Zuletzt entfernt“ und „Abbrechen“ der Leiste zum Lauf ARun (nil = keiner).</summary>
@@ -81,8 +82,9 @@ type
     /// <summary>Wie Release; danach öffnet auch keine Meldung mehr einen Unterschied.</summary>
     destructor Destroy; override;
     /// <summary>Suche der Leiste im Verlauf beginnen oder eine angehaltene fortsetzen. False, wenn sie schon läuft
-    /// oder fertig in der Liste steht.</summary>
-    function List: Boolean;
+    /// oder fertig in der Liste steht. ARenew: Eine fertige beginnt neu, etwa nach einem eigenen Commit
+    /// (#4306).</summary>
+    function List(ARenew: Boolean): Boolean;
     /// <summary>Festgehaltene Liste AList neu füllen („Neu suchen“, #2292).</summary>
     procedure Renew(const AList: TAtlasSearchList);
     /// <summary>Laufende Suche anhalten; die Liste behält, was da ist.</summary>
@@ -100,6 +102,9 @@ type
     procedure Release;
     /// <summary>Unterschied des jüngsten Commits zeigen, der den Suchtext entfernt hat.</summary>
     procedure ShowLastRemoved;
+    /// <summary>Uhr in Millisekunden für die Zeitgrenze einer Etappe; Vorgabe GetTickCount64, Tests stellen sie.
+    /// </summary>
+    property Clock: TFunc<UInt64> read FClock write FClock;
   end;
 
 implementation
@@ -252,7 +257,7 @@ end;
 
 function THistoryRun.ElapsedMs: UInt64;
 begin
-  Result := TThread.GetTickCount64 - FBegin;
+  Result := FOwner.FClock() - FBegin;
 end;
 
 function THistoryRun.Go: Boolean;
@@ -270,7 +275,7 @@ begin
   end;
   FRunning := True;
   FCancelled := False;
-  FBegin := TThread.GetTickCount64;
+  FBegin := FOwner.FClock();
   FFirst := Length(FState.Commits);
   NextSlice;
   ShowInBar;
@@ -554,6 +559,11 @@ begin
   FMessages := AMessages;
   FCounter := ACounter;
   FAlive := TAtlasRequestAlive.Create;
+  FClock :=
+    function: UInt64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
 end;
 
 destructor TAtlasIdeSearchVcsHistory.Destroy;
@@ -596,9 +606,13 @@ begin
   end;
 end;
 
-function TAtlasIdeSearchVcsHistory.List: Boolean;
+function TAtlasIdeSearchVcsHistory.List(ARenew: Boolean): Boolean;
 begin
   Follow;
+  if ARenew and (FCurrent <> nil) and FindVcsHistory.IsOver(FCurrent.State) then
+  begin
+    Drop;
+  end;
   if FCurrent = nil then
   begin
     FCurrent := THistoryRun.Create(Self, FSession.Last, '');

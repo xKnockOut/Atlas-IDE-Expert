@@ -20,6 +20,8 @@ type
     /// <summary>Inhalt im Staging-Bereich; nil, wenn die Datei dort nicht steht.</summary>
     FIndex: TBytes;
     FPatch: string;
+    /// <summary>Pfad im Staging-Bereich; '' wie auf der Platte.</summary>
+    FStagedPath: string;
     FStageOutcome: TAtlasVcsOutcome;
     /// <summary>Wie git die Datei ablegt.</summary>
     FForm: TAtlasVcsStagedForm;
@@ -34,6 +36,9 @@ type
     procedure TearDown;
     [Test]
     procedure BlockIsStagedAlone;
+    /// <summary>Im Staging-Bereich steht die Datei anders geschrieben: Der Patch nennt sie so (#4352).</summary>
+    [Test]
+    procedure PatchNamesThePathOfTheIndex;
     [Test]
     procedure StagedBlockIsUpToDate;
     [Test]
@@ -64,6 +69,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.VersionControl.Repository.Detection,
   Atlas.VersionControl.Repository.Null,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
@@ -79,6 +85,7 @@ type
     function WorkingCopy: TAtlasVcsWorkingCopy;
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     function StagedForm(const AFileName: string): TAtlasVcsStagedForm;
+    function StagedPath(const AFileName: string): string;
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     function StagingMarker: string;
     /// <inheritdoc/>
@@ -132,6 +139,15 @@ begin
   Result := FTests.FForm;
 end;
 
+function TStagingVcs.StagedPath(const AFileName: string): string;
+begin
+  Result := FTests.FStagedPath;
+  if (Result = '') and not TAtlasVcsDetection.RelativePath(Root, AFileName, Result) then
+  begin
+    Result := '';
+  end;
+end;
+
 function TStagingVcs.StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
 begin
   FTests.FPatch := TEncoding.UTF8.GetString(APatch);
@@ -172,6 +188,7 @@ begin
   FVcs := nil;
   FIndex := nil;
   FPatch := '';
+  FStagedPath := '';
 end;
 
 function TAtlasLineStagingTests.NewStaging: IAtlasLineStaging;
@@ -201,6 +218,14 @@ begin
     ['EINS', 'zwei', 'drei', 'vier', 'FÜNF', ''], 1));
   Assert.AreEqual('--- a/src/A.pas'#10'+++ b/src/A.pas'#10'@@ -2,4 +2,4 @@'#10' zwei'#10' drei'#10' vier'#10 +
     '-fünf'#10'+FÜNF'#10, FPatch, False);
+end;
+
+procedure TAtlasLineStagingTests.PatchNamesThePathOfTheIndex;
+begin
+  FStagedPath := 'Src/A.pas';
+  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Staged, Stage(Under(TPath.Combine('src', 'a.pas')),
+    ['EINS', 'zwei', 'drei', 'vier', 'fünf', ''], 0));
+  Assert.StartsWith('--- a/Src/A.pas'#10'+++ b/Src/A.pas'#10, FPatch, False);
 end;
 
 procedure TAtlasLineStagingTests.StagedBlockIsUpToDate;

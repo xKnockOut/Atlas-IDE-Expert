@@ -64,6 +64,10 @@ type
     /// <summary>Ein vorgemerkter Block steht im Index, der andere nur in der Datei.</summary>
     [Test]
     procedure StagesOneBlock;
+    /// <summary>Die IDE nennt die Datei anders geschrieben als der Index: Block aufnehmen und Konflikt als gelöst
+    /// markieren finden sie trotzdem (#4352).</summary>
+    [Test]
+    procedure IndexSpellingIsUsedForWriting;
     /// <summary>„Konflikt gelöst“ nimmt die Datei auf, auch mit eckigen Klammern im Namen.</summary>
     [Test]
     procedure MarksConflictResolved;
@@ -332,6 +336,38 @@ begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mStaging.StagePatch(TEncoding.UTF8.GetBytes(cPatch)),
     'passt nicht mehr');
   Assert.AreEqual(cText.Replace('eins', 'EINS').Trim, Git(['show', ':A.pas']));
+end;
+
+procedure TAtlasVcsRealGitTests.IndexSpellingIsUsedForWriting;
+var
+  mStaging: IAtlasVcsStaging;
+  mConflicts: IAtlasVcsConflicts;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Git(['config', 'core.ignorecase', 'true']);
+  Assert.IsTrue(Supports(FVcs, IAtlasVcsStaging, mStaging));
+  Assert.AreEqual('A.pas', mStaging.StagedPath(TPath.Combine(FRepo, 'A.pas')));
+  Assert.AreEqual('A.pas', mStaging.StagedPath(TPath.Combine(FRepo, 'a.PAS')));
+  Assert.AreEqual('neu.pas', mStaging.StagedPath(TPath.Combine(FRepo, 'neu.pas')));
+  Assert.AreEqual('', mStaging.StagedPath(TPath.Combine(TPath.GetTempPath, 'a.pas')));
+  Commit('A.pas', 'x'#10);
+  Git(['checkout', '-q', 'main']);
+  Commit('A.pas', 'y'#10);
+  Git(['checkout', '-q', 'feature/x']);
+  Assert.WillRaise(
+    procedure
+    begin
+      Git(['merge', '-q', 'main']);
+    end, Exception);
+  Put('A.pas', 'z'#10);
+  Assert.AreEqual('A.pas', mStaging.StagedPath(TPath.Combine(FRepo, 'a.pas')), 'im Konflikt dreimal im Index');
+  Assert.IsTrue(Supports(FVcs, IAtlasVcsConflicts, mConflicts));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mConflicts.MarkResolved(TPath.Combine(FRepo, 'a.pas')));
+  Assert.AreEqual('', Git(['ls-files', '-u']));
+  Assert.AreEqual('z', Git(['show', ':A.pas']));
 end;
 
 procedure TAtlasVcsRealGitTests.MarksConflictResolved;

@@ -68,7 +68,6 @@ begin
   Result.OldValue := TJsonRead.Text(AItem, 'old');
   Result.NewValue := TJsonRead.Text(AItem, 'new');
   Result.IsInherited := TJsonRead.Text(AItem, 'object') = 'inherited';
-  Result.IsEvent := TJsonRead.Flag(AItem, 'event');
   Result.IsPosition := TJsonRead.Flag(AItem, 'position');
   Result.IsData := TJsonRead.Flag(AItem, 'data');
   Result.OldSize := TJsonRead.Int64Or(AItem, 'oldSize', 0);
@@ -174,6 +173,23 @@ begin
   Result := AChange.Kind <> TAtlasFormChangeKind.Removed;
 end;
 
+/// <summary>AContent als Text. Folgt auf die BOM kein gültiges UTF-8, gilt der Rest als ANSI, statt dass der Vergleich
+/// mit einer Ausnahme endet (#4352).</summary>
+function PlainText(const AContent: TBytes): string;
+var
+  mBom: TBytes;
+  mContent: TBytes;
+begin
+  mContent := AContent;
+  mBom := TEncoding.UTF8.GetPreamble;
+  if (Length(AContent) > Length(mBom)) and CompareMem(@AContent[0], @mBom[0], Length(mBom)) and
+    not TAtlasTextFile.IsUtf8(AContent, Length(mBom)) then
+  begin
+    mContent := Copy(AContent, Length(mBom), Length(AContent) - Length(mBom));
+  end;
+  Result := TAtlasTextFile.Decode(mContent).Text;
+end;
+
 function TAtlasFormComparison.TryText(const AContent: TBytes; out AText, AReason: string): Boolean;
 begin
   Result := True;
@@ -181,7 +197,7 @@ begin
   AReason := '';
   if not TAtlasTextFile.IsBinaryForm(AContent) then
   begin
-    AText := TAtlasTextFile.Decode(AContent).Text;
+    AText := PlainText(AContent);
     Exit;
   end;
   try

@@ -37,6 +37,9 @@ type
     procedure FeaturesBeforeWindowNeedNoWindow;
     [Test]
     procedure KeysCallTheEvents;
+    /// <summary>„In Meldungen“ sagt dem Aufrufer, dass auch eine fertige Suche neu beginnen soll (#4306).</summary>
+    [Test]
+    procedure ListButtonAsksForANewList;
     [Test]
     procedure ChangesAreReportedButNotWhilePreparing;
     [Test]
@@ -447,6 +450,35 @@ begin
     Assert.IsFalse(mBar.Parts.ReplaceRow.Visible);
   finally
     mHost.Free;
+  end;
+end;
+
+procedure TAtlasSearchBarTests.ListButtonAsksForANewList;
+var
+  mHost: TForm;
+  mBar: TAtlasSearchBar;
+  mLog: string;
+begin
+  mHost := NewHost;
+  try
+    mBar := NewBar(mHost);
+    mBar.Prepare(SampleQuery, nil, False);
+    mLog := '';
+    mBar.Events.OnList :=
+      procedure
+      begin
+        mLog := mLog + 'liste;';
+      end;
+    mBar.Events.OnListAgain :=
+      procedure
+      begin
+        mLog := mLog + 'neu;';
+      end;
+    mBar.Parts.ListButton.Click;
+    Assert.AreEqual('neu;', mLog);
+  finally
+    mHost.Free;
+    mLog := '';
   end;
 end;
 
