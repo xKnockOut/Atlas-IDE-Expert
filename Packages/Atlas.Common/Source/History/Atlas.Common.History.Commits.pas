@@ -273,11 +273,12 @@ begin
     end;
     if (mKind = THotspotChangeKind.Renamed) and (Length(mParts) >= 3) then
     begin
-      Result := Result + [THotspotFileChange.Make(mParts[2], mParts[1], mKind, -1, -1)];
+      Result := Result + [THotspotFileChange.Make(TDiffReader.UnquotePath(mParts[2]),
+        TDiffReader.UnquotePath(mParts[1]), mKind, -1, -1)];
     end
     else
     begin
-      Result := Result + [THotspotFileChange.Make(mParts[High(mParts)], '', mKind, -1, -1)];
+      Result := Result + [THotspotFileChange.Make(TDiffReader.UnquotePath(mParts[High(mParts)]), '', mKind, -1, -1)];
     end;
   end;
 end;

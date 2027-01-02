@@ -29,6 +29,10 @@ type
     /// Rückruf nicht mehr.</summary>
     [Test]
     procedure CancelCallbackEndsWithTheModule;
+    /// <summary>Fehler beim Beobachten zählen für das Feature, das beobachtet, nicht für die Willkommensseite
+    /// (#4627).</summary>
+    [Test]
+    procedure WatchFilesNamesTheFeature;
   end;
 
 implementation
@@ -193,6 +197,24 @@ begin
   // Den gemeinsamen Rahmen der anonymen Methoden auflösen.
   mAsked := nil;
   mRegistry := nil;
+end;
+
+procedure TIdeHostTests.WatchFilesNamesTheFeature;
+var
+  mIde: TAtlasHostIde;
+  mFeature: TAtlasFeature;
+begin
+  mFeature := TAtlasFeature.WelcomePage;
+  mIde := Default(TAtlasHostIde);
+  mIde.WatchFiles :=
+    function(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>): TProc
+    begin
+      mFeature := AFeature;
+      Result := nil;
+    end;
+  TAtlasHostIdeAccess.Use(mIde);
+  TAtlasHostIdeAccess.WatchFiles(TAtlasFeature.Conflicts, nil, nil);
+  Assert.IsTrue(mFeature = TAtlasFeature.Conflicts);
 end;
 
 initialization

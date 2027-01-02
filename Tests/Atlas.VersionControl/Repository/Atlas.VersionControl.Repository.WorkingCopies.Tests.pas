@@ -54,6 +54,9 @@ type
     /// <summary>svn info schreibt Umlaute und Leerzeichen als %XX, die Branch-Liste nicht.</summary>
     [Test]
     procedure MarksBranchesWithEncodedNames;
+    /// <summary>Klammern im Ordnernamen gehören zum Pfad; nur ausgecheckte Submodule haben eine Beschreibung.</summary>
+    [Test]
+    procedure SubmodulePathMayContainBraces;
   end;
 
 implementation
@@ -581,6 +584,20 @@ begin
   TAtlasVcsWorkingCopies.MarkBranches(mBranches, 'Kasse%20neu/branches', mRows);
   Assert.AreEqual(mRows[0].Folder, mBranches[0].Worktree);
   Assert.AreEqual('', mBranches[1].Worktree);
+end;
+
+procedure TAtlasVcsWorkingCopiesTests.SubmodulePathMayContainBraces;
+var
+  mRows: TArray<TAtlasVcsWorkingCopyRow>;
+  mHash: string;
+begin
+  mHash := '0123456789abcdef0123456789abcdef01234567';
+  mRows := TAtlasVcsWorkingCopies.FromSubmodules(Root, 'main', '1a2b3c4', ' ' + mHash +
+    ' Libs/Json (alt) (v1.2)'#10'-' + mHash + ' Libs/Xml (neu)'#10'U' + mHash + ' Libs/Zip (b)'#10);
+  Assert.AreEqual(4, Integer(Length(mRows)));
+  Assert.AreEqual('Libs/Json (alt)', mRows[1].Path);
+  Assert.AreEqual('Libs/Xml (neu)', mRows[2].Path);
+  Assert.AreEqual('Libs/Zip (b)', mRows[3].Path);
 end;
 
 initialization

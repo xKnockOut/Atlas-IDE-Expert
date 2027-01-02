@@ -77,6 +77,15 @@ type
     procedure CustomLoggerNeedsItsEntry;
   end;
 
+  /// <summary>Tests des Dienstes, der die Muster je Datei des Index merkt.</summary>
+  [TestFixture]
+  TOutputSourceServiceTests = class
+  public
+    /// <summary>Eine Datei, die beim ersten Mal gesperrt ist, wird beim nächsten Abgleich gelesen.</summary>
+    [Test]
+    procedure RetriesFileAfterFailedRead;
+  end;
+
 implementation
 
 uses
@@ -85,6 +94,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Tests.Benchmark;
 
 const
@@ -449,8 +459,52 @@ begin
   Assert.AreEqual(0, Integer(Length(FSources.FindSites('Verbindung zu FB getrennt, neuer Versuch in 5 s', nil))));
 end;
 
+{ TOutputSourceServiceTests }
+
+/// <summary>Liefert AText erst ab dem zweiten Aufruf; davor ist die Datei gesperrt.</summary>
+function ReadLater(const AText: string): TDocumentReadText;
+var
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  Result :=
+    function(const AFileName: string; out AResult: string): Boolean
+    begin
+      Inc(mCalls);
+      Result := mCalls > 1;
+      AResult := '';
+      if Result then
+      begin
+        AResult := AText;
+      end;
+    end;
+end;
+
+procedure TOutputSourceServiceTests.RetriesFileAfterFailedRead;
+const
+  cText = 'unit Lauf;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  Log(''Lauf beendet'');'#10 +
+    'end;'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mService: TOutputSourceService;
+  mUnits, mPatterns: Integer;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cText, 'Lauf.pas', nil));
+  mService := TOutputSourceService.Create(mIndex, ReadLater(cText));
+  try
+    mService.Find(['Lauf beendet'], '', mUnits, mPatterns);
+    Assert.AreEqual(0, mPatterns, 'gesperrt');
+    mService.Find(['Lauf beendet'], '', mUnits, mPatterns);
+    Assert.AreEqual(1, mPatterns, 'wieder lesbar');
+  finally
+    mService.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TOutputSourceTests);
   TDUnitX.RegisterTestFixture(TOutputSiteTests);
+  TDUnitX.RegisterTestFixture(TOutputSourceServiceTests);
 
 end.

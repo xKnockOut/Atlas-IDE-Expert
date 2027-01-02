@@ -5,7 +5,7 @@
 /// das Projekt sie nicht setzt (dann ohne Werte; es gilt die Vorgabe des Compilers), oder eine Zeile der Tabelle, die
 /// der Katalog nicht kennt (nur über Namen und Wert auffindbar).
 ///   - Compilerschalter: „$R“, „-$Q“, „{$R+}“ und die langen Namen („$RANGECHECKS“) finden genau die Option mit diesem
-///     Schalter.
+///     Schalter, „{$WARN SYMBOL_DEPRECATED OFF}“ die Warnung.
 ///   - Sonst zerfällt die Eingabe an Leerzeichen in Wörter; jedes muss treffen: im Anzeigenamen (deutsch und englisch),
 ///     im Namen der Eigenschaft („DCC_RangeChecking“), im Namen der Seite oder in einem Wert. Ein Treffer am Anfang
 ///     eines Namens oder eines Worts zählt mehr als einer mittendrin, Anzeigename mehr als Eigenschaft, Seite und Wert.
@@ -55,7 +55,8 @@ type
     cValue = 20;
   public
     /// <summary>Ist AQuery ein Compilerschalter ("$R", "-$Q", "{$R+}")? ASwitch: die Buchstaben ohne "$" in
-    /// Großschreibung.</summary>
+    /// Großschreibung; bei Warnungen mit Kennung ("{$WARN SYMBOL_DEPRECATED OFF}" ergibt "WARN SYMBOL_DEPRECATED").
+    /// </summary>
     class function SwitchOf(const AQuery: string; out ASwitch: string): Boolean; static;
     /// <summary>Die Treffer für AQuery, beste zuerst. ABds: Hauptversion der Delphi-Version (0 = unbekannt: alle
     /// Einträge des Katalogs). Optionen, die das Projekt setzt, erscheinen unabhängig von der Version.</summary>
@@ -85,6 +86,8 @@ const
   /// <summary>Abzug für den Namen der Eigenschaft und für die Seite gegenüber dem Anzeigenamen.</summary>
   cNamePenalty = 10;
   cPagePenalty = 30;
+  /// <summary>Schalter für Warnungen; die Kennung dahinter gehört dazu.</summary>
+  cWarnSwitch = 'WARN';
 
 /// <summary>Kleinschreibung nach Unicode, unabhängig von der Gebietsschemaeinstellung des Prozesses (Umlaute).
 /// </summary>
@@ -374,6 +377,21 @@ end;
 
 { TProjectOptionSearch }
 
+/// <summary>Kennung einer Warnung am Anfang von AText in Großschreibung („ SYMBOL_DEPRECATED OFF}“); '' ohne.</summary>
+function WarningId(const AText: string): string;
+var
+  mText: string;
+  mEnd: Integer;
+begin
+  mText := TrimLeft(AText);
+  mEnd := 1;
+  while (mEnd <= Length(mText)) and (mText[mEnd].IsLetterOrDigit or (mText[mEnd] = '_')) do
+  begin
+    Inc(mEnd);
+  end;
+  Result := UpperCase(Copy(mText, 1, mEnd - 1));
+end;
+
 class function TProjectOptionSearch.SwitchOf(const AQuery: string; out ASwitch: string): Boolean;
 var
   mText: string;
@@ -400,6 +418,10 @@ begin
     Inc(mEnd);
   end;
   ASwitch := UpperCase(Copy(mText, 2, mEnd - 2));
+  if ASwitch = cWarnSwitch then
+  begin
+    ASwitch := TrimRight(ASwitch + ' ' + WarningId(Copy(mText, mEnd, MaxInt)));
+  end;
 end;
 
 class function TProjectOptionSearch.Find(const ATable: TProjectOptionsTable; const AQuery: string;

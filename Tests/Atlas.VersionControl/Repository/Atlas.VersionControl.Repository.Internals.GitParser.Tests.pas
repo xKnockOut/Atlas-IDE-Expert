@@ -38,6 +38,9 @@ type
     procedure GitParsesHistoryRefsAndDistance;
     [Test]
     procedure GitHistoryRejectsBrokenOutput;
+    /// <summary>In einem Repository mit SHA-256 sind lokale Zeilen 64 Nullen.</summary>
+    [Test]
+    procedure GitBlameKnowsUncommittedLinesWithSha256;
   end;
 
 implementation
@@ -436,6 +439,20 @@ begin
     begin
       TAtlasGitParser.ParseDistance('fatal', mAhead, mBehind);
     end, EAtlasVcsParse);
+end;
+
+procedure TAtlasVcsGitParserTests.GitBlameKnowsUncommittedLinesWithSha256;
+var
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mHash: string;
+begin
+  mHash := StringOfChar(Char('a'), 63) + '0';
+  mLines := TAtlasGitParser.ParseBlame(StringOfChar(Char('0'), 64) + ' 1 1 1'#10'author Not Committed Yet'#10 +
+    'filename A.pas'#10#9'x'#10 + mHash + ' 2 2 1'#10'author Ada'#10'filename A.pas'#10#9'y'#10);
+  Assert.AreEqual('', mLines[0].Revision, 'noch in keinem Commit');
+  Assert.AreEqual('', mLines[0].Author);
+  Assert.AreEqual(mHash, mLines[1].Revision);
+  Assert.AreEqual('Ada', mLines[1].Author);
 end;
 
 initialization

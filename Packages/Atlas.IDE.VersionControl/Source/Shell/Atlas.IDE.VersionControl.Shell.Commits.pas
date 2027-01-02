@@ -135,14 +135,13 @@ end;
 function SplitOpener(const AVcs: IAtlasVcsService): TFunc<string, IAtlasVcsCommitSplit>;
 var
   mVcs: IAtlasVcsService;
-  mTimeoutMs: Cardinal;
 begin
   mVcs := AVcs;
-  mTimeoutMs := AVcs.TimeoutMs;
   Result :=
     function(AFolder: string): IAtlasVcsCommitSplit
     begin
-      if not Supports(mVcs.ForFolder(AFolder, mTimeoutMs), IAtlasVcsCommitSplit, Result) then
+      // Je Aufruf gelesen: vcs.timeoutSeconds gilt ohne Neustart.
+      if not Supports(mVcs.ForFolder(AFolder, mVcs.TimeoutMs), IAtlasVcsCommitSplit, Result) then
       begin
         Result := nil;
       end;

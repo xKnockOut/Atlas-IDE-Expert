@@ -17,6 +17,10 @@ type
     /// <summary>{query} und {path} werden ersetzt, unbekannte Platzhalter bleiben stehen.</summary>
     [Test]
     procedure FillsQueryAndPath;
+    /// <summary>Eingesetzter Text wird nicht noch einmal ausgewertet; eine fremde Klammer verdeckt keinen
+    /// Platzhalter.</summary>
+    [Test]
+    procedure InsertedTextIsNotEvaluated;
   end;
 
 implementation
@@ -44,6 +48,20 @@ begin
   mRow := Default(TQueryRow);
   mRow.Path := 'Src/A.pas';
   Assert.AreEqual('classes: Src/A.pas {foo}', TQueryMessages.Message(mResult, '{query}: {Path} {foo}', mRow));
+end;
+
+procedure TQueryMessagesTests.InsertedTextIsNotEvaluated;
+var
+  mResult: TQueryResult;
+  mRow: TQueryRow;
+begin
+  mResult := Default(TQueryResult);
+  mResult.Query := 'name = "{path}"';
+  mRow := Default(TQueryRow);
+  mRow.Path := 'Src/A.pas';
+  Assert.AreEqual('name = "{path}": Src/A.pas', TQueryMessages.Message(mResult, '{query}: {path}', mRow));
+  Assert.AreEqual('{ Src/A.pas }', TQueryMessages.Message(mResult, '{ {path} }', mRow));
+  Assert.AreEqual('Src/A.pas {', TQueryMessages.Message(mResult, '{path} {', mRow));
 end;
 
 initialization

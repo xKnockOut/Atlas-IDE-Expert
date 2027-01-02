@@ -79,6 +79,10 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeGroupAnswersQuickly;
+    /// <summary>Run baut den Graphen mit den Namensräumen seiner Quellen, nicht mit denen aus SetOptions; eine
+    /// andere Anfrage auf demselben Dienst stört so nicht.</summary>
+    [Test]
+    procedure RunUsesTheNamespacesOfTheSources;
   end;
 
 implementation
@@ -89,7 +93,8 @@ uses
   System.Diagnostics,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Architecture.Contract;
+  Atlas.Common.Architecture.Contract,
+  Atlas.Common.Architecture.UsesService;
 
 const
   cDatenbankText =
@@ -696,6 +701,39 @@ begin
   mFound := Find('TU0000', Format('TU%.4d', [8 * 8]));
   Assert.AreEqual(Ord(TSymbolPathStatus.Found), Ord(mFound.Status));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 2000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+end;
+
+procedure TSymbolPathTests.RunUsesTheNamespacesOfTheSources;
+var
+  mGraphs: TUsesGraphService;
+  mSources: TSymbolPathSources;
+  mOptions: TUsesGraphOptions;
+  mFound: TSymbolPathResult;
+begin
+  AddUnit('uA', 'unit uA; interface uses Forms; implementation end.');
+  AddUnit('Vcl.Forms', 'unit Vcl.Forms; interface implementation end.');
+  Build;
+  mOptions := TUsesGraphOptions.Default;
+  mOptions.IncludeLibrary := True;
+  mGraphs := TUsesGraphService.Create(FIndex, mOptions);
+  try
+    mSources := Default(TSymbolPathSources);
+    mSources.Index := FIndex;
+    mSources.Graphs := mGraphs;
+    mSources.Locator := FLocator;
+    mSources.ReadText :=
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        AText := '';
+        Result := False;
+      end;
+    mSources.Namespaces := TArray<string>.Create('Vcl');
+    mFound := TSymbolPathSearch.Run(mSources, Request('uA', 'Vcl.Forms'), nil);
+    Assert.AreEqual(1, Integer(Length(mFound.Routes)), 'Forms löst über Vcl auf');
+    Assert.AreEqual(0, Integer(Length(mGraphs.Options.Namespaces)), 'Die Optionen des Dienstes bleiben');
+  finally
+    mGraphs.Free;
+  end;
 end;
 
 initialization

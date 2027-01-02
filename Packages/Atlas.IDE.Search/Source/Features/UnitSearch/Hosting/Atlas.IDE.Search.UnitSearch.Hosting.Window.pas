@@ -176,33 +176,6 @@ begin
   end;
 end;
 
-/// <summary>Kontextmenü mit den angebotenen Aktionen und ihren Tasten.</summary>
-procedure BuildActionMenu(AMenu: TPopupMenu; const AOptions: TAtlasUnitSearchOptions; AClick: TNotifyEvent);
-const
-  cShortCuts: array[TAtlasUnitSearchAction] of string = ('Enter', 'Shift+Enter', 'Alt+Enter', 'Ctrl+T', 'Ctrl+C',
-    '', '');
-var
-  mAction: TAtlasUnitSearchAction;
-  mItem: TMenuItem;
-begin
-  for mAction := Low(TAtlasUnitSearchAction) to High(TAtlasUnitSearchAction) do
-  begin
-    if not UnitSearchActionVisible(AOptions, mAction) then
-    begin
-      Continue;
-    end;
-    mItem := TMenuItem.Create(AMenu);
-    mItem.Caption := UnitSearchActionCaption(mAction);
-    if cShortCuts[mAction] <> '' then
-    begin
-      mItem.Caption := mItem.Caption + #9 + cShortCuts[mAction];
-    end;
-    mItem.Tag := Ord(mAction);
-    mItem.OnClick := AClick;
-    AMenu.Items.Add(mItem);
-  end;
-end;
-
 /// <summary>Enter und Doppelklick: je nach Modus öffnen, einfügen oder den Designer zeigen (AShift: umgekehrt).
 /// </summary>
 function AcceptAction(AMode: TAtlasUnitSearchMode; AShift: Boolean): TAtlasUnitSearchAction;
@@ -219,6 +192,55 @@ begin
   else
   begin
     Result := TAtlasUnitSearchAction.OpenForm;
+  end;
+end;
+
+/// <summary>Taste der Aktion AAction im Modus AMode, wie das Fenster sie auswertet; '' ohne.</summary>
+function ActionKey(AMode: TAtlasUnitSearchMode; AAction: TAtlasUnitSearchAction): string;
+begin
+  if AAction = AcceptAction(AMode, False) then
+  begin
+    Result := 'Enter';
+  end
+  else if AAction = AcceptAction(AMode, True) then
+  begin
+    Result := 'Shift+Enter';
+  end
+  else
+  begin
+    case AAction of
+      TAtlasUnitSearchAction.AddUses: Result := 'Alt+Enter';
+      TAtlasUnitSearchAction.OpenTests: Result := 'Ctrl+T';
+      TAtlasUnitSearchAction.CopyPaths: Result := 'Ctrl+C';
+    else
+      Result := '';
+    end;
+  end;
+end;
+
+/// <summary>Kontextmenü mit den angebotenen Aktionen und ihren Tasten.</summary>
+procedure BuildActionMenu(AMenu: TPopupMenu; const AOptions: TAtlasUnitSearchOptions; AClick: TNotifyEvent);
+var
+  mAction: TAtlasUnitSearchAction;
+  mItem: TMenuItem;
+  mKey: string;
+begin
+  for mAction := Low(TAtlasUnitSearchAction) to High(TAtlasUnitSearchAction) do
+  begin
+    if not UnitSearchActionVisible(AOptions, mAction) then
+    begin
+      Continue;
+    end;
+    mItem := TMenuItem.Create(AMenu);
+    mItem.Caption := UnitSearchActionCaption(mAction);
+    mKey := ActionKey(AOptions.Mode, mAction);
+    if mKey <> '' then
+    begin
+      mItem.Caption := mItem.Caption + #9 + mKey;
+    end;
+    mItem.Tag := Ord(mAction);
+    mItem.OnClick := AClick;
+    AMenu.Items.Add(mItem);
   end;
 end;
 

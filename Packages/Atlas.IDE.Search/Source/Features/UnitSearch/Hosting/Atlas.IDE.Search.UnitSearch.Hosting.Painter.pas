@@ -49,6 +49,9 @@ type
     function S(AValue: Integer): Integer;
     /// <summary>Merkt sich die Fläche ARect der Art AKind mit dem Wert AValue für HitAt.</summary>
     procedure AddArea(AKind: TAtlasUnitSearchHit; const ARect: TRect; AValue: Integer);
+    /// <summary>Wie AddArea, aber nur der Teil von ARect in der Liste; nichts, wenn er ganz außerhalb liegt.
+    /// </summary>
+    procedure AddListArea(AKind: TAtlasUnitSearchHit; const ARect: TRect; AValue: Integer);
     /// <summary>Zeichnet AText in ARect mit durchsichtigem Hintergrund.</summary>
     procedure Text(const AText: string; ARect: TRect; AFormat: Cardinal);
     /// <summary>Setzt Füllung, Stift und Schrift des Canvas.</summary>
@@ -144,6 +147,8 @@ type
     function TypesBody(const AArea: TRect; ADraw: Boolean): Integer;
     /// <summary>Zeichnet einen Typ mit Symbol und Namen bei ATop.</summary>
     procedure DrawType(const AType: TAtlasUnitType; const AArea: TRect; ATop: Integer);
+    /// <summary>Malt Hintergrund, Name, Kenndaten und Abschnitte in ARect.</summary>
+    procedure DrawContent(const ARect: TRect);
   public
     /// <summary>Legt den Zeichner der Vorschau für APainter und AData an.</summary>
     constructor Create(APainter: TAtlasUnitSearchPainter; AData: TAtlasUnitSearchData);
@@ -430,6 +435,18 @@ begin
   FAreas.Add(mArea);
 end;
 
+procedure TAtlasUnitSearchPainter.AddListArea(AKind: TAtlasUnitSearchHit; const ARect: TRect; AValue: Integer);
+var
+  mShown: TRect;
+begin
+  // Angeschnittene Zeilen reichen sonst unter die Filter und die Aktionsleiste.
+  mShown := TRect.Intersect(ARect, FData.List.Rect);
+  if not mShown.IsEmpty then
+  begin
+    AddArea(AKind, mShown, AValue);
+  end;
+end;
+
 procedure TAtlasUnitSearchPainter.Text(const AText: string; ARect: TRect; AFormat: Cardinal);
 begin
   // DrawText malt mit dem Hintergrundmodus des DC: bsClear am Pinsel setzt ihn erst, wenn TCanvas den Pinsel neu
@@ -670,7 +687,7 @@ begin
       mRowRect := Rect(mList.Left + S(cRowInset), mList.Top + FData.List.RowTops[mRow] - FData.List.Scroll,
         mList.Right - S(10), mList.Top + FData.List.RowTops[mRow + 1] - FData.List.Scroll);
       DrawRow(mRow, mRowRect);
-      AddArea(TAtlasUnitSearchHit.Row, mRowRect, mRow);
+      AddListArea(TAtlasUnitSearchHit.Row, mRowRect, mRow);
       Inc(mRow);
     end;
   finally
@@ -781,7 +798,7 @@ begin
     FCanvas.LineTo(mBox.Left + S(cTickEndX), mBox.Top + S(cTickEndY));
     FCanvas.Pen.Width := 1;
   end;
-  AddArea(TAtlasUnitSearchHit.Check, mBox, ARow);
+  AddListArea(TAtlasUnitSearchHit.Check, mBox, ARow);
   FCanvas.Brush.Style := bsClear;
   Result := mBox.Right + S(cCheckGap);
 end;
@@ -1523,10 +1540,45 @@ begin
     ATop + FPainter.S(cTextLineHeight)), cLineEllipsis);
 end;
 
+procedure TAtlasUnitSearchPreviewPainter.DrawContent(const ARect: TRect);
+var
+  mArea: TRect;
+  mTop, mIndex: Integer;
+begin
+  Canvas.Brush.Color := C(FPainter.FColors.Gutter);
+  Canvas.FillRect(ARect);
+  Canvas.Pen.Color := C(FPainter.FColors.Line);
+  Canvas.MoveTo(ARect.Left, ARect.Top);
+  Canvas.LineTo(ARect.Left, ARect.Bottom);
+  mArea := ARect;
+  InflateRect(mArea, -FPainter.S(cPreviewPadding), -FPainter.S(10));
+  mTop := mArea.Top;
+  Canvas.Brush.Style := bsClear;
+  if not FData.CurrentEntry(mIndex) or (Preview.FileName = '') then
+  begin
+    Canvas.Font.Assign(FPainter.FFonts.UI);
+    Canvas.Font.Color := C(FPainter.FColors.Muted);
+    FPainter.Text(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchPreviewNone), mArea, cCentered);
+  end
+  else
+  begin
+    // Name und Kenndaten.
+    Canvas.Font.Assign(FPainter.FFonts.UI);
+    Canvas.Font.Style := [fsBold];
+    Canvas.Font.Color := C(FPainter.FColors.Text);
+    FPainter.Text(FData.Entries[mIndex].Name, Rect(mArea.Left, mTop, mArea.Right,
+      mTop + FPainter.S(cPreviewNameHeight)), DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
+    Inc(mTop, FPainter.S(cTextLineStep));
+    DrawFacts(mArea, mTop);
+    DrawSections(mArea, mTop);
+  end;
+  Canvas.Brush.Style := bsSolid;
+end;
+
 procedure TAtlasUnitSearchPreviewPainter.Paint;
 var
-  mArea, mRect: TRect;
-  mTop, mIndex: Integer;
+  mRect: TRect;
+  mClip: HRGN;
 begin
   try
     if not FData.Preview.Visible then
@@ -1534,36 +1586,17 @@ begin
       Exit;
     end;
     mRect := FData.Preview.Rect;
-    Canvas.Brush.Color := C(FPainter.FColors.Gutter);
-    Canvas.FillRect(mRect);
-    Canvas.Pen.Color := C(FPainter.FColors.Line);
-    Canvas.MoveTo(mRect.Left, mRect.Top);
-    Canvas.LineTo(mRect.Left, mRect.Bottom);
     FPainter.AddArea(TAtlasUnitSearchHit.Splitter, Rect(mRect.Left - FPainter.S(cSplitterGrip), mRect.Top,
       mRect.Left + FPainter.S(cSplitterGrip), mRect.Bottom), 0);
-    mArea := mRect;
-    InflateRect(mArea, -FPainter.S(cPreviewPadding), -FPainter.S(10));
-    mTop := mArea.Top;
-    Canvas.Brush.Style := bsClear;
-    if not FData.CurrentEntry(mIndex) or (Preview.FileName = '') then
-    begin
-      Canvas.Font.Assign(FPainter.FFonts.UI);
-      Canvas.Font.Color := C(FPainter.FColors.Muted);
-      FPainter.Text(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchPreviewNone), mArea, cCentered);
-    end
-    else
-    begin
-      // Name und Kenndaten.
-      Canvas.Font.Assign(FPainter.FFonts.UI);
-      Canvas.Font.Style := [fsBold];
-      Canvas.Font.Color := C(FPainter.FColors.Text);
-      FPainter.Text(FData.Entries[mIndex].Name, Rect(mArea.Left, mTop, mArea.Right,
-        mTop + FPainter.S(cPreviewNameHeight)), DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
-      Inc(mTop, FPainter.S(cTextLineStep));
-      DrawFacts(mArea, mTop);
-      DrawSections(mArea, mTop);
+    // Ein hoher Abschnitt (Formularskizze) reicht in einem niedrigen Fenster sonst in die Aktionsleiste.
+    mClip := CreateRectRgn(mRect.Left, mRect.Top, mRect.Right, mRect.Bottom);
+    try
+      SelectClipRgn(Canvas.Handle, mClip);
+      DrawContent(mRect);
+    finally
+      SelectClipRgn(Canvas.Handle, 0);
+      DeleteObject(mClip);
     end;
-    Canvas.Brush.Style := bsSolid;
   finally
     Free;
   end;

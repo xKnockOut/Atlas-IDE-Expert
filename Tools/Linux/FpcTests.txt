@@ -304,6 +304,7 @@ Atlas.IDE.Rules.RuleEditor.Internals.Table.Tests
 # Atlas.IDE.Search
 Atlas.IDE.Search.Find.Hosting.History.Tests
 Atlas.IDE.Search.Find.Internals.Matching.Tests
+Atlas.IDE.Search.Find.Internals.Results.Tests
 Atlas.IDE.Search.Find.Internals.RoutineGroups.Tests
 Atlas.IDE.Search.Query.Internals.Model.Tests
 Atlas.IDE.Search.UnitSearch.Internals.Model.Tests

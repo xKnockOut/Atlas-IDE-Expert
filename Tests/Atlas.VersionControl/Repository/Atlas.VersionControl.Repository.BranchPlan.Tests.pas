@@ -123,6 +123,10 @@ type
     /// Branching, ohne Ordnermuster oder ohne Projektwurzel kein Ziel.</summary>
     [Test]
     procedure SvnCheckoutTargetNeedsFolderAndRoot;
+    /// <summary>Ein Name mit ? oder * bekommt einen gültigen Arbeitsordner; den Hinweis zum Namen gibt der Dialog.
+    /// </summary>
+    [Test]
+    procedure WorkFolderHasOnlyValidCharacters;
   end;
 
 implementation
@@ -1775,6 +1779,16 @@ begin
   Assert.IsFalse(TAtlasVcsBranchPlan.SvnCheckoutTarget(mBranching, mRoot, mSvn, 'druck-neu', mPath, mFolder),
     'ohne Ordnermuster');
   Assert.AreEqual('', mFolder);
+end;
+
+procedure TAtlasVcsBranchPlanTests.WorkFolderHasOnlyValidCharacters;
+var
+  mRequest: TAtlasVcsBranchRequest;
+begin
+  mRequest := TAtlasVcsBranchRequest.Make(TAtlasVcsKind.Svn, 'fix?/a*b\c:d"e<f>g|h',
+    Base(TAtlasVcsBranchBaseKind.Head, 'Kasse/trunk', '48230'), 'x');
+  TAtlasVcsBranchPlan.ApplyExternals(mRequest, Default(TAtlasVcsBranchFacts), TAtlasVcsSvnBranchOptions.Default, nil);
+  Assert.AreEqual('Atlas-Branch-fix--a-b-c-d-e-f-g-h', ExtractFileName(mRequest.WorkFolder));
 end;
 
 initialization

@@ -62,7 +62,6 @@ uses
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Architecture.Settings,
-  Atlas.Common.Architecture.Contract,
   Mcp.Internals.RefactorSession;
 
 type
@@ -286,25 +285,16 @@ begin
     function(const ARequest: TSymbolPathRequest): string
     var
       Request: TSymbolPathRequest;
-      Options: TUsesGraphOptions;
-      Namespaces: TArray<string>;
       Token: IJsonRpcCancellationToken;
       Sources: TSymbolPathSources;
     begin
       Request := ARequest;
       // Grenze requestTimeoutMs; Abbruch über notifications/cancelled des MCP-Clients.
       Request.TimeoutMs := AWorkspace.Settings.RequestTimeoutMs;
-      Namespaces := AWorkspace.Namespaces;
-      if string.Join(',', AGraphs.Options.Namespaces) <> string.Join(',', Namespaces) then
-      begin
-        Options := AGraphs.Options;
-        Options.Namespaces := Namespaces;
-        AGraphs.SetOptions(Options);
-      end;
       Token := TJsonRpcCurrentRequest.Token;
       Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, SourceReader(AWorkspace.Encodings), mSourceOf,
         AEnsure);
-      Sources.Namespaces := Namespaces;
+      Sources.Namespaces := AWorkspace.Namespaces;
       Result := TSymbolPathReport.Text(TSymbolPathSearch.Run(Sources, Request,
         function: Boolean
         begin

@@ -37,6 +37,9 @@ type
     procedure ParsesFormats;
     [Test]
     procedure RenderMatchesSingleOutputs;
+    /// <summary>Der Patch hat die Zeilenenden der Datei, sonst lehnt git apply ihn ab.</summary>
+    [Test]
+    procedure PatchKeepsLineBreaksOfFile;
   end;
 
 implementation
@@ -159,6 +162,16 @@ begin
     TMutationOutputFormat.Markdown));
   Assert.AreEqual(TMutationReport.Patch('P.pas', FText, FMutants), TMutationReport.Render('P.pas', FText, mOptions,
     TMutationOutputFormat.Patch));
+end;
+
+procedure TMutationReportTests.PatchKeepsLineBreaksOfFile;
+var
+  mLf: string;
+begin
+  mLf := StringReplace(FText, #13#10, #10, [rfReplaceAll]);
+  Assert.AreEqual(0, Pos(#13, TMutationReport.Patch('P.pas', mLf, FMutants)), 'LF');
+  Assert.Contains(TMutationReport.Patch('P.pas', StringReplace(mLf, #10, #13#10, [rfReplaceAll]), FMutants),
+    '+++ b/P.pas'#13#10);
 end;
 
 initialization

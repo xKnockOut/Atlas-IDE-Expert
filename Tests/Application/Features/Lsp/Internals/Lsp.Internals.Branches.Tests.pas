@@ -55,6 +55,10 @@ type
     procedure TryBodyTargetIsFirstStatementInside;
     [Test]
     procedure Names;
+    /// <summary>Eine Methode, die wie ein Sprung heißt, beendet den Zweig nicht; System.Exit und SysUtils.Abort
+    /// schon.</summary>
+    [Test]
+    procedure MethodNamedLikeJumpIsNoJump;
   end;
 
 implementation
@@ -254,6 +258,17 @@ begin
   Assert.AreEqual('case', TBranches.SideName(TBranchSide.CasePart));
   Assert.AreEqual('caseElse', TBranches.SideName(TBranchSide.CaseElsePart));
   Assert.AreEqual('body', TBranches.SideName(TBranchSide.BodyPart));
+end;
+
+procedure TBranchesTests.MethodNamedLikeJumpIsNoJump;
+begin
+  Assert.AreEqual('if@5[then:6x]', Describe('  if A then'#10'    FJob.Abort;'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x]', Describe('  if A then'#10'    FJob.Exit(1);'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x]', Describe('  if A then'#10'    Self.Abort;'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x else:7xi]', Describe('  if A then'#10'    System.Halt(1);'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x else:7xi]', Describe('  if A then'#10'    SysUtils.Abort;'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x else:7xi]', Describe('  if A then'#10'    System.SysUtils.Abort;'#10'  Bar;'#10));
+  Assert.AreEqual('if@5[then:6x else:7xi]', Describe('  if A then'#10'    Exit(FJob.Value);'#10'  Bar;'#10));
 end;
 
 end.

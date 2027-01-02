@@ -1406,8 +1406,9 @@ var
   mMerged, mBase: TBytes;
 begin
   // Ein Konflikt und git vor 2.41 enden mit Fehler: Dann gilt der Branch als nicht gemergt.
-  Result := (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch), mMerged) = TAtlasVcsOutcome.Ok) and
-    (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
+  Result := (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
+    (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch, VcsUtf8(mBase)), mMerged) =
+    TAtlasVcsOutcome.Ok) and
     TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase)) and not HasMergeDriver;
 end;
 

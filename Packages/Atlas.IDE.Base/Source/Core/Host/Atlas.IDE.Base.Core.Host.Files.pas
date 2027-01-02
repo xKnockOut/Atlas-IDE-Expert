@@ -10,7 +10,8 @@ unit Atlas.IDE.Base.Core.Host.Files;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Contract;
 
 type
   TAtlasIdeHostFiles = class
@@ -19,25 +20,26 @@ type
     class function RootDirectory: string; static;
     /// <summary>Gruppendatei der offenen Projektgruppe, dann ihre Projekte; leer ohne Gruppe.</summary>
     class function ProjectGroup: TArray<string>; static;
-    /// <summary>IOTAIDENotifier für ofnFileOpened und ofnFileClosing; liefert das Abmelden, nil ohne IDE.</summary>
-    class function WatchFiles(const AOpened, AClosing: TProc<string>): TProc; static;
+    /// <summary>IOTAIDENotifier für ofnFileOpened und ofnFileClosing; die Meldungen laufen unter der Sicherung von
+    /// AFeature. Liefert das Abmelden, nil ohne IDE.</summary>
+    class function WatchFiles(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>): TProc; static;
   end;
 
 implementation
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard;
 
 type
   /// <summary>Gibt geöffnete und geschlossene Dateien weiter; nach Detach nichts mehr.</summary>
   TFileNotifier = class(TNotifierObject, IOTAIDENotifier)
   private
+    FFeature: TAtlasFeature;
     FOpened: TProc<string>;
     FClosing: TProc<string>;
   public
-    constructor Create(const AOpened, AClosing: TProc<string>);
+    constructor Create(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>);
     procedure Detach;
     procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
     procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
@@ -46,9 +48,10 @@ type
 
 { TFileNotifier }
 
-constructor TFileNotifier.Create(const AOpened, AClosing: TProc<string>);
+constructor TFileNotifier.Create(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>);
 begin
   inherited Create;
+  FFeature := AFeature;
   FOpened := AOpened;
   FClosing := AClosing;
 end;
@@ -79,9 +82,8 @@ begin
     Exit;
   end;
   mName := FileName;
-  // Keine Exception an die IDE (#493); beobachtet wird für die Projekt-Zusammenfassungen und die
-  // Merge-Konflikte des Moduls Versionsverwaltung.
-  TAtlasGuard.Run(TAtlasFeature.WelcomePage,
+  // Keine Exception an die IDE (#493); Fehler zählen für das Feature, das beobachtet.
+  TAtlasGuard.Run(FFeature,
     procedure
     begin
       mNotify(mName);
@@ -157,7 +159,8 @@ begin
   end;
 end;
 
-class function TAtlasIdeHostFiles.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
+class function TAtlasIdeHostFiles.WatchFiles(AFeature: TAtlasFeature;
+  const AOpened, AClosing: TProc<string>): TProc;
 var
   mServices: IOTAServices;
   mNotifier: TFileNotifier;
@@ -167,7 +170,7 @@ begin
   begin
     Exit;
   end;
-  mNotifier := TFileNotifier.Create(AOpened, AClosing);
+  mNotifier := TFileNotifier.Create(AFeature, AOpened, AClosing);
   Result := Unwatch(mNotifier, mServices.AddNotifier(mNotifier));
 end;
 

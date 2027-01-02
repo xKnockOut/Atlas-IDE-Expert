@@ -54,6 +54,10 @@ type
     /// </summary>
     [Test]
     procedure FinishedEventAndNoSecondStart;
+    /// <summary>Ein Fenster, das die IDE mit dem Desktop wiederherstellt, kommt ohne Reload: Die Sätze liest dann
+    /// das Anschließen. Ein zweites Fenster liest nicht noch einmal.</summary>
+    [Test]
+    procedure FirstViewLoadsTheSets;
   end;
 
 implementation
@@ -542,6 +546,31 @@ begin
     Assert.AreEqual(2, mEnv.TickChanges, 'Zeitgeber an und wieder aus');
   finally
     mSession.OnFinished := nil;
+    mSession.DetachView(mViewRef);
+    mViewRef := nil;
+    mSession.Free;
+  end;
+end;
+
+procedure TAtlasSelfTestSessionTests.FirstViewLoadsTheSets;
+var
+  mHost: TAtlasScenarioTestHost;
+  mEnv: TFakeEnvironment;
+  mView: TFakeView;
+  mSession: TAtlasSelfTestSession;
+  mViewRef: IAtlasSelfTestView;
+begin
+  Prepare(FFolder, cPass, 'TWarenkorb', mHost, mEnv, mView, mSession);
+  mViewRef := mView;
+  try
+    mSession.AttachView(mViewRef);
+    Assert.AreEqual(1, Integer(Length(mView.Captions)));
+    Assert.AreEqual('Nothing run yet', mView.Status);
+    mSession.DetachView(mViewRef);
+    TFile.Delete(TPath.Combine(FFolder, 'smoke.json'));
+    mSession.AttachView(mViewRef);
+    Assert.AreEqual(1, Integer(Length(mView.Captions)), 'gelesen wird nur beim ersten Mal');
+  finally
     mSession.DetachView(mViewRef);
     mViewRef := nil;
     mSession.Free;
