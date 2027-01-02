@@ -147,7 +147,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCrashCaseText = (ExceededTheTimeLimitOf, Raised, KindAbortedByTheWatchdog, FileText, BuiltWith,
     NoneWithoutDebugInformationOr, FileNotFound, NoCrashCaseJSONObject, TheCrashCaseLacksMethod, AtlasCrashCase,
-    KindUnhandledException, Exception, Message, Line, CallStack);
+    KindUnhandledException, Exception, Message, Line, CallStack, Method);
 
 const
   cTexts: array[TCrashCaseText] of TAtlasText = (
@@ -166,7 +166,8 @@ const
     (De: 'Ausnahme: '; En: 'Exception: '),
     (De: 'Meldung: '; En: 'Message: '),
     (De: 'Zeile: '; En: 'Line: '),
-    (De: 'Aufrufstapel:'; En: 'Call stack:'));
+    (De: 'Aufrufstapel:'; En: 'Call stack:'),
+    (De: 'Methode: '; En: 'Method: '));
 
 {$SCOPEDENUMS OFF}
 
@@ -287,7 +288,7 @@ begin
   end;
   TFile.WriteAllText(TPath.Combine(Result, cStackName), StackText(ACase), TEncoding.UTF8);
   // Ohne BOM: cmd.exe liest sonst „ï»¿@echo“ als Befehl.
-  TFile.WriteAllBytes(TPath.Combine(Result, cReplayName), TEncoding.ANSI.GetBytes(ReplayScript(ACase)));
+  TFile.WriteAllBytes(TPath.Combine(Result, cReplayName), TEncoding.UTF8.GetBytes(ReplayScript(ACase)));
   // Zuletzt: Ein Ordner gilt erst mit anfrage.json als Fall (Folders).
   TFile.WriteAllText(TPath.Combine(Result, cRequestName), RequestJson(ACase), TEncoding.UTF8);
   Prune(ARoot, cMaxCases);
@@ -391,7 +392,7 @@ begin
     mLines.Append(cTexts[TCrashCaseText.Exception].Text).Append(ACase.ExceptionClass).Append(sLineBreak);
     mLines.Append(cTexts[TCrashCaseText.Message].Text).Append(WithoutUserInfo(ACase.ExceptionMessage))
       .Append(sLineBreak);
-    mLines.Append('Methode: ').Append(ACase.Method).Append(sLineBreak);
+    mLines.Append(cTexts[TCrashCaseText.Method].Text).Append(ACase.Method).Append(sLineBreak);
     if ACase.FileName <> '' then
     begin
       mLines.Append(cTexts[TCrashCaseText.FileText].Text).Append(ACase.FileName).Append(sLineBreak);
@@ -430,7 +431,9 @@ begin
   begin
     mServer := 'AtlasServer';
   end;
+  // cmd.exe liest das Skript zeilenweise in der Codepage der Konsole; ab der zweiten Zeile ist es UTF-8.
   Result := '@echo off' + sLineBreak +
+    'chcp 65001 >nul' + sLineBreak +
     'rem Atlas-Absturzfall nachstellen (#1355): Exit-Code 1 = reproduziert, 0 = nicht reproduziert.' + sLineBreak +
     'cd /d "%~dp0"' + sLineBreak +
     '"' + mServer + '" --replay ' + cRequestName + sLineBreak +

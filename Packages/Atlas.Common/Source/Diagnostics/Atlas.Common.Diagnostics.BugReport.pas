@@ -67,7 +67,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TBugReportText = (WithRealNamesExplicitlyChosen, SourceCodeIsNotPart, Error, TimeMethodDurationMsResult,
-    LogLastLines, AtlasBugReportServer, Created, Anonymized, EffectiveConfiguration, RecentRequests);
+    LogLastLines, AtlasBugReportServer, Created, Anonymized, EffectiveConfiguration, RecentRequests, NoRequests);
 
 const
   cTexts: array[TBugReportText] of TAtlasText = (
@@ -80,7 +80,8 @@ const
     (De: 'Erstellt: '; En: 'Created: '),
     (De: ' · anonymisiert'; En: ' · anonymized'),
     (De: '## Wirksame Konfiguration'; En: '## Effective configuration'),
-    (De: '## Letzte Anfragen (%d)'; En: '## Recent requests (%d)'));
+    (De: '## Letzte Anfragen (%d)'; En: '## Recent requests (%d)'),
+    (De: 'Keine.'; En: 'None.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -143,7 +144,7 @@ begin
   ABuilder.Append(sLineBreak);
   if Length(AInput.Requests) = 0 then
   begin
-    ABuilder.Append('Keine.').Append(sLineBreak);
+    ABuilder.Append(cTexts[TBugReportText.NoRequests].Text).Append(sLineBreak);
   end
   else
   begin

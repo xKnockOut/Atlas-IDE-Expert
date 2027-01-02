@@ -180,6 +180,8 @@ var
 /// </summary>
 procedure OpenFromOverview(ASetting, ASwitch: string); forward;
 
+function NodeOfSetting(const AKey: string): INTAAddInOptions; forward;
+
 /// <summary>Treffer der Suche unter den globalen Server-Einstellungen: Dialog „Weitere globale Einstellungen“ an
 /// der Einstellung APath öffnen (smartIndent.afterEnter u. a. stehen nur dort).</summary>
 procedure OpenGlobalSetting(APath: string);
@@ -365,13 +367,17 @@ begin
 end;
 
 procedure TAtlasAddInOptions.LoadPage(APage: TAtlasSettingsPage);
+var
+  mReveal: Boolean;
 begin
   Inc(FGeneration);
   FPage := APage;
   FPage.Part<TAtlasSettingsGeneralPart>.DefaultServerPath := HookText(Hooks.DefaultServerPath);
   TAtlasPageOptions.ConnectServerVersion(FPage);
-  // „Einstellungen dazu …“ (#628): gewünschte Zeile zeigen.
-  if PendingReveal <> '' then
+  // „Einstellungen dazu …“ (#628): gewünschte Zeile zeigen, nur in ihrem Knoten. Der Dialog kann zuerst einen anderen
+  // anlegen; dessen Seite spränge auf einen verborgenen Unterpunkt.
+  mReveal := (PendingReveal <> '') and ((NodeOfSetting(PendingReveal) as TObject) = Self);
+  if mReveal then
   begin
     FPage.Reveal(PendingReveal);
   end;
@@ -390,9 +396,14 @@ begin
   FLoaded := TAtlasSettings.Stored;
   FPage.LoadFrom(FLoaded);
   // Vorgabe für den Abschnitt eines Moduls (#1455), z. B. „zuordnen …“ aus „Meine Issues“: nach dem Laden.
-  if (PendingReveal <> '') and (PendingArgument <> '') then
+  if mReveal and (PendingArgument <> '') then
   begin
     FPage.Part<TAtlasSettingsSectionsPart>.ShowSettingArgument(PendingReveal, PendingArgument);
+  end;
+  if mReveal then
+  begin
+    PendingReveal := '';
+    PendingArgument := '';
   end;
 end;
 

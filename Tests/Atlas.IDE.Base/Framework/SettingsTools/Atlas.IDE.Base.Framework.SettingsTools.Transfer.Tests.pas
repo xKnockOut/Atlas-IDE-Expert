@@ -113,6 +113,9 @@ type
     /// <summary>#1261: issues.projects geht ebenso als JSON-Liste hin und zurück.</summary>
     [Test]
     procedure TrackerProjectsTravel;
+    /// <summary>#4614: Eine Sicherung kommt mit ihren Makros zurück, nicht mit ausgeschriebenen Pfaden.</summary>
+    [Test]
+    procedure BackupKeepsMacrosAsWritten;
   end;
 
 implementation
@@ -1180,6 +1183,22 @@ begin
   Assert.AreEqual(cList, TextSetting(mAfter.Plugin, 'IssuesProjects'));
   mAfter := TAtlasSettingsTransfer.ResetAreas(FCatalog, State(mSettings, ''), ['issues']);
   Assert.AreEqual('[]', TextSetting(mAfter.Plugin, 'IssuesProjects'));
+end;
+
+procedure TAtlasSettingsTransferTests.BackupKeepsMacrosAsWritten;
+var
+  mSettings: TAtlasPluginSettings;
+  mBackup: TAtlasExportResult;
+  mPreview: TAtlasImportPreview;
+  mAfter: TAtlasSettingsState;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  PutSetting(mSettings, 'WelcomePageQuickActionsConsole', '$(LOCALAPPDATA)\wt.exe');
+  mBackup := TAtlasSettingsTransfer.ExportSettings(FCatalog, State(mSettings, ''), TAtlasExportOptions.ForBackup, Macros());
+  mPreview := TAtlasSettingsTransfer.Preview(FCatalog, State(TAtlasPluginSettings.Defaults, ''),
+    TAtlasSettingsTransfer.ParseFile(mBackup.Text), TAtlasImportOptions.Create(imReplace, nil, Macros()));
+  mAfter := TAtlasSettingsTransfer.Apply(FCatalog, State(TAtlasPluginSettings.Defaults, ''), mPreview);
+  Assert.AreEqual('$(LOCALAPPDATA)\wt.exe', TextSetting(mAfter.Plugin, 'WelcomePageQuickActionsConsole'));
 end;
 
 initialization

@@ -122,6 +122,9 @@ type
     /// <summary>„Datei jetzt prüfen“ (#1744): Vorgabe, Grenzen, Speichern und Laden.</summary>
     [Test]
     procedure CheckFileKeyOption;
+    /// <summary>#4614: Tastenwerte über dem Bereich von TShortCut werden begrenzt.</summary>
+    [Test]
+    procedure EveryShortcutStaysInRange;
   end;
 
   [TestFixture]
@@ -166,6 +169,8 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Settings.Catalog,
+  Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Plugin.Settings.Scopes,
@@ -2563,6 +2568,41 @@ begin
   mLoaded.Load(mStore);
   Assert.AreEqual(0, mLoaded.CheckFileKey, 'leer bleibt leer');
 end;
+procedure TAtlasPluginSettingsTests.EveryShortcutStaysInRange;
+var
+  mCatalog: TAtlasSettingsCatalog;
+  mSettings: TAtlasPluginSettings;
+  mStore, mAfter: IAtlasSettingsStore;
+  mIndex: Integer;
+  mWrong: string;
+begin
+  // Jede Taste der beiden Gruppen über ihren Namen: Eine neue Taste ohne Begrenzung fällt hier auf.
+  mCatalog := TAtlasSettingsCatalog.CreateDefault;
+  try
+    mStore := TAtlasMemorySettingsStore.Create;
+    for mIndex := 0 to mCatalog.Count - 1 do
+    begin
+      if mCatalog[mIndex].Name.EndsWith('Key') then
+      begin
+        mStore.WriteInteger(mCatalog[mIndex].Name, $70000);
+      end;
+    end;
+    mSettings.Load(mStore);
+    mAfter := TAtlasMemorySettingsStore.FromSettings(mSettings);
+    mWrong := '';
+    for mIndex := 0 to mCatalog.Count - 1 do
+    begin
+      if mCatalog[mIndex].Name.EndsWith('Key') and (mAfter.ReadInteger(mCatalog[mIndex].Name, 0) > $FFFF) then
+      begin
+        mWrong := mWrong + mCatalog[mIndex].Name + ' ';
+      end;
+    end;
+  finally
+    mCatalog.Free;
+  end;
+  Assert.AreEqual('', mWrong);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasPluginSettingsTests);
   TDUnitX.RegisterTestFixture(TAtlasSettingsScopesTests);

@@ -70,6 +70,9 @@ type
     /// der Optionsseite, globale ein Feld auf einer Seite des Dialogs „Weitere globale Einstellungen“.</summary>
     [Test]
     procedure EverySettingHasVisiblePlace;
+    /// <summary>#4614: Unterpunkt und Seite zählen mit ihrem deutschen und englischen Namen.</summary>
+    [Test]
+    procedure PlaceCountsInBothLanguages;
   end;
 
   [Category('Atlas.IDE.Base')]
@@ -775,6 +778,28 @@ begin
   mSource.Execute(mUnknown, TAtlasPaletteAction.Open);
   Assert.AreEqual(1, mCalls, 'alter Treffer öffnet nichts');
   mSource.Closed;
+end;
+
+procedure TAtlasSettingsSearchTests.PlaceCountsInBothLanguages;
+var
+  mIndex: Integer;
+  mEnglish: Boolean;
+  mPlace, mMissing: string;
+begin
+  mMissing := '';
+  for mIndex := 0 to FCatalog.Count - 1 do
+  begin
+    for mEnglish := False to True do
+    begin
+      mPlace := FGroups.NodeCaption(FGroups.NodeOf(FCatalog[mIndex].Name), mEnglish) + ' ' +
+        TAtlasSettingsPageNames.Caption(FCatalog[mIndex].Page, mEnglish);
+      if (Trim(mPlace) <> '') and (TAtlasSettingsSearch.Score(FCatalog, FGroups, mIndex, mPlace, '') = 0) then
+      begin
+        mMissing := mMissing + FCatalog[mIndex].Key + ': ' + mPlace + sLineBreak;
+      end;
+    end;
+  end;
+  Assert.AreEqual('', mMissing);
 end;
 
 initialization

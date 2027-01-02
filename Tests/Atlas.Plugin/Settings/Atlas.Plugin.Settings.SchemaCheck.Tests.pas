@@ -27,12 +27,16 @@ type
     procedure ChecksLimitsAndRequired;
     [Test]
     procedure RejectsInvalidJson;
+    /// <summary>#4614: Auch der Ort „Wurzel“ folgt der Sprache.</summary>
+    [Test]
+    procedure RootFollowsTheLanguage;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Plugin.Settings.SchemaCheck;
 
@@ -134,6 +138,21 @@ begin
   Assert.IsFalse(TAtlasSchemaCheck.Validate('[1]', AtlasSchemaJson, 'project', mIssues));
   Assert.IsFalse(TAtlasSchemaCheck.Validate('{}', 'kein Schema', 'project', mIssues));
   Assert.Contains(Joined(mIssues), 'Schema nicht lesbar');
+end;
+
+procedure TAtlasSchemaCheckTests.RootFollowsTheLanguage;
+var
+  mIssues: TArray<string>;
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasTextLanguage.Current;
+  TAtlasTextLanguage.Current := TAtlasLanguage.English;
+  try
+    Assert.IsFalse(TAtlasSchemaCheck.Validate('[1]', AtlasSchemaJson, 'project', mIssues));
+  finally
+    TAtlasTextLanguage.Current := mSaved;
+  end;
+  Assert.AreEqual('(root): not a valid JSON object', mIssues[0]);
 end;
 
 initialization
