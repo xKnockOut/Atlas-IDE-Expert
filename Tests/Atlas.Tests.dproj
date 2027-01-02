@@ -2260,6 +2260,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ServerRequests.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ServerRequests.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SessionTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.Tests.pas"/>
@@ -5806,6 +5808,8 @@
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Crashes.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.DataFlow.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DebugQueries.pas"/>
+        <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.DebugQueries.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.IdeMembers.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeTypes.pas"/>
