@@ -75,10 +75,10 @@ const
   cLeadingWords: array[0..11] of string = ('var', 'const', 'type', 'threadvar', 'resourcestring', 'class', 'strict',
     'private', 'protected', 'public', 'published', 'out');
 
-/// <summary>Beginnt AWord einen Namen?</summary>
+/// <summary>Beginnt AWord einen Namen? Wie im Lexer auch mit Umlaut (#4304).</summary>
 function IsName(const AWord: string): Boolean;
 begin
-  Result := CharInSet(AWord[1], ['A'..'Z', 'a'..'z', '_']);
+  Result := CharInSet(AWord[1], ['A'..'Z', 'a'..'z', '_']) or (Ord(AWord[1]) > 127);
 end;
 
 /// <summary>Letzter Teil eines Namens mit Punkt.</summary>
@@ -176,7 +176,7 @@ procedure TIntroductions.AddKnown(const ALine: string);
 var
   mWord, mPart: string;
 begin
-  for mWord in TBreakingChangeBlocks.Words(LowerCase(ALine)) do
+  for mWord in TBreakingChangeBlocks.Words(AnsiLowerCase(ALine)) do
   begin
     FKnown.Add(mWord);
     for mPart in mWord.Split(['.']) do
@@ -191,7 +191,7 @@ var
   mKey: string;
   mGroups: TArray<Integer>;
 begin
-  mKey := LowerCase(AName);
+  mKey := AnsiLowerCase(AName);
   if FKnown.Contains(mKey) then
   begin
     Exit;
@@ -255,7 +255,7 @@ var
 begin
   ANeed.Group := -1;
   ANeed.Name := '';
-  mKey := LowerCase(AWord);
+  mKey := AnsiLowerCase(AWord);
   if not FGroups.TryGetValue(mKey, mGroups) then
   begin
     Exit(False);
@@ -295,7 +295,7 @@ begin
         begin
           for mPart in [mWord] + mWord.Split(['.']) do
           begin
-            if (Length(Result) < TCommitSplitNeeds.cMaxNames) and mSeen.Add(LowerCase(mPart)) and
+            if (Length(Result) < TCommitSplitNeeds.cMaxNames) and mSeen.Add(AnsiLowerCase(mPart)) and
               AIntroductions.Find(mPart, AGroup, mNeed) then
             begin
               Result := Result + [mNeed];

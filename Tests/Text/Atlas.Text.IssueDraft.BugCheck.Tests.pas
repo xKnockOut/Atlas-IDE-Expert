@@ -361,6 +361,15 @@ begin
     'Die Zwischenüberschrift allein ist kein Schritt');
   Assert.IsTrue(Has(CheckOf('## Schritte' + cLf + '### Erwartet' + cLf + 'a'), TBugCheckKind.MissingSteps),
     'Ein bekannter Abschnitt beendet immer');
+  // Andere übliche Abschnitte ebenso (#4348): Ihr Text ist kein Schritt.
+  Assert.IsTrue(Has(CheckOf('## Schritte' + cLf + '**Umgebung**' + cLf + 'Windows 11' + cLf + cEnd),
+    TBugCheckKind.MissingSteps), 'Umgebung fett');
+  Assert.IsTrue(Has(CheckOf('## Steps' + cLf + '### Additional context' + cLf + 'Windows 11' + cLf + cEnd),
+    TBugCheckKind.MissingSteps), 'tiefer');
+  Assert.AreEqual('## Schritte' + cLf + '1. a' + cLf + '**Umgebung:**' + cLf + 'Windows 11',
+    TBugChecks.WithNumberedSteps('## Schritte' + cLf + 'a' + cLf + '**Umgebung:**' + cLf + 'Windows 11'));
+  Assert.AreEqual(0, Integer(Length(CheckOf('Version 5' + cLf + '## Schritte' + cLf + '**Umgebung einrichten**' + cLf +
+    '1. a' + cLf + cEnd))), 'nur der ganze Name');
 end;
 
 procedure TBugCheckTests.WithNumberedStepsKeepsHeadings;

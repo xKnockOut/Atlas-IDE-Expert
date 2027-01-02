@@ -73,6 +73,10 @@ type
     /// <summary>merge=ours in .git/info/attributes macht aus nicht übernommener Arbeit keine gleichwertige.</summary>
     [Test]
     procedure MergeDriverHidesNoWork;
+    /// <summary>Commit und Revert ändern die Basis beim Zusammenführen nicht, enthalten ist die Arbeit dort trotzdem
+    /// nicht (#4304).</summary>
+    [Test]
+    procedure RevertedWorkIsNotEquivalent;
     /// <summary>log.showSignature, color.diff und column.ui des Benutzers ändern keine Antwort.</summary>
     [Test]
     procedure IgnoresOutputSettings;
@@ -417,6 +421,22 @@ begin
   Git(['config', 'core.attributesFile', TPath.Combine(FRepo, '.git/eigene')]);
   Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Unmerged, Measured('', 'feature/x').State,
     'core.attributesFile');
+end;
+
+procedure TAtlasVcsRealGitTests.RevertedWorkIsNotEquivalent;
+begin
+  if FGit = '' then
+  begin
+    Exit;
+  end;
+  Commit('A.pas', cText.Replace('eins', 'Eins'));
+  Git(['revert', '--no-edit', 'HEAD']);
+  Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Unmerged, Measured('', 'feature/x').State,
+    'zurückgenommen');
+  Commit('A.pas', cText.Replace('eins', 'EINS'));
+  ChangeMain('A.pas', cText.Replace('eins', 'EINS'));
+  Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Equivalent, Measured('', 'feature/x').State,
+    'per Squash gemergt');
 end;
 
 procedure TAtlasVcsRealGitTests.IgnoresOutputSettings;

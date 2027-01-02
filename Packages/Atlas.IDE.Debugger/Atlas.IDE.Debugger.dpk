@@ -498,6 +498,7 @@ contains
   Atlas.IDE.Debugger.Debug.Internals.EventLog in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLog.pas',
   Atlas.IDE.Debugger.Debug.Internals.EventLogFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.pas',
   Atlas.IDE.Debugger.Debug.Internals.EventSites in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.pas',
+  Atlas.IDE.Debugger.Debug.Internals.EventSiteWait in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSiteWait.pas',
   Atlas.IDE.Debugger.Debug.Internals.LogTail in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogTail.pas',
   Atlas.IDE.Debugger.Debug.Internals.MemoryCounters in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryCounters.pas',
   Atlas.IDE.Debugger.Debug.Internals.LeakCapture in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakCapture.pas',

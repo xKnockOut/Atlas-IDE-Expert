@@ -21,6 +21,10 @@ type
     procedure WithoutServiceNothingRuns;
     [Test]
     procedure ServiceAnswersAndTimeoutIsAtLeastTheMinimum;
+    /// <summary>Ungespeicherte Dateien zählen nur unter der Wurzel der Arbeitskopie; ohne Dienst keine (#4304).
+    /// </summary>
+    [Test]
+    procedure UnsavedCountsOnlyInWorkingCopy;
   end;
 
 implementation
@@ -32,7 +36,8 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport,
+  Atlas.Tests.Files;
 
 type
   TFakeVcsService = class(TInterfacedObject, IAtlasVcsService)
@@ -140,6 +145,23 @@ begin
 end;
 
 { TAtlasTrackerVcsTests }
+
+procedure TAtlasTrackerVcsTests.UnsavedCountsOnlyInWorkingCopy;
+var
+  mWindows: TAtlasTrackerWindows;
+begin
+  Assert.IsFalse(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).HasUnsaved(TTestData.Native('C:\Projekt')));
+  mWindows := Default(TAtlasTrackerWindows);
+  mWindows.Services.UnsavedFiles :=
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create(TTestData.Native('C:\Projekt\Src\A.pas'));
+    end;
+  TTrackerTestEnvironment.Use(mWindows);
+  Assert.IsTrue(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).HasUnsaved(TTestData.Native('C:\Projekt')));
+  Assert.IsFalse(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).HasUnsaved(TTestData.Native('C:\Anderes')));
+  Assert.IsFalse(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).HasUnsaved(''), 'keine Arbeitskopie');
+end;
 
 procedure TAtlasTrackerVcsTests.TearDown;
 begin

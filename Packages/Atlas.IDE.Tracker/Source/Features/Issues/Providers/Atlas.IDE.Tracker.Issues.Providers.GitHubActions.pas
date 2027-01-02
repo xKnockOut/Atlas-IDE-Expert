@@ -11,7 +11,8 @@
 ///   status=completed, bei Multibranch dazu branch=&lt;Branch&gt;. Es zählt der erste
 ///   aus dem Repository selbst: Der Filter trifft auch Pull Requests aus Forks.
 ///   Ohne Workflow im Job zählt vom neuesten Commit je Workflow der letzte Lauf und
-///   davon der schlechteste, sonst verdeckte ein beliebiger Workflow den roten Testlauf;
+///   davon der schlechteste, sonst verdeckte ein beliebiger Workflow den roten Testlauf.
+///   Läuft ein Workflow zu ihm noch, zählt sein letzter Lauf auf dem Branch, solange er rot ist;
 ///   übersprungene und neutrale Läufe sagen nichts aus. Workflow = name.
 ///   Nach einer Umbenennung nennt GitHub den neuen Namen, der Job noch den alten;
 ///   dann entscheidet die Kennung des Repositorys.
@@ -59,8 +60,9 @@ type
     class function ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Wie ParseRuns, wenn der Job keinen Workflow nennt: vom neuesten Commit je Workflow der letzte Lauf und
-    /// davon der schlechteste (bei Gleichstand der neueste), mit dem Namen seines Workflows. Übersprungene und neutrale
-    /// Läufe zählen nur, wenn es keine anderen gibt.</summary>
+    /// davon der schlechteste (bei Gleichstand der neueste), mit dem Namen seines Workflows; ein roter Workflow, der
+    /// zum neuesten Commit noch keinen fertigen Lauf hat, zählt mit. Übersprungene und neutrale Läufe zählen nur,
+    /// wenn es keine anderen gibt.</summary>
     class function ParseAllWorkflows(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Kennungen der Artefakte mit Testberichten aus der Antwort von .../artifacts, je Name das neueste (ein
@@ -299,17 +301,34 @@ begin
   end;
 end;
 
-/// <summary>Zum neuesten Commit in ARuns (neueste zuerst) je Workflow der letzte Lauf.</summary>
+/// <summary>Ist ARun fehlgeschlagen?</summary>
+function IsRed(ARun: TJSONObject): Boolean;
+begin
+  Result := OutcomeOfConclusion(TJsonRead.Text(ARun, 'conclusion')) = TAtlasCiOutcome.Failure;
+end;
+
+/// <summary>Zum neuesten Commit in ARuns (neueste zuerst) je Workflow der letzte Lauf. Für Workflows, die zu ihm noch
+/// keinen fertigen Lauf haben, der letzte davor auf demselben Branch, wenn er rot ist: Sonst verschwände der rote Stand
+/// nach jedem Push, bis die Tests durch sind (#4348).</summary>
 function LatestCommitRuns(const ARuns: TArray<TJSONObject>): TArray<TJSONObject>;
 var
   mRun: TJSONObject;
+  mSeen: TArray<TJSONObject>;
+  mLatest: Boolean;
 begin
   Result := nil;
+  mSeen := nil;
   for mRun in ARuns do
   begin
-    if (TJsonRead.Text(mRun, 'head_sha') = TJsonRead.Text(ARuns[0], 'head_sha')) and not HasWorkflow(Result, mRun) then
+    mLatest := TJsonRead.Text(mRun, 'head_sha') = TJsonRead.Text(ARuns[0], 'head_sha');
+    if (mLatest or (TJsonRead.Text(mRun, 'head_branch') = TJsonRead.Text(ARuns[0], 'head_branch'))) and
+      not HasWorkflow(mSeen, mRun) then
     begin
-      Result := Result + [mRun];
+      mSeen := mSeen + [mRun];
+      if mLatest or IsRed(mRun) then
+      begin
+        Result := Result + [mRun];
+      end;
     end;
   end;
 end;

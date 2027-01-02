@@ -94,6 +94,9 @@ const
   /// <summary>Kein Fehler: nicht gestartet, nichts zu tun, abgebrochen oder zurückgenommen.</summary>
   cQuiet = [TAtlasLocalHistoryRestoreEnd.NotStarted, TAtlasLocalHistoryRestoreEnd.NothingToDo,
     TAtlasLocalHistoryRestoreEnd.Cancelled, TAtlasLocalHistoryRestoreEnd.Restored];
+  /// <summary>Der Text nennt nur die Dateien, an denen es lag.</summary>
+  cNamesFiles = [TAtlasLocalHistoryRestoreEnd.FormsOpen, TAtlasLocalHistoryRestoreEnd.ChangedMeanwhile,
+    TAtlasLocalHistoryRestoreEnd.NotKept];
 
 /// <summary>ANames mit Komma, ab cNamesShown gezählt.</summary>
 function NamesText(const ANames: TArray<string>): string;
@@ -173,6 +176,19 @@ begin
     end;
     Result := Result + ' ' + TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.Kept,
       [Length(mNames), NamesText(mNames)]);
+  end;
+end;
+
+/// <summary>Text zu einem Ende AEnding aus cNamesFiles.</summary>
+function FilesTextId(AEnding: TAtlasLocalHistoryRestoreEnd): TAtlasLocalHistoryTextId;
+begin
+  case AEnding of
+    TAtlasLocalHistoryRestoreEnd.FormsOpen:
+      Result := TAtlasLocalHistoryTextId.FormsOpen;
+    TAtlasLocalHistoryRestoreEnd.NotKept:
+      Result := TAtlasLocalHistoryTextId.RestoreNotKept;
+  else
+    Result := TAtlasLocalHistoryTextId.ChangedMeanwhile;
   end;
 end;
 
@@ -353,6 +369,11 @@ function TAtlasLocalHistoryActions.OutcomeText(const AOutcome: TAtlasLocalHistor
   out AIsBad: Boolean): string;
 begin
   AIsBad := not (AOutcome.Ending in cQuiet);
+  if AOutcome.Ending in cNamesFiles then
+  begin
+    Result := TAtlasLocalHistoryTexts.Fmt(FilesTextId(AOutcome.Ending), [NamesText(AOutcome.Files)]);
+    Exit;
+  end;
   case AOutcome.Ending of
     TAtlasLocalHistoryRestoreEnd.NothingToDo:
       Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NothingToRestore, [AOutcome.Stand]),
@@ -365,12 +386,8 @@ begin
       Result := AOutcome.Error;
     TAtlasLocalHistoryRestoreEnd.EntryGone:
       Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.EntryGone);
-    TAtlasLocalHistoryRestoreEnd.FormsOpen:
-      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.FormsOpen, [NamesText(AOutcome.Files)]);
     TAtlasLocalHistoryRestoreEnd.MarkFailed:
       Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.MarkFailed, [AOutcome.Error]);
-    TAtlasLocalHistoryRestoreEnd.ChangedMeanwhile:
-      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ChangedMeanwhile, [NamesText(AOutcome.Files)]);
     TAtlasLocalHistoryRestoreEnd.ApplyFailed:
       Result := FailureText(AOutcome);
   else

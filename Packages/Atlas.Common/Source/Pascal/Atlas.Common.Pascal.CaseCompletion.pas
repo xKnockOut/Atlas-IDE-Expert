@@ -63,8 +63,11 @@ type
     /// <summary>Je Wert aus AValues, ob ALabels ihn nennt, auch über Bereiche ("skCircle..skRect") und
     /// qualifiziert ("TShapeKind.skLine"); False, wenn eine Marke kein Wert aus AValues ist.</summary>
     class function Covered(const AValues, ALabels: TArray<string>; out ACovered: TArray<Boolean>): Boolean; static;
-    /// <summary>Neue Zweige für EditRange; APrefix vor jedem Wert ("TShapeKind." bei {$SCOPEDENUMS ON}). Fehlt
-    /// "end" und folgt nichts, hängt es "end;" an.</summary>
+    /// <summary>Präfix neuer Marken: das der ersten qualifizierten aus ALabels („TFoo.TItem.“), ohne solche
+    /// ADefault.</summary>
+    class function LabelPrefix(const ALabels: TArray<string>; const ADefault: string): string; static;
+    /// <summary>Neue Zweige für EditRange; LabelPrefix mit APrefix vor jedem Wert ("TShapeKind." bei {$SCOPEDENUMS
+    /// ON}). Fehlt "end" und folgt nichts, hängt es "end;" an.</summary>
     class function BranchesText(const ASlot: TCaseBranchSlot; const AMissing: TArray<string>;
       const APrefix, ALineBreak: string): string; static;
     /// <summary>Text für EndInsert, wenn "end" fehlt und Zweige folgen; '' sonst.</summary>
@@ -75,7 +78,8 @@ type
     class function OfPosition(ATree: TSyntaxTree; ACase: TSyntaxNode; out APosition: TTextPosition): Boolean;
       static;
     /// <summary>Zweige "&lt;Wert&gt;: ;" für die Werte aus AValues ohne Marke, in Deklarationsreihenfolge vor dem else
-    /// (AHasElse) bzw. vor dem end. False, wenn nichts fehlt, eine Marke kein Wert ist oder end fehlt.</summary>
+    /// (AHasElse) bzw. vor dem end, mit LabelPrefix und APrefix. False, wenn nichts fehlt, eine Marke kein Wert ist
+    /// oder end fehlt.</summary>
     class function Complete(const AText: string; ATree: TSyntaxTree; ACase: TSyntaxNode;
       const AValues: TArray<string>; const APrefix: string; out AResult: TCaseCompletionEdits): Boolean; static;
   end;
@@ -613,15 +617,36 @@ begin
   Result := True;
 end;
 
+class function TCaseCompletion.LabelPrefix(const ALabels: TArray<string>; const ADefault: string): string;
+var
+  mLabel, mFirst: string;
+begin
+  for mLabel in ALabels do
+  begin
+    mFirst := Trim(mLabel);
+    if Pos('..', mFirst) > 0 then
+    begin
+      mFirst := Trim(Copy(mFirst, 1, Pos('..', mFirst) - 1));
+    end;
+    if mFirst.Contains('.') then
+    begin
+      Exit(Copy(mFirst, 1, LastDelimiter('.', mFirst)));
+    end;
+  end;
+  Result := ADefault;
+end;
+
 class function TCaseCompletion.BranchesText(const ASlot: TCaseBranchSlot; const AMissing: TArray<string>;
   const APrefix, ALineBreak: string): string;
 var
   mIndex: Integer;
+  mPrefix: string;
 begin
   Result := '';
+  mPrefix := LabelPrefix(ASlot.Labels, APrefix);
   for mIndex := 0 to High(AMissing) do
   begin
-    Result := Result + ALineBreak + ASlot.BranchIndent + APrefix + AMissing[mIndex] + ': ';
+    Result := Result + ALineBreak + ASlot.BranchIndent + mPrefix + AMissing[mIndex] + ': ';
     if mIndex = 0 then
     begin
       Result := Result + '$0';
@@ -770,7 +795,7 @@ var
   mSlot: TCaseBranchSlot;
   mAbsent: TArray<string>;
   mAnchor, mBefore: Integer;
-  mLineBreak, mBranches, mValue: string;
+  mLineBreak, mBranches, mPrefix, mValue: string;
 begin
   AResult := Default(TCaseCompletionEdits);
   Result := (ACase <> nil) and OfPosition(ATree, ACase, mOfPos);
@@ -795,10 +820,11 @@ begin
     Exit(False);
   end;
   mLineBreak := TTextLines.LineBreakOf(AText);
+  mPrefix := LabelPrefix(mSlot.Labels, APrefix);
   mBranches := '';
   for mValue in mAbsent do
   begin
-    mBranches := mBranches + mLineBreak + mSlot.BranchIndent + APrefix + mValue + ': ;';
+    mBranches := mBranches + mLineBreak + mSlot.BranchIndent + mPrefix + mValue + ': ;';
   end;
   AResult.Edits := AnchorEdits(mTokens, mAnchor, mBefore, mBranches, mLineBreak + mSlot.CaseIndent);
   AResult.Count := Length(mAbsent);

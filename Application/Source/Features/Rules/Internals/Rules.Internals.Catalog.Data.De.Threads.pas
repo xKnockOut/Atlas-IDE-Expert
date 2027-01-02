@@ -107,13 +107,14 @@ const
     'ändern: Inc, Dec, SetLength, Include, Exclude, FreeAndNil, Insert und Delete. Hat das Feld einen Referenztyp (String, Variant, dynamisches Array, Interface IName, Klasse der Unit oder gängige Klasse d' +
     'er RTL wie TList, TStringList, TDictionary<K, V>), meldet die Regel auch ungeschützte Lesestellen: ein anderer Thread kann den Wert dazwischen ersetzen oder freigeben. Sperren sind TMonitor.Enter/Exit' +
     '(X) (auch auf einem Objekt aus TAtlasSharedLock.New), X.Enter/Leave bzw. Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusive' +
-    'WriteSynchronizer, TLightweightMREW), X.Lock/Unlock, EnterCriticalSection/LeaveCriticalSection(X) und Paare aus der Option lockPairs (als X.M und als Routine M(X)), auch if not TryEnter(X) then Exit u' +
-    'nd der then-Zweig von if TryEnter(X) then (ebenso TryAcquire und TMonitor.Enter(X, Zeitgrenze)); der Bereich reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally-Teil ei' +
-    'nes folgenden try. Bei verschachtelten Sperren zählen alle gehaltenen: Das Feld ist geschützt, wenn eine davon die ist, unter der es sonst geschrieben wird. Konstruktoren, Destruktoren, Klassenmethode' +
-    'n, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das Objekt), ebenso private und geschützte Methoden, die nur sie aufrufen. Eine private oder geschützte Met' +
-    'hode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt, außer eine öffentliche Property liest oder schreibt über sie; Aufrufe aus Konstruktor und Destruktor und Aufrufe ihrer selb' +
-    'st ändern daran nichts. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nic' +
-    'ht betrachtet. Sicherheit mittel.",',
+    'WriteSynchronizer, TLightweightMREW), X.Lock/Unlock, EnterCriticalSection/LeaveCriticalSection(X) und Paare aus der Option lockPairs (als X.M und als Routine M(X)), Methoden der Klasse ohne Argumente,' +
+    ' deren Rumpf nur X sperrt oder freigibt (Lock ruft FLock.Enter), sonst M ohne Empfänger wie Self.M, auch if not TryEnter(X) then Exit und der then-Zweig von if TryEnter(X) then (ebenso TryAcquire und ' +
+    'TMonitor.Enter(X, Zeitgrenze)); der Bereich reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally-Teil eines folgenden try. Bei verschachtelten Sperren zählen alle gehalt' +
+    'enen: Das Feld ist geschützt, wenn eine davon die ist, unter der es sonst geschrieben wird. Konstruktoren, Destruktoren, Klassenmethoden, AfterConstruction und BeforeDestruction zählen nicht (noch bzw' +
+    '. kein anderer Thread sieht das Objekt), ebenso private und geschützte Methoden, die nur sie aufrufen und die von außen nichts erreicht (öffentliche Überladung, message, override, Methode eines Interf' +
+    'aces der Klasse). Eine private oder geschützte Methode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt, außer eine öffentliche Property liest oder schreibt über sie, eine ihrer ' +
+    'Überladungen ist öffentlich, sie behandelt eine Nachricht oder setzt ein Interface der Klasse um; Aufrufe aus Konstruktor und Destruktor und Aufrufe ihrer selbst ändern daran nichts. Ein Feld mit dem ' +
+    'Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel.",',
     '      "options": [',
     '        {',
     '          "name": "lockPairs",',

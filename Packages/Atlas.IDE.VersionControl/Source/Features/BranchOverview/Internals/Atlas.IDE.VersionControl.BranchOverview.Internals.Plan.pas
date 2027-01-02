@@ -28,7 +28,8 @@ type
     /// zuerst.</summary>
     class function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>; static;
     /// <summary>Hauptbranch unter ABranches: AConfigured (Projekt), sonst der übliche Name; Git nimmt ersatzweise den
-    /// entfernten Branch gleichen Namens. '' ohne Treffer; SVN immer ein Pfad.</summary>
+    /// entfernten Branch gleichen Namens. Ohne AConfigured und ohne üblichen Namen der Standardbranch des Servers.
+    /// '' ohne Treffer; SVN immer ein Pfad.</summary>
     class function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
       const ABranches: TArray<TAtlasVcsBranchStatus>): string; static;
     /// <summary>Auswahl „Basis“.</summary>
@@ -82,6 +83,8 @@ const
   /// <summary>Übliche Namen langlebiger Branches; „Gemergte löschen“ lässt sie stehen, auch wenn der Hauptbranch
   /// des Projekts anders heißt.</summary>
   cLongLived: array [0 .. 3] of string = ('main', 'master', 'develop', 'trunk');
+  /// <summary>Üblicher Name des Servers, von dem geklont wurde.</summary>
+  cOrigin = 'origin';
 
 /// <summary>Rang der Anzeige: aktueller Branch, lokale, entfernte. SVN kennt nur Branches auf dem Server.</summary>
 function RankOf(const ABranch: TAtlasVcsBranchStatus): Integer;
@@ -421,6 +424,51 @@ begin
   end;
 end;
 
+/// <summary>Branch AName in ABranches, sonst der erste entfernte dieses Namens; '' ohne.</summary>
+function Named(const ABranches: TArray<TAtlasVcsBranchStatus>; const AName: string): string;
+var
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  Result := '';
+  for mBranch in ABranches do
+  begin
+    if mBranch.Name = AName then
+    begin
+      Exit(AName);
+    end;
+    if (Result = '') and mBranch.Remote and (mBranch.LocalName = AName) then
+    begin
+      Result := mBranch.Name;
+    end;
+  end;
+end;
+
+/// <summary>Standardbranch des Servers in ABranches, zuerst der von origin: der lokale gleichen Namens, sonst der
+/// entfernte; '' ohne.</summary>
+function ServerMain(const ABranches: TArray<TAtlasVcsBranchStatus>): string;
+var
+  mBranch: TAtlasVcsBranchStatus;
+  mLocalName: string;
+begin
+  Result := '';
+  mLocalName := '';
+  for mBranch in ABranches do
+  begin
+    if mBranch.Remote and mBranch.ServerDefault and ((Result = '') or (mBranch.RemoteName = cOrigin)) then
+    begin
+      Result := mBranch.Name;
+      mLocalName := mBranch.LocalName;
+    end;
+  end;
+  for mBranch in ABranches do
+  begin
+    if not mBranch.Remote and (mBranch.LocalName = mLocalName) then
+    begin
+      Result := mBranch.Name;
+    end;
+  end;
+end;
+
 { TAtlasBranchOverviewPlan }
 
 class function TAtlasBranchOverviewPlan.Read(const AVcs: IAtlasVersionControl;
@@ -523,8 +571,6 @@ class function TAtlasBranchOverviewPlan.MainOf(AKind: TAtlasVcsKind; const AConf
   const ABranches: TArray<TAtlasVcsBranchStatus>): string;
 var
   mBase: string;
-  mBranch: TAtlasVcsBranchStatus;
-  mRemote: string;
 begin
   Result := '';
   for mBase in TAtlasVcsBranchNames.Bases(AKind = TAtlasVcsKind.Svn, '', AConfigured) do
@@ -533,22 +579,15 @@ begin
     begin
       Exit(mBase);
     end;
-    mRemote := '';
-    for mBranch in ABranches do
+    Result := Named(ABranches, mBase);
+    if Result <> '' then
     begin
-      if mBranch.Name = mBase then
-      begin
-        Exit(mBase);
-      end;
-      if mBranch.Remote and (mBranch.LocalName = mBase) and (mRemote = '') then
-      begin
-        mRemote := mBranch.Name;
-      end;
+      Exit;
     end;
-    if mRemote <> '' then
-    begin
-      Exit(mRemote);
-    end;
+  end;
+  if (AKind = TAtlasVcsKind.Git) and (Trim(AConfigured) = '') then
+  begin
+    Result := ServerMain(ABranches);
   end;
 end;
 

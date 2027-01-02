@@ -110,8 +110,8 @@ type
     cMaxUndoDepth = Atlas.Plugin.Settings.Values.Editor.cMaxUndoDepth;
     cMinUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMinUndoMaxSizeMb;
     cMaxUndoMaxSizeMb = Atlas.Plugin.Settings.Values.Editor.cMaxUndoMaxSizeMb;
-    cMinNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMinNewCodeDays;
-    cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Editor.cMaxNewCodeDays;
+    cMinNewCodeDays = Atlas.Plugin.Settings.Values.Rules.cMinNewCodeDays;
+    cMaxNewCodeDays = Atlas.Plugin.Settings.Values.Rules.cMaxNewCodeDays;
     cMinTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMinTrendPoints;
     cMaxTrendPoints = Atlas.Plugin.Settings.Values.Welcome.cMaxTrendPoints;
     cMinNotificationEntries = Atlas.Plugin.Settings.Values.General.cMinNotificationEntries;
@@ -473,13 +473,11 @@ type
     /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
     /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
     /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
-    property ProblemsNewCodeBase: string read FEditorInsight.ProblemsNewCodeBase
-      write FEditorInsight.ProblemsNewCodeBase;
-    /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
-    /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
-    /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
-    property ProblemsNewCodeDays: Integer read FEditorInsight.ProblemsNewCodeDays
-      write FEditorInsight.ProblemsNewCodeDays;
+    property ProblemsNewCodeBase: string read FRules.ProblemsNewCodeBase
+      write FRules.ProblemsNewCodeBase;
+    /// <summary>Tage für die Basis days (#2405, problems.newCode.days, 1 bis 365).</summary>
+    property ProblemsNewCodeDays: Integer read FRules.ProblemsNewCodeDays
+      write FRules.ProblemsNewCodeDays;
     /// <summary>Befehle „Tests ausführen“ und „Fehlgeschlagene Tests erneut ausführen“ (#69, Atlas.RunTests,
     /// Atlas.RunFailedTests); aus = Befehle, Code Lens und Lauf nach dem Build verschwinden.</summary>
     property TestRun: Boolean read FBuild.TestRun write FBuild.TestRun;

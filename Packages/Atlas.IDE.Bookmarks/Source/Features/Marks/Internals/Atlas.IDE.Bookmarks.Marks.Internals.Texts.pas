@@ -25,7 +25,8 @@ type
     TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject,
     PathUnknownVariable, NotesLineChanged, NotesConfirmLine, NotesPin, NotesMoveTo, NotesPinOtherProject,
     NotesNoChangedLine, NotesNoOrphans, NotesNoMoves, NotesTodo, NotesIssue, NotesComment, NotesOtherKey,
-    NotesTodoFailed, NotesNoTracker, NotesNoComment, NotesChangedSince, NotesNotSearched);
+    NotesTodoFailed, NotesNoTracker, NotesNoComment, NotesChangedSince, NotesNotSearched, NotesSearching,
+    NotesSearchTooSlow, NotesMovesFound, NotesChooseMove);
 
   TAtlasMarksTexts = class
   public
@@ -132,7 +133,11 @@ const
      'Für %s ist kein Issue-Tracker eingerichtet.',
      'Atlas kann für %s keine Issue-Kommentare schreiben (Issue-Fenster oder Schreibrecht ist aus).',
      'Die Notiz wurde seit dem Weitergeben geändert und bleibt.',
-     'Der Atlas-Server läuft nicht, nach umgezogenen Methoden wurde nicht gesucht.'),
+     'Der Atlas-Server läuft nicht, nach umgezogenen Methoden wurde nicht gesucht.',
+     'Suche nach den Methoden der verwaisten Notizen in %s …',
+     'Der Atlas-Server antwortet zu langsam, die Suche nach umgezogenen Methoden wurde abgebrochen.',
+     'Verwaiste Notizen in %s: neue Stelle gefunden',
+     'Auswählen …'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -222,7 +227,11 @@ const
      'No issue tracker is set up for %s.',
      'Atlas cannot write issue comments for %s (issue window or write access is off).',
      'The note has changed since it was handed over and stays.',
-     'The Atlas server is not running, moved methods were not searched for.'));
+     'The Atlas server is not running, moved methods were not searched for.',
+     'Searching for the methods of the orphaned notes in %s …',
+     'The Atlas server answers too slowly, the search for moved methods was cancelled.',
+     'Orphaned notes in %s: new place found',
+     'Choose …'));
 
 { TAtlasMarksTexts }
 

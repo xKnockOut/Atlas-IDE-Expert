@@ -19,7 +19,7 @@
 /// - Kein Inhalt vor einer Änderung bleibt ohne Stand: Zeigt keiner die bisherige Version, bekommt sie beim Sichern und
 ///   Speichern einen. Beim Öffnen gemerkte Versionen haben bis dahin keinen.
 /// - Fehlt der ganze Ordner (abgezogenes Laufwerk), gilt keine Datei als gelöscht.
-/// Nicht lesbare Dateien (gesperrt) bleiben aus und kommen mit der nächsten Marke.</remarks>
+/// Nicht lesbare Dateien (gesperrt) bleiben aus und kommen mit der nächsten Marke; Missed nennt sie (#4346).</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Internals.Capture;
 
 interface
@@ -71,6 +71,7 @@ type
     /// hinter dem letzten Stand.</summary>
     FFoundUtc: TDateTime;
     FChanged: Boolean;
+    FMissed: TArray<string>;
     /// <summary>Der Vorgang legt für ersetzte Versionen ohne Stand einen an.</summary>
     FShowsReplaced: Boolean;
     /// <summary>Stelle der Datei AFileName in FIndex.Files; -1 ohne.</summary>
@@ -82,8 +83,6 @@ type
     /// <summary>Zeit, ab der ein neuer Zustand der Datei AFileName mit der Schreibzeit AWriteUtc gilt; AFoundUtc, wenn
     /// die nicht stimmen kann.</summary>
     function StartOf(const AFileName: string; const AWriteUtc, AFoundUtc: TDateTime): TDateTime;
-    /// <summary>Liest den Text der Datei; False, wenn sie nicht lesbar, zu groß oder kein Text ist.</summary>
-    class function TryReadText(const AFileName: string; out ABytes: TBytes): Boolean; static;
     /// <summary>Legt ABytes ab und liefert eine Version damit, noch ohne Zeiten.</summary>
     function VersionOf(const AHash: string; const ABytes: TBytes): TAtlasLocalHistoryVersion;
     /// <summary>Hat eine Marke vor AVersion einen anderen Puffertext der Datei AFileName, von der der Verlauf sonst
@@ -146,6 +145,8 @@ type
     property Index: TAtlasLocalHistoryIndex read FIndex;
     /// <summary>Der Vorgang hat den Index geändert.</summary>
     property Changed: Boolean read FChanged;
+    /// <summary>Vorhandene Dateien, deren Inhalt der Vorgang nicht festhalten konnte.</summary>
+    property Missed: TArray<string> read FMissed;
   end;
 
 implementation
@@ -198,6 +199,13 @@ end;
 function TAtlasLocalHistoryStamp.SameAs(const AOther: TAtlasLocalHistoryStamp): Boolean;
 begin
   Result := (Exists = AOther.Exists) and (WriteUtc = AOther.WriteUtc) and (Size = AOther.Size);
+end;
+
+/// <summary>Liest den Text der Datei AFileName; False, wenn sie nicht lesbar, zu groß oder kein Text ist.</summary>
+function TryReadText(const AFileName: string; out ABytes: TBytes): Boolean;
+begin
+  Result := TAtlasTextFile.TryReadAllBytes(AFileName, ABytes) and
+    (Length(ABytes) <= TAtlasLocalHistoryFilter.cMaxFileBytes) and TAtlasLocalHistoryFilter.IsText(ABytes);
 end;
 
 { TAtlasLocalHistoryCapture }
@@ -275,12 +283,6 @@ begin
   Result := TAtlasLocalHistoryModel.FreeTime(FIndex, Result);
 end;
 
-class function TAtlasLocalHistoryCapture.TryReadText(const AFileName: string; out ABytes: TBytes): Boolean;
-begin
-  Result := TAtlasTextFile.TryReadAllBytes(AFileName, ABytes) and
-    (Length(ABytes) <= TAtlasLocalHistoryFilter.cMaxFileBytes) and TAtlasLocalHistoryFilter.IsText(ABytes);
-end;
-
 function TAtlasLocalHistoryCapture.VersionOf(const AHash: string; const ABytes: TBytes): TAtlasLocalHistoryVersion;
 begin
   Result := Default(TAtlasLocalHistoryVersion);
@@ -353,9 +355,13 @@ var
   mHash: string;
 begin
   Result := 0;
-  if not AStamp.Exists or (AStamp.Size > TAtlasLocalHistoryFilter.cMaxFileBytes) or
-    not TryReadText(AFileName, mBytes) then
+  if not AStamp.Exists then
   begin
+    Exit;
+  end;
+  if (AStamp.Size > TAtlasLocalHistoryFilter.cMaxFileBytes) or not TryReadText(AFileName, mBytes) then
+  begin
+    FMissed := FMissed + [AFileName];
     Exit;
   end;
   mKnown := TryKnown(AFileName, mNewest);

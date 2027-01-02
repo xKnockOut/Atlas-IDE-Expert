@@ -6,6 +6,8 @@
 /// - Named nennt die Funktion für das Protokoll. Ein Hänger im modalen Dialog nennt die Funktion, die ihn öffnete.
 /// - Current nennt die Funktion, die für einen Hänger einsteht (Hänger-Sicherung): Arbeit der IDE und die Zeit im
 ///   modalen Dialog gehören keiner. Läuft im Dialog ein eigener Aufruf über TAtlasGuard.Run, gilt wieder dieser.
+/// - InCommand sagt, ob sie in einem ausdrücklichen Befehl des Benutzers läuft (TAtlasCommandScope): Der legt einen
+///   Eintrag „Befehl“ unter seine Funktion. Was in einem modalen Dialog des Befehls läuft, gehört nicht dazu.
 /// Nur der Hauptthread schreibt; in anderen Threads tun Enter und Leave nichts.</remarks>
 unit Atlas.Plugin.Diagnostics.RunningFeature;
 
@@ -23,14 +25,22 @@ type
     cIde = -1;
     // Modaler Dialog: Der Hauptthread wartet auf den Benutzer.
     cModal = -2;
+    // Befehl des Benutzers; die Einträge darüber laufen in ihm.
+    cCommand = -3;
+    // Kein Eintrag.
+    cNone = -4;
   private class var
     FEntries: array[0..cMax - 1] of Integer;
     FDepth: Integer;
     /// <summary>AEntry auflegen; Ergebnis für Leave, -1 in anderen Threads.</summary>
     class function Push(AEntry: Integer): Integer; static;
+    /// <summary>Nimmt den obersten Eintrag AEntry samt allem darüber vom Stapel; ohne ihn geschieht nichts.</summary>
+    class procedure Pop(AEntry: Integer); static;
+    /// <summary>Oberster Eintrag außer Befehlen, mit ASkipModal auch außer modalen Dialogen; cNone ohne.</summary>
+    class function Top(ASkipModal: Boolean): Integer; static;
     /// <summary>Zahl der lesbaren Einträge; tiefere Aufrufe als cMax stehen nicht im Stapel.</summary>
     class function Count: Integer; static;
-    /// <summary>AEntry als Funktion; False für die IDE und den Dialog.</summary>
+    /// <summary>AEntry als Funktion; False für die IDE, den Dialog, den Befehl und cNone.</summary>
     class function ToFeature(AEntry: Integer; out AFeature: TAtlasFeature): Boolean; static;
   public
     /// <summary>Im Hauptthread beginnt AFeature; das Ergebnis geht an Leave.</summary>
@@ -43,6 +53,13 @@ type
     class procedure ModalBegin; static;
     /// <summary>Der zuletzt gemeldete modale Dialog ist zu; ohne ihn geschieht nichts.</summary>
     class procedure ModalEnd; static;
+    /// <summary>Ein Befehl des Benutzers beginnt (Hauptthread).</summary>
+    class procedure CommandBegin; static;
+    /// <summary>Der zuletzt begonnene Befehl ist zu Ende; ohne ihn geschieht nichts.</summary>
+    class procedure CommandEnd; static;
+    /// <summary>Läuft, was gerade den Hauptthread belegt, in einem Befehl des Benutzers? Nicht im modalen Dialog, den
+    /// er geöffnet hat. Aus jedem Thread.</summary>
+    class function InCommand: Boolean; static;
     /// <summary>Funktion, die gerade den Hauptthread belegt; False ohne, während Arbeit der IDE und im modalen Dialog.
     /// Aus jedem Thread.</summary>
     class function Current(out AFeature: TAtlasFeature): Boolean; static;
@@ -113,6 +130,37 @@ begin
 end;
 
 class procedure TAtlasRunningFeature.ModalEnd;
+begin
+  Pop(cModal);
+end;
+
+class procedure TAtlasRunningFeature.CommandBegin;
+begin
+  Push(cCommand);
+end;
+
+class procedure TAtlasRunningFeature.CommandEnd;
+begin
+  Pop(cCommand);
+end;
+
+class function TAtlasRunningFeature.InCommand: Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := Count - 1 downto 0 do
+  begin
+    case FEntries[mIndex] of
+      cCommand:
+        Exit(True);
+      cModal:
+        Exit(False);
+    end;
+  end;
+end;
+
+class procedure TAtlasRunningFeature.Pop(AEntry: Integer);
 var
   mIndex: Integer;
 begin
@@ -122,7 +170,7 @@ begin
   end;
   for mIndex := Count - 1 downto 0 do
   begin
-    if FEntries[mIndex] = cModal then
+    if FEntries[mIndex] = AEntry then
     begin
       FDepth := mIndex;
       Exit;
@@ -130,26 +178,29 @@ begin
   end;
 end;
 
-class function TAtlasRunningFeature.Current(out AFeature: TAtlasFeature): Boolean;
-var
-  mCount: Integer;
-begin
-  AFeature := Low(TAtlasFeature);
-  mCount := Count;
-  Result := (mCount > 0) and ToFeature(FEntries[mCount - 1], AFeature);
-end;
-
-class function TAtlasRunningFeature.Named(out AFeature: TAtlasFeature): Boolean;
+class function TAtlasRunningFeature.Top(ASkipModal: Boolean): Integer;
 var
   mIndex: Integer;
 begin
-  AFeature := Low(TAtlasFeature);
-  mIndex := Count - 1;
-  while (mIndex >= 0) and (FEntries[mIndex] = cModal) do
+  for mIndex := Count - 1 downto 0 do
   begin
-    Dec(mIndex);
+    Result := FEntries[mIndex];
+    if (Result <> cCommand) and not (ASkipModal and (Result = cModal)) then
+    begin
+      Exit;
+    end;
   end;
-  Result := (mIndex >= 0) and ToFeature(FEntries[mIndex], AFeature);
+  Result := cNone;
+end;
+
+class function TAtlasRunningFeature.Current(out AFeature: TAtlasFeature): Boolean;
+begin
+  Result := ToFeature(Top(False), AFeature);
+end;
+
+class function TAtlasRunningFeature.Named(out AFeature: TAtlasFeature): Boolean;
+begin
+  Result := ToFeature(Top(True), AFeature);
 end;
 
 end.

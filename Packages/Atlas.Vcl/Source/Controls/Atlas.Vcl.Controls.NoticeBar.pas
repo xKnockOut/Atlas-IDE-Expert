@@ -16,9 +16,6 @@ uses
   Atlas.Vcl.Controls.EditorBar;
 
 type
-  /// <summary>Klick auf Knopf AButton (Index im Inhalt) des Hinweises mit dem Schlüssel AKey.</summary>
-  TAtlasNoticeClick = reference to procedure(const AKey: string; AButton: Integer);
-
   /// <summary>Leiste mit einem Hinweis; ohne Inhalt leer.</summary>
   TAtlasNoticeBar = class(TAtlasEditorBar)
   private

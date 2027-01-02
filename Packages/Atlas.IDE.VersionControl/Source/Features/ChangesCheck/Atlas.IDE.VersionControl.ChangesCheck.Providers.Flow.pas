@@ -7,6 +7,8 @@
 ///   Fenster; Befunde nennen Statuszeile und Hinweis. Der Commit wartet nie darauf.
 /// - Ist der Server noch nicht da oder lädt er Projekte und Index, wartet der Ablauf und fragt wieder, bis zu einer
 ///   Grenze. Kennt der Server den Lauf nicht mehr, beginnt er einmal von vorn.
+/// - Wer abbricht oder das Projekt wechselt, gibt den Lauf im Server frei (#4346). Zu welcher Arbeitskopie eine
+///   Prüfung gehört, steht erst in der ersten Antwort; bis dahin bleibt sie.
 /// - Die Statuszeile gilt nur für den geprüften Stand. Sie verschwindet, sobald eine Datei der Arbeitskopie gespeichert
 ///   wird, sich ein ungespeicherter Puffer oder auf der Platte eine geänderte Datei ändert, nach einem Commit oder
 ///   Wechsel des Branchs und mit einem Projekt aus einer anderen Arbeitskopie.
@@ -72,8 +74,8 @@ type
     procedure Fail(const AText: string);
     /// <summary>Verwirft Prüfung bzw. Ergebnis und nimmt Statuszeile und Hinweis weg.</summary>
     procedure Drop;
-    /// <summary>Gehört das aktive Projekt nicht mehr zur geprüften Arbeitskopie?</summary>
-    function LeftWorkingCopy: Boolean;
+    /// <summary>Wie Drop; gibt auch den Lauf frei, den der Server noch hält.</summary>
+    procedure Cancel;
     /// <summary>Gilt der geprüfte Stand nicht mehr?</summary>
     function IsStale: Boolean;
     /// <summary>Vergleicht in Abständen Projekt, Puffer und Dateien mit dem geprüften Stand.</summary>
@@ -128,6 +130,51 @@ const
   /// <summary>So lange wartet er auf Projekte und Index, in ms; große Projekte brauchen beim ersten Mal Minuten.
   /// </summary>
   cIndexLimitMs = 600000;
+
+/// <summary>Gibt über AServices den Lauf ARun des Projekts AProject im Server frei; '' tut nichts.</summary>
+procedure Release(const AServices: TAtlasChangesCheckServices; const AProject, ARun: string);
+var
+  mRequest: TAtlasChangesCheckRequest;
+begin
+  if ARun = '' then
+  begin
+    Exit;
+  end;
+  mRequest := Default(TAtlasChangesCheckRequest);
+  mRequest.Folder := AProject;
+  mRequest.Run := ARun;
+  mRequest.Release := True;
+  // Ohne Server gibt es auch den Lauf nicht mehr.
+  AServices.Ask(AServices.Plan.Arguments(mRequest),
+    procedure(AAnswer: string)
+    begin
+      // Nichts zu tun: Der Server hat den Lauf freigegeben oder kannte ihn nicht.
+    end);
+end;
+
+/// <summary>Späte Antwort AJson einer verworfenen Prüfung von AProject: Ihr Lauf wird nicht mehr gebraucht. Den Lauf
+/// ACurrent ersetzt die neue Prüfung selbst.</summary>
+procedure ReleaseDiscarded(const AServices: TAtlasChangesCheckServices; const AProject, AJson, ACurrent: string);
+var
+  mAnswer: TAtlasChangesCheckAnswer;
+begin
+  mAnswer := AServices.Plan.Read(AJson);
+  if (mAnswer.Error = TAtlasChangesCheckError.None) and not mAnswer.Done and (mAnswer.Run <> ACurrent) then
+  begin
+    Release(AServices, AProject, mAnswer.Run);
+  end;
+end;
+
+/// <summary>Gehört das aktive Projekt nicht mehr zur Arbeitskopie, die ARun prüft? Ein anderes Projekt zählt erst,
+/// wenn der Server sie genannt hat.</summary>
+function LeftWorkingCopy(const AServices: TAtlasChangesCheckServices; const ARun: TAtlasChangesCheckRun): Boolean;
+var
+  mProject: string;
+begin
+  mProject := AServices.ActiveProject();
+  Result := not TPathKeys.Same(mProject, ARun.Active) and ((mProject = '') or
+    ((ARun.Result.Root <> '') and not AServices.Plan.Covers(ARun.Result, mProject)));
+end;
 
 { TAtlasChangesCheckFlow }
 
@@ -240,15 +287,25 @@ procedure TAtlasChangesCheckFlow.Send;
 var
   mKeep: IAtlasChangesCheckFlow;
   mNumber: Integer;
+  mProject: string;
 begin
   mKeep := Self;
   mNumber := FNumber;
+  mProject := FRun.Project;
   FRun.Pending := FServices.Ask(FServices.Plan.Arguments(FRun.Request),
     procedure(AAnswer: string)
     begin
-      if (mKeep <> nil) and not FClosed and (mNumber = FNumber) then
+      if (mKeep = nil) or FClosed then
+      begin
+        Exit;
+      end;
+      if mNumber = FNumber then
       begin
         Answered(AAnswer);
+      end
+      else
+      begin
+        ReleaseDiscarded(FServices, mProject, AAnswer, FServerRun);
       end;
     end);
   if not FRun.Pending then
@@ -290,14 +347,21 @@ end;
 procedure TAtlasChangesCheckFlow.Take(const AAnswer: TAtlasChangesCheckAnswer);
 begin
   FRun.Result := FServices.Plan.Joined(FRun.Result, AAnswer);
+  FServerRun := AAnswer.Run;
   if AAnswer.Done then
   begin
     FServerRun := '';
+  end;
+  if LeftWorkingCopy(FServices, FRun) then
+  begin
+    Cancel;
+  end
+  else if AAnswer.Done then
+  begin
     Finish;
   end
   else
   begin
-    FServerRun := AAnswer.Run;
     FRun.Request := FServices.Plan.FollowUp(FRun.Request, AAnswer);
     ShowBusy(TAtlasChangesCheckState.Running);
     Send;
@@ -427,7 +491,7 @@ end;
 
 procedure TAtlasChangesCheckFlow.Fail(const AText: string);
 begin
-  Drop;
+  Cancel;
   FServices.Report(AText);
 end;
 
@@ -439,12 +503,15 @@ begin
   ShowStatus(Default(TAtlasChangesCheckStatus));
 end;
 
-function TAtlasChangesCheckFlow.LeftWorkingCopy: Boolean;
+procedure TAtlasChangesCheckFlow.Cancel;
 var
-  mProject: string;
+  mProject, mRun: string;
 begin
-  mProject := FServices.ActiveProject();
-  Result := not TPathKeys.Same(mProject, FRun.Active) and not FServices.Plan.Covers(FRun.Result, mProject);
+  mProject := FRun.Project;
+  mRun := FServerRun;
+  FServerRun := '';
+  Drop;
+  Release(FServices, mProject, mRun);
 end;
 
 function TAtlasChangesCheckFlow.IsStale: Boolean;
@@ -459,9 +526,9 @@ begin
     Exit;
   end;
   FLookAt := FServices.Ticks() + cLookMs;
-  if LeftWorkingCopy then
+  if LeftWorkingCopy(FServices, FRun) then
   begin
-    Drop;
+    Cancel;
   end
   else if FStatus.State in cFinished then
   begin
@@ -485,6 +552,7 @@ var
   mProject: string;
   mStartedUtc: TDateTime;
   mNumber: Integer;
+  mComplete: Boolean;
   mLook: TAtlasChangesCheckLook;
 begin
   if FLooking then
@@ -499,12 +567,17 @@ begin
   mResult := FRun.Result;
   mProject := FRun.Project;
   mStartedUtc := FRun.StartedUtc;
+  // Der Stempel einer noch unvollständigen Liste wiche am Ende vom fertigen Ergebnis ab (#4346).
+  mComplete := FStatus.State in cFinished;
   FLooking := FServices.Work(
     procedure
     begin
       mLook.Marker := mMarker(mProject);
-      mLook.Stamp := mPlan.Stamp(mResult);
-      mLook.Written := mPlan.AnyWrittenSince(mResult, mStartedUtc);
+      if mComplete then
+      begin
+        mLook.Stamp := mPlan.Stamp(mResult);
+        mLook.Written := mPlan.AnyWrittenSince(mResult, mStartedUtc);
+      end;
     end,
     procedure
     begin
@@ -613,7 +686,7 @@ procedure TAtlasChangesCheckFlow.Click;
 begin
   if FStatus.State in cBusy then
   begin
-    Drop;
+    Cancel;
     Report(TAtlasChangesCheckNews.Cancelled);
   end
   else

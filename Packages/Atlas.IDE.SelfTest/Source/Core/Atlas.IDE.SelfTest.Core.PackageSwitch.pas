@@ -42,9 +42,18 @@ type
 
   /// <summary>Entlädt über TAtlasPackageSystem und merkt sich die Dateien.</summary>
   TAtlasPackageSwitch = class(TInterfacedObject, IAtlasPackageSwitch)
+  private type
+    /// <summary>Entladenes Package, dessen Modul noch nicht wieder angemeldet ist.</summary>
+    TEntry = record
+      FileName: string;
+      /// <summary>Seit dem Entladen schon wieder geladen; es fehlt nur die Anmeldung.</summary>
+      Loaded: Boolean;
+    end;
   private
     FSystem: TAtlasPackageSystem;
-    FFiles: TDictionary<string, string>;
+    FEntries: TDictionary<string, TEntry>;
+    /// <summary>Lädt das Package AEntry von AModuleId, wenn es nicht schon geladen ist; False mit dem Grund.</summary>
+    function TryLoadFile(const AModuleId: string; const AEntry: TEntry; out AError: string): Boolean;
   public
     /// <summary>ASystem: Zugriff auf die Packages.</summary>
     constructor Create(const ASystem: TAtlasPackageSystem);
@@ -75,19 +84,19 @@ constructor TAtlasPackageSwitch.Create(const ASystem: TAtlasPackageSystem);
 begin
   inherited Create;
   FSystem := ASystem;
-  FFiles := TDictionary<string, string>.Create;
+  FEntries := TDictionary<string, TEntry>.Create;
 end;
 
 destructor TAtlasPackageSwitch.Destroy;
 begin
-  FreeAndNil(FFiles);
+  FreeAndNil(FEntries);
   inherited Destroy;
 end;
 
 function TAtlasPackageSwitch.Unload(const AModuleId: string; out AError: string): Boolean;
 var
   mHandle: NativeUInt;
-  mFile: string;
+  mEntry: TEntry;
 begin
   AError := '';
   mHandle := FSystem.HandleOf(AModuleId);
@@ -96,11 +105,12 @@ begin
     AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotFound, [AModuleId]);
     Exit(False);
   end;
-  mFile := FSystem.FileOf(mHandle);
+  mEntry.FileName := FSystem.FileOf(mHandle);
+  mEntry.Loaded := False;
   // Vorher merken: Wirft das Entladen, ist das Package vielleicht trotzdem weg und muss sich laden lassen.
-  FFiles.AddOrSetValue(KeyOf(AModuleId), mFile);
+  FEntries.AddOrSetValue(KeyOf(AModuleId), mEntry);
   FSystem.Unload(mHandle);
-  Result := not FSystem.IsLoaded(mFile);
+  Result := not FSystem.IsLoaded(mEntry.FileName);
   if not Result then
   begin
     // Der Code liegt noch im Speicher, ist aber schon finalisiert: gleich wieder anlaufen lassen.
@@ -111,18 +121,17 @@ begin
   end;
 end;
 
-function TAtlasPackageSwitch.Load(const AModuleId: string; out AError: string): Boolean;
-var
-  mFile: string;
+function TAtlasPackageSwitch.TryLoadFile(const AModuleId: string; const AEntry: TEntry; out AError: string): Boolean;
 begin
   AError := '';
-  if not FFiles.TryGetValue(KeyOf(AModuleId), mFile) then
+  // Ein zweites Laden zählte nur das Handle hoch und riefe kein Register mehr auf.
+  if AEntry.Loaded and FSystem.IsLoaded(AEntry.FileName) then
   begin
-    AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotFound, [AModuleId]);
-    Exit(False);
+    Exit(True);
   end;
   try
-    FSystem.Load(mFile);
+    FSystem.Load(AEntry.FileName);
+    Result := True;
   except
     on E: Exception do
     begin
@@ -130,10 +139,31 @@ begin
       Exit(False);
     end;
   end;
-  FFiles.Remove(KeyOf(AModuleId));
-  Result := FSystem.HandleOf(AModuleId) <> 0;
-  if not Result then
+end;
+
+function TAtlasPackageSwitch.Load(const AModuleId: string; out AError: string): Boolean;
+var
+  mEntry: TEntry;
+begin
+  if not FEntries.TryGetValue(KeyOf(AModuleId), mEntry) then
   begin
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotFound, [AModuleId]);
+    Exit(False);
+  end;
+  if not TryLoadFile(AModuleId, mEntry, AError) then
+  begin
+    Exit(False);
+  end;
+  Result := FSystem.HandleOf(AModuleId) <> 0;
+  if Result then
+  begin
+    FEntries.Remove(KeyOf(AModuleId));
+  end
+  else
+  begin
+    // Der Eintrag bleibt: Der nächste Versuch prüft nur noch die Anmeldung und nennt denselben Grund.
+    mEntry.Loaded := True;
+    FEntries.AddOrSetValue(KeyOf(AModuleId), mEntry);
     AError := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleNotRegistered, [AModuleId]);
   end;
 end;

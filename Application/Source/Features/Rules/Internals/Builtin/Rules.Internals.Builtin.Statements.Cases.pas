@@ -59,6 +59,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.EnumTypes,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Pascal.ConditionalBranches,
@@ -103,17 +104,20 @@ begin
     cTexts[TStatementsCasesText.Title].Text);
 end;
 
-/// <summary>Werte der Aufzählung AContainer (qualifizierter Name) in AOwner, in Deklarationsreihenfolge.</summary>
-function EnumMembers(const AOwner: TUnitIndex; const AContainer: string): TArray<string>;
+/// <summary>Werte der Aufzählung AContainer (qualifizierter Name) in AOwner, in Deklarationsreihenfolge; AScoped:
+/// {$SCOPEDENUMS ON} an der Deklaration.</summary>
+function EnumMembers(const AOwner: TUnitIndex; const AContainer: string; out AScoped: Boolean): TArray<string>;
 var
   mSymbol: TIndexSymbol;
 begin
   Result := nil;
+  AScoped := False;
   for mSymbol in AOwner.Symbols do
   begin
     if (mSymbol.Kind = TIndexSymbolKind.EnumMember) and SameText(mSymbol.Container, AContainer) then
     begin
       Result := Result + [mSymbol.Name];
+      AScoped := mSymbol.ScopedEnum;
     end;
   end;
 end;
@@ -154,14 +158,12 @@ type
     function Chain(ANode: TSyntaxNode; var ANames: TArray<string>): Boolean;
     /// <summary>Unit, in der AType deklariert ist: die geprüfte Datei selbst oder eine aus dem Index.</summary>
     function OwnerUnit(const AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
-    /// <summary>Werte des Aufzählungstyps in Deklarationsreihenfolge; Aliase werden verfolgt.</summary>
-    function EnumValues(AType: TResolvedSymbol; out ATypeName: string): TArray<string>;
+    /// <summary>Werte des Aufzählungstyps in Deklarationsreihenfolge; Aliase werden verfolgt. AType ist danach die
+    /// Aufzählung, AScoped wie bei EnumMembers.</summary>
+    function EnumValues(var AType: TResolvedSymbol; out AScoped: Boolean): TArray<string>;
     /// <summary>Typ des Selektors von ACase, wenn er eine Kette aus Bezeichnern ist und die case-Anweisung einen Platz
     /// für neue Zweige hat.</summary>
     function SelectorType(ACase: TSyntaxNode; out ASlot: TCaseBranchSlot; out AType: TResolvedSymbol): Boolean;
-    /// <summary>Präfix der neuen Marken: bei {$SCOPEDENUMS ON} tragen die vorhandenen Marken den Typnamen, sonst
-    /// leer.</summary>
-    function LabelPrefix(const ALabels: TArray<string>; const ATypeName: string): string;
     /// <summary>Korrektur, die die fehlenden Werte in ACase ergänzt; leer, wenn das nicht geht.</summary>
     function CompletionFixes(ACase: TSyntaxNode; const AValues: TArray<string>;
       const APrefix: string): TArray<TRuleFix>;
@@ -225,13 +227,13 @@ begin
   Result := (FContext.Index <> nil) and FContext.Index.FindFile(AType.FileName, AUnit);
 end;
 
-function TCaseMissingEnumValueScan.EnumValues(AType: TResolvedSymbol; out ATypeName: string): TArray<string>;
+function TCaseMissingEnumValueScan.EnumValues(var AType: TResolvedSymbol; out AScoped: Boolean): TArray<string>;
 var
   mOwner: TUnitIndex;
   mStep: Integer;
 begin
   Result := nil;
-  ATypeName := '';
+  AScoped := False;
   for mStep := 1 to 4 do
   begin
     if not AType.Found or not AType.IsType or not OwnerUnit(AType, mOwner) then
@@ -240,8 +242,7 @@ begin
     end;
     if AType.SymbolKind = TIndexSymbolKind.EnumType then
     begin
-      ATypeName := AType.Name;
-      Exit(EnumMembers(mOwner, AType.QualifiedName));
+      Exit(EnumMembers(mOwner, AType.QualifiedName, AScoped));
     end;
     if (AType.SymbolKind <> TIndexSymbolKind.TypeAlias) or (AType.TypeName = '') or
       not FResolver.ResolveTypeFrom(mOwner, AType.TypeName, AType) then
@@ -270,20 +271,6 @@ begin
   end;
 end;
 
-function TCaseMissingEnumValueScan.LabelPrefix(const ALabels: TArray<string>; const ATypeName: string): string;
-var
-  mLabel: string;
-begin
-  Result := '';
-  for mLabel in ALabels do
-  begin
-    if Pos('.', StringReplace(mLabel, '..', '', [rfReplaceAll])) > 0 then
-    begin
-      Result := ATypeName + '.';
-    end;
-  end;
-end;
-
 function TCaseMissingEnumValueScan.CompletionFixes(ACase: TSyntaxNode; const AValues: TArray<string>;
   const APrefix: string): TArray<TRuleFix>;
 var
@@ -302,21 +289,22 @@ var
   mTypeSymbol: TResolvedSymbol;
   mHasElse: Boolean;
   mSlot: TCaseBranchSlot;
-  mTypeName: string;
+  mScoped: Boolean;
 begin
   mHasElse := (ACase.ChildCount > 0) and (ACase.FindChild(TSyntaxKind.CaseElse) <> nil);
   if (ACase.ChildCount = 0) or (mHasElse and not FRequireElse) or not SelectorType(ACase, mSlot, mTypeSymbol) then
   begin
     Exit;
   end;
-  mValues := EnumValues(mTypeSymbol, mTypeName);
+  mValues := EnumValues(mTypeSymbol, mScoped);
   if (mValues = nil) or not TCaseCompletion.Missing(mValues, mSlot.Labels, mAbsent) or (mAbsent = nil) then
   begin
     Exit;
   end;
   FReport.Add(TTextRange.Create(ACase[0].StartPos, ACase[0].EndPos), cTexts[TStatementsCasesText.Missing].Fmt(
-    [mTypeName, string.Join(', ', mAbsent)]), MissingConfidence(Length(mAbsent), Length(mValues)),
-    CompletionFixes(ACase, mValues, LabelPrefix(mSlot.Labels, mTypeName)));
+    [mTypeSymbol.Name, string.Join(', ', mAbsent)]), MissingConfidence(Length(mAbsent), Length(mValues)),
+    CompletionFixes(ACase, mValues, TEnumTypes.ValuePrefix(FResolver, FContext.Tree, FFileName, ACase[0].EndOffset,
+    mTypeSymbol, mScoped)));
 end;
 
 procedure TCaseMissingEnumValueScan.Visit(ARoot: TSyntaxNode);

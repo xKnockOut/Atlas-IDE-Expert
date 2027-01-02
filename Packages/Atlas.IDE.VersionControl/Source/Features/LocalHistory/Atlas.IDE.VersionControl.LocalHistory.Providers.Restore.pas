@@ -5,6 +5,7 @@
 /// 2. Im Designer offene Formulare melden: Dort ändert Atlas keinen Text.
 /// 3. Vorschau mit den Dateien, die bleiben, wie sie sind.
 /// 4. Marke „vor Rücknahme“ setzen und ihr Ergebnis abwarten; scheitert sie, entscheidet der Benutzer.
+///    Fehlt in ihr eine der Dateien (gesperrt, kein Text), bleibt alles, wie es ist (#4346).
 /// 5. Prüfen, ob sich eine der Dateien seit dem Planen geändert hat; dann bleibt alles, wie es ist.
 /// 6. Anwenden, ohne dass daraus eine Marke „vor Atlas-Umbau“ entsteht. Bricht das mittendrin ab, nennt das Ergebnis,
 ///    wie viele Dateien schon auf dem Stand sind und wie sie zurückgehen.
@@ -18,7 +19,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
-  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   /// <summary>IAtlasLocalHistoryRestoreFlow über den Diensten der Shell; lebt, bis die letzte Antwort da ist.</summary>
@@ -52,6 +54,10 @@ type
     function Possible(const ARun: TRun): Boolean;
     /// <summary>Setzt die Marke „vor Rücknahme“ und wendet nach ihrem Ergebnis an.</summary>
     procedure MarkAndApply(const ARun: TRun);
+    /// <summary>Die Marke ist versucht: wendet an oder endet, je nach ihrem Ergebnis AMark.</summary>
+    procedure Marked(const ARun: TRun; const AMark: TAtlasLocalHistoryOutcome);
+    /// <summary>Betroffene Dateien, die in AMissed stehen.</summary>
+    function NotKept(const ARun: TRun; const AMissed: TArray<string>): TArray<string>;
     /// <summary>Dateien, die jetzt einen anderen Text haben als beim Planen.</summary>
     function Changed(const ARun: TRun): TArray<string>;
     /// <summary>Wendet an, wenn sich seit dem Planen nichts geändert hat, und meldet das Ergebnis.</summary>
@@ -75,7 +81,7 @@ implementation
 
 uses
   Atlas.Text.Names,
-  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
+  Atlas.Text.PathKeys,
   Atlas.IDE.VersionControl.LocalHistory.Contract;
 
 { TAtlasLocalHistoryRestoreFlow }
@@ -237,29 +243,58 @@ begin
   mMark.Text := ARun.Display.MarkText(ARun.Restore.Entry.TimeUtc);
   if not FServices.Access.SetMark(mMark,
     procedure(AOutcome: TAtlasLocalHistoryOutcome)
-    var
-      mGoOn: Boolean;
     begin
       if (mKeep <> nil) and mRun.Display.IsOpen then
       begin
-        mRun.Marked := AOutcome.Error = '';
-        mGoOn := mRun.Marked or mRun.Display.GoOnWithoutMark(AOutcome.Error);
-        if Stays(mRun) then
-        begin
-          if mGoOn then
-          begin
-            Apply(mRun);
-          end
-          else
-          begin
-            Finish(mRun, TAtlasLocalHistoryRestoreEnd.MarkFailed, AOutcome.Error, nil);
-          end;
-        end;
+        Marked(mRun, AOutcome);
       end;
     end) then
   begin
     Finish(mRun, TAtlasLocalHistoryRestoreEnd.NotStarted, '', nil);
   end;
+end;
+
+procedure TAtlasLocalHistoryRestoreFlow.Marked(const ARun: TRun; const AMark: TAtlasLocalHistoryOutcome);
+var
+  mRun: TRun;
+  mGoOn: Boolean;
+  mNotKept: TArray<string>;
+begin
+  mRun := ARun;
+  mRun.Marked := AMark.Error = '';
+  mNotKept := NotKept(mRun, AMark.Missed);
+  mGoOn := mRun.Marked or mRun.Display.GoOnWithoutMark(AMark.Error);
+  if not Stays(mRun) then
+  begin
+    Exit;
+  end;
+  if not mGoOn then
+  begin
+    Finish(mRun, TAtlasLocalHistoryRestoreEnd.MarkFailed, AMark.Error, nil);
+  end
+  else if mRun.Marked and (mNotKept <> nil) then
+  begin
+    Finish(mRun, TAtlasLocalHistoryRestoreEnd.NotKept, '', mNotKept);
+  end
+  else
+  begin
+    Apply(mRun);
+  end;
+end;
+
+function TAtlasLocalHistoryRestoreFlow.NotKept(const ARun: TRun; const AMissed: TArray<string>): TArray<string>;
+begin
+  Result := FilesWhere(ARun,
+    function(ABase: TAtlasLocalHistoryBase): Boolean
+    var
+      mName: string;
+    begin
+      Result := False;
+      for mName in AMissed do
+      begin
+        Result := Result or TPathKeys.Same(mName, ABase.FileName);
+      end;
+    end);
 end;
 
 function TAtlasLocalHistoryRestoreFlow.Changed(const ARun: TRun): TArray<string>;

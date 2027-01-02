@@ -336,8 +336,8 @@ const
     'te zurückgesetzt wird, auch wenn ein zweites Steuerelement zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, d' +
     'er in derselben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen, in Programmen und Bibliotheken alles, was der Hauptblock oder eine von ' +
     'ihm aufgerufene Routine löst, und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt, beim dritten Befund auch eine eigene Methode an WindowProc einer pub' +
-    'lished-Komponente des Formulars oder eines mit Create(Self) angelegten Felds: Sie sterben mit der Klasse). Außerhalb von Packages sprechen die Meldungen vom Programm statt von der IDE. Sicherheit mitt' +
-    'el. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
+    'lished-Komponente des Formulars oder seines Basisformulars oder eines mit Create(Self) angelegten Felds: Sie sterben mit der Klasse). Außerhalb von Packages sprechen die Meldungen vom Programm statt v' +
+    'on der IDE. Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
     '      "options": [',
     '        {',
     '          "name": "guards",',
@@ -386,9 +386,10 @@ const
     'nau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jede Aufrufstelle im Einstiegspunkt, die einen Aufruf aus modalCalls erreic' +
     'ht, mit ihrer kürzesten Kette in der Meldung, auch wenn mehrere Stellen über dieselbe Routine dorthin kommen; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskD' +
     'ialog). Ein Feld, eine Variable oder Eigenschaft mit einem solchen Namen ist kein Aufruf. Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post,' +
-    ' TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis' +
-    ' (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (e' +
-    'in Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (in den Hauptthread einreihen und beim Entladen entfernen) oder vor dem Build.",',
+    ' TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis, auch eine anonyme Methode au' +
+    's einer lokalen Variablen, die sonst nirgends gebraucht wird. Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routin' +
+    'en gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis ' +
+    'fragen (in den Hauptthread einreihen und beim Entladen entfernen) oder vor dem Build.",',
     '      "options": [',
     '        {',
     '          "name": "callbacks",',

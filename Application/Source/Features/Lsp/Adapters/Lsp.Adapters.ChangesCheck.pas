@@ -5,7 +5,8 @@
 ///   Argumente [{"folder": Ordner oder Datei in der Arbeitskopie (Pfad oder URI), "changedLines": nur Befunde in
 ///   geänderten Zeilen (Vorgabe false), "from": "next" aus der letzten Antwort (Vorgabe 0 = neuer Lauf), "budgetMs":
 ///   Zeitgrenze der Scheibe (Vorgabe 2500, höchstens 5000), "run": Kennung des Laufs aus der ersten Antwort (mit
-///   "from" 0: diesen Lauf ersetzen), "texts": [{"file": Pfad oder URI, "text": Text im Editor}] nur mit "from" 0}].
+///   "from" 0: diesen Lauf ersetzen), "texts": [{"file": Pfad oder URI, "text": Text im Editor}] nur mit "from" 0,
+///   "release": nur den Lauf "run" freigeben, ohne zu prüfen (abgebrochen; die Antwort ist leer und "done")}].
 ///   Ein Lauf ermittelt zuerst die geänderten Dateien (git gegen HEAD samt Index und neuen Dateien, svn gegen BASE) und
 ///   prüft dann eine nach der anderen; jeder Aufruf führt ihn fort, bis die Zeitgrenze erreicht ist. Befunde wie bei
 ///   --check &lt;Wurzel&gt; --diff HEAD --include-uncommitted [--changed-lines], ohne die der Baseline; Ablauf und
@@ -185,7 +186,8 @@ begin
   Result.From := Max(0, TJsonRead.IntOr(mArguments, 'from', 0));
   Result.BudgetMs := Max(0, Min(TJsonRead.IntOr(mArguments, 'budgetMs', cDefaultBudgetMs), cMaxBudgetMs));
   Result.Run := TJsonRead.TrimmedText(mArguments, 'run');
-  if Result.From = 0 then
+  Result.Release := TJsonRead.Flag(mArguments, 'release');
+  if (Result.From = 0) and not Result.Release then
   begin
     Result.Texts := TextsOf(mArguments);
   end;

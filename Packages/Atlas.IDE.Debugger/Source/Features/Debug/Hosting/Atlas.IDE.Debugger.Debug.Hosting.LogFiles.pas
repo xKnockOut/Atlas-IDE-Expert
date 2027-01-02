@@ -40,10 +40,11 @@ type
     /// liest dann ihre Logdateien. Threads, die schon laufen, lesen nur noch ihren Rest.</summary>
     procedure StartSession;
     /// <summary>Alle Programme der laufenden Sitzung noch einmal für FollowNew: Liste geändert oder Mitlesen wieder
-    /// eingeschaltet.</summary>
+    /// eingeschaltet. Dateien, die schon jemand mitliest, liest er weiter.</summary>
     procedure Restart;
     /// <summary>Liest ab jetzt die Logdateien der Programme mit, die seit dem letzten Aufruf dazukamen; liefert je
-    /// Datei eine Meldung für das Protokoll.</summary>
+    /// neuer Datei eine Meldung für das Protokoll. Dateien, die nach Restart niemand mehr nennt, werden nicht weiter
+    /// mitgelesen.</summary>
     function FollowNew: TArray<string>;
     /// <summary>Die Sitzung ist beendet: den Rest noch lesen.</summary>
     procedure EndSession;
@@ -159,6 +160,10 @@ begin
       // Der Fehler des Öffnens selbst: Ein zweiter Zugriff könnte auf dem Netzlaufwerk noch einmal so lange hängen.
       AMissing := (Result = nil) and IsMissing(AName, GetLastError);
       TAtlasSharedRead.Identify(Result, AStamp.FileId, AStamp.Written);
+    end,
+    function(const AName: string; out ASight: TAtlasLogSight): Boolean
+    begin
+      Result := TAtlasSharedRead.Look(AName, ASight.Size, ASight.Written);
     end, Integer(GetACP));
 end;
 
@@ -188,7 +193,6 @@ end;
 
 procedure TAtlasIdeDebugLogFiles.Restart;
 begin
-  EndSession;
   FPrograms.Restart;
 end;
 
@@ -200,6 +204,10 @@ begin
   while FPrograms.Next(mProgram) do
   begin
     Result := Result + Follow(mProgram);
+  end;
+  if FReaders <> nil then
+  begin
+    FReaders.KeepOnly(FPrograms.Files);
   end;
 end;
 
@@ -218,7 +226,7 @@ begin
     begin
       Result := Result + [StartText(mFile)];
     end
-    else if FPrograms.AddFile(mFile.FileName) then
+    else if FPrograms.AddFile(mFile.FileName) and not FReaders.Follows(mFile.FileName) then
     begin
       Result := Result + [StartText(mFile)];
       FReaders.Add(NewTail(FDebug, mFile.FileName));

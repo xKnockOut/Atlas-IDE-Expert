@@ -10,7 +10,7 @@ interface
 
 type
   /// <summary>Kennung eines Textes.</summary>
-  TAtlasTrackerCoreTextId = (ProjectMissing, TestNotFound);
+  TAtlasTrackerCoreTextId = (ProjectMissing, TestNotFound, ReadingTests);
 
   /// <summary>Text in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
   TAtlasTrackerCoreTexts = class
@@ -28,9 +28,11 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasTrackerCoreTextId] of string = (
     ('Projekt nicht gefunden: %s',
-     'Testergebnisse: Test nicht gefunden: %s'),
+     'Testergebnisse: Test nicht gefunden: %s',
+     'Testergebnisse: Die Testunits werden noch gelesen, danach geht es weiter mit: %s'),
     ('Project not found: %s',
-     'Test results: test not found: %s'));
+     'Test results: test not found: %s',
+     'Test results: still reading the test units, then continuing with: %s'));
 
 { TAtlasTrackerCoreTexts }
 

@@ -371,6 +371,13 @@ try {
         Add-HelpUnit 'Platform' 'Atlas.IDE.Help.Platform.Topics.Links' @()
     }
 
+    Test-Fails 'Benutzerordner über eine Konstante' "GetEnvironmentVariable(cLocal) – Benutzerordner liefert TAppData.Local/Roaming" {
+        Set-CopyText 'Packages/Atlas.IDE.Help/Source/Foundation/Atlas.IDE.Help.Foundation.Probe.pas' (
+            "unit Atlas.IDE.Help.Foundation.Probe;`r`n`r`ninterface`r`n`r`nfunction Folder: string;`r`n`r`n" +
+            "implementation`r`n`r`nuses`r`n  System.SysUtils;`r`n`r`nconst`r`n  cLocal = 'LOCALAPPDATA';`r`n`r`n" +
+            "function Folder: string;`r`nbegin`r`n  Result := GetEnvironmentVariable(cLocal);`r`nend;`r`n`r`nend.`r`n")
+    }
+
     Test-Fails 'Unit im Package ohne Verwender' 'Atlas.IDE.Base.Settings.Probe hat keinen Verwender im Produktivcode' {
         Add-Unit 'Settings' 'Atlas.IDE.Base.Settings.Probe' @('Atlas.IDE.Base.Foundation.Rules')
     }

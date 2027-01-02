@@ -157,6 +157,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.Activity.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.Banner.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildDesk.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildInbox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildIntake.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.ContextExport.pas"/>
@@ -495,6 +496,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSiteWait.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow.pas"/>

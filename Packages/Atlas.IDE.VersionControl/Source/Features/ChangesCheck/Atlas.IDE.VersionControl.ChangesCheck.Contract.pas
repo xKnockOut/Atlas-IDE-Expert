@@ -86,6 +86,8 @@ type
     From: Integer;
     /// <summary>Kennung des Laufs; mit From 0 der Lauf, den der neue ersetzt. '' ohne.</summary>
     Run: string;
+    /// <summary>Gibt nur den Lauf Run im Server frei, ohne zu prüfen.</summary>
+    Release: Boolean;
     /// <summary>Texte, die der Server nicht kennt; gelten nur mit From 0.</summary>
     Texts: TArray<TAtlasChangesCheckText>;
   end;

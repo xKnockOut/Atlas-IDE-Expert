@@ -129,6 +129,9 @@ type
     /// <summary>Eine volle Ablage steht einmal im Protokoll und stört nicht.</summary>
     [Test]
     procedure ErrorIsLoggedOnce;
+    /// <summary>Was die Ablage nicht festhalten konnte, kommt mit dem nächsten Takt wieder (#4346).</summary>
+    [Test]
+    procedure FailedSaveIsRecordedAgain;
     /// <summary>Während WithoutEditMark setzt ein Umbau keine Marke, auch nicht nach einem Fehler darin zu viel.
     /// </summary>
     [Test]
@@ -644,6 +647,16 @@ begin
   FRecorder.Mark(MarkOf(TAtlasLocalHistoryKind.BuildOk, 'x'), nil);
   Settle;
   Assert.AreEqual('Lokaler Verlauf: voll|', FLog);
+end;
+
+procedure TAtlasLocalHistoryRecorderTests.FailedSaveIsRecordedAgain;
+begin
+  FError := 'voll';
+  Start;
+  Open('A');
+  Save('A');
+  Look;
+  Assert.AreEqual('gespeichert A.pas; gespeichert A.pas', Recorded);
 end;
 
 procedure TAtlasLocalHistoryRecorderTests.WithoutEditMarkIsLimitedToTheCall;

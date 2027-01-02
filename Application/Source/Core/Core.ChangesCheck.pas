@@ -5,7 +5,8 @@
 /// einen Lauf
 /// (Core.ChangesCheck.Run), jede weitere Scheibe führt den mit der Kennung aus der Antwort fort, auch solange er seine
 /// Dateien noch ermittelt. Ein Lauf hält Texte und Baseline im Speicher; deshalb bleibt er nur bis zur letzten Scheibe,
-/// höchstens cMaxRuns auf einmal (ein zweites Fenster, ein abgebrochener Lauf) und ohne Anfrage höchstens cIdleMs.
+/// höchstens cMaxRuns auf einmal (ein zweites Fenster) und bis der Aufrufer ihn mit Release freigibt (abgebrochen,
+/// #4346). Läufe, nach denen cIdleMs niemand gefragt hat, räumt die nächste Anfrage weg.
 /// Danach heißt die Antwort Expired, und der Aufrufer beginnt von vorn. Was er unterscheidet, steht in
 /// TChangesCheckAnswer.Error; nur ein Abbruch kommt als Ausnahme. Der Lauf bleibt dabei erhalten, wenn der Aufrufer
 /// seine Kennung schon hat; nach einem Fehler ist er weg.
@@ -30,7 +31,7 @@ type
   public const
     /// <summary>So viele Läufe bleiben zugleich.</summary>
     cMaxRuns = 2;
-    /// <summary>So lange bleibt ein Lauf ohne Anfrage.</summary>
+    /// <summary>So lange bleibt ein Lauf ohne Anfrage mindestens.</summary>
     cIdleMs = 10 * 60 * 1000;
   private
     FServices: TChangesCheckServices;
@@ -43,6 +44,8 @@ type
     procedure Drop(AIndex: Integer);
     /// <summary>Gibt Läufe frei, nach denen länger niemand gefragt hat.</summary>
     procedure DropIdle;
+    /// <summary>Gibt den Lauf ARun frei; ohne ihn nichts.</summary>
+    procedure Release(const ARun: string);
     /// <summary>Platz des Laufs ARun in FRuns, jetzt der zuletzt benutzte; -1, wenn es ihn nicht gibt.</summary>
     function Find(const ARun: string): Integer;
     /// <summary>Beginnt einen Lauf für ARequest; Platz in FRuns.</summary>
@@ -55,7 +58,8 @@ type
     /// Rechners.</summary>
     constructor Create(const AServices: TChangesCheckServices; const ATicks: TFunc<UInt64> = nil);
     destructor Destroy; override;
-    /// <summary>Beantwortet ARequest; ein Abbruch über ACancellation (nil = nie) kommt als Ausnahme.</summary>
+    /// <summary>Beantwortet ARequest, mit Release leer und fertig; ein Abbruch über ACancellation (nil = nie) kommt als
+    /// Ausnahme.</summary>
     function Check(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken):
       TChangesCheckAnswer;
     /// <summary>Texte der offenen Dokumente ADocuments.</summary>
@@ -166,13 +170,20 @@ begin
   end;
 end;
 
+procedure TCoreChangesCheck.Release(const ARun: string);
+var
+  mSlot: Integer;
+begin
+  mSlot := Find(ARun);
+  if mSlot >= 0 then
+  begin
+    Drop(mSlot);
+  end;
+end;
+
 function TCoreChangesCheck.Start(const ARequest: TChangesCheckRequest): Integer;
 begin
-  Result := Find(ARequest.Run);
-  if Result >= 0 then
-  begin
-    Drop(Result);
-  end;
+  Release(ARequest.Run);
   while FRuns.Count >= cMaxRuns do
   begin
     Drop(0);
@@ -221,6 +232,14 @@ function TCoreChangesCheck.Check(const ARequest: TChangesCheckRequest;
   const ACancellation: IJsonRpcCancellationToken): TChangesCheckAnswer;
 begin
   DropIdle;
+  if ARequest.Release then
+  begin
+    Release(ARequest.Run);
+    Result := Default(TChangesCheckAnswer);
+    Result.Run := ARequest.Run;
+    Result.Done := True;
+    Exit;
+  end;
   if FServices.IndexPending() then
   begin
     Exit(FailureOf(TChangesCheckError.IndexLoading, cTexts[TChangesCheckMessage.IndexLoading].Text));

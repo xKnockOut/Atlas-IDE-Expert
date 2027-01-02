@@ -680,17 +680,18 @@ begin
   // debug.eventLogColors oder debug.eventLog.findOutputSite geändert: neu zeichnen.
   FDirty := True;
   Refresh;
-  if FLogFilesPaused then
+  if FDebug.Session.Active then
   begin
-    FLogFilesPaused := False;
-    if FDebug.Session.Active then
+    if FLogFilesPaused then
     begin
       FLogFiles.Restart;
-      // Zuletzt und gesichert wie in DebugStarted: Scheitert es (Profildatei, Makros), gelten die übrigen
-      // Einstellungen trotzdem.
-      TAtlasGuard.Run(TAtlasFeature.Debugger, FollowLogFiles);
     end;
+    // Auch ohne Pause: War debug.eventLog beim Start der Sitzung aus, liest noch niemand ihre Logdateien. Was schon
+    // gelesen wird, beginnt dabei nicht von vorn. Zuletzt und gesichert wie in DebugStarted: Scheitert es
+    // (Profildatei, Makros), gelten die übrigen Einstellungen trotzdem.
+    TAtlasGuard.Run(TAtlasFeature.Debugger, FollowLogFiles);
   end;
+  FLogFilesPaused := False;
 end;
 
 procedure TAtlasIdeDebugEventLog.ThemeChanged;
