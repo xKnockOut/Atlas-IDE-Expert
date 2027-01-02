@@ -123,6 +123,8 @@ type
     FLines: record
       /// <summary>Schlüssel des Knotens; leer ohne.</summary>
       Key: string;
+      /// <summary>Angefragt, Antwort steht noch aus.</summary>
+      Pending: Boolean;
       /// <summary>Hat der Debugger sie geliefert?</summary>
       Ok: Boolean;
       /// <summary>Die Zeilen.</summary>
@@ -143,6 +145,8 @@ type
     /// <summary>Zeilen-Ansicht: Wert von „.Text“ fehlt noch. Anfragen, bis dahin „wird ausgewertet“; True, wenn
     /// angefragt.</summary>
     function RequestLines(ANode: IAtlasEvalNode): Boolean;
+    /// <summary>Hinweis, dass die Zeilen noch ausgewertet werden.</summary>
+    procedure ShowPending;
     /// <summary>Zeigt den Wert von ANode in der gewählten Ansicht; AOk und ALines aus der Auswertung der
     /// Zeilen.</summary>
     procedure ShowValue(ANode: IAtlasEvalNode; AOk: Boolean; const ALines: string);
@@ -519,11 +523,24 @@ begin
   if Result then
   begin
     FLines.Key := ANode.Key;
+    FLines.Pending := True;
     FLines.Ok := False;
     FLines.Text := '';
-    FShown.Valid := False;
-    FMemo.Text := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
+    ShowPending;
     FHooks.Lines(ANode);
+  end;
+end;
+
+procedure TAtlasEvalDetailPanel.ShowPending;
+var
+  mText: string;
+begin
+  FShown.Valid := False;
+  mText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
+  // Refresh kommt nach jeder Zeitscheibe: nicht jedes Mal neu setzen.
+  if FMemo.Text <> mText then
+  begin
+    FMemo.Text := mText;
   end;
 end;
 
@@ -557,7 +574,14 @@ begin
   mNeedsLines := (mNode <> nil) and (FView = TAtlasEvalView.Lines) and (mNode.State = TAtlasEvalState.Value);
   if mNeedsLines and (mNode.Key = FLines.Key) then
   begin
-    ShowValue(mNode, FLines.Ok, FLines.Text);
+    if FLines.Pending then
+    begin
+      ShowPending;
+    end
+    else
+    begin
+      ShowValue(mNode, FLines.Ok, FLines.Text);
+    end;
   end
   else if not (mNeedsLines and RequestLines(mNode)) then
   begin
@@ -594,12 +618,14 @@ begin
   FViewButtons[AView].Down := True;
   // Neu fragen: „.Text“ kann sich seit dem letzten Mal geändert haben.
   FLines.Key := '';
+  FLines.Pending := False;
   ShowSelected;
 end;
 
 procedure TAtlasEvalDetailPanel.SetLines(const AKey: string; AOk: Boolean; const AText: string);
 begin
   FLines.Key := AKey;
+  FLines.Pending := False;
   FLines.Ok := AOk;
   FLines.Text := AText;
   ShowSelected;
@@ -608,6 +634,7 @@ end;
 procedure TAtlasEvalDetailPanel.InvalidateLines;
 begin
   FLines.Key := '';
+  FLines.Pending := False;
   FLines.Text := '';
 end;
 

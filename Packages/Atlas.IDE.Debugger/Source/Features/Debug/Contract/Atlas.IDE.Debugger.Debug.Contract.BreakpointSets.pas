@@ -145,6 +145,10 @@ type
     function NamesAt(APlaces: TStrings; const AFileName: string; ALine: Integer): TArray<string>;
     /// <summary>Orte veraltet?</summary>
     function PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean;
+    /// <summary>Namen aus AUnusable (unlesbare Satzdateien in AFolder), die noch nicht in AKnown stehen; AKnown enthält
+    /// danach für AFolder genau AUnusable, eine reparierte Datei meldet sich also beim nächsten Schaden wieder.</summary>
+    function NotYetReported(AKnown: TStrings; const AFolder: string;
+      const AUnusable: TArray<string>): TArray<string>;
   end;
 
 implementation

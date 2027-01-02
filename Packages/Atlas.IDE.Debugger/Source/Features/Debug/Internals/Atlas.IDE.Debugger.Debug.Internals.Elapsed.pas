@@ -21,6 +21,8 @@ type
     cStepThresholdMicros = 1000;
   private
     FEntries: TArray<TAtlasElapsedEntry>;
+    /// <summary>Gab es in dieser Sitzung schon einen Halt? FLastFile ist auch nach einem Halt ohne Quelltext leer.</summary>
+    FStopped: Boolean;
     FLastFile: string;
     FLastLine: Integer;
     FShown: Boolean;
@@ -44,8 +46,8 @@ type
     /// <summary>„+124 ms“, „+&lt;1 ms“, „+12 s“, „+2 min 5 s“.</summary>
     class function Format(AMicros: Int64): string; static;
     /// <summary>Zeile im Verlauf: „+124 ms  Unit1.pas 117 → 123“, über Dateien „Unit1.pas 117 → Unit2.pas 40“,
-    /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1).</summary>
-    class function HistoryLine(const AEntry: TAtlasElapsedEntry): string; static;
+    /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1); ANoSource steht für einen Halt ohne Quelltext.</summary>
+    class function HistoryLine(const AEntry: TAtlasElapsedEntry; const ANoSource: string): string; static;
   end;
 
 implementation
@@ -72,6 +74,7 @@ end;
 procedure TAtlasElapsed.Clear;
 begin
   FEntries := nil;
+  FStopped := False;
   FLastFile := '';
   FLastLine := -1;
   FShown := False;
@@ -86,6 +89,7 @@ begin
   begin
     mEntry.Micros := AMicros;
   end;
+  mEntry.FromStop := FStopped;
   mEntry.FromFile := FLastFile;
   mEntry.FromLine := FLastLine;
   mEntry.ToFile := AFile;
@@ -97,6 +101,7 @@ begin
   begin
     SetLength(FEntries, cMaxEntries);
   end;
+  FStopped := True;
   FLastFile := AFile;
   FLastLine := ALine;
   FShown := (AFile <> '') and (ALine >= 0) and Shown(mEntry.Micros, AAtBreakpoint);
@@ -155,24 +160,29 @@ begin
     ' s';
 end;
 
-class function TAtlasElapsed.HistoryLine(const AEntry: TAtlasElapsedEntry): string;
+class function TAtlasElapsed.HistoryLine(const AEntry: TAtlasElapsedEntry; const ANoSource: string): string;
 var
-  mTarget: string;
+  mFrom, mTarget: string;
 begin
-  mTarget := IntToStr(AEntry.ToLine + 1);
-  if (AEntry.FromFile = '') or not TPathKeys.Same(AEntry.FromFile, AEntry.ToFile) then
+  mTarget := ANoSource;
+  if AEntry.ToFile <> '' then
   begin
-    mTarget := ExtractFileName(AEntry.ToFile) + ' ' + mTarget;
+    mTarget := IntToStr(AEntry.ToLine + 1);
+    if (AEntry.FromFile = '') or not TPathKeys.Same(AEntry.FromFile, AEntry.ToFile) then
+    begin
+      mTarget := ExtractFileName(AEntry.ToFile) + ' ' + mTarget;
+    end;
   end;
-  if AEntry.FromFile = '' then
+  mFrom := '';
+  if AEntry.FromFile <> '' then
   begin
-    Result := Format(AEntry.Micros) + '  → ' + mTarget;
+    mFrom := ExtractFileName(AEntry.FromFile) + ' ' + IntToStr(AEntry.FromLine + 1) + ' ';
   end
-  else
+  else if AEntry.FromStop then
   begin
-    Result := Format(AEntry.Micros) + '  ' + ExtractFileName(AEntry.FromFile) + ' ' + IntToStr(AEntry.FromLine + 1) +
-      ' → ' + mTarget;
+    mFrom := ANoSource + ' ';
   end;
+  Result := Format(AEntry.Micros) + '  ' + mFrom + '→ ' + mTarget;
 end;
 
 end.

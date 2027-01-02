@@ -453,6 +453,8 @@ begin
   FBox := Default(TAtlasLeakCapture);
   FCapture := Default(TAtlasLeakCapture);
   FCaptureProject := '';
+  // Sonst stünde beim nächsten Start noch die alte Zahl über dem leeren Baum (Refresh setzt nur einen leeren neu).
+  FStatus := '';
   FEntries := nil;
   FPlaces := nil;
   FHistory := Default(TAtlasLeakHistory);

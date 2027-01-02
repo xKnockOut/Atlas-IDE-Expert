@@ -180,7 +180,11 @@ begin
     begin
       if FOwner.FPickFlag then
       begin
-        FOwner.FThreadsInSource.ToggleFlag(FOwner.FStacks[mThread]);
+        // Das Programm kann bei offenem Menü weitergelaufen sein: Dann sind die Stapel weg.
+        if (mThread >= 0) and (mThread <= High(FOwner.FStacks)) then
+        begin
+          FOwner.FThreadsInSource.ToggleFlag(FOwner.FStacks[mThread]);
+        end;
       end
       else
       begin
@@ -419,7 +423,15 @@ begin
       AFrame.OnFilter :=
         procedure
         begin
-          Rebuild('');
+          // Ohne Halt gibt es keine Stapel; der Hinweis „läuft“ bleibt stehen.
+          if TAtlasIdeDebugSession.StoppedThread = nil then
+          begin
+            ShowRunning;
+          end
+          else
+          begin
+            Rebuild('');
+          end;
         end;
       AddFlagMenu(AFrame);
     end;

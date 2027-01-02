@@ -48,6 +48,8 @@ type
     procedure DropsKeywordsAndSnippets;
     [Test]
     procedure HandlerKeepsStoreUnchanged;
+    [Test]
+    procedure LineBreakInExpressionKeepsCaret;
   end;
 
 implementation
@@ -247,6 +249,20 @@ begin
   end;
   Assert.IsTrue(FStore.TryGet(mUri, mDocument));
   Assert.AreEqual(cUnitText, mDocument.Text, 'Dokumentspeicher unverändert');
+end;
+
+procedure TLspExpressionCompletionTests.LineBreakInExpressionKeepsCaret;
+var
+  mAnswer: TJSONObject;
+begin
+  // \r\n wird im Dokument ein Leerzeichen; die Schreibmarke zählt danach eine Stelle weniger.
+  mAnswer := Ask(15, '1 +\r\nKunde.Na');
+  try
+    Assert.AreEqual('Na', mAnswer.GetValue<string>('prefix'));
+    Assert.IsTrue(Pos(',Name,', Labels(mAnswer)) > 0, mAnswer.ToJSON);
+  finally
+    mAnswer.Free;
+  end;
 end;
 
 end.

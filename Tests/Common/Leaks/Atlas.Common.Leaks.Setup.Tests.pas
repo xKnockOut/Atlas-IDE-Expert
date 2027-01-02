@@ -74,6 +74,10 @@ type
     procedure KeepsLineBreakStyle;
     [Test]
     procedure MainScanFindsBlockAfterRoutines;
+    [Test]
+    procedure SimplePlanWithCodeBehindBegin;
+    [Test]
+    procedure CommentBehindBeginStays;
   end;
 
 implementation
@@ -518,6 +522,32 @@ begin
   Assert.AreEqual(1, mScan.FirstEntry.Line);
   Assert.AreEqual(5, mScan.FirstEntry.Character);
   Assert.IsFalse(mScan.FirstEntryStartsLine);
+end;
+
+procedure TLeakSetupTests.SimplePlanWithCodeBehindBegin;
+var
+  mText: string;
+  mState: TLeakSetupState;
+  mPlan: TLeakSetupPlan;
+begin
+  // Der Code hinter begin darf nicht vor der Einfügung stehen, end. nicht erst recht.
+  mText := 'program App;' + cBreak + 'begin Run; end.';
+  mPlan := TLeakSetup.Plan(TLeakSetup.Analyze(Input(mText), FFiles), mText, TLeakManager.None, False);
+  mText := Applied(mText, mPlan);
+  Assert.AreEqual('program App;' + cBreak + 'begin' + cBreak + '  {$IFDEF DEBUG}' + cBreak + '  ' +
+    TLeakSetup.cReportLine + cBreak + '  {$ENDIF}' + cBreak + ' Run; end.', mText);
+  mState := TLeakSetup.Analyze(Input(mText), FFiles);
+  Assert.AreEqual(4, mState.ReportLine);
+  Assert.IsTrue(mState.ReportDebugOnly);
+end;
+
+procedure TLeakSetupTests.CommentBehindBeginStays;
+var
+  mText: string;
+begin
+  mText := 'program App;' + cBreak + 'begin // Start' + cBreak + '  Run;' + cBreak + 'end.';
+  mText := Applied(mText, TLeakSetup.Plan(TLeakSetup.Analyze(Input(mText), FFiles), mText, TLeakManager.None, False));
+  Assert.IsTrue(Pos('begin // Start' + cBreak + '  {$IFDEF DEBUG}' + cBreak, mText) > 0, mText);
 end;
 
 initialization

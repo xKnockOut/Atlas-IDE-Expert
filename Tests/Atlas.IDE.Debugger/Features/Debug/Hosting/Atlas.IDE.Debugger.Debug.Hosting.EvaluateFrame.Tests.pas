@@ -41,6 +41,8 @@ type
     procedure ButtonOrder;
     [Test]
     procedure TableButtonFollowsHook;
+    [Test]
+    procedure LinesStayPendingUntilAnswer;
   end;
 
 implementation
@@ -54,6 +56,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels,
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame,
   Atlas.Tests.DebugLogic;
 
@@ -350,6 +353,48 @@ begin
     Assert.IsFalse(mFrame.Detail.TableButton.Visible, 'Hook gelöscht: Knopf weg');
   finally
     mHost.Free;
+  end;
+end;
+
+procedure TAtlasDebugEvaluateFrameTests.LinesStayPendingUntilAnswer;
+var
+  mHost: TForm;
+  mFrame: TAtlasDebugEvaluateFrame;
+  mList: IAtlasEvalList;
+  mNode: IAtlasEvalNode;
+  mAsked: Integer;
+  mPending: string;
+begin
+  mAsked := 0;
+  mList := TAtlasEvalList.Create;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
+    mFrame.Parent := mHost;
+    mFrame.HandleNeeded;
+    mFrame.Hooks.Lines :=
+      procedure(ANode: IAtlasEvalNode)
+      begin
+        Inc(mAsked);
+      end;
+    mNode := mList.Add('S');
+    mList.SetResult(mNode, True, '''a''');
+    mFrame.SetList(mList);
+    mFrame.Select(mNode.Key);
+    mFrame.Detail.SetView(TAtlasEvalView.Lines);
+    mPending := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
+    Assert.AreEqual(mPending, string(mFrame.Detail.Memo.Text));
+    mFrame.Refresh;
+    Assert.AreEqual(mPending, string(mFrame.Detail.Memo.Text), 'andere Zeilen neu gezeichnet, noch keine Antwort');
+    Assert.AreEqual(1, mAsked, 'nicht erneut gefragt');
+    mFrame.Detail.SetLines(mNode.Key, True, '''eins''#13#10''zwei''');
+    Assert.AreEqual('eins' + sLineBreak + 'zwei', string(mFrame.Detail.Memo.Text));
+  finally
+    mHost.Free;
+    mNode := nil;
+    mList := nil;
+    mPending := '';
   end;
 end;
 

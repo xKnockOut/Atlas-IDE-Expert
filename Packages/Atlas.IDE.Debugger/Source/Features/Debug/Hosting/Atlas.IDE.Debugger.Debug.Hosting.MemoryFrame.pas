@@ -62,6 +62,9 @@ type
     FControls: TControls;
     FEvents: TEvents;
     FTimeline: IAtlasMemoryTimeline;
+    FMeasuring: Boolean;
+    /// <summary>Setter für Measuring.</summary>
+    procedure SetMeasuring(AValue: Boolean);
     /// <summary>Füllt die Auswahl der Reihen einmal.</summary>
     procedure FillSeries;
     /// <summary>Zeigt die aktuellen Werte und den Zuwachs im gewählten Bereich.</summary>
@@ -88,6 +91,9 @@ type
     procedure Refresh;
     /// <summary>Bereich „Objekte zählen“ zeigen oder verbergen (debug.memoryTimeline.objectCount).</summary>
     procedure ShowObjectCount(AVisible: Boolean);
+    /// <summary>Wird gerade gemessen? Sonst ist der Knopf „Marke setzen“ gesperrt: Nach dem Ende der Sitzung gibt es keine
+    /// Messung mehr, zu der die Marke gehörte.</summary>
+    property Measuring: Boolean read FMeasuring write SetMeasuring;
     /// <summary>Linie.</summary>
     property Chart: TAtlasDebugMemoryChart read FControls.Chart;
     /// <summary>Auswahl der Reihe.</summary>
@@ -289,6 +295,7 @@ begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
   Name := '';
+  FMeasuring := True;
   CreateTopBar(Self);
   mHint := AddBottomLabel(Self, cOrderHint, TAtlasMemoryStrings.Text(TAtlasMemoryTextId.MemoryRangeHint));
   TAtlasUiTheme.UseFontColor(mHint, clGrayText);
@@ -368,7 +375,7 @@ begin
   end;
   FControls.CopyCsv.Enabled := mHas;
   FControls.Clear.Enabled := mHas;
-  FControls.Mark.Enabled := mHas;
+  FControls.Mark.Enabled := mHas and FMeasuring;
 end;
 
 procedure TAtlasDebugMemoryFrame.SeriesChange(Sender: TObject);
@@ -407,6 +414,15 @@ end;
 procedure TAtlasDebugMemoryFrame.ChartSelection(Sender: TObject);
 begin
   UpdateLabels;
+end;
+
+procedure TAtlasDebugMemoryFrame.SetMeasuring(AValue: Boolean);
+begin
+  if AValue <> FMeasuring then
+  begin
+    FMeasuring := AValue;
+    UpdateLabels;
+  end;
 end;
 
 procedure TAtlasDebugMemoryFrame.SetTimeline(ATimeline: IAtlasMemoryTimeline);

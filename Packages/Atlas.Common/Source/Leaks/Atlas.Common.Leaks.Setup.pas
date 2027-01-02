@@ -419,6 +419,20 @@ begin
   end;
 end;
 
+/// <summary>Einfügung von ALines am Anfang des Hauptblocks: in der Zeile nach begin, oder direkt dahinter, wenn dort noch
+/// Code folgt (begin Run; end.).</summary>
+function MainEdit(const AScan: TLeakMainScan; const ALines: TArray<string>; const ABreak: string): TLeakSetupEdit;
+begin
+  if AScan.CodeBehindBegin >= 0 then
+  begin
+    Result := Edit(AScan.MainBegin, AScan.CodeBehindBegin, ABreak + DebugBlock(ALines, '  ', ABreak));
+  end
+  else
+  begin
+    Result := Edit(AScan.MainBegin + 1, 0, DebugBlock(ALines, '  ', ABreak));
+  end;
+end;
+
 /// <summary>Einfügung der Unit vor dem ersten Eintrag im uses.</summary>
 function UsesEdit(const AScan: TLeakMainScan; const AName, ABreak: string): TLeakSetupEdit;
 var
@@ -471,7 +485,7 @@ begin
   mLines := MainLines(AState, AManager, AFileReport);
   if (Length(mLines) > 0) and (mScan.MainBegin >= 0) then
   begin
-    Result.Edits := Result.Edits + [Edit(mScan.MainBegin + 1, 0, DebugBlock(mLines, '  ', mBreak))];
+    Result.Edits := Result.Edits + [MainEdit(mScan, mLines, mBreak)];
   end;
   if (AManager <> TLeakManager.None) and (AState.UsesManager = TLeakManager.None) and mScan.UsesFound and
     (mScan.EntryCount > 0) then

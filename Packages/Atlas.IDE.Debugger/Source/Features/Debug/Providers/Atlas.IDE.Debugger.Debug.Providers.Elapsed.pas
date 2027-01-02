@@ -13,7 +13,7 @@ type
     /// <inheritdoc/>
     function NewElapsed: IAtlasElapsed;
     /// <inheritdoc/>
-    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
+    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry; const ANoSource: string): string;
   end;
 
 implementation
@@ -28,9 +28,9 @@ begin
   Result := TAtlasElapsed.Create;
 end;
 
-function TAtlasDebugElapsedLogic.ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
+function TAtlasDebugElapsedLogic.ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry; const ANoSource: string): string;
 begin
-  Result := TAtlasElapsed.HistoryLine(AEntry);
+  Result := TAtlasElapsed.HistoryLine(AEntry, ANoSource);
 end;
 
 end.

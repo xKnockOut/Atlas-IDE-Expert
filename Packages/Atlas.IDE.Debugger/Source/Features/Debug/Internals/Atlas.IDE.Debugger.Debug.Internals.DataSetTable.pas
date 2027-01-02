@@ -539,22 +539,6 @@ begin
   end;
 end;
 
-class function TAtlasDataSetTable.MoveTo(const AExpression: string; const AInfo: TAtlasDataSetInfo; ARecNo: Int64;
-  const AContext: TAtlasVisualizerContext; out AMessage: string): Boolean;
-var
-  mMoved: Int64;
-begin
-  AMessage := '';
-  Result := AInfo.CanMoveCursor and EvalInt(AContext, MoveByExpression(AExpression, ARecNo - AInfo.RecNo),
-    TAtlasVisualizerEvaluation.Calls, mMoved);
-  if Result and (mMoved <> ARecNo - AInfo.RecNo) then
-  begin
-    // Weniger Datensätze als erwartet (gefiltert, gelöscht): zurück an den Ausgangspunkt.
-    EvalInt(AContext, MoveByExpression(AExpression, -mMoved), TAtlasVisualizerEvaluation.Calls, mMoved);
-    Result := False;
-  end;
-end;
-
 const
   // Ausdrücke bzw. Teile davon in den Gründen (Delphi-Syntax, nicht übersetzt).
   cReadBack = 'AsString = ';
@@ -568,6 +552,35 @@ begin
   if Trim(AText) <> '' then
   begin
     Result := AStep + ': ' + Trim(AText);
+  end;
+end;
+
+class function TAtlasDataSetTable.MoveTo(const AExpression: string; const AInfo: TAtlasDataSetInfo; ARecNo: Int64;
+  const AContext: TAtlasVisualizerContext; out AMessage: string): Boolean;
+var
+  mMoved: Int64;
+  mStep, mText: string;
+begin
+  AMessage := '';
+  if not AInfo.CanMoveCursor then
+  begin
+    AMessage := StepFailed(cNoCursorStep, AInfo.State);
+    Exit(False);
+  end;
+  mStep := MoveByExpression(AExpression, ARecNo - AInfo.RecNo);
+  Result := EvalText(AContext, mStep, TAtlasVisualizerEvaluation.Calls, mText) and
+    TAtlasVisualizerFormat.ParseInteger(mText, mMoved);
+  if not Result then
+  begin
+    AMessage := StepFailed(mStep, mText);
+    Exit;
+  end;
+  if mMoved <> ARecNo - AInfo.RecNo then
+  begin
+    // Weniger Datensätze als erwartet (gefiltert, gelöscht): zurück an den Ausgangspunkt.
+    AMessage := Format('%s = %d', [mStep, mMoved]);
+    EvalInt(AContext, MoveByExpression(AExpression, -mMoved), TAtlasVisualizerEvaluation.Calls, mMoved);
+    Result := False;
   end;
 end;
 

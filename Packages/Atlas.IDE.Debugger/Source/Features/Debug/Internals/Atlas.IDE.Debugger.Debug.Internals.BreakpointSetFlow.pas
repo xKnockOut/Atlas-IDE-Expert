@@ -34,6 +34,10 @@ type
     class function NamesAt(APlaces: TStrings; const AFileName: string; ALine: Integer): TArray<string>; static;
     /// <summary>Stellen neu lesen: noch keine (AHave = False) oder älter als AMaxAgeMs.</summary>
     class function PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean; static;
+    /// <summary>Namen aus AUnusable (unlesbare Satzdateien in AFolder), die noch nicht in AKnown stehen; AKnown enthält
+    /// danach für AFolder genau AUnusable, eine reparierte Datei meldet sich also beim nächsten Schaden wieder.</summary>
+    class function NotYetReported(AKnown: TStrings; const AFolder: string;
+      const AUnusable: TArray<string>): TArray<string>; static;
   end;
 
 implementation
@@ -147,6 +151,34 @@ class function TAtlasBreakpointSetFlow.PlacesStale(AHave: Boolean; ANowMs, ARead
   AMaxAgeMs: Integer): Boolean;
 begin
   Result := not AHave or (ANowMs - AReadAtMs >= UInt64(AMaxAgeMs));
+end;
+
+class function TAtlasBreakpointSetFlow.NotYetReported(AKnown: TStrings; const AFolder: string;
+  const AUnusable: TArray<string>): TArray<string>;
+var
+  mPrefix, mName: string;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mPrefix := TPathKeys.KeyOf(AFolder) + #9;
+  for mName in AUnusable do
+  begin
+    if AKnown.IndexOf(mPrefix + mName) < 0 then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+  for mIndex := AKnown.Count - 1 downto 0 do
+  begin
+    if AKnown[mIndex].StartsWith(mPrefix) then
+    begin
+      AKnown.Delete(mIndex);
+    end;
+  end;
+  for mName in AUnusable do
+  begin
+    AKnown.Add(mPrefix + mName);
+  end;
 end;
 
 end.

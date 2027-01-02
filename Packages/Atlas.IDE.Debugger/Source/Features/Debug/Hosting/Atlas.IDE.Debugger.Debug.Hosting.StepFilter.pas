@@ -33,6 +33,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
@@ -91,12 +92,14 @@ type
       LastReason: string;
     end;
     TCountsState = record
-      Thread: TThread;
+      /// <summary>Eine Zählung läuft; ihre Antwort steht noch aus.</summary>
+      Running: Boolean;
       Again: Boolean;
       Request: Integer;
       Patterns: string;
     end;
   private
+    FScope: IAtlasModuleScope;
     FSession: TAtlasStepFilterSessionFunc;
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
@@ -134,8 +137,8 @@ type
     procedure Recount;
     /// <summary>Ergebnis der Zählung ARequest: Treffer zeigen, wenn sie noch gilt.</summary>
     procedure CountsDone(ARequest: Integer; AOk: Boolean; const ACounts: TAtlasStepCounts);
-    /// <summary>Wartet auf die laufende Zählung und gibt den Thread frei.</summary>
-    procedure WaitCounts;
+    /// <summary>Verwirft die laufende Zählung: Ihre Antwort zählt nicht mehr.</summary>
+    procedure DropCounts;
     /// <summary>Stapeltiefe von AThread; False ohne: im Takt neu versuchen oder (nach StackRetries)
     /// abbrechen.</summary>
     function ReadDepth(const AThread: IOTAThread; out ADepth: Integer): Boolean;
@@ -144,9 +147,10 @@ type
   public
     /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
     constructor Create(ADebug: TAtlasDebugContext; AStepFilterWindow: TAtlasIdeDebugStepFilterWindow);
-    /// <summary>Fenster und Befehle: ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile
-    /// in die Meldungsansicht.</summary>
-    procedure Install(const ASession: TAtlasStepFilterSessionFunc; const AMessage: TProc<string>);
+    /// <summary>Fenster und Befehle: AScope begrenzt die Serverbefehle im Hintergrund, ASession liefert die laufende
+    /// Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
+    procedure Install(const AScope: IAtlasModuleScope; const ASession: TAtlasStepFilterSessionFunc;
+      const AMessage: TProc<string>);
     /// <summary>Beendet den Teil und gibt Fenster und Zählung frei.</summary>
     procedure Uninstall;
     /// <summary>Ablauf anmelden: Zuhörer der Debug-Sitzung, Empfänger der Schritte.</summary>
@@ -304,26 +308,17 @@ begin
   Result := AResolved <> '';
 end;
 
-/// <summary>Im Hintergrund-Thread: Treffer der Muster im Index; False, wenn der Server nicht antwortet.</summary>
-function FetchCounts(ADebug: TAtlasDebugContext; ASession: TLspSession; const APatterns: TArray<string>;
+/// <summary>Treffer der Muster aus der Antwort AAnswer des Servers; False, wenn er nicht geantwortet hat ('').</summary>
+function ReadCountsText(ADebug: TAtlasDebugContext; const AAnswer: string; APatternCount: Integer;
   out ACounts: TAtlasStepCounts): Boolean;
 var
   mAnswer: TJSONValue;
 begin
-  ACounts := Default(TAtlasStepCounts);
+  mAnswer := TJSONObject.ParseJSONValue(AAnswer);
   try
-    mAnswer := ASession.RunCommand(cAtlasStepFilterCountsCommand,
-      ADebug.RunLogic.StepFilter.CountsArguments(APatterns),
-      TAtlasIdeDebugStepFilter.cCountsTimeoutMs);
-    try
-      Result := ADebug.RunLogic.StepFilter.ReadCounts(mAnswer, Length(APatterns), ACounts);
-    finally
-      mAnswer.Free;
-    end;
-  except
-    // Server langsam oder weg: keine Treffer, das Fenster sagt es.
-    on ELspClientError do
-      Result := False;
+    Result := ADebug.RunLogic.StepFilter.ReadCounts(mAnswer, APatternCount, ACounts);
+  finally
+    mAnswer.Free;
   end;
 end;
 
@@ -641,60 +636,57 @@ end;
 procedure TAtlasIdeDebugStepFilter.Recount;
 var
   mFrame: TAtlasDebugStepFilterFrame;
-  mSession: TLspSession;
   mPatterns: TArray<string>;
   mRequest: Integer;
+  mDone: TProc<string>;
 begin
   mFrame := FStepFilterWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
   end;
-  if FCounts.Thread <> nil then
+  if FCounts.Running then
   begin
     // Läuft noch: danach mit den dann gültigen Mustern.
     FCounts.Again := True;
     Exit;
   end;
-  mSession := nil;
-  if Assigned(FSession) then
-  begin
-    mSession := FSession();
-  end;
   FCounts.Patterns := TAtlasDebuggerSettings.Current.DebugStepFilterPatterns;
-  if mSession = nil then
-  begin
-    mFrame.SetNoCounts;
-    Exit;
-  end;
   mPatterns := TStepFilterNames.ParsePatterns(FCounts.Patterns);
   Inc(FCounts.Request);
   mRequest := FCounts.Request;
-  mFrame.SetCounting;
-  FCounts.Thread := TThread.CreateAnonymousThread(
-    procedure
+  mDone :=
+    procedure(AAnswer: string)
     var
       mCounts: TAtlasStepCounts;
       mOk: Boolean;
     begin
-      mOk := FetchCounts(FDebug, mSession, mPatterns, mCounts);
-      FDebug.Queue(
-        procedure
-        begin
-          CountsDone(mRequest, mOk, mCounts);
-        end);
-    end);
-  FCounts.Thread.FreeOnTerminate := False;
-  FCounts.Thread.Start;
+      mOk := ReadCountsText(FDebug, AAnswer, Length(mPatterns), mCounts);
+      CountsDone(mRequest, mOk, mCounts);
+    end;
+  // Über Base: Sein Anhalten des Servers wartet auf laufende Befehle, ein eigener Thread läse danach eine freigegebene
+  // Sitzung (#4603).
+  FCounts.Running := True;
+  mFrame.SetCounting;
+  if not FDebug.Host.SessionRunning() or not FDebug.Host.RunServerCommand(FScope, cAtlasStepFilterCountsCommand,
+    FDebug.RunLogic.StepFilter.CountsArguments(mPatterns), cCountsTimeoutMs, mDone) then
+  begin
+    FCounts.Running := False;
+    mFrame.SetNoCounts;
+  end;
 end;
 
 procedure TAtlasIdeDebugStepFilter.CountsDone(ARequest: Integer; AOk: Boolean; const ACounts: TAtlasStepCounts);
 var
   mFrame: TAtlasDebugStepFilterFrame;
 begin
-  WaitCounts;
+  if ARequest <> FCounts.Request then
+  begin
+    Exit;
+  end;
+  FCounts.Running := False;
   mFrame := FStepFilterWindow.ExistingFrame;
-  if (mFrame <> nil) and (ARequest = FCounts.Request) then
+  if mFrame <> nil then
   begin
     if AOk then
     begin
@@ -712,20 +704,17 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugStepFilter.WaitCounts;
+procedure TAtlasIdeDebugStepFilter.DropCounts;
 begin
-  // Der Faden endet spätestens nach CountsTimeoutMs; beim Entladen darf er nicht weiterlaufen.
-  if FCounts.Thread = nil then
-  begin
-    Exit;
-  end;
-  FCounts.Thread.WaitFor;
-  FreeAndNil(FCounts.Thread);
+  Inc(FCounts.Request);
+  FCounts.Running := False;
+  FCounts.Again := False;
 end;
 
-procedure TAtlasIdeDebugStepFilter.Install(const ASession: TAtlasStepFilterSessionFunc;
-  const AMessage: TProc<string>);
+procedure TAtlasIdeDebugStepFilter.Install(const AScope: IAtlasModuleScope;
+  const ASession: TAtlasStepFilterSessionFunc; const AMessage: TProc<string>);
 begin
+  FScope := AScope;
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FStepFilterWindow.OnFrame :=
@@ -739,9 +728,10 @@ end;
 procedure TAtlasIdeDebugStepFilter.Uninstall;
 begin
   Release;
-  WaitCounts;
+  DropCounts;
   FStepFilterWindow.Release;
   FSession := nil;
+  FScope := nil;
   FMessage.Clear;
 end;
 

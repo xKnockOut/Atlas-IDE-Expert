@@ -88,7 +88,7 @@ begin
   Assert.IsTrue(mElapsed.Add(5000, 'C:\P\Unit1.pas', 3, False));
   Assert.AreEqual(1, Integer(mElapsed.Count));
   Assert.AreNotEqual('', mElapsed.LineText('C:\P\Unit1.pas', 3));
-  Assert.AreNotEqual('', FLogic.Stops.Elapsed.ElapsedHistoryLine(mElapsed.Entries[0]));
+  Assert.AreNotEqual('', FLogic.Stops.Elapsed.ElapsedHistoryLine(mElapsed.Entries[0], ''));
 end;
 
 procedure TAtlasDebugCompositionStopsTests.WhyHereFactoriesStartIdle;

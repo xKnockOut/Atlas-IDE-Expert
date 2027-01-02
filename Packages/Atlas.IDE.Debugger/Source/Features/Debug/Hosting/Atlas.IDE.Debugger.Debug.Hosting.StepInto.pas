@@ -226,6 +226,8 @@ begin
   begin
     Exit;
   end;
+  // Zählt die Halte; daran erkennt Arrived einen Lauf, der kürzer als der Takt war.
+  FOwner.FDebug.Session.Start;
   mProcess := TAtlasIdeBreakpoints.StoppedProcess;
   if mProcess = nil then
   begin
@@ -382,6 +384,7 @@ var
   mArrival: TAtlasStepArrival;
 begin
   TAtlasIdeBreakpoints.Position(AProcess.CurrentThread, mFileName, mLine);
+  FJump.Stop := FOwner.FDebug.Session.StopCount;
   mArrival := FOwner.FDebug.RunLogic.StepInto.Arrival(FJump, mFileName, mLine, FFileName,
     AProcess.ProcessState = psStopped);
   // Noch am Start und nie gelaufen: Run ist noch nicht angekommen.
@@ -435,6 +438,8 @@ begin
   end;
   FJump.Running := True;
   FJump.SeenRunning := False;
+  FJump.StartStop := FOwner.FDebug.Session.StopCount;
+  FJump.Stop := FJump.StartStop;
   FPace.Timer.Enabled := True;
   mProcess.Run(ormRun);
 end;

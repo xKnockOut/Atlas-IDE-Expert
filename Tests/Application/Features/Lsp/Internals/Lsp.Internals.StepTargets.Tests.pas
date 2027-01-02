@@ -45,6 +45,10 @@ type
     procedure JsonShape;
     [Test]
     procedure AccessorAndCastHelpers;
+    [Test]
+    procedure AccessorAcrossLines;
+    [Test]
+    procedure UnknownAndInheritedCallsKeepText;
   end;
 
 implementation
@@ -360,6 +364,26 @@ begin
   Assert.IsTrue(TLspStepTargets.LooksLikeCast('IDrucker'));
   Assert.IsFalse(TLspStepTargets.LooksLikeCast('Pruefe'));
   Assert.IsFalse(TLspStepTargets.LooksLikeCast('TrimRight'));
+end;
+
+procedure TLspStepTargetsTests.AccessorAcrossLines;
+begin
+  Assert.AreEqual('GetName', TLspStepTargets.Accessor('property Name: string'#13#10'    read GetName'#13#10 +
+    '    write SetName;', False));
+  Assert.AreEqual('SetName', TLspStepTargets.Accessor('property Name: string'#10'  read GetName'#10'  write SetName'#10,
+    True));
+end;
+
+procedure TLspStepTargetsTests.UnknownAndInheritedCallsKeepText;
+var
+  mAnswer: TLspStepAnswer;
+begin
+  AnswerAt('Pruefe(Kunde.Name', mAnswer);
+  Assert.AreEqual('Format(''%d'', [N])', mAnswer.Calls[1].Text);
+  Assert.AreEqual(62, mAnswer.Calls[1].Position.Line);
+  Assert.AreEqual(-1, mAnswer.Calls[1].DeclLine);
+  AnswerAt('  inherited Speichere;', mAnswer);
+  Assert.AreEqual('inherited Speichere', mAnswer.Calls[0].Text);
 end;
 
 initialization

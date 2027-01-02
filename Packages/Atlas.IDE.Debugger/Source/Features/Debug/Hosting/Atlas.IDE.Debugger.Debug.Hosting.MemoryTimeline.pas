@@ -86,6 +86,8 @@ type
     procedure Sample;
     /// <summary>Setzt eine Marke der Art AKind mit Namen AName und misst sofort.</summary>
     procedure AddMark(AKind: TAtlasMemoryMarkKind; const AName: string);
+    /// <summary>Läuft die Messung der Sitzung?</summary>
+    function Measuring: Boolean;
     /// <summary>Füllt das Fenster neu.</summary>
     procedure RefreshWindow;
     /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
@@ -238,6 +240,11 @@ begin
   Sample;
 end;
 
+function TAtlasIdeDebugMemoryTimeline.Measuring: Boolean;
+begin
+  Result := (FTimer <> nil) and FTimer.Enabled;
+end;
+
 procedure TAtlasIdeDebugMemoryTimeline.RefreshWindow;
 var
   mFrame: TAtlasDebugMemoryFrame;
@@ -245,6 +252,7 @@ begin
   mFrame := FMemoryWindow.ExistingFrame;
   if mFrame <> nil then
   begin
+    mFrame.Measuring := Measuring;
     mFrame.Refresh;
   end;
 end;
@@ -258,6 +266,7 @@ begin
   AFrame.OnMark := MarkNow;
   AFrame.OnCopyCsv := CopyCsv;
   AFrame.OnClear := ClearTimeline;
+  AFrame.Measuring := Measuring;
   AFrame.SetTimeline(FTimeline);
   FObjectCount.Wire(AFrame.ObjectCount);
   AFrame.ShowObjectCount(TAtlasDebuggerSettings.Current.DebugMemoryTimelineObjectCount);
@@ -435,7 +444,8 @@ end;
 
 procedure TAtlasIdeDebugMemoryTimeline.MarkNow;
 begin
-  if (FTimeline = nil) or (FTimeline.Count = 0) then
+  // Nach dem Ende der Sitzung gäbe es zur Marke keine Messung: weder zu sehen noch in der CSV-Datei.
+  if not Measuring or (FTimeline = nil) or (FTimeline.Count = 0) then
   begin
     Exit;
   end;

@@ -144,10 +144,10 @@ type
     function ResolveSite(const ASite: TStepCallSite; out ACall: TLspStepCall): Boolean;
     /// <summary>inherited-Aufruf an APosition: Ziel ist die überschriebene Methode im Vorfahren.</summary>
     function ResolveInherited(const APosition: TTextPosition;
-      out ACall: TLspStepCall): Boolean;
+      var ACall: TLspStepCall): Boolean;
     /// <summary>Aufruf mit Klammern, den die Namensauflösung nicht kennt: ausgegraut ohne Ziel, außer
     /// Compiler-Intrinsics und Typumwandlungen.</summary>
-    function ResolveUnknown(const ASite: TStepCallSite; out ACall: TLspStepCall): Boolean;
+    function ResolveUnknown(const ASite: TStepCallSite; var ACall: TLspStepCall): Boolean;
     /// <summary>Kennzeichnet je Aufruf, ob sein Empfänger einfach ist (Self oder ein Name ohne eigenen Aufruf
     /// darin).</summary>
     procedure MarkReceivers(var AAnswer: TLspStepAnswer; const ASites: TArray<TStepCallSite>;
@@ -637,7 +637,7 @@ begin
 end;
 
 function TLspStepTargets.ResolveInherited(const APosition: TTextPosition;
-  out ACall: TLspStepCall): Boolean;
+  var ACall: TLspStepCall): Boolean;
 var
   mFound: TArray<TDefinitionTarget>;
   mItem: TDefinitionTarget;
@@ -674,7 +674,7 @@ begin
   end;
 end;
 
-function TLspStepTargets.ResolveUnknown(const ASite: TStepCallSite; out ACall: TLspStepCall): Boolean;
+function TLspStepTargets.ResolveUnknown(const ASite: TStepCallSite; var ACall: TLspStepCall): Boolean;
 var
   mName: string;
 begin
@@ -865,7 +865,7 @@ begin
   begin
     mKey := 'read';
   end;
-  mWords := ASignature.Replace(';', ' ').Replace(#9, ' ').Split([' '], TStringSplitOptions.ExcludeEmpty);
+  mWords := ASignature.Split([' ', ';', #9, #13, #10], TStringSplitOptions.ExcludeEmpty);
   for mIndex := 0 to High(mWords) - 1 do
   begin
     if SameText(mWords[mIndex], mKey) then

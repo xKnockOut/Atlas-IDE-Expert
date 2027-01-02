@@ -1,7 +1,7 @@
 ﻿/// <summary>Logpunkte als Schicht der Rinne.</summary>
 /// <remarks>
 /// Logpunkte (#583) in der Rinne als Schicht von TAtlasIdeGutterMarks: eine
-/// Raute im Akzent an jeder Zeile mit Logpunkt, auch an abgeschalteten; der
+/// Raute im Akzent an jeder Zeile mit Logpunkt, grau an abgeschalteten; der
 /// Tooltip nennt „aus“ und zeigt den Text mit Platzhaltern und die Bedingung. Das Element zum
 /// Ausblenden ist die Atlas-Spalte (GutterColumn). Abschaltbar über
 /// debug.logpoints; Sicherung über TAtlasFeature.Debugger (#493).</remarks>
@@ -24,6 +24,8 @@ type
   TAtlasIdeLogpointGutter = class(TAtlasGutterLayer)
   private
     FLogpoints: TAtlasIdeLogpoints;
+    /// <summary>Der Logpunkt aus dem letzten MarkAt ist abgeschaltet; PaintIcon folgt unmittelbar.</summary>
+    FOff: Boolean;
   protected
     /// <inheritdoc/>
     procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
@@ -99,18 +101,25 @@ var
   mMark: TAtlasIdeLogpointMark;
 begin
   Result := FLogpoints.TryMark(AFileName, ALine, mMark);
+  FOff := Result and not mMark.Enabled;
 end;
 
 procedure TAtlasIdeLogpointGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
   const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mMiddle: TPoint;
+  mColor: TAtlasColor;
 begin
-  // Raute; die Farbe für „aus“ kennt die Schicht hier nicht, deshalb zeichnet sie immer im Akzent.
+  // Raute im Akzent; grau, wenn der Logpunkt aus ist.
+  mColor := AColors.Accent;
+  if FOff then
+  begin
+    mColor := AColors.Muted;
+  end;
   mMiddle := AIcon.CenterPoint;
   ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(mMiddle.X, AIcon.Top), TPoint.Create(AIcon.Right - 1, mMiddle.Y),
     TPoint.Create(mMiddle.X, AIcon.Bottom - 1), TPoint.Create(AIcon.Left, mMiddle.Y)),
-    TAtlasColorMath.Mix(AColors.Accent, ABack, cFillShare), AColors.Accent);
+    TAtlasColorMath.Mix(mColor, ABack, cFillShare), mColor);
 end;
 
 function TAtlasIdeLogpointGutter.TipText(const AFileName: string; ALine: Integer;
