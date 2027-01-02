@@ -268,7 +268,9 @@ var
 begin
   mAccess := TAtlasGitHubVersions.Create;
   Assert.AreEqual('is:open milestone:"Version 2.2 is:closed"', mAccess.OpenQuery(Default(TAtlasTrackerVersionField),
-    Milestone('3', 'Version "2.2" is:closed"')));
+    Milestone('3', 'Version 2.2 is:closed')));
+  // Ohne die Anführungszeichen gesucht, fände GitHub nichts.
+  Assert.AreEqual('', mAccess.OpenQuery(Default(TAtlasTrackerVersionField), Milestone('3', '2.3 "Herbst"')));
 end;
 
 procedure TAtlasGitHubVersionsTests.MoveNamesMilestone;

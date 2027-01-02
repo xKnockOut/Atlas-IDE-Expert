@@ -19,15 +19,15 @@ type
   /// <summary>Regeln der Versionen.</summary>
   TAtlasTrackerVersionPlan = class
   public const
-    /// <summary>So viele Versionen werden gelesen und gezählt; die übrigen nennt More.</summary>
+    /// <summary>So viele Versionen werden gezeigt und gezählt; die übrigen stehen in Later.</summary>
     cMaxVersions = 8;
   public
     /// <summary>Feld nach ASetting, sonst Vorgabe; False ohne passendes Versionsfeld.</summary>
     class function ChooseField(const AFields: TArray<TAtlasTrackerVersionField>; const ASetting: string;
       out AField: TAtlasTrackerVersionField): Boolean; static;
     /// <summary>Nicht veröffentlichte, nicht archivierte Versionen: Datum, ohne Datum zuletzt, dann Reihenfolge des
-    /// Trackers, Name, Id. AMore zählt, was über cMaxVersions liegt.</summary>
-    class function Pending(const AVersions: TArray<TAtlasTrackerVersion>; out AMore: Integer):
+    /// Trackers, Name, Id. ALater nimmt auf, was über cMaxVersions liegt.</summary>
+    class function Pending(const AVersions: TArray<TAtlasTrackerVersion>; out ALater: TArray<TAtlasTrackerVersion>):
       TArray<TAtlasTrackerVersion>; static;
     /// <summary>Ziele für Issues aus AFrom: alle Versionen außer AFrom, die nächste spätere zuerst. Meilensteine mit
     /// einem Anführungszeichen im Titel fehlen: Der Befehl kann sie nicht nennen.</summary>
@@ -157,21 +157,22 @@ begin
 end;
 
 class function TAtlasTrackerVersionPlan.Pending(const AVersions: TArray<TAtlasTrackerVersion>;
-  out AMore: Integer): TArray<TAtlasTrackerVersion>;
+  out ALater: TArray<TAtlasTrackerVersion>): TArray<TAtlasTrackerVersion>;
 var
+  mPending: TArray<TAtlasTrackerVersion>;
   mVersion: TAtlasTrackerVersion;
 begin
-  Result := nil;
+  mPending := nil;
   for mVersion in AVersions do
   begin
     if not mVersion.Released and not mVersion.Archived then
     begin
-      Result := Result + [mVersion];
+      mPending := mPending + [mVersion];
     end;
   end;
-  TArray.Sort<TAtlasTrackerVersion>(Result, EarliestFirst());
-  AMore := Max(0, Length(Result) - cMaxVersions);
-  SetLength(Result, Length(Result) - AMore);
+  TArray.Sort<TAtlasTrackerVersion>(mPending, EarliestFirst());
+  ALater := Copy(mPending, cMaxVersions, Length(mPending));
+  Result := Copy(mPending, 0, cMaxVersions);
 end;
 
 class function TAtlasTrackerVersionPlan.Targets(const ASnapshot: TAtlasTrackerVersionSnapshot;
@@ -183,7 +184,7 @@ var
 begin
   Result := nil;
   mFrom := ASnapshot.IndexOf(AFrom);
-  mOrdered := Copy(ASnapshot.Versions, mFrom + 1, Length(ASnapshot.Versions));
+  mOrdered := Copy(ASnapshot.Versions, mFrom + 1, Length(ASnapshot.Versions)) + ASnapshot.Later;
   mOrdered := mOrdered + Copy(ASnapshot.Versions, 0, Max(0, mFrom));
   for mVersion in mOrdered do
   begin

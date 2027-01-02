@@ -280,8 +280,10 @@ begin
   Inc(FGeneration);
   mGeneration := FGeneration;
   FLoadedTick := TThread.GetTickCount64;
-  // Schon mit der Frage: Auch nach einem Fehlschlag fehlt der Bericht nicht, sonst fragte die Kachel gleich wieder.
+  // Schon mit der Frage: Auch nach einem Fehlschlag fehlen Bericht und Vergleich nicht, sonst fragte die Kachel gleich
+  // wieder.
   FState.WithReport := mJob.WithReport;
+  FState.WithPrevious := TAtlasTrackerIssuesSettings.Current.IssuesSprintCompare;
   if mJob.Transport = nil then
   begin
     Loaded(mGeneration, mJob.Target, TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Unauthorized));

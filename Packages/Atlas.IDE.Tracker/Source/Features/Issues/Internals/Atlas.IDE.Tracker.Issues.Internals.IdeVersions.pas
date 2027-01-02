@@ -666,14 +666,21 @@ var
   mOwner: TAtlasIdeVersions;
 begin
   CancelOpen;
+  mJob := Default(TAtlasTrackerVersionOpenJob);
+  mJob.Target := AStep.Call.Target;
+  mJob.Target.Query := AStep.Access.OpenQuery(AStep.Snapshot.Field, AStep.Version);
+  if mJob.Target.Query = '' then
+  begin
+    // Die Suche kann die Version nicht nennen; ihre Seite zeigt die Issues trotzdem.
+    TAtlasIssuePreview.Browse(FEnvironment.Shell, AStep.Version.Page);
+    Changed;
+    Exit;
+  end;
   mGeneration := FOpen.Generation;
   mKeep := Self;
   mOwner := Self;
-  mJob := Default(TAtlasTrackerVersionOpenJob);
   mJob.Provider := FQuery.ProviderOf(AStep.Call.Target);
   mJob.Transport := AStep.Call.Transport;
-  mJob.Target := AStep.Call.Target;
-  mJob.Target.Query := AStep.Access.OpenQuery(AStep.Snapshot.Field, AStep.Version);
   mJob.Version := AStep.Version;
   mJob.Error := TAtlasCiFetchError.Cancelled;
   if not Supports(mJob.Transport, IAtlasCiCancel, FOpenCancel) then

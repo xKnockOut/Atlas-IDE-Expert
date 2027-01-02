@@ -113,7 +113,8 @@ begin
   Result := TTrackerVersions.YouTrack([TTrackerVersions.Version('75-1', 'v2.2.0 "Größe"', 3, 7, 1),
     TTrackerVersions.Version('75-2', 'v2.3.0', 0, 0, 0)]);
   Result.Setting := 'Beheben in';
-  Result.More := 4;
+  Result.Later := TArray<TAtlasTrackerVersion>.Create(TTrackerVersions.Version('75-9', 'v4.0.0', 0, 0, 0),
+    TTrackerVersions.Version('75-10', 'v5.0.0', 0, 0, 0));
   Result.CountsError := TAtlasCiFetchError.Timeout;
   Result.Fetched := TestNow;
   Result.Versions[0].ReleaseDate := EncodeDate(2026, 12, 24);
@@ -146,7 +147,8 @@ begin
   Assert.IsTrue(TAtlasTrackerVersionLoad.FromJson(TAtlasTrackerVersionLoad.ToJson(mBefore), mAfter));
   Assert.AreEqual<TAtlasTrackerVersionKind>(TAtlasTrackerVersionKind.Milestone, mAfter.Kind);
   Assert.AreEqual('Beheben in', mAfter.Setting);
-  Assert.AreEqual(4, mAfter.More);
+  Assert.AreEqual(2, mAfter.More);
+  Assert.AreEqual('v5.0.0', mAfter.Later[1].Name);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Timeout, mAfter.CountsError);
   Assert.IsTrue(SameDateTime(TestNow, mAfter.Fetched));
   Assert.AreEqual('92-7', mAfter.Field.Id);
@@ -177,11 +179,11 @@ begin
   TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget,
     TTrackerVersions.YouTrack([TTrackerVersions.Version('75-1',
     'v2', 1, 2, 0)]));
-  Assert.AreEqual('{"format":1,"kind":"version","setting":"","fetched":"","more":0,"countsError":"",' +
+  Assert.AreEqual('{"format":1,"kind":"version","setting":"","fetched":"","countsError":"",' +
     '"field":{"id":"92-7","name":"Fix versions","localName":"Beheben in","bundle":"75-3","multi":true,' +
     '"query":"Fix versions"},"versions":[{"id":"75-1","name":"v2","date":"","released":false,"archived":false,' +
     '"ordinal":0,"page":"https:\/\/firma.youtrack.cloud\/issues?q=v2","open":1,"done":2,"blocked":0,' +
-    '"blockedAtLeast":false}]}', CacheText.Replace('"https://firma.youtrack.cloud/',
+    '"blockedAtLeast":false}],"later":[]}', CacheText.Replace('"https://firma.youtrack.cloud/',
     '"https:\/\/firma.youtrack.cloud\/'));
 end;
 

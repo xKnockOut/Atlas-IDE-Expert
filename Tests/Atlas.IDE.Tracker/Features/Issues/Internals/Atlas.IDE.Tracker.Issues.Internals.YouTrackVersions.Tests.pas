@@ -797,6 +797,10 @@ begin
   Assert.IsTrue(mAccess.Load(mRequest, mSnapshot, mError));
   Assert.AreEqual(1, Integer(Length(mSnapshot.Versions)));
   Assert.AreEqual('v9', mSnapshot.Versions[0].Name);
+  // Ein Wert ohne Namen zählt mit: Auch dann ist die Liste abgeschnitten.
+  mPages.Answer(FieldsUrl, FieldsJson('{"id":"72-999"},' + Copy(mCut, 2, Pos(',{"id":"72-42"', mCut) - 2)));
+  Assert.IsTrue(mAccess.Load(mRequest, mSnapshot, mError));
+  Assert.AreEqual(1, Integer(Length(mSnapshot.Versions)), 'ein Wert ohne Namen');
 end;
 
 procedure TAtlasYouTrackVersionsTests.OpenIssuesByPages;
@@ -814,13 +818,15 @@ begin
   mPages := TTrackerPages.Create;
   mTransport := mPages;
   mPages.Answer(cUrl + '0&$top=100', TTrackerPages.Items(cIssue, 1, 100));
-  mPages.Answer(cUrl + '100&$top=100', TTrackerPages.Items(cIssue, 101, 100));
+  // Ein Issue der ersten Seite ist inzwischen erledigt: Alles rückt auf, die Seiten überlappen sich trotzdem.
+  mPages.Answer(cUrl + '90&$top=100', TTrackerPages.Items(cIssue, 92, 100));
   mAccess := TAtlasYouTrackVersions.Create;
   Assert.IsTrue(mAccess.OpenIssues(CallOf(mTransport, 'ATL'), FixField(True), Version('72-1', 'v2.2.0'), 120, mIssues,
     mError));
   Assert.AreEqual(120, Integer(Length(mIssues)));
+  Assert.AreEqual('ATL-101', mIssues[100].Key, 'keines fehlt, keines doppelt');
   Assert.AreEqual('ATL-120 Titel 120', mIssues[119].Key + ' ' + mIssues[119].Title);
-  Assert.AreEqual(cUrl + '0&$top=100 | ' + cUrl + '100&$top=100', mPages.Calls);
+  Assert.AreEqual(cUrl + '0&$top=100 | ' + cUrl + '90&$top=100', mPages.Calls);
   Assert.IsFalse(mAccess.OpenIssues(CallOf(mTransport, ''), FixField(True), Version('72-1', 'v2.2.0'), 120, mIssues,
     mError));
   Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(mError));

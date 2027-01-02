@@ -103,10 +103,12 @@ type
     /// Kachel dessen Zwischenspeicher.</summary>
     [Test]
     procedure OtherTrackerStartsFromItsCache;
-    /// <summary>Ohne Vergleich wartet die Kachel nach einem Fehlschlag die zehn Minuten ab, auch mit gewünschtem
-    /// Bericht.</summary>
+    /// <summary>Nach einem Fehlschlag wartet die Kachel die zehn Minuten ab, mit und ohne Vergleich, auch mit
+    /// gewünschtem Bericht.</summary>
     [Test]
-    procedure FailureWaitsForTheNextTurn;
+    [TestCase('ohne Vergleich', 'False')]
+    [TestCase('mit Vergleich', 'True')]
+    procedure FailureWaitsForTheNextTurn(ACompare: Boolean);
     /// <summary>Nach einem Fehlschlag fragt die Kachel mit neuen Einstellungen gleich wieder: Sie können ihn beheben.
     /// </summary>
     [Test]
@@ -400,9 +402,9 @@ begin
   Assert.AreEqual(3, FTracker.Boards, 'und gleich neu gefragt');
 end;
 
-procedure TAtlasIdeSprintTests.FailureWaitsForTheNextTurn;
+procedure TAtlasIdeSprintTests.FailureWaitsForTheNextTurn(ACompare: Boolean);
 begin
-  PutSetting(FSettings, 'IssuesSprintCompare', False);
+  PutSetting(FSettings, 'IssuesSprintCompare', ACompare);
   ApplySettings;
   FTracker.Fails := True;
   Show;

@@ -33,6 +33,8 @@ type
     FRequest: TAtlasTrackerVersionRequest;
     /// <summary>Läuft bei jeder Abfrage; nil ohne.</summary>
     FOnLoad: TProc;
+    /// <summary>Die Suchsprache kann keine Version nennen.</summary>
+    FNoSearch: Boolean;
   public
     /// <summary>Version AName mit der Kennung AId und den Zahlen AOpen, ADone, ABlocked.</summary>
     class function Version(const AId, AName: string; AOpen, ADone, ABlocked: Integer): TAtlasTrackerVersion; static;
@@ -53,6 +55,8 @@ type
     /// <inheritdoc/>
     function MarkReleased(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;
       const AVersion: TAtlasTrackerVersion): TAtlasTrackerWriteResult;
+    /// <summary>OpenQuery liefert nichts.</summary>
+    property NoSearch: Boolean read FNoSearch write FNoSearch;
     /// <summary>Antwort von Load, wenn Error None ist.</summary>
     property Snapshot: TAtlasTrackerVersionSnapshot read FSnapshot write FSnapshot;
     /// <summary>Fehler von Load; None = Erfolg.</summary>
@@ -171,7 +175,11 @@ end;
 function TTrackerVersions.OpenQuery(const AField: TAtlasTrackerVersionField;
   const AVersion: TAtlasTrackerVersion): string;
 begin
-  Result := 'offen in ' + AVersion.Name;
+  Result := '';
+  if not FNoSearch then
+  begin
+    Result := 'offen in ' + AVersion.Name;
+  end;
 end;
 
 function TTrackerVersions.OpenIssues(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;

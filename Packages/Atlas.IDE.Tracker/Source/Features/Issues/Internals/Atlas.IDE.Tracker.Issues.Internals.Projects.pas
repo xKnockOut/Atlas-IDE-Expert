@@ -509,7 +509,6 @@ class function TAtlasTrackerProjects.VersionFieldOf(const AMappings: TArray<TAtl
 var
   mMapping: TAtlasTrackerProjectMapping;
   mConnection: Integer;
-  mTarget: TAtlasTrackerTarget;
 begin
   Result := '';
   if (ATarget.Server = '') or (ATarget.Project = '') then
@@ -520,13 +519,9 @@ begin
   begin
     mConnection := TAtlasTrackerConnections.IndexOfName(AConnections, mMapping.Connection);
     if not mMapping.ReadOnly and (mMapping.VersionField <> '') and (mConnection >= 0) and
-      SameText(mMapping.Project, ATarget.Project) then
+      SameText(mMapping.Project, ATarget.Project) and SameTracker(AConnections[mConnection], ATarget) then
     begin
-      mTarget := AConnections[mConnection].Target;
-      if SameText(mTarget.Provider, ATarget.Provider) and SameText(mTarget.Server, ATarget.Server) then
-      begin
-        Exit(mMapping.VersionField);
-      end;
+      Exit(mMapping.VersionField);
     end;
   end;
 end;
