@@ -62,14 +62,15 @@ type
     FIndex: TAtlasLocalHistoryIndex;
     /// <summary>Stempel der Indexdatei, aus der FIndex stammt.</summary>
     FStamp: TAtlasLocalHistoryStamp;
+    /// <summary>Stempel der Indexdatei, die sich zuletzt nicht zerlegen ließ: Erst eine andere wird wieder
+    /// gelesen.</summary>
+    FDamaged: TAtlasLocalHistoryStamp;
     FRules: TAtlasLocalHistoryRules;
     FError: string;
     /// <summary>Zeit des letzten Aufräumens; 0 = noch nie.</summary>
     FCleanedUtc: TDateTime;
     /// <summary>Indexdatei.</summary>
     function IndexFile: string;
-    /// <summary>Jetzt auf Millisekunden.</summary>
-    function NowUtc: TDateTime;
     /// <summary>Regeln für einen Vorgang.</summary>
     function Rules: TAtlasLocalHistoryRules;
     /// <summary>Übernimmt AIndex aus der Indexdatei mit dem Stempel AStamp; nur mit FState.</summary>
@@ -89,9 +90,9 @@ type
     procedure NoteError(const AError: string);
     /// <summary>Führt den Vorgang AWork aus und schreibt den Index, wenn er ihn geändert hat.</summary>
     function Capture(const AWork: TCaptureWork): TAtlasLocalHistoryOutcome;
-    /// <summary>Liest die Indexdatei; False, wenn sie unbrauchbar oder nicht lesbar ist. Gemeldet wird das erst beim
-    /// nächsten Schreiben.</summary>
-    function TryReadIndex(out AIndex: TAtlasLocalHistoryIndex): Boolean;
+    /// <summary>Liest die Indexdatei mit dem Stempel AStamp; False, wenn sie unbrauchbar oder nicht lesbar ist.
+    /// Gemeldet wird das erst beim nächsten Schreiben.</summary>
+    function TryReadIndex(const AStamp: TAtlasLocalHistoryStamp; out AIndex: TAtlasLocalHistoryIndex): Boolean;
     /// <summary>Ist das letzte Aufräumen zur Zeit ANowUtc lange genug her?</summary>
     function CleanUpIsDue(const ANowUtc: TDateTime): Boolean;
     /// <summary>Räumt auf; unter beiden Sperren.</summary>
@@ -213,6 +214,12 @@ begin
     end;
 end;
 
+/// <summary>Jetzt in UTC laut ASources, in der Genauigkeit des Index.</summary>
+function NowOf(const ASources: TAtlasLocalHistorySources): TDateTime;
+begin
+  Result := TAtlasLocalHistoryModel.Normalized(ASources.UtcNow());
+end;
+
 { TAtlasLocalHistoryStore }
 
 constructor TAtlasLocalHistoryStore.Create(const ASources: TAtlasLocalHistorySources);
@@ -237,11 +244,6 @@ end;
 function TAtlasLocalHistoryStore.IndexFile: string;
 begin
   Result := FFolder + TAtlasLocalHistoryAbandoned.cIndexName;
-end;
-
-function TAtlasLocalHistoryStore.NowUtc: TDateTime;
-begin
-  Result := TAtlasLocalHistoryModel.Normalized(FSources.UtcNow());
 end;
 
 function TAtlasLocalHistoryStore.Root: string;
@@ -319,7 +321,7 @@ procedure TAtlasLocalHistoryStore.RenewIndex;
 begin
   if FIndex.StartedUtc = 0 then
   begin
-    Publish(TAtlasLocalHistoryModel.NewIndex(NowUtc), Default(TAtlasLocalHistoryStamp));
+    Publish(TAtlasLocalHistoryModel.NewIndex(NowOf(FSources)), Default(TAtlasLocalHistoryStamp));
   end
   else
   begin
@@ -349,7 +351,7 @@ begin
         TAtlasDataLoad.Loaded:
           Publish(mRead, mStamp);
         TAtlasDataLoad.Missing:
-          Publish(TAtlasLocalHistoryModel.NewIndex(NowUtc), mStamp);
+          Publish(TAtlasLocalHistoryModel.NewIndex(NowOf(FSources)), mStamp);
         TAtlasDataLoad.Kept:
           raise EAtlasLocalHistoryError.Create(cTexts[TStoreText.IndexUnreadable].Text);
       else
@@ -415,7 +417,10 @@ begin
 end;
 
 function TAtlasLocalHistoryStore.Capture(const AWork: TCaptureWork): TAtlasLocalHistoryOutcome;
+var
+  mMissed: TArray<string>;
 begin
+  mMissed := nil;
   Result := Attempt(
     function: Integer
     var
@@ -424,7 +429,7 @@ begin
     begin
       mScope.Root := FSources.Root;
       mScope.Rules := Rules;
-      mScope.NowUtc := NowUtc;
+      mScope.NowUtc := NowOf(FSources);
       mCapture := TAtlasLocalHistoryCapture.Create(mScope, IndexForChange, FContents);
       try
         Result := AWork(mCapture);
@@ -432,10 +437,12 @@ begin
         begin
           Save(mCapture.Index);
         end;
+        mMissed := mCapture.Missed;
       finally
         mCapture.Free;
       end;
     end);
+  Result.Missed := mMissed;
   NoteError(Result.Error);
 end;
 
@@ -476,12 +483,22 @@ begin
     end);
 end;
 
-function TAtlasLocalHistoryStore.TryReadIndex(out AIndex: TAtlasLocalHistoryIndex): Boolean;
+function TAtlasLocalHistoryStore.TryReadIndex(const AStamp: TAtlasLocalHistoryStamp;
+  out AIndex: TAtlasLocalHistoryIndex): Boolean;
 var
   mText: string;
 begin
-  Result := TAtlasDataFile.TryRead(IndexFile, mText) and
-    TAtlasLocalHistoryModel.TryParse(mText, FSources.Root, AIndex);
+  Result := False;
+  // Beschädigt bleibt beschädigt: Der Hintergrund fragt jede Sekunde (#4346).
+  if not AStamp.SameAs(FDamaged) and TAtlasDataFile.TryRead(IndexFile, mText) then
+  begin
+    Result := TAtlasLocalHistoryModel.TryParse(mText, FSources.Root, AIndex);
+    FDamaged := Default(TAtlasLocalHistoryStamp);
+    if not Result then
+    begin
+      FDamaged := AStamp;
+    end;
+  end;
 end;
 
 function TAtlasLocalHistoryStore.Index: TAtlasLocalHistoryIndex;
@@ -498,7 +515,7 @@ begin
       begin
         Publish(Default(TAtlasLocalHistoryIndex), mStamp);
       end
-      else if TryReadIndex(mRead) then
+      else if TryReadIndex(mStamp, mRead) then
       begin
         Publish(mRead, mStamp);
       end;
@@ -593,7 +610,7 @@ var
   mNow: TDateTime;
 begin
   Result := Default(TAtlasLocalHistoryOutcome);
-  mNow := NowUtc;
+  mNow := NowOf(FSources);
   if TFile.Exists(IndexFile) and (AForced or CleanUpIsDue(mNow)) then
   begin
     Result := Attempt(

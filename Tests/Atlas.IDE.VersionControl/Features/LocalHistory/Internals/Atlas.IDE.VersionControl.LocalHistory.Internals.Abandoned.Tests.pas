@@ -49,6 +49,9 @@ type
     /// <summary>Weiß niemand, wozu die Ablage gehört, bleibt sie.</summary>
     [Test]
     procedure UnknownRootStays;
+    /// <summary>Unter demselben Buchstaben hängt ein anderer Datenträger (#4346).</summary>
+    [Test]
+    procedure OtherVolumeStays;
     /// <summary>Das Aufräumen einer Ablage nimmt die verlassenen daneben mit.</summary>
     [Test]
     procedure CleanUpOfAnotherFolderDropsIt;
@@ -173,6 +176,21 @@ begin
   TFile.Delete(TPath.Combine(mGone, TAtlasLocalHistoryAbandoned.cRootName));
   Assert.AreEqual(0, DeleteOld);
   Assert.IsTrue(TDirectory.Exists(mGone));
+end;
+
+procedure TAtlasLocalHistoryAbandonedTests.OtherVolumeStays;
+var
+  mGone, mFile: string;
+  mLines: TArray<string>;
+begin
+  mGone := PrepareGone('Weg', cOldDays);
+  mFile := TPath.Combine(mGone, TAtlasLocalHistoryAbandoned.cRootName);
+  mLines := TFile.ReadAllLines(mFile);
+  TFile.WriteAllText(mFile, mLines[0] + sLineBreak + 'anderer');
+  Assert.AreEqual(0, DeleteOld);
+  Assert.IsTrue(TDirectory.Exists(mGone));
+  TFile.WriteAllText(mFile, mLines[0]);
+  Assert.AreEqual(1, DeleteOld, 'ohne Seriennummer zählt das Laufwerk');
 end;
 
 procedure TAtlasLocalHistoryAbandonedTests.CleanUpOfAnotherFolderDropsIt;

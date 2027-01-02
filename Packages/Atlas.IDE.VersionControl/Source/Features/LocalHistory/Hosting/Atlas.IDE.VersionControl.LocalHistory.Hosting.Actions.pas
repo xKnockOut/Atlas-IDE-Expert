@@ -371,6 +371,8 @@ begin
       Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.MarkFailed, [AOutcome.Error]);
     TAtlasLocalHistoryRestoreEnd.ChangedMeanwhile:
       Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ChangedMeanwhile, [NamesText(AOutcome.Files)]);
+    TAtlasLocalHistoryRestoreEnd.NotKept:
+      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoreNotKept, [NamesText(AOutcome.Files)]);
     TAtlasLocalHistoryRestoreEnd.ApplyFailed:
       Result := FailureText(AOutcome);
   else

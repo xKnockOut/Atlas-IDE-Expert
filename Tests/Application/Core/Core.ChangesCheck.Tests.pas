@@ -62,6 +62,10 @@ type
     procedure IdleRunExpires;
     [Test]
     procedure OldestRunMakesRoom;
+    /// <summary>Ein abgebrochener Lauf wird auf Wunsch freigegeben; die Kennung danach ist unbekannt (#4346).
+    /// </summary>
+    [Test]
+    procedure ReleasedRunIsGone;
     [Test]
     procedure NewRunReplacesTheOneItNames;
     /// <summary>Während der Index lädt, schweigen Regeln: keine Antwort, der Lauf bleibt.</summary>
@@ -406,6 +410,30 @@ begin
     mRun := mCheck.Check(Next('', 0), nil).Run;
     FTicks := FTicks + TCoreChangesCheck.cIdleMs + 1;
     Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.ReleasedRunIsGone;
+var
+  mCheck: TCoreChangesCheck;
+  mRequest: TChangesCheckRequest;
+  mAnswer: TChangesCheckAnswer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mCheck := NewCheck(FBench.Services);
+  try
+    mRequest := Next(mCheck.Check(Next('', 0), nil).Run, 0);
+    mRequest.Release := True;
+    mAnswer := mCheck.Check(mRequest, nil);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mAnswer.Error));
+    Assert.IsTrue(mAnswer.Done, 'fertig');
+    Assert.AreEqual(0, Integer(Length(mAnswer.Files)), 'nichts geprüft');
+    Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mRequest.Run, 1), nil).Error));
   finally
     mCheck.Free;
   end;

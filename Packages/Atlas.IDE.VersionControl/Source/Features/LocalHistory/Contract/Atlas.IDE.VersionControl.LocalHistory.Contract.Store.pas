@@ -177,6 +177,9 @@ type
     EntryId: Integer;
     /// <summary>Warum die Ablage nichts schreiben konnte, in der Sprache der Oberfläche; '' = gelungen.</summary>
     Error: string;
+    /// <summary>Dateien mit vollem Pfad, deren jetziger Inhalt nicht in den Verlauf kam: gesperrt, kein Text oder zu
+    /// groß.</summary>
+    Missed: TArray<string>;
   end;
 
   /// <summary>Inhalt einer Version.</summary>

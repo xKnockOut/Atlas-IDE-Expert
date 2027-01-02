@@ -477,7 +477,7 @@ begin
       end;
       if mFound.Saved <> nil then
       begin
-        AHistory.RecordSaved(mFound.Saved);
+        mWatch.Recorded(mFound.Saved, AHistory.RecordSaved(mFound.Saved).Error = '');
       end;
     end);
 end;

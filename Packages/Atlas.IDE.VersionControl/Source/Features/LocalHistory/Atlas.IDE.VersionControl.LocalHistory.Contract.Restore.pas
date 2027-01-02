@@ -29,6 +29,8 @@ type
     Cancelled,
     /// <summary>Die Marke „vor Rücknahme“ ist gescheitert (Error), und der Benutzer wollte nicht ohne sie.</summary>
     MarkFailed,
+    /// <summary>Die Marke konnte den jetzigen Inhalt der Dateien in Files nicht festhalten.</summary>
+    NotKept,
     /// <summary>Die Dateien in Files haben sich seit dem Planen geändert.</summary>
     ChangedMeanwhile,
     /// <summary>Das Anwenden ist gescheitert (Error); Count Dateien sind trotzdem geändert.</summary>

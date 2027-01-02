@@ -1,8 +1,8 @@
 ﻿/// <summary>Prüfung der nicht eingecheckten Änderungen im Server (#2585): Anfrage, Antwort je Scheibe und
 /// Fehler.</summary>
 /// <remarks>
-/// Contract zwischen dem Befehl atlas.server.checkChanges (Lsp.Adapters.ChangesCheck, liest und schreibt JSON) und dem Ablauf im
-/// Host-Core (Core.ChangesCheck). Ein Lauf besteht aus Scheiben: Die erste (From = 0) beginnt ihn, jede weitere nennt
+/// Contract zwischen dem Befehl atlas.server.checkChanges (Lsp.Adapters.ChangesCheck, liest und schreibt JSON) und dem
+/// Ablauf im Host-Core (Core.ChangesCheck). Ein Lauf besteht aus Scheiben: Die erste (From = 0) beginnt ihn, jede weitere nennt
 /// die Kennung aus der Antwort und deren Next. Die ersten Scheiben ermitteln die geänderten Dateien; bis das fertig
 /// ist, sind Total und Files leer. Fehler, die der Aufrufer unterscheidet, stehen im Ergebnis; nur ein Abbruch kommt
 /// als Ausnahme.</remarks>
@@ -40,8 +40,11 @@ type
     From: Integer;
     /// <summary>Zeitgrenze der Scheibe; mindestens ein Schritt (eine Datei) wird getan.</summary>
     BudgetMs: Integer;
-    /// <summary>Kennung des Laufs aus der ersten Antwort; nur mit From &gt; 0.</summary>
+    /// <summary>Kennung des Laufs aus der ersten Antwort; mit From = 0 der Lauf, den der neue ersetzt.</summary>
     Run: string;
+    /// <summary>Nur den Lauf Run freigeben, weil niemand mehr sein Ergebnis will; From und Texts zählen dann nicht.
+    /// </summary>
+    Release: Boolean;
     /// <summary>Texte des Editors; nur mit From = 0.</summary>
     Texts: TArray<TChangesCheckText>;
   end;

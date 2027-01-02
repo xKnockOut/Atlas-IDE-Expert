@@ -10,6 +10,8 @@
 ///   merge-tree --write-tree --no-messages &lt;Basis&gt; &lt;Ref&gt; und
 ///   rev-parse --verify --quiet &lt;Basis&gt;^{tree}
 ///     gleicher Baum = „gleichwertig enthalten“ (Squash- und Rebase-Merge)
+///   diff --name-only &lt;Basis&gt;...&lt;Ref&gt; --
+///     leer = der Branch hat seine Arbeit zurückgenommen, die Basis enthält sie nicht (#4304)
 /// SVN (mit dem Server):
 ///   Ort der Branches aus vcs.branch.svn.location ohne das letzte Stück
 ///   {name} bzw. {kennung} (TAtlasSvnLayout), nicht fest ^/branches.
@@ -100,6 +102,10 @@ type
     /// <summary>Ausgabe von merge-tree ohne Konflikt mit demselben Baum wie die Basis: gleichwertig enthalten.
     /// </summary>
     class function EquivalentTree(const AMergeTree, ABaseTree: string): Boolean; static;
+    /// <summary>Argumente für git diff mit den Dateien, die der Branch seit dem Abzweig von ABase ändert; leer bei
+    /// unsicheren Namen. Ohne Ausgabe heben sich seine Commits auf.</summary>
+    class function GitOwnFilesArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus): TArray<string>;
+      static;
     /// <summary>Stand aus dem Vorsprung (-1 unbekannt) und der Gleichwertigkeit.</summary>
     class function StateOf(AAhead: Integer; AEquivalent: Boolean): TAtlasVcsBranchMergeState; static;
     /// <summary>SVN: Ort der Branches ohne "^/" aus dem Muster vcs.branch.svn.location (letztes Stück {name} bzw.
@@ -740,6 +746,16 @@ begin
   mLines := NonEmptyLines(AMergeTree);
   mBase := NonEmptyLines(ABaseTree);
   Result := (Length(mLines) = 1) and (Length(mBase) = 1) and (Trim(mLines[0]) = Trim(mBase[0]));
+end;
+
+class function TAtlasVcsBranchCleanup.GitOwnFilesArguments(const ABase: string;
+  const ABranch: TAtlasVcsBranchStatus): TArray<string>;
+begin
+  Result := nil;
+  if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
+  begin
+    Result := ['diff', '--name-only', ABase + '...' + RefOf(ABranch), '--'];
+  end;
 end;
 
 class function TAtlasVcsBranchCleanup.StateOf(AAhead: Integer; AEquivalent: Boolean): TAtlasVcsBranchMergeState;
