@@ -79,7 +79,8 @@ type
     /// <summary>Server fragen; False ohne Server oder bei Fehler (AError).</summary>
     function Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal; out AAnswer: TAtlasMethodAnswer;
       out AError: string): Boolean;
-    /// <summary>Haltepunkte für AHits in der Gruppe anlegen; Ergebnis sind die Treffer, die einen neuen bekamen.</summary>
+    /// <summary>Haltepunkte für AHits in der Gruppe anlegen; Ergebnis sind die Treffer, die einen neuen
+    /// bekamen.</summary>
     function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): TAtlasMethodHits;
     /// <summary>Quelltext-Haltepunkte der Gruppe APattern.</summary>
     function GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>;

@@ -21,7 +21,8 @@ type
     cStepThresholdMicros = 1000;
   private
     FEntries: TArray<TAtlasElapsedEntry>;
-    /// <summary>Gab es in dieser Sitzung schon einen Halt? FLastFile ist auch nach einem Halt ohne Quelltext leer.</summary>
+    /// <summary>Gab es in dieser Sitzung schon einen Halt? FLastFile ist auch nach einem Halt ohne Quelltext
+    /// leer.</summary>
     FStopped: Boolean;
     FLastFile: string;
     FLastLine: Integer;

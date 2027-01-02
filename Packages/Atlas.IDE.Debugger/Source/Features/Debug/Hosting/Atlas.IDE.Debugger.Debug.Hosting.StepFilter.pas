@@ -97,6 +97,8 @@ type
       Again: Boolean;
       Request: Integer;
       Patterns: string;
+      /// <summary>Verwirft die laufende Zählung: Ihre Antwort zählt nicht mehr.</summary>
+      procedure Drop;
     end;
   private
     FScope: IAtlasModuleScope;
@@ -137,8 +139,6 @@ type
     procedure Recount;
     /// <summary>Ergebnis der Zählung ARequest: Treffer zeigen, wenn sie noch gilt.</summary>
     procedure CountsDone(ARequest: Integer; AOk: Boolean; const ACounts: TAtlasStepCounts);
-    /// <summary>Verwirft die laufende Zählung: Ihre Antwort zählt nicht mehr.</summary>
-    procedure DropCounts;
     /// <summary>Stapeltiefe von AThread; False ohne: im Takt neu versuchen oder (nach StackRetries)
     /// abbrechen.</summary>
     function ReadDepth(const AThread: IOTAThread; out ADepth: Integer): Boolean;
@@ -308,7 +308,8 @@ begin
   Result := AResolved <> '';
 end;
 
-/// <summary>Treffer der Muster aus der Antwort AAnswer des Servers; False, wenn er nicht geantwortet hat ('').</summary>
+/// <summary>Treffer der Muster aus der Antwort AAnswer des Servers; False, wenn er nicht geantwortet
+/// hat ('').</summary>
 function ReadCountsText(ADebug: TAtlasDebugContext; const AAnswer: string; APatternCount: Integer;
   out ACounts: TAtlasStepCounts): Boolean;
 var
@@ -320,6 +321,15 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+{ TAtlasIdeDebugStepFilter.TCountsState }
+
+procedure TAtlasIdeDebugStepFilter.TCountsState.Drop;
+begin
+  Inc(Request);
+  Running := False;
+  Again := False;
 end;
 
 { TAtlasIdeDebugStepFilter.TTicker }
@@ -704,13 +714,6 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugStepFilter.DropCounts;
-begin
-  Inc(FCounts.Request);
-  FCounts.Running := False;
-  FCounts.Again := False;
-end;
-
 procedure TAtlasIdeDebugStepFilter.Install(const AScope: IAtlasModuleScope;
   const ASession: TAtlasStepFilterSessionFunc; const AMessage: TProc<string>);
 begin
@@ -728,7 +731,7 @@ end;
 procedure TAtlasIdeDebugStepFilter.Uninstall;
 begin
   Release;
-  DropCounts;
+  FCounts.Drop;
   FStepFilterWindow.Release;
   FSession := nil;
   FScope := nil;

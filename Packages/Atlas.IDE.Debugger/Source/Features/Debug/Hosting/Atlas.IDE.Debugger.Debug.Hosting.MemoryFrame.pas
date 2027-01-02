@@ -91,8 +91,8 @@ type
     procedure Refresh;
     /// <summary>Bereich „Objekte zählen“ zeigen oder verbergen (debug.memoryTimeline.objectCount).</summary>
     procedure ShowObjectCount(AVisible: Boolean);
-    /// <summary>Wird gerade gemessen? Sonst ist der Knopf „Marke setzen“ gesperrt: Nach dem Ende der Sitzung gibt es keine
-    /// Messung mehr, zu der die Marke gehörte.</summary>
+    /// <summary>Wird gerade gemessen? Sonst ist der Knopf „Marke setzen“ gesperrt: Nach dem Ende der Sitzung gibt es
+    /// keine Messung mehr, zu der die Marke gehörte.</summary>
     property Measuring: Boolean read FMeasuring write SetMeasuring;
     /// <summary>Linie.</summary>
     property Chart: TAtlasDebugMemoryChart read FControls.Chart;

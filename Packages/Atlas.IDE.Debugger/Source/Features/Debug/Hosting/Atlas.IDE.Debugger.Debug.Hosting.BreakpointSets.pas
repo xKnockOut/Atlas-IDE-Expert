@@ -56,7 +56,7 @@ type
     /// <summary>Ordner des aktiven Projekts in AFolder; False ohne Projekt.</summary>
     class function ProjectFolder(out AFolder: string): Boolean; static;
     /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert; meldet unbrauchbare Dateien.</summary>
-    function LoadSets(const AFolder: string; AOnlyNew: Boolean = False): TAtlasBreakpointSetList;
+    function LoadSets(const AFolder: string; AOnlyNew: Boolean): TAtlasBreakpointSetList;
     /// <summary>Alle Quelltext-Haltepunkte mit Anker in AEntries; False ohne Haltepunkte.</summary>
     function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean;
     /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive schaltet die Haltepunkte anderer Sätze
@@ -269,7 +269,7 @@ var
   mChoice: TAtlasBreakpointSetChoice;
   mSets: TAtlasBreakpointSetList;
 begin
-  mSets := LoadSets(AFolder);
+  mSets := LoadSets(AFolder, False);
   Result := TAtlasBreakpointSetDialog.Execute(FDebug, TAtlasBreakpointSetMode.Save, mSets, FBranch, FActiveName,
     mChoice);
   if not Result then
@@ -392,7 +392,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointSetNoProject));
     Exit;
   end;
-  ASets := LoadSets(AFolder);
+  ASets := LoadSets(AFolder, False);
   if ASets = nil then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointSetNone));
@@ -475,7 +475,7 @@ begin
   begin
     Exit;
   end;
-  mSets := LoadSets(mFolder);
+  mSets := LoadSets(mFolder, False);
   mIndex := FDebug.BreakpointLogic.BreakpointSets.ForBranch(mSets, ABranch);
   if mIndex >= 0 then
   begin

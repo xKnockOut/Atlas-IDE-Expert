@@ -388,6 +388,9 @@ begin
     mFrame.Refresh;
     Assert.AreEqual(mPending, string(mFrame.Detail.Memo.Text), 'andere Zeilen neu gezeichnet, noch keine Antwort');
     Assert.AreEqual(1, mAsked, 'nicht erneut gefragt');
+    mFrame.Detail.CancelLines;
+    Assert.AreNotEqual(mPending, string(mFrame.Detail.Memo.Text), 'Programm läuft weiter, keine Antwort mehr');
+    Assert.AreEqual(1, mAsked, 'ohne Halt nicht neu gefragt');
     mFrame.Detail.SetLines(mNode.Key, True, '''eins''#13#10''zwei''');
     Assert.AreEqual('eins' + sLineBreak + 'zwei', string(mFrame.Detail.Memo.Text));
   finally

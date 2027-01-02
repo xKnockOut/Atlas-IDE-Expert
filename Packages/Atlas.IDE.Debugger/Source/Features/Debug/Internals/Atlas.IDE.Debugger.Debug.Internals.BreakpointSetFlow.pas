@@ -34,8 +34,9 @@ type
     class function NamesAt(APlaces: TStrings; const AFileName: string; ALine: Integer): TArray<string>; static;
     /// <summary>Stellen neu lesen: noch keine (AHave = False) oder älter als AMaxAgeMs.</summary>
     class function PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean; static;
-    /// <summary>Namen aus AUnusable (unlesbare Satzdateien in AFolder), die noch nicht in AKnown stehen; AKnown enthält
-    /// danach für AFolder genau AUnusable, eine reparierte Datei meldet sich also beim nächsten Schaden wieder.</summary>
+    /// <summary>Namen aus AUnusable (unlesbare Satzdateien in AFolder), die noch nicht in AKnown stehen; AKnown
+    /// enthält danach für AFolder genau AUnusable, eine reparierte Datei meldet sich also beim nächsten Schaden
+    /// wieder.</summary>
     class function NotYetReported(AKnown: TStrings; const AFolder: string;
       const AUnusable: TArray<string>): TArray<string>; static;
   end;

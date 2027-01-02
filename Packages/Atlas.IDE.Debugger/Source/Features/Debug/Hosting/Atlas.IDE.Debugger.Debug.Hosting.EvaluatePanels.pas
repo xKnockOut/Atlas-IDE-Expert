@@ -142,11 +142,9 @@ type
     procedure PinClick(Sender: TObject);
     /// <summary>Öffnet den Dialog „Auswerten/Ändern“ der IDE.</summary>
     procedure IdeDialogClick(Sender: TObject);
-    /// <summary>Zeilen-Ansicht: Wert von „.Text“ fehlt noch. Anfragen, bis dahin „wird ausgewertet“; True, wenn
-    /// angefragt.</summary>
-    function RequestLines(ANode: IAtlasEvalNode): Boolean;
-    /// <summary>Hinweis, dass die Zeilen noch ausgewertet werden.</summary>
-    procedure ShowPending;
+    /// <summary>Zeilen-Ansicht: Wert von „.Text“ fehlt noch. Anfragen, bis dahin „wird ausgewertet“. Ohne
+    /// Ausdruck bleibt FLines, wie es war.</summary>
+    procedure RequestLines(ANode: IAtlasEvalNode);
     /// <summary>Zeigt den Wert von ANode in der gewählten Ansicht; AOk und ALines aus der Auswertung der
     /// Zeilen.</summary>
     procedure ShowValue(ANode: IAtlasEvalNode; AOk: Boolean; const ALines: string);
@@ -167,6 +165,9 @@ type
     procedure SetLines(const AKey: string; AOk: Boolean; const AText: string);
     /// <summary>Neuer Halt oder neue Liste: „.Text“ für die Zeilen-Ansicht neu fragen.</summary>
     procedure InvalidateLines;
+    /// <summary>Auswertung abgebrochen (Programm läuft weiter): den einfachen Wert statt „wird ausgewertet“ zeigen;
+    /// gefragt wird erst wieder nach InvalidateLines.</summary>
+    procedure CancelLines;
     /// <summary>Ausdruck des Knotens festheften bzw. lösen (Knopf, Strg+Enter im Baum).</summary>
     procedure PinNode(ANode: IAtlasEvalNode);
     /// <summary>Wert ändern, wenn „Ändern …“ für ihn frei ist (Knopf, F2 im Baum).</summary>
@@ -517,30 +518,15 @@ begin
   end;
 end;
 
-function TAtlasEvalDetailPanel.RequestLines(ANode: IAtlasEvalNode): Boolean;
+procedure TAtlasEvalDetailPanel.RequestLines(ANode: IAtlasEvalNode);
 begin
-  Result := (ANode.Expression <> '') and Assigned(FHooks.Lines);
-  if Result then
+  if (ANode.Expression <> '') and Assigned(FHooks.Lines) then
   begin
     FLines.Key := ANode.Key;
     FLines.Pending := True;
     FLines.Ok := False;
     FLines.Text := '';
-    ShowPending;
     FHooks.Lines(ANode);
-  end;
-end;
-
-procedure TAtlasEvalDetailPanel.ShowPending;
-var
-  mText: string;
-begin
-  FShown.Valid := False;
-  mText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
-  // Refresh kommt nach jeder Zeitscheibe: nicht jedes Mal neu setzen.
-  if FMemo.Text <> mText then
-  begin
-    FMemo.Text := mText;
   end;
 end;
 
@@ -569,23 +555,31 @@ procedure TAtlasEvalDetailPanel.ShowSelected;
 var
   mNode: IAtlasEvalNode;
   mNeedsLines: Boolean;
+  mText: string;
 begin
   mNode := FSource();
   mNeedsLines := (mNode <> nil) and (FView = TAtlasEvalView.Lines) and (mNode.State = TAtlasEvalState.Value);
-  if mNeedsLines and (mNode.Key = FLines.Key) then
+  if mNeedsLines and (mNode.Key <> FLines.Key) then
   begin
-    if FLines.Pending then
-    begin
-      ShowPending;
-    end
-    else
-    begin
-      ShowValue(mNode, FLines.Ok, FLines.Text);
-    end;
-  end
-  else if not (mNeedsLines and RequestLines(mNode)) then
+    RequestLines(mNode);
+  end;
+  if not mNeedsLines or (mNode.Key <> FLines.Key) then
   begin
     ShowValue(mNode, False, '');
+  end
+  else if not FLines.Pending then
+  begin
+    ShowValue(mNode, FLines.Ok, FLines.Text);
+  end
+  else
+  begin
+    FShown.Valid := False;
+    mText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
+    // Refresh kommt nach jeder Zeitscheibe: nicht jedes Mal neu setzen.
+    if FMemo.Text <> mText then
+    begin
+      FMemo.Text := mText;
+    end;
   end;
 end;
 
@@ -636,6 +630,15 @@ begin
   FLines.Key := '';
   FLines.Pending := False;
   FLines.Text := '';
+end;
+
+procedure TAtlasEvalDetailPanel.CancelLines;
+begin
+  if FLines.Pending then
+  begin
+    FLines.Pending := False;
+    ShowSelected;
+  end;
 end;
 
 procedure TAtlasEvalDetailPanel.PinNode(ANode: IAtlasEvalNode);
