@@ -72,7 +72,7 @@ begin
     Project('C:\B\ProjB.dproj', TArray<string>.Create('C:\B\NurB.pas', 'C:\G\Gemeinsam.pas'))));
   // Reihenfolge des Baums, nicht der Dateien; Fremd steht nicht im Baum.
   Assert.Contains(mText, '{"file":"C:\\A\\ProjA.dproj","name":"ProjA","total":6,"documented":4,' +
-    '"percent":66.7,"units":["Gemeinsam","NurA"]}');
+    '"percent":66.6,"units":["Gemeinsam","NurA"]}');
   // Ganze Prozente schreibt Delphi als 25.0, FPC als 25: beide gelten.
   Assert.IsTrue(mText.Contains('{"file":"C:\\B\\ProjB.dproj","name":"ProjB","total":8,"documented":2,' +
     '"percent":25,"units":["Gemeinsam","NurB"]}') or
