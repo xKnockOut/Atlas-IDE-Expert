@@ -40,6 +40,9 @@ type
     function NamesAt(APlaces: TStrings; const AFileName: string; ALine: Integer): TArray<string>;
     /// <inheritdoc/>
     function PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean;
+    /// <inheritdoc/>
+    function NotYetReported(AKnown: TStrings; const AFolder: string;
+      const AUnusable: TArray<string>): TArray<string>;
   end;
 
 implementation
@@ -115,6 +118,12 @@ end;
 function TAtlasBreakpointSetsLogic.PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean;
 begin
   Result := TAtlasBreakpointSetFlow.PlacesStale(AHave, ANowMs, AReadAtMs, AMaxAgeMs);
+end;
+
+function TAtlasBreakpointSetsLogic.NotYetReported(AKnown: TStrings; const AFolder: string;
+  const AUnusable: TArray<string>): TArray<string>;
+begin
+  Result := TAtlasBreakpointSetFlow.NotYetReported(AKnown, AFolder, AUnusable);
 end;
 
 end.

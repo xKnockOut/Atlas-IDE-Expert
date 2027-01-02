@@ -74,6 +74,8 @@ type
     procedure CopiesAsCsvAndJson;
     [Test]
     procedure MoveCursorOfReadsSetting;
+    [Test]
+    procedure MoveToNamesReason;
   end;
 
 implementation
@@ -1051,6 +1053,31 @@ begin
   Assert.AreEqual(Ord(TAtlasDataSetMoveCursor.Always), Ord(TAtlasDataSetTable.MoveCursorOf(' ALWAYS ')));
   Assert.AreEqual(Ord(TAtlasDataSetMoveCursor.Ask), Ord(TAtlasDataSetTable.MoveCursorOf('ask')));
   Assert.AreEqual(Ord(TAtlasDataSetMoveCursor.Ask), Ord(TAtlasDataSetTable.MoveCursorOf('manchmal')));
+end;
+
+procedure TAtlasDataSetTableTests.MoveToNamesReason;
+var
+  mFake: TFakeDataSet;
+  mInfo: TAtlasDataSetInfo;
+  mMessage: string;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mInfo := Probe(mFake);
+    Assert.IsFalse(TAtlasDataSetTable.MoveTo(cDs, mInfo, 9, ContextOf(mFake), mMessage));
+    Assert.IsTrue(ContainsText(mMessage, 'MoveBy(6) = '), mMessage);
+    Assert.IsTrue(TAtlasDataSetTable.MoveTo(cDs, mInfo, 5, ContextOf(mFake), mMessage));
+    Assert.AreEqual('', mMessage);
+    mFake.AnswersLeft := 0;
+    mFake.FailText := 'Zeitgrenze';
+    Assert.IsFalse(TAtlasDataSetTable.MoveTo(cDs, mInfo, 4, ContextOf(mFake), mMessage));
+    Assert.IsTrue(EndsText('Zeitgrenze', mMessage), mMessage);
+    mInfo.State := 'dsEdit';
+    Assert.IsFalse(TAtlasDataSetTable.MoveTo(cDs, mInfo, 4, ContextOf(mFake), mMessage));
+    Assert.AreEqual('CanMoveCursor = False: dsEdit', mMessage);
+  finally
+    mFake.Free;
+  end;
 end;
 
 initialization

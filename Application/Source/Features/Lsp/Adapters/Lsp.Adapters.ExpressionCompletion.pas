@@ -346,7 +346,9 @@ begin
     mCharacter := 0;
   end;
   mPrefix := PrefixAt(AExpression, mCharacter);
-  mCaret := TTextPosition.Create(mPlacement.Line, mPlacement.Column + mCharacter);
+  // Place macht aus jedem Zeilenumbruch ein Leerzeichen; \r\n wird dabei eine Stelle kürzer.
+  mCaret := TTextPosition.Create(mPlacement.Line, mPlacement.Column +
+    Length(TTextLines.NormalizeLineBreaks(Copy(AExpression, 1, mCharacter), ' ')));
   mStart := TTextPosition.Create(mPlacement.Line, mCaret.Character - Length(mPrefix));
   mCompletion := FComplete(mSnapshot, ADocument.Uri, mCaret, ACancellation);
   try

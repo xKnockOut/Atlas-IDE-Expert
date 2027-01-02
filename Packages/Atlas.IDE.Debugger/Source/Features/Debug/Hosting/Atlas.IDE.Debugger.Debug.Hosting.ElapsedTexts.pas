@@ -9,7 +9,7 @@ interface
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasElapsedTextId = (ElapsedHint, ElapsedHistory);
+  TAtlasElapsedTextId = (ElapsedHint, ElapsedHistory, ElapsedNoSource);
 
   TAtlasElapsedStrings = class
   public
@@ -25,9 +25,11 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasElapsedTextId] of string = (
     ('Laufzeit seit dem letzten Halt; enthält den Aufwand des Debuggers (Debug-Build, Ereignisse), nur ein Richtwert',
-     'Letzte Messungen (Start → Ziel):'),
+     'Letzte Messungen (Start → Ziel):',
+     'ohne Quelltext'),
     ('Run time since the last stop; includes debugger overhead (debug build, events), a rough guide only',
-     'Recent measurements (start → target):'));
+     'Recent measurements (start → target):',
+     'without source'));
 
 { TAtlasElapsedStrings }
 

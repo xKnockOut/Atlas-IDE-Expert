@@ -149,9 +149,14 @@ begin
   end;
 end;
 
-/// <summary>Break oder Continue, das nicht in einer Schleife unter ANode steht, verlässt die Liste.</summary>
+/// <summary>Break oder Continue, das nicht in einer Schleife (ANode selbst oder darunter) steht, verlässt die Liste.
+/// </summary>
 function LeavesList(ANode: TSyntaxNode): Boolean;
 begin
+  if ANode.Kind in cLoopKinds then
+  begin
+    Exit(False);
+  end;
   Result := ANode.Search(
     function(ANext: TSyntaxNode): TSyntaxSearchStep
     begin

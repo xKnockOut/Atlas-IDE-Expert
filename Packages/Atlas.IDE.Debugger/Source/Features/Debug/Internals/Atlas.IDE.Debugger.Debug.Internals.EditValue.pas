@@ -120,19 +120,56 @@ begin
   Result.Detail := ADetail;
 end;
 
+/// <summary>Bereich ohne negative Werte, dessen obere Grenze nicht in Int64 passt (UInt64)?</summary>
+function UnsignedRange(const AInfo: TAtlasEditInfo; out ALow, AHigh: UInt64): Boolean;
+var
+  mHigh: Int64;
+begin
+  ALow := 0;
+  AHigh := 0;
+  Result := not TryStrToInt64(AInfo.High, mHigh) and TryStrToUInt64(AInfo.High, AHigh) and
+    TryStrToUInt64(AInfo.Low, ALow);
+end;
+
+/// <summary>Ganzzahl AInput im Bereich ALow bis AHigh prüfen; ARange nennt ihn in der Meldung.</summary>
+function CheckUnsigned(const AInput, ARange: string; ALow, AHigh: UInt64): TAtlasEditCheck;
+var
+  mValue: UInt64;
+  mSigned: Int64;
+begin
+  // Int64 zuerst: Ob TryStrToUInt64 ein Minuszeichen annimmt, hängt von der RTL ab.
+  if AInput.StartsWith('-') and TryStrToInt64(AInput, mSigned) and (mSigned < 0) then
+  begin
+    Exit(Rejected(TAtlasEditProblem.OutOfRange, ARange));
+  end;
+  if not TryStrToUInt64(AInput, mValue) then
+  begin
+    Exit(Rejected(TAtlasEditProblem.NotInteger, AInput));
+  end;
+  if (mValue < ALow) or (mValue > AHigh) then
+  begin
+    Exit(Rejected(TAtlasEditProblem.OutOfRange, ARange));
+  end;
+  Result := Accepted(UIntToStr(mValue));
+end;
+
 { TAtlasEditValue }
 
 class function TAtlasEditValue.CheckInteger(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck;
 var
   mValue, mLow, mHigh: Int64;
+  mFrom, mTo: UInt64;
   mRange: string;
 begin
+  mRange := AInfo.Low + '..' + AInfo.High;
+  if UnsignedRange(AInfo, mFrom, mTo) then
+  begin
+    Exit(CheckUnsigned(AInput, mRange, mFrom, mTo));
+  end;
   if not TryStrToInt64(AInput, mValue) then
   begin
     Exit(Rejected(TAtlasEditProblem.NotInteger, AInput));
   end;
-  mRange := AInfo.Low + '..' + AInfo.High;
-  // Grenzen über Int64 hinaus (UInt64) prüft Atlas nur nach unten.
   if (TryStrToInt64(AInfo.Low, mLow) and (mValue < mLow)) or
     (TryStrToInt64(AInfo.High, mHigh) and (mValue > mHigh)) then
   begin
