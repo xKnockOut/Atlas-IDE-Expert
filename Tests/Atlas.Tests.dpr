@@ -4534,6 +4534,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.TimePlan.Tests in 'Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimePlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.Internals.TimeStore in '..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.pas',
   Atlas.IDE.Tracker.Issues.Internals.TimeStore.Tests in 'Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.Tests.pas',
+  Atlas.IDE.Tracker.Issues.Internals.TimeTracking in '..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.pas',
+  Atlas.IDE.Tracker.Issues.Internals.TimeTracking.Tests in 'Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.Tests.pas',
   Atlas.IDE.Tracker.Issues.Internals.TimeWeek in '..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.pas',
   Atlas.IDE.Tracker.Issues.Internals.TimeWeek.Tests in 'Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.Tests.pas',
   Atlas.IDE.Tracker.Issues.Internals.TokenWipe in '..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TokenWipe.pas',

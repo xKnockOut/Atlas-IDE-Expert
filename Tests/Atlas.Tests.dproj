@@ -4705,6 +4705,8 @@
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeStore.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.pas"/>
+        <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.pas"/>
         <DCCReference Include="Atlas.IDE.Tracker\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeWeek.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TokenWipe.pas"/>
