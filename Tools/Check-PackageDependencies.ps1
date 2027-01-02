@@ -97,7 +97,8 @@
     verschiedene Klassen); ISO 8601 liest TTextTimestamp.TryParseIso/IsoOrZero.
 
     Benutzerordner (#4068): GetEnvironmentVariable('LOCALAPPDATA') bzw.
-    ('APPDATA') steht in Packages, Application und Tests nur in
+    ('APPDATA'), auch über eine Konstante mit diesem Wert (#4309), steht in
+    Packages, Application und Tests nur in
     Atlas.Text.AppData; sonst TAppData.Local/Roaming (immer absolut, ohne die
     Variable ein Rückfall). Ausnahmen mit Grund in $AllowedAppDataLocal.
 
@@ -1607,6 +1608,7 @@ $AllowedAppDataLocal = @{
     'Atlas.Text.AppData.Tests' = 'vergleicht TAppData mit dem Wert der Variablen'
     'Atlas.IDE.Base.Core.Settings.Tests' = 'setzt APPDATA für den Test und stellt den alten Wert wieder her'
     'Shell.Linter.Tests' = 'setzt APPDATA für den Test und stellt den alten Wert wieder her'
+    'Atlas.IDE.Editor.Typing.Composition.Tests' = 'setzt LOCALAPPDATA für den Test und stellt den alten Wert wieder her'
 }
 $appDataFound = @{}
 $appDataScanned = @{}
@@ -1627,7 +1629,13 @@ foreach ($folder in @('Packages', 'Application', 'Tests')) {
                 if ($m.Value.StartsWith("'")) { return $m.Value }
                 return [regex]::Replace($m.Value, '[^\r\n]', ' ')
             })
-        foreach ($match in [regex]::Matches($text, '(?i)\bGetEnvironmentVariable\s*\(\s*''(?:LOCAL)?APPDATA''\s*\)')) {
+        # Auch über eine Konstante der Unit mit diesem Wert (#4309).
+        $names = @("'(?:LOCAL)?APPDATA'")
+        foreach ($constant in [regex]::Matches($text, '(?im)\b(\w+)\s*(?::\s*string\s*)?=\s*''(?:LOCAL)?APPDATA''\s*;')) {
+            $names += [regex]::Escape($constant.Groups[1].Value)
+        }
+        $read = '(?i)\bGetEnvironmentVariable\s*\(\s*(?:' + ($names -join '|') + ')\s*\)'
+        foreach ($match in [regex]::Matches($text, $read)) {
             $appDataFound[$ownUnit] = $true
             if ($AllowedAppDataLocal.ContainsKey($ownUnit)) { continue }
             $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'

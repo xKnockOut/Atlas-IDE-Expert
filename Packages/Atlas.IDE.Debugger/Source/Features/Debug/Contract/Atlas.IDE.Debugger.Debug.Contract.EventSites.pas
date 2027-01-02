@@ -54,7 +54,8 @@ type
     /// <summary>Eigene Ausgabe-Routinen aus ARoutines (durch „;“ getrennt); geänderte vergessen alle Stellen.
     /// </summary>
     procedure SetRoutines(const ARoutines: string);
-    /// <summary>Stellen zu AEntry, gleiche Texte zuerst; False, solange der Server nicht geantwortet hat.</summary>
+    /// <summary>Stellen zu AEntry, gleiche Texte zuerst, höchstens cAtlasEventSiteMaxShown und eine weitere (dann gibt
+    /// es mehr, als zu zeigen sind); False, solange der Server nicht geantwortet hat.</summary>
     function TryGet(const AEntry: TAtlasEventEntry; out ASites: TArray<TAtlasEventSite>): Boolean;
     /// <summary>Merkt den Text von AEntry für die nächste Anfrage vor. AForce auch, wenn der Text selbst Datei und
     /// Zeile nennt. False, wenn es nichts zu fragen gibt (andere Art, leer, schon bekannt).</summary>
@@ -69,14 +70,48 @@ type
     procedure Clear;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Was mit einem Sprung geschieht, der auf die Antwort des Servers wartet.</summary>
+  TAtlasEventSiteOutcome = (
+    /// <summary>Nichts: Niemand wartet, der Text war noch nicht in der Anfrage oder die Antwort kam zu spät.</summary>
+    Nothing,
+    /// <summary>Zu den gefundenen Stellen springen, auch wenn es keine gibt.</summary>
+    Choose,
+    /// <summary>Melden, dass der Server das Projekt noch einliest.</summary>
+    Indexing,
+    /// <summary>Melden, dass der Server nicht läuft.</summary>
+    NoServer);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Ein Sprung zur Ausgabestelle, der auf die Antwort des Servers wartet.</summary>
+  IAtlasEventSiteWait = interface
+    ['{0E5B7C3A-6F14-4D29-9B8E-27A1D05C93F6}']
+    /// <summary>Wartet ab ANow (Millisekunden wie GetTickCount64) auf die Stelle zu AEntry; ein früheres Warten
+    /// entfällt.</summary>
+    procedure Start(const AEntry: TAtlasEventEntry; ANow: UInt64);
+    /// <summary>Niemand wartet mehr.</summary>
+    procedure Stop;
+    /// <summary>Eine Antwort ist um ANow in ASites übernommen. AComplete: endgültig; AReplied: Der Server hat
+    /// geantwortet. Was mit dem wartenden Sprung geschieht, bei Choose mit den Stellen AFound.</summary>
+    function Answered(const ASites: IAtlasEventSites; AComplete, AReplied: Boolean; ANow: UInt64;
+      out AFound: TArray<TAtlasEventSite>): TAtlasEventSiteOutcome;
+  end;
+
   /// <summary>Logik der Ausgabestellen für das Hosting.</summary>
   IAtlasDebugEventSitesLogic = interface
     ['{0494541E-6D5F-4F39-9E43-B162DC5FB3C6}']
     /// <summary>Neuer, leerer Zwischenspeicher (TAtlasEventSites).</summary>
     function NewEventSites: IAtlasEventSites;
+    /// <summary>Neues Warten auf eine Stelle (TAtlasEventSiteWait); noch wartet niemand.</summary>
+    function NewEventSiteWait: IAtlasEventSiteWait;
   end;
 
 const
+  /// <summary>So viele Stellen zeigen Spalte und Menü höchstens; TryGet liefert bei mehr genau eine weitere.</summary>
+  cAtlasEventSiteMaxShown = 5;
+  /// <summary>Kommt die Antwort später, springt ein wartender Sprung nicht mehr: Der Cursor ist dann woanders.
+  /// </summary>
+  cAtlasEventSiteJumpWithinMs = 5000;
   /// <summary>Längste Vorschau einer Quelltextzeile im Auswahlmenü.</summary>
   cAtlasEventSiteMaxPreview = 100;
   /// <summary>Arten, deren Text das Programm selbst ausgibt.</summary>

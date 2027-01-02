@@ -399,10 +399,7 @@ end;
 type
   /// <summary>Prüft die Marken einer case-Anweisung gegen die Namen einer Aufzählung.</summary>
   TCaseLabels = record
-    TypeName: string;
     Names: TArray<string>;
-    /// <summary>"TypeName." bei qualifizierten Marken.</summary>
-    Prefix: string;
     /// <summary>Die erste Marke.</summary>
     First: TSyntaxNode;
     /// <summary>Alle bisher geprüften Marken sind Werte aus Names.</summary>
@@ -416,11 +413,7 @@ type
 
 procedure TCaseLabels.Check(ALabel: TSyntaxNode);
 begin
-  if ALabel.Kind = TSyntaxKind.MemberAccess then
-  begin
-    Prefix := TypeName + '.';
-  end
-  else if ALabel.Kind <> TSyntaxKind.Identifier then
+  if not (ALabel.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.Identifier]) then
   begin
     Matching := False;
   end;
@@ -462,16 +455,14 @@ begin
   end;
 end;
 
-/// <summary>Sind alle Marken der case-Anweisung ACase (ohne else) Werte aus ANames? APrefix: "ATypeName." bei
-/// qualifizierten Marken; AFirst: die erste Marke.</summary>
-function CaseMatches(ACase: TSyntaxNode; const ATypeName: string; const ANames: TArray<string>; out APrefix: string;
-  out AFirst: TSyntaxNode): Boolean;
+/// <summary>Sind alle Marken der case-Anweisung ACase (ohne else) Werte aus ANames? AFirst: die erste
+/// Marke.</summary>
+function CaseMatches(ACase: TSyntaxNode; const ANames: TArray<string>; out AFirst: TSyntaxNode): Boolean;
 var
   mItem: Integer;
   mLabels: TCaseLabels;
 begin
   mLabels := Default(TCaseLabels);
-  mLabels.TypeName := ATypeName;
   mLabels.Names := ANames;
   mLabels.Matching := ACase.FindChild(TSyntaxKind.CaseElse) = nil;
   for mItem := 1 to ACase.ChildCount - 1 do
@@ -481,7 +472,6 @@ begin
       mLabels.CheckItem(ACase[mItem]);
     end;
   end;
-  APrefix := mLabels.Prefix;
   AFirst := mLabels.First;
   Result := mLabels.Matching and (mLabels.First <> nil);
 end;
@@ -505,21 +495,18 @@ begin
 end;
 
 /// <summary>case-Anweisungen in ASource über ANames ohne else, deren erste Marke zu AUnit auflöst.</summary>
-function CaseStatements(const ASource: TEnumSource; const ATypeName, AUnit: string; const ANames: TArray<string>;
-  out APrefixes: TArray<string>): TArray<TSyntaxNode>;
+function CaseStatements(const ASource: TEnumSource; const AUnit: string; const ANames: TArray<string>):
+  TArray<TSyntaxNode>;
 var
   mNode, mFirst: TSyntaxNode;
-  mPrefix: string;
 begin
   Result := nil;
-  APrefixes := nil;
   for mNode in AllCases(ASource.Tree) do
   begin
-    if CaseMatches(mNode, ATypeName, ANames, mPrefix, mFirst) and
+    if CaseMatches(mNode, ANames, mFirst) and
       SameText(ASource.Resolver.Resolve(ASource.Tree, ASource.FileName, mFirst.StartPos).UnitName, AUnit) then
     begin
       Result := Result + [mNode];
-      APrefixes := APrefixes + [mPrefix];
     end;
   end;
 end;
@@ -648,16 +635,14 @@ end;
 procedure TEnumSync.SyncCases(AFile: TSyncFile; var AItem: TFileEdits);
 var
   mCases: TArray<TSyntaxNode>;
-  mPrefixes: TArray<string>;
   mCompletion: TCaseCompletionEdits;
   mIndex: Integer;
 begin
-  mCases := CaseStatements(TEnumSource.Create(FResolver, AFile.Tree, AFile.FileName), FTarget.TypeName, FOwnUnit,
-    FTarget.Names, mPrefixes);
+  mCases := CaseStatements(TEnumSource.Create(FResolver, AFile.Tree, AFile.FileName), FOwnUnit, FTarget.Names);
   for mIndex := 0 to High(mCases) do
   begin
-    if TCaseCompletion.Complete(AFile.Text, AFile.Tree, mCases[mIndex], FTarget.Names, mPrefixes[mIndex],
-      mCompletion) then
+    // Es gibt immer eine Marke; ihr Präfix übernimmt Complete.
+    if TCaseCompletion.Complete(AFile.Text, AFile.Tree, mCases[mIndex], FTarget.Names, '', mCompletion) then
     begin
       AItem.Edits := AItem.Edits + mCompletion.Edits;
       Inc(FCaseCount);

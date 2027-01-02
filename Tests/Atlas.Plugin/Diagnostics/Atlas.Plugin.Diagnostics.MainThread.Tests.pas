@@ -36,6 +36,9 @@ type
     [Test]
     procedure ExceptionCountsForFeature;
     [Test]
+    // Hängt ein eingereihter Aufruf, nennt die Hänger-Sicherung seine Funktion (#4345).
+    procedure QueuedEntryNamesItsFeature;
+    [Test]
     procedure QueueFromWorkerRunsInMainThread;
     [Test]
     procedure ModuleOfIsModuleOfTheCode;
@@ -66,6 +69,7 @@ uses
   System.IOUtils,
   System.Diagnostics,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Plugin.Diagnostics.MainThread;
 
 /// <summary>Wartet ohne TThread.WaitFor (das arbeitet im Hauptthread die Warteschlange ab).</summary>
@@ -431,6 +435,33 @@ begin
   mProbe.Free;
   Assert.IsFalse(mInDestructor);
   Assert.IsFalse(mMark.Alive);
+end;
+
+procedure TAtlasMainThreadTests.QueuedEntryNamesItsFeature;
+var
+  mLook: TThreadProcedure;
+  mSeen: TAtlasFeatures;
+begin
+  mSeen := [];
+  mLook :=
+    procedure
+    var
+      mFeature: TAtlasFeature;
+    begin
+      if TAtlasRunningFeature.Current(mFeature) then
+      begin
+        Include(mSeen, mFeature);
+      end;
+    end;
+  TAtlasMainThread.Queue(TAtlasFeature.Completion, mLook);
+  Assert.IsTrue(mSeen = [TAtlasFeature.Completion], 'sofort');
+  mSeen := [];
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Hover, mLook);
+  CheckSynchronize;
+  Assert.IsTrue(mSeen = [TAtlasFeature.Hover], 'eingereiht');
+  mSeen := [];
+  mLook();
+  Assert.IsTrue(mSeen = [], 'danach läuft keine mehr');
 end;
 
 initialization

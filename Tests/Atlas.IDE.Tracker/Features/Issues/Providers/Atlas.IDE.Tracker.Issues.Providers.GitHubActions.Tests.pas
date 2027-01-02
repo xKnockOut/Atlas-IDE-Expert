@@ -75,6 +75,10 @@ type
     /// <summary>Ältere Läufe desselben Workflows und Läufe zu älteren Commits zählen nicht.</summary>
     [Test]
     procedure OlderRunsDoNotCount;
+    /// <summary>Ein roter Workflow, der zum neuesten Commit noch läuft, bleibt rot (#4348), aber nur auf demselben
+    /// Branch.</summary>
+    [Test]
+    procedure PendingWorkflowStaysRed;
     /// <summary>Mit Workflow im Job zählt dessen letzter Lauf, auch ein übersprungener.</summary>
     [Test]
     procedure NamedWorkflowKeepsLastRun;
@@ -529,6 +533,24 @@ procedure TAtlasGitHubActionsProviderTests.OlderRunsDoNotCount;
 begin
   Assert.AreEqual('904 success Ablauf 1', ShownRun(cRepository, [WorkflowRun(904, 1, 'b', 'success'),
     WorkflowRun(903, 2, 'b', 'success'), WorkflowRun(902, 1, 'b', 'failure'), WorkflowRun(901, 2, 'a', 'failure')]));
+end;
+
+procedure TAtlasGitHubActionsProviderTests.PendingWorkflowStaysRed;
+const
+  cBranch = '{"head_branch": "%s", ';
+var
+  mFast, mTests: string;
+begin
+  mFast := WorkflowRun(904, 2, 'b', 'success');
+  mTests := WorkflowRun(902, 1, 'a', 'failure');
+  Assert.AreEqual('902 failure Ablauf 1', ShownRun(cRepository, [mFast, mTests, WorkflowRun(901, 1, 'o', 'success')]),
+    'Tests laufen noch');
+  Assert.AreEqual('904 success Ablauf 2', ShownRun(cRepository, [mFast, WorkflowRun(903, 1, 'a', 'success'), mTests]),
+    'zuletzt grün');
+  Assert.AreEqual('904 success Ablauf 2', ShownRun(cRepository, [mFast, WorkflowRun(903, 1, 'a', 'cancelled')]),
+    'nur rote zählen');
+  Assert.AreEqual('904 success Ablauf 2', ShownRun(cRepository, [Format(cBranch, ['main']) + Copy(mFast, 2, MaxInt),
+    Format(cBranch, ['versuch']) + Copy(mTests, 2, MaxInt)]), 'anderer Branch');
 end;
 
 procedure TAtlasGitHubActionsProviderTests.NamedWorkflowKeepsLastRun;

@@ -50,6 +50,15 @@ type
     procedure ReplacesIdentity;
     [Test]
     procedure ReplacesQuotedValues;
+    /// <summary>„Dr.“ im Dateinamen ist kein Satzende (#4348).</summary>
+    [Test]
+    procedure AbbreviationInFileNameIsNoSentenceEnd;
+    /// <summary>„van“, „von“ und „de“ gehören unter \Users\ zum Nachnamen (#4348).</summary>
+    [Test]
+    procedure NameParticlesBelongToTheSurname;
+    /// <summary>Der Benutzername zählt nur als ganzes Wort (#4348).</summary>
+    [Test]
+    procedure IdentityInsideAWordStays;
     [Test]
     procedure UserNameBeforeUmlaut;
     [Test]
@@ -208,6 +217,34 @@ procedure TTextAnonymizerTests.ReplacesIdentity;
 begin
   Assert.AreEqual('Hallo <benutzer>', TTextAnonymizer.AnonymizePaths('Hallo Marco', [], ['marco', 'ab']));
   Assert.AreEqual('ab', TTextAnonymizer.AnonymizePaths('ab', [], ['ab']));
+end;
+
+procedure TTextAnonymizerTests.AbbreviationInFileNameIsNoSentenceEnd;
+begin
+  Assert.AreEqual('<pfad> fehlt', TTextAnonymizer.AnonymizePaths('C:\Daten\Rechnung Dr. Muster.docx fehlt', [], []));
+  Assert.AreEqual('<pfad> fehlt', TTextAnonymizer.AnonymizePaths('C:\Daten\Rechnung Prof. Dr. Max Muster.docx fehlt',
+    [], []));
+  Assert.AreEqual('<pfad> 1. Mahnung an Dr. Muster', TTextAnonymizer.AnonymizePaths(
+    'C:\Daten 1. Mahnung an Dr. Muster', [], []), 'ohne Dateiendung dahinter');
+  Assert.AreEqual('<pfad> fehlt. Siehe a.pas', TTextAnonymizer.AnonymizePaths('C:\Daten fehlt. Siehe a.pas', [], []),
+    'Satzende');
+end;
+
+procedure TTextAnonymizerTests.NameParticlesBelongToTheSurname;
+begin
+  Assert.AreEqual('<pfad> gesperrt', TTextAnonymizer.AnonymizePaths('C:\Users\Jan van Muster gesperrt', [], []));
+  Assert.AreEqual('<pfad> gesperrt', TTextAnonymizer.AnonymizePaths('C:\Users\Jan van der Muster gesperrt', [], []));
+  Assert.AreEqual('<pfad> gesperrt', TTextAnonymizer.AnonymizePaths('C:\Users\Ana de Muster gesperrt', [], []));
+  Assert.AreEqual('<pfad> von hier', TTextAnonymizer.AnonymizePaths('C:\Users\Jan von hier', [], []),
+    'kein Name dahinter');
+end;
+
+procedure TTextAnonymizerTests.IdentityInsideAWordStays;
+begin
+  Assert.AreEqual('Maximale Zeit, climax3, <benutzer>: <benutzer>_alt',
+    TTextAnonymizer.AnonymizePaths('Maximale Zeit, climax3, Max: max_alt', [], ['max']));
+  Assert.AreEqual('<benutzer>, Max Musterhaus', TTextAnonymizer.AnonymizePaths('Max Muster, Max Musterhaus', [],
+    ['Max Muster']));
 end;
 
 procedure TTextAnonymizerTests.ReplacesQuotedValues;

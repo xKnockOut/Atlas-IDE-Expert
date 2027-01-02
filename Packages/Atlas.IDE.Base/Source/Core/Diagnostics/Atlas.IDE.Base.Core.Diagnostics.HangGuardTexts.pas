@@ -70,6 +70,7 @@ const
     (De: 'abgeschaltet nach %d Hängern (%s)'; En: 'switched off after %d hangs (%s)'));
   cLogLine = 'Hänger-Sicherung: %s %d/%d (%s in %d min) → '; // german-ok: Protokollzeile
   cLogBraked = 'gebremst, Takt %d → %d ms'; // german-ok: Protokollzeile
+  cLogCommand = 'Hänger-Sicherung: %s (%s) in einem Befehl des Benutzers → nur gezählt'; // german-ok: Protokollzeile
   cLogCounted = 'gezählt'; // german-ok: Protokollzeile
   cLogOff = 'abgeschaltet'; // german-ok: Protokollzeile
 
@@ -163,6 +164,10 @@ class function TAtlasHangGuardTexts.LogLine(const AVerdict: TAtlasHangVerdict): 
 var
   mResult: string;
 begin
+  if AVerdict.Command then
+  begin
+    Exit(Format(cLogCommand, [TAtlasGuard.FeatureName(AVerdict.Feature), Durations(AVerdict)]));
+  end;
   case AVerdict.Stage of
     TAtlasHangStage.Braked:
       mResult := Format(cLogBraked, [AVerdict.NormalMs, AVerdict.SlowMs]);

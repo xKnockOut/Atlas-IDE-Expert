@@ -45,6 +45,13 @@ type
     /// <summary>Endet ein Dialog, den niemand gemeldet hat, bleibt die laufende Funktion stehen.</summary>
     [Test]
     procedure UnmatchedModalEndChangesNothing;
+    /// <summary>Eine Funktion in einem Befehl des Benutzers (#4345): Sie bleibt die laufende, und der Wächter erfährt
+    /// vom Befehl.</summary>
+    [Test]
+    procedure FeatureInACommandIsMarked;
+    /// <summary>Was im modalen Dialog des Befehls läuft, gehört nicht zu ihm.</summary>
+    [Test]
+    procedure FeatureInTheDialogOfACommandIsNotMarked;
   end;
 
 implementation
@@ -201,6 +208,61 @@ begin
       Assert.IsTrue(FHasFeature, 'nach beiden');
     end);
   Assert.AreEqual(Ord(TAtlasFeature.Menu), Ord(FFeature));
+end;
+
+procedure TAtlasRunningFeatureTests.FeatureInACommandIsMarked;
+var
+  mCommand: Boolean;
+begin
+  mCommand := False;
+  TAtlasCommandScope.Run(TAtlasFeature.Menu, 'Befehl',
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Outline,
+        procedure
+        begin
+          Look;
+          mCommand := TAtlasRunningFeature.InCommand;
+        end);
+    end);
+  Assert.IsTrue(mCommand);
+  Assert.IsTrue(FHasFeature);
+  Assert.AreEqual<TAtlasFeature>(TAtlasFeature.Outline, FFeature);
+  TAtlasGuard.Run(TAtlasFeature.Outline,
+    procedure
+    begin
+      mCommand := TAtlasRunningFeature.InCommand;
+    end);
+  Assert.IsFalse(mCommand, 'nach dem Befehl');
+end;
+
+procedure TAtlasRunningFeatureTests.FeatureInTheDialogOfACommandIsNotMarked;
+var
+  mTimer, mInner: Boolean;
+begin
+  mTimer := True;
+  mInner := False;
+  TAtlasCommandScope.Run(TAtlasFeature.Menu, 'Befehl',
+    procedure
+    begin
+      TAtlasRunningFeature.ModalBegin;
+      TAtlasGuard.Run(TAtlasFeature.Outline,
+        procedure
+        begin
+          mTimer := TAtlasRunningFeature.InCommand;
+        end);
+      TAtlasCommandScope.Run(TAtlasFeature.Menu, 'Befehl im Dialog',
+        procedure
+        begin
+          mInner := TAtlasRunningFeature.InCommand;
+        end);
+      TAtlasRunningFeature.ModalEnd;
+      Look;
+    end);
+  Assert.IsFalse(mTimer, 'Zeitgeber während des Dialogs');
+  Assert.IsTrue(mInner, 'Befehl aus dem Dialog');
+  Assert.IsTrue(FHasFeature, 'nach dem Dialog wieder die Funktion des Befehls');
+  Assert.AreEqual<TAtlasFeature>(TAtlasFeature.Menu, FFeature);
 end;
 
 initialization

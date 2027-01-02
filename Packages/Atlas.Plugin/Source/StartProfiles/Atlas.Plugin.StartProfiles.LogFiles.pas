@@ -80,6 +80,8 @@ type
     function Next(out AProgram: TAtlasStartLogProgram): Boolean;
     /// <summary>Merkt AFileName als gelesen; False, wenn es ein anderes Programm der Sitzung schon nennt.</summary>
     function AddFile(const AFileName: string): Boolean;
+    /// <summary>Mit AddFile gemerkte Dateien.</summary>
+    function Files: TArray<string>;
     /// <summary>Erstes Programm der Sitzung; False ohne.</summary>
     function First(out AProgram: TAtlasStartLogProgram): Boolean;
   end;
@@ -177,6 +179,11 @@ begin
   begin
     FFiles := FFiles + [AFileName];
   end;
+end;
+
+function TAtlasStartLogPrograms.Files: TArray<string>;
+begin
+  Result := FFiles;
 end;
 
 function TAtlasStartLogPrograms.First(out AProgram: TAtlasStartLogProgram): Boolean;

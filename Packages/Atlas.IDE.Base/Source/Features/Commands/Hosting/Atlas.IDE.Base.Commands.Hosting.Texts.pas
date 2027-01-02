@@ -35,7 +35,9 @@ type
     // Kontext der Tasten der Atlas-Suchleiste (#2292).
     KeyMapContextSearchBar,
     // Zusätzliche Tasten für Befehle der IDE (#3759).
-    KeyMapAssignedInAtlas, KeyAssignIdeHint);
+    KeyMapAssignedInAtlas, KeyAssignIdeHint,
+    // Taste aus der Tastaturbelegung des Editors, die keine Zeile der Übersicht hat (#4345).
+    KeyAssignIdeEditor);
 
   TAtlasCommandsStrings = class
   public
@@ -135,7 +137,8 @@ const
      '(keine)',
      'Atlas-Suchleiste',
      'in Atlas zugewiesen',
-     'Zusätzliche Taste. Die eingebaute Taste der IDE bleibt.'),
+     'Zusätzliche Taste. Die eingebaute Taste der IDE bleibt.',
+     'Editor der IDE'),
     ('Project settings (atlas.json)…',
      'Options…',
      'Re-enable switched-off features (%s)',
@@ -217,7 +220,8 @@ const
      '(none)',
      'Atlas search bar',
      'assigned in Atlas',
-     'Additional key. The built-in key of the IDE stays.'));
+     'Additional key. The built-in key of the IDE stays.',
+     'IDE editor'));
 
 { TAtlasCommandsStrings }
 

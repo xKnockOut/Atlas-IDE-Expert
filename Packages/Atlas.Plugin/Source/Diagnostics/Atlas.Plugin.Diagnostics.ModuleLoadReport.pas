@@ -34,6 +34,8 @@ type
     /// <summary>Gesamtzeile zu ASnapshot: Zeit von Atlas im Hauptthread und Länge des Fensters; zählen offene
     /// Kontextmenüs mit, steht das dahinter.</summary>
     class function TotalLine(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
+    /// <summary>Was die Messung nicht enthält: das Zeichnen im Editor (#4309).</summary>
+    class function DrawingNote: string; static;
     /// <summary>Name der Zeile: das Modul oder die Beschriftung der Sammelzeile.</summary>
     class function RowCaption(const ARow: TAtlasModuleLoadRow): string; static;
     /// <summary>Häufigster Eintrag der Zeile mit Anzahl; '' ohne.</summary>
@@ -53,7 +55,7 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TModuleLoadText = (Heading, Columns, Empty, Rest, Total, Menus);
+  TModuleLoadText = (Heading, Columns, Empty, Rest, Total, Menus, Drawing);
 {$SCOPEDENUMS OFF}
 
 const
@@ -65,7 +67,8 @@ const
     (De: 'übrige %d Module'; En: 'other %d modules'),
     (De: 'Atlas gesamt %s s von %d s im Hauptthread.'; En: 'Atlas total %s s of %d s on the main thread.'),
     (De: ' Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).';
-     En: ' Open context menus count (plugin times not measured).'));
+     En: ' Open context menus count (plugin times not measured).'),
+    (De: 'Ohne das Zeichnen im Editor.'; En: 'Without painting in the editor.'));
 
   /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
   cRow = '%s | %s | %d | %d | %s | %s | %s';
@@ -202,6 +205,11 @@ begin
   begin
     Result := Result + cTexts[TModuleLoadText.Menus].Text;
   end;
+end;
+
+class function TAtlasModuleLoadReport.DrawingNote: string;
+begin
+  Result := cTexts[TModuleLoadText.Drawing].Text;
 end;
 
 class function TAtlasModuleLoadReport.RowCaption(const ARow: TAtlasModuleLoadRow): string;

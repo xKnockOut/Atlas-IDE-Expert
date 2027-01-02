@@ -154,13 +154,14 @@ begin
 end;
 
 /// <summary>Andere Belegungen einer Taste für den Zuweisungsdialog; eigene Routine, damit die Methodenreferenz
-/// nur die Zeilen hält.</summary>
+/// nur die Zeilen hält. Die Tastaturbelegung des Editors steht nicht vollständig in den Zeilen, sie antwortet selbst.
+/// </summary>
 function HoldersLookup(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem): TFunc<Word, string>;
 begin
   Result :=
     function(AKey: Word): string
     begin
-      Result := TAtlasKeyMap.HoldersOf(AItems, AItem, AKey);
+      Result := TAtlasKeyMap.HoldersOf(AItems, AItem, AKey, TAtlasIdeKeyRows.EditorHolder());
     end;
 end;
 

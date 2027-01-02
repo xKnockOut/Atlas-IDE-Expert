@@ -1463,7 +1463,7 @@ Einstellung: `debug.objectMarks`
 
 **Spalte „Stelle“** (#4002): Nennt eine Ausgabe oder eine Zeile aus einer Logdatei keine Stelle selbst, sucht der Atlas-Server im Projekt den Aufruf, der den Text schreibt, auch wenn er mit `Format` oder `+` zusammengesetzt ist.
 
-- Doppelklick springt zur Stelle, auch wenn der Text eine Routine nennt; gibt es mehrere gleich gute, steht „2 Stellen ▾“ da und der Doppelklick zeigt sie mit ihrer Quelltextzeile zur Auswahl
+- Doppelklick springt zur Stelle, auch wenn der Text eine Routine nennt; gibt es mehrere gleich gute, steht „2 Stellen ▾“ da und der Doppelklick zeigt sie mit ihrer Quelltextzeile zur Auswahl, höchstens fünf; gibt es mehr, sagen Spalte und Auswahl das
 - gleicher Text geht vor Mustern mit Platzhaltern
 - Gesucht wird nur zu sichtbaren Zeilen, höchstens eine Anfrage gleichzeitig; gleiche Texte fragt Atlas einmal je Sitzung
 - Liest der Server das Projekt noch ein oder läuft er nicht, fragt Atlas alle fünf Sekunden noch einmal; bis dahin ist eine Stelle vorläufig
@@ -1473,9 +1473,10 @@ Einstellung: `debug.objectMarks`
 
 - ein Pfad je Zeile, relativ zum Ordner des Projekts (bei Profilen aus `.atlas` zu deren Ordner) oder voll; Makros wie in den Projektoptionen, dazu `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` und `$(OUTPUTEXT)`; ein unbekanntes Makro nennt der Dialog sofort
 - Profile der `.atlas` nennen die Dateien im Schlüssel `logFiles`, etwa `"logFiles": ["Logs\\app.log"]`; dort sind nur relative Pfade und Makros erlaubt
+- wird die Liste während einer Sitzung geändert, liest Atlas unveränderte Dateien ohne Unterbrechung weiter
 - gelesen wird ab dem Start der Sitzung und nur, was seitdem dazukommt; jede Zeile steht mit der Art „Log“ im Protokoll und hat Filter, Farben und die Spalte „Stelle“ wie die Ausgaben
 - eine Datei, die es noch nicht gibt, liest Atlas ab ihrem Entstehen; nach Rotation oder Neuanlage geht es am Anfang der neuen Datei weiter
-- die Datei wird nur kurz und geteilt geöffnet, das Programm kann weiter schreiben, umbenennen und löschen, außer es öffnet sie exklusiv; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
+- die Datei wird nur geöffnet, wenn sich Größe oder Schreibzeit geändert haben, dann kurz und geteilt: Das Programm kann weiter schreiben, umbenennen und löschen. Ein Programm, das sein Log exklusiv öffnet, kann dabei trotzdem scheitern und eignet sich nicht zum Mitlesen; jede Datei liest ein eigener Thread, eine hängende Netzwerkdatei hält die anderen nicht auf
 - Grenzen: UTF-8 oder ANSI, kein UTF-16; Zeilen, die im letzten halben Takt (500 ms) vor einer Rotation in die alte Datei gingen, können fehlen; schreibt das Programm dieselbe Datei beim Start mit demselben Anfang neu und ist sie beim nächsten Lesen schon länger als vorher, fehlt der gleiche Anfang (Startzeilen mit Uhrzeit vermeiden das)
 
 Einstellungen: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`

@@ -99,6 +99,7 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildDesk.pas"/>
         <DCCReference Include="Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildInbox.pas"/>
         <DCCReference Include="Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.EditInbox.pas"/>
         <DCCReference Include="Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.EditMarks.pas"/>

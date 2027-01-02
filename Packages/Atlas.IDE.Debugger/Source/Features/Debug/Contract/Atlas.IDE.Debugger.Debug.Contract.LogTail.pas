@@ -21,6 +21,18 @@ type
     Written: UInt64;
   end;
 
+  /// <summary>Was sich über eine Datei sagen lässt, ohne sie zu öffnen.</summary>
+  TAtlasLogSight = record
+    /// <summary>Größe in Bytes.</summary>
+    Size: Int64;
+    /// <summary>Zeit des letzten Schreibens wie TAtlasLogStamp.Written.</summary>
+    Written: UInt64;
+  end;
+
+  /// <summary>Nennt Größe und Schreibzeit von AFileName, ohne die Datei zu öffnen; False, wenn das nicht geht (sie
+  /// fehlt, Netzlaufwerk nicht erreichbar).</summary>
+  TAtlasLogLook = reference to function(const AFileName: string; out ASight: TAtlasLogSight): Boolean;
+
   /// <summary>Öffnet AFileName zum Lesen; nil, wenn die Datei fehlt oder sich gerade nicht öffnen lässt (gesperrt,
   /// Netzlaufwerk nicht erreichbar). AMissing: Es gibt sie sicher nicht. AStamp gehört zur geöffneten Datei. Den
   /// Stream gibt der Aufrufer frei.</summary>
@@ -34,8 +46,12 @@ type
     /// <summary>Merkt das Ende der Datei als Beginn; fehlt sie, zählt sie später ab ihrem Anfang. Ist sie gerade nicht
     /// lesbar, gilt das Ende beim ersten gelungenen Lesen.</summary>
     procedure Start;
-    /// <summary>Neue vollständige Zeilen seit dem letzten Aufruf; True, wenn sofort weitere zu lesen sind.</summary>
+    /// <summary>Neue vollständige Zeilen seit dem letzten Aufruf; True, wenn sofort weitere zu lesen sind. Öffnet die
+    /// Datei nur, wenn Größe oder Schreibzeit anders sind als beim letzten Lesen.</summary>
     function Poll(out ALines: TArray<string>): Boolean;
+    /// <summary>Der nächste Poll öffnet die Datei auf jeden Fall, auch wenn sie unverändert aussieht (letztes Lesen
+    /// nach dem Ende des Programms).</summary>
+    procedure ReadAnyway;
     /// <summary>Angefangene letzte Zeile ohne Zeilenende (nach dem Ende des Programms).</summary>
     function Flush: TArray<string>;
     /// <summary>Voller Pfad der Datei.</summary>
@@ -48,6 +64,12 @@ type
     ['{FA6C46CC-6708-4A08-82DA-D12C9E906142}']
     /// <summary>Liest ATail ab seinem jetzigen Ende mit.</summary>
     procedure Add(const ATail: IAtlasLogTail);
+    /// <summary>Liest gerade ein Thread AFileName mit? Einer, der nach Finish nur noch den Rest liest, zählt nicht.
+    /// </summary>
+    function Follows(const AFileName: string): Boolean;
+    /// <summary>Nur die Dateien AFileNames weiter mitlesen; die übrigen Threads lesen noch ihren Rest und enden.
+    /// </summary>
+    procedure KeepOnly(const AFileNames: TArray<string>);
     /// <summary>Das Programm ist beendet: Jeder Thread liest noch den Rest seiner Datei und endet dann.</summary>
     procedure Finish;
     /// <summary>Neue Zeilen aller Dateien seit dem letzten Aufruf; vergisst Dateien, die zu Ende gelesen
@@ -64,7 +86,8 @@ type
   IAtlasDebugLogTailLogic = interface
     ['{100EF606-2C8D-4E98-B25A-C703795055F5}']
     /// <summary>Neues Mitlesen einer Datei (TAtlasLogTail).</summary>
-    function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail;
+    function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; const ALook: TAtlasLogLook;
+      ACodePage: Integer): IAtlasLogTail;
     /// <summary>Neue Liste mitgelesener Dateien, leer.</summary>
     function NewReaders: IAtlasLogReaders;
   end;

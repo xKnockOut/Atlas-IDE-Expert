@@ -24,8 +24,8 @@ type
   public const
     /// <summary>Texte je Anfrage (Grenze des Servers).</summary>
     cMaxLines = 50;
-    /// <summary>Stellen je Text höchstens.</summary>
-    cLimit = 5;
+    /// <summary>Stellen je Text höchstens: eine mehr, als gezeigt wird, damit „mehr als 5“ zu erkennen ist.</summary>
+    cLimit = cAtlasEventSiteMaxShown + 1;
     /// <summary>So viele Texte warten höchstens auf eine Anfrage; darüber fallen die ältesten weg, sie sind nicht mehr
     /// zu sehen.</summary>
     cMaxWanted = 200;

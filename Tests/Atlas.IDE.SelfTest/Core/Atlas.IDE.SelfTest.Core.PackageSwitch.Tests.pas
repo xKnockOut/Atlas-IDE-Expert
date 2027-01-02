@@ -20,7 +20,7 @@ type
     FSwitch: IAtlasPackageSwitch;
     /// <summary>Kennung des geladenen Packages; 0 = entladen.</summary>
     FHandle: NativeUInt;
-    /// <summary>Etwas anderes hält das Package fest: Es bleibt nach dem Entladen im Speicher.</summary>
+    /// <summary>Das Package liegt im Speicher, auch ohne angemeldetes Modul (etwas anderes hält es fest).</summary>
     FHeld: Boolean;
     /// <summary>Nach dem Laden meldet sich das Modul nicht wieder an.</summary>
     FSilent: Boolean;
@@ -53,6 +53,10 @@ type
     /// <summary>Meldet sich das Modul nach dem Laden nicht an, gilt das als Fehler.</summary>
     [Test]
     procedure ModuleHasToRegisterAgain;
+    /// <summary>Ein zweiter Versuch danach nennt denselben Grund und lädt nicht noch einmal (#4345); hat sich das Modul
+    /// inzwischen angemeldet, gelingt er.</summary>
+    [Test]
+    procedure SecondTryOnlyChecksTheRegistration;
   end;
 
 implementation
@@ -214,6 +218,21 @@ begin
   Assert.IsTrue(FSwitch.Unload(cNotes, mError), mError);
   Assert.IsFalse(FSwitch.Load(cNotes, mError));
   Assert.Contains(mError, cNotes);
+end;
+
+procedure TAtlasPackageSwitchTests.SecondTryOnlyChecksTheRegistration;
+var
+  mFirst, mSecond: string;
+begin
+  FSilent := True;
+  Assert.IsTrue(FSwitch.Unload(cNotes, mFirst), mFirst);
+  Assert.IsFalse(FSwitch.Load(cNotes, mFirst));
+  FHeld := True;
+  Assert.IsFalse(FSwitch.Load(cNotes, mSecond));
+  Assert.AreEqual(mFirst, mSecond);
+  FHandle := 78;
+  Assert.IsTrue(FSwitch.Load(cNotes, mSecond), mSecond);
+  Assert.AreEqual('unload 77,load ' + cFile, CallText);
 end;
 
 initialization

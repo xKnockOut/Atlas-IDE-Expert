@@ -39,6 +39,9 @@ type
     /// <summary>TAtlasKeyEntry.AllFromSettings mit den aktuellen Einstellungen; bei Strg+F12 (#777) die Taste,
     /// die die übernommene Aktion der IDE wirklich hat (0, wenn Atlas sich nicht anhängen konnte).</summary>
     class function AtlasEntries: TArray<TAtlasKeyEntry>; static;
+    /// <summary>Nennt den Editor der IDE, wenn seine Tastaturbelegung eine Taste hat; '' ohne und bei einer Belegung
+    /// von Atlas oder einer Erweiterung (die stehen in Collect).</summary>
+    class function EditorHolder: TFunc<Word, string>; static;
     /// <summary>Taste als Text, wie die IDE sie zeigt.</summary>
     class function KeyText: TFunc<Word, string>; static;
   end;
@@ -514,6 +517,40 @@ begin
     function(AKey: Word): string
     begin
       Result := ShortCutToText(TShortCut(AKey));
+    end;
+end;
+
+/// <summary>Hat die Tastaturbelegung des Editors der IDE selbst die Taste AKey?</summary>
+function IsIdeBinding(AKey: Word): Boolean;
+var
+  mKeyboard: IOTAKeyboardServices;
+  mOrigins: TOrigins;
+  mCode: Pointer;
+  mName: string;
+begin
+  Result := False;
+  if not Supports(BorlandIDEServices, IOTAKeyboardServices, mKeyboard) or not LookupBinding(mKeyboard, AKey, mCode) then
+  begin
+    Exit;
+  end;
+  mOrigins := TOrigins.Create;
+  try
+    Result := mOrigins.OfAddress(mCode, mName) = TAtlasKeyOrigin.Ide;
+  finally
+    mOrigins.Free;
+  end;
+end;
+
+class function TAtlasIdeKeyRows.EditorHolder: TFunc<Word, string>;
+begin
+  Result :=
+    function(AKey: Word): string
+    begin
+      Result := '';
+      if IsIdeBinding(AKey) then
+      begin
+        Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.KeyAssignIdeEditor);
+      end;
     end;
 end;
 

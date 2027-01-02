@@ -36,6 +36,9 @@ type
     function Same(const AOther: TAtlasNoticeView): Boolean;
   end;
 
+  /// <summary>Klick auf Knopf AButton (Index im Inhalt) des Hinweises mit dem Schlüssel AKey.</summary>
+  TAtlasNoticeClick = reference to procedure(const AKey: string; AButton: Integer);
+
   /// <summary>Größe der Leiste und Maße in Pixeln (schon an die Auflösung angepasst).</summary>
   TAtlasNoticeMetrics = record
     Width: Integer;

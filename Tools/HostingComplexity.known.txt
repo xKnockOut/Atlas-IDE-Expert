@@ -11,7 +11,6 @@ Atlas.IDE.Base.Peek.Hosting.Commands TPeekKeys.HandleKey 15
 Atlas.IDE.Base.Peek.Hosting.Counterpart TAtlasCounterpart.SpotAt 11
 Atlas.IDE.Base.Settings.Hosting.Marks TAtlasSettingsMarks.FindCaption 15
 Atlas.IDE.Base.Settings.Hosting.OptionsDialog TAtlasOptionsSelector.Tick 13
-Atlas.IDE.Base.Settings.Hosting.Page.Rules TAtlasSettingsRulesPart.Save 13
 Atlas.IDE.Base.Settings.Hosting.Page.Search TAtlasSettingsSearchBox.SearchFor 11
 Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog TAtlasQuickToggleWindow.KeyDown 11
 Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.FixCaption 12
