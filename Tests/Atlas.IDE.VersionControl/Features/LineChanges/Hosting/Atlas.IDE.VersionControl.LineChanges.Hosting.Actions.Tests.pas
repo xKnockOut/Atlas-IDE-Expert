@@ -65,7 +65,8 @@ type
     /// <summary>Nimmt der Puffer die Änderung nicht an, steht der Grund in der Meldungsansicht.</summary>
     [Test]
     procedure FailedRevertTellsWhy;
-    /// <summary>„Beiseitelegen“ übergibt Block und Umgebung; erst die Ablage setzt den Puffer zurück.</summary>
+    /// <summary>„Beiseitelegen“ übergibt Block und Umgebung bis zum nächsten Block (d); erst die Ablage setzt den Puffer
+    /// zurück.</summary>
     [Test]
     procedure ShelveHandsOverTheBlock;
     /// <summary>Scheitert das Zurücksetzen, erfährt es die Ablage.</summary>
@@ -295,12 +296,12 @@ begin
   FServices.CodeEdits := TBufferEdits.Create(FFake, '');
   OfferShelf(False);
   FActions.Run(TAtlasLineAction.Shelve, 0);
-  Assert.AreEqual('workingCopy 1: a|b>neu|c,d', string.Join(';', FMessages));
+  Assert.AreEqual('workingCopy 1: a|b>neu|c', string.Join(';', FMessages));
   Assert.AreEqual('a'#10'neu'#10'c'#10'd', FFake.Text, 'die Ablage hat noch nicht zugestimmt');
   FMessages := nil;
   OfferShelf(True);
   FActions.Run(TAtlasLineAction.Shelve, 0);
-  Assert.AreEqual('workingCopy 1: a|b>neu|c,d;True', string.Join(';', FMessages));
+  Assert.AreEqual('workingCopy 1: a|b>neu|c;True', string.Join(';', FMessages));
   Assert.AreEqual('a'#10'b'#10'c'#10'd', FFake.Text);
 end;
 
