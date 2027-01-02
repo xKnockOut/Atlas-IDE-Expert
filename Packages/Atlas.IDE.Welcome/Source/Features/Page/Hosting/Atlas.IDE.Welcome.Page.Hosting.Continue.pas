@@ -840,6 +840,7 @@ var
   mHit: TAtlasContinueHit;
 begin
   // Enter ohne Knopf setzt fort (wie „Fortsetzen“).
+  mHit := Default(TAtlasContinueHit);
   mHit.Row := ARow;
   mHit.Button := True;
   mHit.Commit := -1;

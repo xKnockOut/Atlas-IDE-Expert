@@ -11,7 +11,7 @@ interface
 type
   TAtlasGroupOrderTextId = (
     Clean, NoGroup, WrongOrder, Cycle, AskFix, Fixed, FixFailed, Unreadable, OutputDcu, OutputFile,
-    DiffDefines, DiffPlatform, DiffSwitch);
+    DiffDefines, DiffPlatform, DiffSwitch, NoServer);
 
   TAtlasGroupOrderTexts = class
   public
@@ -41,7 +41,8 @@ const
      '%s (%s) und %s (%s) schreiben dieselbe Datei %s',
      '%s definiert zusätzlich %s',
      'die Plattformen unterscheiden sich (%s und %s)',
-     '%s ist verschieden (%s gegen %s)'),
+     '%s ist verschieden (%s gegen %s)',
+     'Die Projektgruppe %s ließ sich nicht prüfen: Der Atlas-Server läuft nicht'),
     ('Project group %s: compile order is fine',
      'No project group with a saved .groupproj is open',
      '%s uses %s, which the group only builds afterwards: add the dependency "%s" (or move %s before %s)',
@@ -54,7 +55,8 @@ const
      '%s (%s) and %s (%s) write the same file %s',
      '%s additionally defines %s',
      'the platforms differ (%s and %s)',
-     '%s differs (%s against %s)'));
+     '%s differs (%s against %s)',
+     'The project group %s could not be checked: the Atlas server is not running'));
 
 { TAtlasGroupOrderTexts }
 

@@ -29,6 +29,9 @@ type
   private
     FFileName: string;
     FLock: TObject;
+    /// <summary>Sperre um Lesen und Schreiben beim Speichern: Der zuletzt geschriebene Stand ist der neueste, und
+    /// FLock bleibt während des Schreibens frei.</summary>
+    FSaveLock: TObject;
     FBuilds: TDictionary<string, TProjectBuildChoice>;
     FProjects: TDictionary<string, string>;
     FBuildKeys: TDictionary<string, string>;
@@ -82,6 +85,7 @@ begin
   inherited Create;
   FFileName := AFileName;
   FLock := TObject.Create;
+  FSaveLock := TObject.Create;
   FBuilds := TDictionary<string, TProjectBuildChoice>.Create;
   FProjects := TDictionary<string, string>.Create;
   FBuildKeys := TDictionary<string, string>.Create;
@@ -104,6 +108,7 @@ begin
   FBuildKeys.Free;
   FProjects.Free;
   FBuilds.Free;
+  FSaveLock.Free;
   FLock.Free;
   inherited;
 end;
@@ -114,14 +119,19 @@ begin
   begin
     Exit;
   end;
+  TMonitor.Enter(FSaveLock);
   try
-    TDirectory.CreateDirectory(ExtractFileDir(FFileName));
-    TAtomicFile.WriteText(FFileName, ToText, TEncoding.UTF8);
-  except
-    // Ohne Schreibrecht gilt die Wahl bis zum Neustart.
-    // lsp-ignore: catch-all-without-raise -- Auswahldatei unlesbar heißt keine Auswahl
-    on Exception do
-      Exit;
+    try
+      TDirectory.CreateDirectory(ExtractFileDir(FFileName));
+      TAtomicFile.WriteText(FFileName, ToText, TEncoding.UTF8);
+    except
+      // Ohne Schreibrecht gilt die Wahl bis zum Neustart.
+      // lsp-ignore: catch-all-without-raise -- Auswahldatei unlesbar heißt keine Auswahl
+      on Exception do
+        Exit;
+    end;
+  finally
+    TMonitor.Exit(FSaveLock);
   end;
 end;
 

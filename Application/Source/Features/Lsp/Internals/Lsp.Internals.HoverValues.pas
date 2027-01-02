@@ -65,11 +65,12 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  THoverValuesText = (Empty, Elements, Deprecated, PlatformSpecific, Experimental);
+  THoverValuesText = (Empty, OneElement, Elements, Deprecated, PlatformSpecific, Experimental);
 
 const
   cTexts: array[THoverValuesText] of TAtlasText = (
     (De: '[] · leer'; En: '[] · empty'),
+    (De: ' · 1 Element'; En: ' · 1 element'),
     (De: ' · %s Elemente'; En: ' · %s elements'),
     (De: '**Veraltet**'; En: '**Deprecated**'),
     (De: '**Plattformspezifisch**'; En: '**Platform specific**'),
@@ -393,7 +394,7 @@ begin
   end;
   if mCount = 1 then
   begin
-    Result := Result + ' · 1 Element';
+    Result := Result + cTexts[THoverValuesText.OneElement].Text;
   end
   else
   begin

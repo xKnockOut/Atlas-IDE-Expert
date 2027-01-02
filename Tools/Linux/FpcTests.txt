@@ -1295,6 +1295,7 @@ Lsp.Internals.Completion.Flow.Tests
 Atlas.Common.Pascal.EnumSlots.Tests
 Editing.Internals.DisableWarning.Protocol.Tests
 Lsp.Internals.Hover.DocWiki.Tests
+Lsp.Internals.Hover.Info.Tests
 Lsp.Internals.ConditionTypes.Tests
 Lsp.Internals.ConditionSafety.Tests
 Lsp.Adapters.FoldingRanges.Tests

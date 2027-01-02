@@ -134,11 +134,12 @@ end;
 /// <summary>Deklarationstext ab ALine bis zum ";" auf Klammertiefe 0.</summary>
 function DeclarationText(const ALines: TArray<string>; ALine: Integer): string;
 var
-  mLine, mIndex, mDepth: Integer;
+  mLine, mIndex, mDepth, mAngles: Integer;
   mText: string;
 begin
   Result := '';
   mDepth := 0;
+  mAngles := 0;
   for mLine := ALine to High(ALines) do
   begin
     mText := ALines[mLine];
@@ -153,8 +154,13 @@ begin
           Inc(mDepth);
         ')':
           Dec(mDepth);
+        // Auch in <T: class; U: record> trennt das Semikolon nur.
+        '<':
+          Inc(mAngles, Ord(mDepth = 0));
+        '>':
+          Dec(mAngles, Ord(mAngles > 0));
         ';':
-          if mDepth = 0 then
+          if (mDepth = 0) and (mAngles = 0) then
           begin
             Exit(Result + Copy(mText, 1, mIndex));
           end;
@@ -220,40 +226,34 @@ end;
 /// <summary>Name der Routine mit generischen Parametern, ohne Parameterliste und Ergebnistyp.</summary>
 function RoutineHead(const AText: string; AOpen: Integer): string;
 begin
-  if AOpen = 0 then
-  begin
-    Result := Copy(AText, 1, Pos(';', AText + ';') - 1);
-  end
-  else
+  Result := AText;
+  if AOpen > 0 then
   begin
     Result := Copy(AText, 1, AOpen - 1);
   end;
-  if Pos(':', Result) > 0 then
-  begin
-    Result := Copy(Result, 1, Pos(':', Result) - 1);
-  end;
+  // Nur außerhalb von <…>: In <T: class; U> gehören ":" und ";" zu den Einschränkungen.
+  Result := SplitTop(SplitTop(Result, ';')[0], ':')[0];
 end;
 
 /// <summary>Generische Parameter am Namen (nicht am Klassennamen davor).</summary>
 function TypeParamsOf(const AHead: string): TArray<string>;
 var
   mLess: Integer;
-  mPart, mName: string;
+  mParts: TArray<string>;
+  mGroup, mName: string;
 begin
   Result := nil;
-  mLess := LastDelimiter('<', AHead);
-  if (mLess = 0) or (mLess < LastDelimiter('.', AHead)) then
+  mParts := SplitTop(AHead, '.');
+  mName := mParts[High(mParts)];
+  mLess := Pos('<', mName);
+  if mLess = 0 then
   begin
     Exit;
   end;
-  for mPart in SplitTop(StringReplace(Copy(AHead, mLess + 1, LastDelimiter('>', AHead) - mLess - 1), ';', ',',
-    [rfReplaceAll]), ',') do
+  // Gruppen wie bei Parametern: "K, V: class; U"; hinter dem Doppelpunkt stehen Einschränkungen, keine Namen.
+  for mGroup in SplitTop(Copy(mName, mLess + 1, LastDelimiter('>', mName) - mLess - 1), ';') do
   begin
-    mName := Trim(Copy(mPart, 1, Pos(':', mPart + ':') - 1));
-    if IsValidIdent(mName) then
-    begin
-      Result := Result + [mName];
-    end;
+    Result := Result + GroupNames(mGroup);
   end;
 end;
 

@@ -236,6 +236,10 @@ begin
       Answered(AInteractive, mContext, AAnswer, ADone);
     end) then
   begin
+    if AInteractive then
+    begin
+      FServices.Message(TAtlasDcuTexts.Fmt(TAtlasDcuTextId.NoServer, [ExtractFileName(mContext.Project)]));
+    end;
     Finish(ADone, cDone);
   end;
 end;

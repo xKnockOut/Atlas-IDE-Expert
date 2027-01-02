@@ -136,7 +136,7 @@ begin
   FSymbol.Parent := Self;
   FSymbol.LogicalSize := cSymbolSize;
   FSymbol.Left := FSymbol.ScaleValue(cSymbolLeft);
-  FSymbol.Top := (cHeaderHeight - cSymbolSize) div 2;
+  FSymbol.Top := FSymbol.ScaleValue((cHeaderHeight - cSymbolSize) div 2);
   FGreeting := TLabel.Create(Self);
   FGreeting.Parent := Self;
   FGreeting.Left := FGreeting.ScaleValue(cSymbolSize) + FGreeting.ScaleValue(cSymbolGap);

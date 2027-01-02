@@ -62,6 +62,8 @@ type
     FViewFile: string;
     FViewLine: Integer;
     FStatusText: string;
+    /// <summary>Zuletzt gezeigter Hinweis zu FStatusText; er nennt Datei und Zeile der Direktiven.</summary>
+    FStatusHint: string;
     FMessage: string;
     /// <summary>Hat der letzte Takt verfolgt? Ohne Bedarf wird danach einmal abgeräumt.</summary>
     FFollowing: Boolean;
@@ -341,11 +343,12 @@ begin
     mText := FView.Summary;
     mHint := StatusHint(FView);
   end;
-  if mText = FStatusText then
+  if (mText = FStatusText) and (mHint = FStatusHint) then
   begin
     Exit;
   end;
   FStatusText := mText;
+  FStatusHint := mHint;
   if Assigned(FStatus) then
   begin
     FStatus(mText, mHint);

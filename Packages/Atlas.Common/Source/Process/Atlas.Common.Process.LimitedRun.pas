@@ -232,6 +232,11 @@ begin
         begin
           Result.ExitCode := TLimitedRun.cNoExitCode;
           Result.EndKind := mWatch.Finish;
+          if Result.EndKind = TLimitedRunEnd.Finished then
+          begin
+            // Nicht der Wächter, jemand anderes hat den Prozess beendet.
+            Result.EndKind := TLimitedRunEnd.Cancelled;
+          end;
           if mWatch.Error <> '' then
           begin
             mLines.Add(mWatch.Error);

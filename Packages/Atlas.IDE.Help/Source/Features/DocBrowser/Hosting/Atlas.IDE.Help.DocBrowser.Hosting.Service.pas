@@ -362,7 +362,7 @@ begin
   end;
   mStatus := AOutline.Status;
   AFrame.SetStatus(TAtlasDocBrowserStrings.Fmt(TAtlasDocBrowserTextId.Status, [mStatus.Units,
-    mStatus.Declarations, FormatFloat('0', mStatus.Percent)]));
+    mStatus.Declarations, IntToStr(Trunc(mStatus.Percent))]));
 end;
 
 /// <summary>Verlauf, Baum und Verweise des Fensters zu AState.</summary>

@@ -317,6 +317,11 @@ begin
     System.TMonitor.Exit(FLock);
   end;
   Result := TRuntimeHashes.Sha256OfFile(AFileName);
+  if Result = '' then
+  begin
+    // Gerade nicht lesbar (gesperrt): nicht merken, sonst bleibt der leere Hash bis zur nächsten Änderung.
+    Exit;
+  end;
   mEntry.Stamp := mStamp;
   mEntry.Size := mSize;
   mEntry.Hash := Result;

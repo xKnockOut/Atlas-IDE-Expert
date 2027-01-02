@@ -272,9 +272,11 @@ begin
     AResult.Error := SysErrorMessage(GetLastError);
     Exit;
   end;
-  if AHandles.Job <> 0 then
+  if (AHandles.Job <> 0) and not AssignToJob(AHandles.Job, AHandles.Process.hProcess) then
   begin
-    AssignToJob(AHandles.Job, AHandles.Process.hProcess);
+    // Der Job erreicht den Prozess nicht: StopProcess beendet ihn dann direkt.
+    CloseHandle(AHandles.Job);
+    AHandles.Job := 0;
   end;
   ResumeThread(AHandles.Process.hThread);
   CloseHandle(AHandles.OutWrite);

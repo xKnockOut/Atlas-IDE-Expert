@@ -69,6 +69,9 @@ type
       State: TAtlasComponentsState;
       ColumnsBuilt: Boolean;
       Notice: string;
+      /// <summary>Name der Komponente, die vor dem Laden ausgewählt war; '' ohne. Die leere Liste während des
+      /// Ladens kennt ihn nicht mehr.</summary>
+      Keep: string;
       Logic: IAtlasComponentsLogic;
     end;
   private
@@ -490,7 +493,13 @@ begin
 end;
 
 procedure TAtlasComponentsFrame.ShowState(AState: TAtlasComponentsState; const AMessage: string);
+var
+  mRow: TAtlasComponentRow;
 begin
+  if (FData.State = TAtlasComponentsState.Ready) and SelectedRow(mRow) then
+  begin
+    FData.Keep := mRow.Name;
+  end;
   FData.State := AState;
   FData.Notice := '';
   if AState = TAtlasComponentsState.Ready then
@@ -516,7 +525,8 @@ var
   mKeep: string;
   mIndex: Integer;
 begin
-  mKeep := '';
+  mKeep := FData.Keep;
+  FData.Keep := '';
   if SelectedRow(mRow) then
   begin
     mKeep := mRow.Name;

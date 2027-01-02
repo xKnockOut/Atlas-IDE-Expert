@@ -30,7 +30,8 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Ohne vorbereiteten Stand bleibt der Atlas-Ordner unberührt, und result.json nennt den Grund.</summary>
+    /// <summary>Ohne vorbereiteten Stand bleibt der Atlas-Ordner unberührt, result.json nennt den Grund, und
+    /// das Fenster wartet auf die Eingabetaste (#4616).</summary>
     [Test]
     procedure ApplyNeedsPreparedStage;
     /// <summary>Ohne Schreibrecht ist das Ergebnis elevation, und das Fenster wartet auf die Eingabetaste.</summary>
@@ -153,7 +154,7 @@ begin
   Assert.AreEqual('state.json', Outcome.Detail);
   Assert.AreEqual('2.0.1', Outcome.Version);
   Assert.AreEqual('server 2.0.0', FFakes.Files.ReadText(cTarget + '\AtlasServer.exe'));
-  Assert.AreEqual('', Asked);
+  Assert.IsTrue(Asked.Contains('Eingabetaste'), Asked);
 end;
 
 procedure TUpdateRunsTests.ApplyWithoutWriteAccessReportsElevation;

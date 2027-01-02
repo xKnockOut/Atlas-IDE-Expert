@@ -12,7 +12,7 @@ interface
 type
   TAtlasDcuTextId = (
     Clean, CleanNoHeader, NoProject, Unreadable, Duplicate, Stale, Foreign, Hint, AskRemove, AskMore, Removed,
-    NotRemoved, Rebuilding, RebuildFailed);
+    NotRemoved, Rebuilding, RebuildFailed, NoServer);
 
   TAtlasDcuTexts = class
   public
@@ -44,7 +44,8 @@ const
      '%d .dcu in den Papierkorb verschoben',
      '%s ließ sich nicht in den Papierkorb verschieben',
      'Baue %s neu',
-     'Der Neubau von %s startete nicht: %s'),
+     'Der Neubau von %s startete nicht: %s',
+     'Die .dcu von %s ließen sich nicht prüfen: Der Atlas-Server läuft nicht'),
     ('No outdated or duplicate .dcu found in the search path of %s (%d .dcu in %d folders)',
      'No outdated or duplicate .dcu found in the search path of %s (%d .dcu in %d folders); origin of the .dcu not ' +
        'checked because the header of the .dcu in the installation folder is not consistent',
@@ -59,7 +60,8 @@ const
      '%d .dcu moved to the recycle bin',
      '%s could not be moved to the recycle bin',
      'Rebuilding %s',
-     'The rebuild of %s did not start: %s'));
+     'The rebuild of %s did not start: %s',
+     'The .dcu of %s could not be checked: the Atlas server is not running'));
 
 { TAtlasDcuTexts }
 

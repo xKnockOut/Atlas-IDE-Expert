@@ -4,7 +4,7 @@
 /// Ausgabeordner der Projekte einer Gruppe prüfen (#562): Schreiben zwei Kombinationen aus Projekt, Konfiguration und
 /// Plattform ihre .dcu in denselben Ordner, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen
 /// Schaltern unterscheiden, überschreiben sie sich gegenseitig die Units. Ebenso, wenn zwei Projekte dieselbe
-/// Ausgabedatei (exe, bpl, dcp) schreiben. Verglichen wird nach dem Einsetzen von $(Platform) und $(Config) (Atlas.
+/// Ausgabedatei (exe, dll, bpl, dcp) schreiben. Verglichen wird nach dem Einsetzen von $(Platform) und $(Config) (Atlas.
 /// Common.Projects.Paths); die Projekte liest AReadText, ohne IDE.</remarks>
 unit Lsp.Internals.OutputDirs;
 
@@ -42,8 +42,8 @@ type
 
   TOutputDirFinding = record
     Kind: TOutputDirKind;
-    /// <summary>SharedDcu: der DCU-Ordner; SharedFile: die Ausgabedatei (ohne Endung der Art, mit .exe, .bpl oder
-    /// .dcp).</summary>
+    /// <summary>SharedDcu: der DCU-Ordner; SharedFile: die Ausgabedatei (ohne Endung der Art, mit .exe, .dll,
+    /// .bpl oder .dcp).</summary>
     Target: string;
     A: TOutputDirSide;
     B: TOutputDirSide;
@@ -64,6 +64,8 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options,
   Atlas.Common.Projects.Paths;
@@ -73,6 +75,7 @@ const
   cBplOutput = 'DCC_BplOutput';
   cDcpOutput = 'DCC_DcpOutput';
   cExtensionExe = '.exe';
+  cExtensionDll = '.dll';
   cExtensionBpl = '.bpl';
   cExtensionDcp = '.dcp';
   cExtensionPackage = '.dpk';
@@ -110,9 +113,30 @@ begin
   end;
 end;
 
-/// <summary>Ausgabedateien einer Kombination: bei .dpk bpl und dcp, sonst die exe (ohne Ordner im Projekt neben
-/// der .dproj).</summary>
-function FilesOf(const AInfo: TProjectInfo): TArray<string>;
+/// <summary>Ist die Hauptdatei AMainSource eine Bibliothek (erstes Wort library)? False, wenn sie sich nicht lesen
+/// lässt.</summary>
+function IsLibrary(const AMainSource: string; const AReadText: TGroupReadText): Boolean;
+var
+  mText: string;
+  mToken: TPascalToken;
+begin
+  Result := False;
+  if (AMainSource = '') or not AReadText(AMainSource, mText) then
+  begin
+    Exit;
+  end;
+  for mToken in TPascalLexer.Tokenize(mText) do
+  begin
+    if mToken.Kind in [TPascalTokenKind.Identifier, TPascalTokenKind.Keyword] then
+    begin
+      Exit(mToken.IsKeyword('library'));
+    end;
+  end;
+end;
+
+/// <summary>Ausgabedateien einer Kombination: bei .dpk bpl und dcp, sonst die dll (ALibrary) bzw. exe (ohne Ordner
+/// im Projekt neben der .dproj).</summary>
+function FilesOf(const AInfo: TProjectInfo; ALibrary: Boolean): TArray<string>;
 var
   mBase: string;
   mDir: string;
@@ -134,7 +158,14 @@ begin
   begin
     mDir := TProjectPaths.DirectoryOf(AInfo.FileName);
   end;
-  Result := [FileIn(mDir, mBase, cExtensionExe)];
+  if ALibrary then
+  begin
+    Result := [FileIn(mDir, mBase, cExtensionDll)];
+  end
+  else
+  begin
+    Result := [FileIn(mDir, mBase, cExtensionExe)];
+  end;
 end;
 
 /// <summary>Alle Kombinationen der Datei; leer bei ungültigem XML.</summary>
@@ -155,8 +186,10 @@ function Combos(const AMembers: TArray<TGroupMember>; const AReadText: TGroupRea
 var
   mMember: TGroupMember;
   mText: string;
+  mInfos: TArray<TProjectInfo>;
   mInfo: TProjectInfo;
   mCombo: TCombo;
+  mLibrary: Boolean;
 begin
   Result := nil;
   for mMember in AMembers do
@@ -165,11 +198,14 @@ begin
     begin
       Continue;
     end;
-    for mInfo in InfosOf(mMember.FileName, mText) do
+    mInfos := InfosOf(mMember.FileName, mText);
+    // Die Hauptdatei ist in allen Konfigurationen dieselbe.
+    mLibrary := (Length(mInfos) > 0) and IsLibrary(mInfos[0].MainSource, AReadText);
+    for mInfo in mInfos do
     begin
       mCombo.Info := mInfo;
       mCombo.DcuDir := TProjectPaths.DcuOutputOf(mInfo);
-      mCombo.Files := FilesOf(mInfo);
+      mCombo.Files := FilesOf(mInfo, mLibrary);
       Result := Result + [mCombo];
     end;
   end;

@@ -390,6 +390,11 @@ begin
   Assert.AreEqual('', TProjectPaths.CommonFolder('', 'C:\Repo'));
   Assert.AreEqual('/home/a', TProjectPaths.CommonFolder('/home/a/x', '/home/a/y'));
   Assert.AreEqual('/', TProjectPaths.CommonFolder('/home', '/opt'));
+  // #4619: Zwei Server oder zwei Freigaben haben keinen gemeinsamen Ordner.
+  Assert.AreEqual('', TProjectPaths.CommonFolder('\\srv1\a\x', '\\srv2\a\x'));
+  Assert.AreEqual('', TProjectPaths.CommonFolder('\\srv\a\x', '\\srv\b\x'));
+  Assert.AreEqual('', TProjectPaths.CommonFolder('\\srv\a', '\a'));
+  Assert.AreEqual('\\srv\a', TProjectPaths.CommonFolder('\\srv\a\x', '\\SRV\a\y'));
 end;
 
 procedure TProjectPathsTests.SplitsNamesAndExtensions;
