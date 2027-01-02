@@ -1,6 +1,6 @@
 ﻿/// <summary>Index der Dateien eines Ziels für --doc-coverage, --doc-serve und --export-scip.</summary>
 /// <remarks>
-/// Host-Rolle Core: Index der Dateien eines Ziels (Package, Ordner oder Unit wie bei --check) für --doc-coverage
+/// Host-Rolle Core: Index der Dateien eines Ziels (Package, Projektgruppe, Ordner oder Unit) für --doc-coverage
 /// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
 /// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
 /// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
@@ -11,6 +11,7 @@ unit Core.Linter.ProjectIndex;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SameNamedUnits,
@@ -37,6 +38,14 @@ type
     FStamps: TArray<Int64>;
     /// <summary>Gleichnamige Units des Ziels und der Projekte; nil vor IncludeTargetUnits.</summary>
     FSameNamed: TSameNamedUnits;
+    /// <summary>Füllt FFiles, FRoot und FSources zum Ziel ATarget mit ASettings; AVersions: installierte
+    /// Delphi-Versionen.</summary>
+    procedure CollectFiles(const ATarget: string; const ASettings: TServerSettings;
+      const AVersions: TFunc<TArray<string>>);
+    /// <summary>Wie CollectFiles für die Projektgruppe AGroupFile: die Dateien ihrer Projekte, jede einmal, statt der
+    /// Gruppendatei.</summary>
+    procedure CollectGroup(const AGroupFile: string; const ASettings: TServerSettings;
+      const AVersions: TFunc<TArray<string>>);
     /// <summary>Änderungsstempel der eigenen Dateien; -1 für eine fehlende.</summary>
     function Stamps: TArray<Int64>;
     /// <summary>True, wenn sich eine der eigenen Dateien seit dem Aufbau geändert hat.</summary>
@@ -85,12 +94,13 @@ type
 implementation
 
 uses
-  System.SysUtils,
+  System.IOUtils,
   System.Generics.Collections,
   Atlas.Text.PathKeys,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.Index.Freshness,
+  Atlas.Common.Projects.GroupOrder,
   Core.Workspace,
   Core.Linter.Files,
   Core.Linter.Index;
@@ -104,8 +114,7 @@ begin
   inherited Create;
   FFileSystem := AHost.IndexFileSystem();
   FEncodings := AHost.Encodings;
-  FFiles := TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, FEncodings, FRoot,
-    FSources);
+  CollectFiles(ATarget.Target, ASettings, AHost.InstalledVersions);
   // Der Index des Projekts wie bei --check: Ziel .dproj wählt das Projekt der Gruppe.
   mOptions := AOptions;
   mOptions.CheckTarget := ATarget.Target;
@@ -121,6 +130,55 @@ begin
     FGroup := nil;
     FStamps := Stamps;
     FIndex := TLinterFiles.IndexOf(FFiles, FSources, FEncodings);
+  end;
+end;
+
+procedure TLinterProjectIndex.CollectFiles(const ATarget: string; const ASettings: TServerSettings;
+  const AVersions: TFunc<TArray<string>>);
+begin
+  if SameText(ExtractFileExt(ATarget), '.groupproj') then
+  begin
+    CollectGroup(TPath.GetFullPath(ATarget), ASettings, AVersions);
+  end
+  else
+  begin
+    FFiles := TLinterFiles.Collect(ATarget, ASettings, AVersions, FEncodings, FRoot, FSources);
+  end;
+end;
+
+procedure TLinterProjectIndex.CollectGroup(const AGroupFile: string; const ASettings: TServerSettings;
+  const AVersions: TFunc<TArray<string>>);
+var
+  mText, mFile, mRoot: string;
+  mMember: TGroupMember;
+  mSources: TPascalSourceFunc;
+  mKnown: TDictionary<string, Boolean>;
+  mStamp: Int64;
+begin
+  FRoot := ExtractFileDir(AGroupFile);
+  FFiles := nil;
+  FSources := TLinterFiles.DiskSourcesOf(nil, nil, FEncodings);
+  if not ReadText(AGroupFile, mText) then
+  begin
+    Exit;
+  end;
+  mKnown := TDictionary<string, Boolean>.Create;
+  try
+    for mMember in TGroupOrder.Read(AGroupFile, mText) do
+    begin
+      if FFileSystem.FileStamp(mMember.FileName, mStamp) then
+      begin
+        for mFile in TLinterFiles.Collect(mMember.FileName, ASettings, AVersions, FEncodings, mRoot, mSources) do
+        begin
+          if mKnown.TryAdd(TPathKeys.KeyOf(mFile), True) then
+          begin
+            FFiles := FFiles + [mFile];
+          end;
+        end;
+      end;
+    end;
+  finally
+    mKnown.Free;
   end;
 end;
 
@@ -223,12 +281,6 @@ begin
     end;
   finally
     mResolver.Free;
-  end;
-  // Der eigene Index zählte bisher nicht zum Budget; ohne Zuschlag hielte der Index der Gruppe dafür Units kompakt,
-  // und deren Dokumente verlören Symbole.
-  if FIndex.Budget > 0 then
-  begin
-    FIndex.SetBudget(FIndex.Budget + mOwn.MemoryBytes);
   end;
   for mUnit in mOwn.Units do
   begin

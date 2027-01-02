@@ -116,9 +116,8 @@ begin
   Result := Default(TResolvedSymbol);
   // Über den Resolver: bei gepinntem Baum ohne neue Auswertung.
   mOwnerUnit := AResolver.ExtractedUnit(AQuery.Tree, AQuery.FileName);
-  // Über den Index und zuerst die Stelle: Die Suche läuft je Bezeichner einer Datei; die Kopie jedes Symbols und der
-  // Vergleich der Dateinamen kosteten die Hälfte eines Exports (--export-scip).
-  for mIndex := 0 to High(mOwnerUnit.Symbols) do
+  // Nur die Symbole der Zeile: Die Suche läuft je Bezeichner einer Datei (--export-scip, Referenzsuche).
+  for mIndex in AResolver.SymbolsOnLine(AQuery.Tree, AQuery.FileName, AQuery.Position.Line) do
   begin
     if mOwnerUnit.Symbols[mIndex].SelectionRange.Encloses(AQuery.Position) and
       TPathKeys.Same(mOwnerUnit.SymbolFile(mOwnerUnit.Symbols[mIndex]), AQuery.FileName) then
@@ -138,16 +137,17 @@ begin
   end;
 end;
 
-/// <summary>Parametertypen der gemeinten Variante: die der Routine unter dem Cursor in AHere, sonst die von
-/// AResolved.</summary>
-function VariantParams(AHere: TUnitIndex; const AResolved: TResolvedSymbol;
-  const APosition: TTextPosition): TArray<string>;
+/// <summary>Parametertypen der gemeinten Variante: die der Routine unter dem Cursor von AQuery in AHere, der Unit aus
+/// deren Baum, sonst die von AResolved.</summary>
+function VariantParams(AResolver: TNameResolver; const AHere: TUnitIndex; const AQuery: TDefinitionQuery;
+  const AResolved: TResolvedSymbol): TArray<string>;
 var
   mIndex: Integer;
 begin
-  for mIndex := 0 to High(AHere.Symbols) do
+  for mIndex in AResolver.SymbolsOnLine(AQuery.Tree, AQuery.FileName, AQuery.Position.Line) do
   begin
-    if AHere.Symbols[mIndex].SelectionRange.Encloses(APosition) and (AHere.Symbols[mIndex].Kind in cRoutineKinds) and
+    if AHere.Symbols[mIndex].SelectionRange.Encloses(AQuery.Position) and
+      (AHere.Symbols[mIndex].Kind in cRoutineKinds) and
       SameText(AHere.Symbols[mIndex].Name, AResolved.Name) then
     begin
       Exit(AHere.Symbols[mIndex].ParamTypes);
@@ -213,7 +213,7 @@ begin
   mOwnerUnit := mHere;
   mFound := TPathKeys.Same(AResolved.FileName, AQuery.FileName) or TIndexFiles.UnitOf(AIndex, AResolved.FileName,
     mOwnerUnit);
-  if not mFound or not RoutinePair(mOwnerUnit, AResolved, VariantParams(mHere, AResolved, AQuery.Position),
+  if not mFound or not RoutinePair(mOwnerUnit, AResolved, VariantParams(AResolver, mHere, AQuery, AResolved),
     mVariant) then
   begin
     Exit;

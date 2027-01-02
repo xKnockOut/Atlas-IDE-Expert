@@ -7,7 +7,9 @@
 ///   Quelltexte (.pas, .dpr, .dpk, .inc).
 /// - Argumente für atlas.server.unitRenamed und das Lesen der Antwort
 ///   ({"enabled", "old", "new", "count", "edit"}); betroffene Dateien eines
-///   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.</remarks>
+///   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.
+/// - Lehnt der Server die Projektgruppe ab (eine betroffene Datei hat noch
+///   einen Merge-Konflikt), wird das Projekt allein angefragt (#4354).</remarks>
 unit Atlas.Plugin.Projects.UnitRename;
 
 interface
@@ -40,6 +42,19 @@ type
     Files: TArray<string>;
   end;
 
+  /// <summary>Ausgang einer Anfrage an den Server.</summary>
+  TAtlasUnitRenameReply = record
+    Answer: TAtlasUnitRenameAnswer;
+    /// <summary>Meldung des Servers bzw. der Verbindung; '' bei einer Antwort.</summary>
+    Error: string;
+    /// <summary>Der Server hat die Dateien abgelehnt. Andere Fehler (Zeitgrenze, Verbindung) träfen auch jede weitere
+    /// Anfrage.</summary>
+    Rejected: Boolean;
+  end;
+
+  /// <summary>Fragt den Server nach den Dateien AFiles.</summary>
+  TAtlasUnitRenameAsk = reference to function(const AFiles: TArray<string>): TAtlasUnitRenameReply;
+
   TAtlasUnitRename = class
   public const
     cCommand = 'atlas.server.unitRenamed';
@@ -54,6 +69,11 @@ type
     class function Arguments(const AOldFile, ANewFile: string; const AFiles: TArray<string>): string; static;
     /// <summary>Liest die Antwort; ohne gültige Antwort Enabled = False.</summary>
     class function ReadAnswer(AValue: TJSONValue): TAtlasUnitRenameAnswer; static;
+    /// <summary>Fragt mit AAsk nach den Dateien der Projektgruppe AGroup, und wenn der Server sie ablehnt, nach denen
+    /// des Projekts AProject allein, sofern die Gruppe mehr umfasst. AErrors: die Meldungen dazu, jede einmal; auch bei
+    /// True kann eine dabei sein. False ohne Antwort.</summary>
+    class function Ask(const AGroup, AProject: TArray<string>; const AAsk: TAtlasUnitRenameAsk;
+      out AAnswer: TAtlasUnitRenameAnswer; out AErrors: TArray<string>): Boolean; static;
     /// <summary>Wie viele der betroffenen Dateien in AScopeFiles liegen.</summary>
     class function CountIn(const AAnswer: TAtlasUnitRenameAnswer; const AScopeFiles: TArray<string>): Integer;
       static;
@@ -209,6 +229,29 @@ begin
       Result.Files := Result.Files + [TTextUris.ToPath(mIdentifier.GetValue('uri').Value)];
     end;
   end;
+end;
+
+class function TAtlasUnitRename.Ask(const AGroup, AProject: TArray<string>; const AAsk: TAtlasUnitRenameAsk;
+  out AAnswer: TAtlasUnitRenameAnswer; out AErrors: TArray<string>): Boolean;
+var
+  mReply: TAtlasUnitRenameReply;
+begin
+  AErrors := nil;
+  mReply := AAsk(AGroup);
+  if mReply.Error <> '' then
+  begin
+    AErrors := AErrors + [mReply.Error];
+    if mReply.Rejected and (AProject <> nil) and (Length(AProject) < Length(AGroup)) then
+    begin
+      mReply := AAsk(AProject);
+      if (mReply.Error <> '') and not SameText(mReply.Error, AErrors[0]) then
+      begin
+        AErrors := AErrors + [mReply.Error];
+      end;
+    end;
+  end;
+  AAnswer := mReply.Answer;
+  Result := mReply.Error = '';
 end;
 
 class function TAtlasUnitRename.CountIn(const AAnswer: TAtlasUnitRenameAnswer;

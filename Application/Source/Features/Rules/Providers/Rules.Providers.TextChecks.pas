@@ -91,18 +91,32 @@ begin
   end;
 end;
 
-/// <summary>Kennt AIndex die Unit AUnitName, ASaved (der Index des Projekts, auch nil) aber nicht?</summary>
-function OnlyIn(const AIndex, ASaved: ISymbolIndex; const AUnitName: string): Boolean;
+/// <summary>Kennt AIndex die Unit AUnitName, auch ohne einen der Namespaces ANamespaces geschrieben (Neu für
+/// Firma.Neu)?</summary>
+function Knows(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>; const AUnitName: string): Boolean;
 var
   mUnit: TUnitIndex;
+  mNamespace: string;
 begin
-  Result := AIndex.FindUnit(AUnitName, mUnit) and ((ASaved = nil) or not ASaved.FindUnit(AUnitName, mUnit));
+  Result := AIndex.FindUnit(AUnitName, mUnit);
+  for mNamespace in ANamespaces do
+  begin
+    Result := Result or AIndex.FindUnit(mNamespace + '.' + AUnitName, mUnit);
+  end;
+end;
+
+/// <summary>Kennt AIndex die Unit AUnitName, ASaved (der Index des Projekts, auch nil) aber nicht?</summary>
+function OnlyIn(const AIndex, ASaved: ISymbolIndex; const ANamespaces: TArray<string>; const AUnitName: string):
+  Boolean;
+begin
+  Result := Knows(AIndex, ANamespaces, AUnitName) and
+    ((ASaved = nil) or not Knows(ASaved, ANamespaces, AUnitName));
 end;
 
 /// <summary>AFindings ohne nicht gefundene Units in uses, die es nur in AIndex gibt: Die Unit-Suche des Projekts sieht
 /// die Platte, dort fehlt eine Unit, die erst der andere Stand anlegt.</summary>
 function WithoutNewUnits(const AFindings: TArray<TRuleFinding>; const AIndex, ASaved: ISymbolIndex;
-  const AText: string): TArray<TRuleFinding>;
+  const ANamespaces: TArray<string>; const AText: string): TArray<TRuleFinding>;
 const
   cRule = 'uses-unit-not-found';
 var
@@ -112,7 +126,7 @@ begin
   for mFinding in AFindings do
   begin
     if not SameText(mFinding.RuleId, cRule) or
-      not OnlyIn(AIndex, ASaved, TStringLiterals.TextOf(AText, mFinding.Range)) then
+      not OnlyIn(AIndex, ASaved, ANamespaces, TStringLiterals.TextOf(AText, mFinding.Range)) then
     begin
       Result := Result + [mFinding];
     end;
@@ -180,7 +194,7 @@ begin
   mOrigin.Project.Services.Memory := nil;
   mOrigin.Project.Services.Queries := nil;
   Result := WithoutNewUnits(TFileChecker.CheckText(RulesOf(FRules, ARules), ASettings, ARelativePath, AText, mOrigin,
-    mScopes), AIndex, mSaved, AText);
+    mScopes), AIndex, mSaved, mOrigin.Project.Services.Namespaces, AText);
 end;
 
 function TRuleTextChecksProvider.Actions(const AFileName, ARelativePath, AText: string;

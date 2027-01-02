@@ -12,7 +12,8 @@
 /// - Danach fragt Atlas den Server (atlas.server.unitRenamed) mit den Dateien
 ///   der Projektgruppe, wer den alten Namen noch verwendet. Ist
 ///   refactoring.unitRenameFollowUp "off", antwortet der Server
-///   {"enabled": false} und Atlas tut nichts.
+///   {"enabled": false} und Atlas tut nichts. Lehnt er die Gruppe wegen eines
+///   Merge-Konflikts ab, fragt Atlas nach dem Projekt allein.
 /// - Sonst ein nicht modaler Hinweis „7 Units verwenden noch Kunden.
 ///   Anpassen?“ mit „Im Projekt anpassen …“ und „In der Projektgruppe
 ///   anpassen …“ (nur, wenn die Gruppe mehr betroffene Units hat). Er steht in
@@ -112,9 +113,12 @@ type
     procedure Forget(ANotifier: TProjectNotifier);
     /// <summary>Fragt den Server, welche Units AEvent betrifft, und bietet das Nachziehen je Bereich an.</summary>
     procedure Offer(const AEvent: TAtlasUnitRenameEvent);
-    /// <summary>Antwort des Servers für die Dateien AFiles; False (mit Meldung), wenn er scheitert.</summary>
-    function FetchAnswer(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent; const AFiles: TArray<string>;
-      out AAnswer: TAtlasUnitRenameAnswer): Boolean;
+    /// <summary>Anfrage an den Server zu AEvent (eigene Routine, damit sie nur ihre Parameter einfängt).</summary>
+    class function Asker(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent): TAtlasUnitRenameAsk; static;
+    /// <summary>Antwort des Servers für die Projektgruppe AGroup, notfalls für das Projekt AProject allein; meldet, was
+    /// er ablehnt. False ohne Antwort.</summary>
+    function FetchAnswer(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent; const AGroup,
+      AProject: TArray<string>; out AAnswer: TAtlasUnitRenameAnswer): Boolean;
     /// <summary>Eigene Einblendung unten rechts mit einem Knopf je Bereich aus AScopes.</summary>
     procedure ShowNotice(const AEvent: TAtlasUnitRenameEvent; const ATitle, AText: string;
       const AScopes: TArray<TAtlasUnitRenameScope>);
@@ -445,28 +449,44 @@ begin
   FProjects.Remove(ANotifier);
 end;
 
-function TAtlasIdeUnitRename.FetchAnswer(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent;
-  const AFiles: TArray<string>; out AAnswer: TAtlasUnitRenameAnswer): Boolean;
-var
-  mReply: TJSONValue;
+class function TAtlasIdeUnitRename.Asker(ASession: TLspSession;
+  const AEvent: TAtlasUnitRenameEvent): TAtlasUnitRenameAsk;
 begin
-  Result := False;
-  AAnswer := Default(TAtlasUnitRenameAnswer);
-  TAtlasIdeRename.SyncOpenBuffers(ASession);
-  try
-    mReply := ASession.RunCommand(TAtlasUnitRename.cCommand,
-      TAtlasUnitRename.Arguments(AEvent.OldFile, AEvent.NewFile, AFiles), cTimeoutMs);
-    try
-      AAnswer := TAtlasUnitRename.ReadAnswer(mReply);
-    finally
-      mReply.Free;
-    end;
-    Result := True;
-  except
-    on E: ELspClientError do
+  Result :=
+    function(const AFiles: TArray<string>): TAtlasUnitRenameReply
+    var
+      mReply: TJSONValue;
     begin
-      Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [E.Message]));
+      Result := Default(TAtlasUnitRenameReply);
+      try
+        mReply := ASession.RunCommand(TAtlasUnitRename.cCommand,
+          TAtlasUnitRename.Arguments(AEvent.OldFile, AEvent.NewFile, AFiles), cTimeoutMs);
+        try
+          Result.Answer := TAtlasUnitRename.ReadAnswer(mReply);
+        finally
+          mReply.Free;
+        end;
+      except
+        on E: ELspClientError do
+        begin
+          Result.Error := E.Message;
+          Result.Rejected := E is ELspRefusedError;
+        end;
+      end;
     end;
+end;
+
+function TAtlasIdeUnitRename.FetchAnswer(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent; const AGroup,
+  AProject: TArray<string>; out AAnswer: TAtlasUnitRenameAnswer): Boolean;
+var
+  mErrors: TArray<string>;
+  mError: string;
+begin
+  TAtlasIdeRename.SyncOpenBuffers(ASession);
+  Result := TAtlasUnitRename.Ask(AGroup, AProject, Asker(ASession, AEvent), AAnswer, mErrors);
+  for mError in mErrors do
+  begin
+    Say(TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.UnitRenameFailed, [mError]));
   end;
 end;
 
@@ -599,7 +619,8 @@ begin
   mGroup := ScopeFiles(AEvent.ProjectFile, TAtlasUnitRenameScope.Group);
   mProject := ScopeFiles(AEvent.ProjectFile, TAtlasUnitRenameScope.Project);
   // refactoring.unitRenameFollowUp = off: wie ohne die Funktion.
-  if not FetchAnswer(mSession, AEvent, mGroup, mAnswer) or not mAnswer.Enabled or (Length(mAnswer.Files) = 0) then
+  if not FetchAnswer(mSession, AEvent, mGroup, mProject, mAnswer) or not mAnswer.Enabled or
+    (Length(mAnswer.Files) = 0) then
   begin
     Exit;
   end;

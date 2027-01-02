@@ -31,6 +31,9 @@ type
     /// dem gespeicherten Stand.</summary>
     [Test]
     procedure FittingPlannedFilesHaveNoErrors;
+    /// <summary>Der Kopf nennt Regeln, die nicht mitlaufen, und verweist auf check_code (#4354).</summary>
+    [Test]
+    procedure HeaderPointsToCheckCodeForSkippedRules;
     /// <summary>Ein mitgeplanter Aufrufer, der noch die alte Argumentzahl übergibt, ist ein Fehler.</summary>
     [Test]
     procedure ReportsPlannedCallerWithOldArgumentCount;
@@ -562,6 +565,16 @@ begin
     Planned(cErbeFile, cErbe.Replace('Lauf(A: Integer)', 'Lauf(A, B: Integer)'))]));
   Assert.DoesNotContain(mText, 'error [', mText);
   Assert.DoesNotContain(mText, 'Erbe.pas(', mText);
+end;
+
+procedure TMcpChangeCheckTests.HeaderPointsToCheckCodeForSkippedRules;
+var
+  mText: string;
+begin
+  mText := Run(RequestOf([Planned(cErbeFile, cErbe)]));
+  Assert.Contains(mText, 'field-not-freed', mText);
+  Assert.Contains(mText, 'virtual-call-in-constructor', mText);
+  Assert.Contains(mText, 'check_code', mText);
 end;
 
 procedure TMcpChangeCheckTests.ReportsPlannedCallerWithOldArgumentCount;

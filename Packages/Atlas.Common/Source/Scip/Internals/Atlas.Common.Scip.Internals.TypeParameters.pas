@@ -15,14 +15,14 @@ uses
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Semantics.TypeParameterOwners,
   Atlas.Common.Scip.Contract,
-  Atlas.Common.Scip.Internals.Targets;
+  Atlas.Common.Scip.Internals.Declarations;
 
 type
   /// <summary>Typparameter eines Dokuments; sammelt die Symbolinformationen der gefundenen Definitionen.</summary>
   TScipTypeParameters = class
   private
     FTree: TSyntaxTree;
-    FTable: TScipUnitTargets;
+    FDeclarations: TScipDeclarations;
     FOwners: TTypeParameterOwners;
     /// <summary>Symbolinformationen in der Reihenfolge ihrer Definitionen.</summary>
     FInfos: TList<TScipSymbolInformation>;
@@ -39,10 +39,11 @@ type
     /// <summary>Kopf des Vergebers AOwner als Text: Name und Gruppe (TListe&lt;T: class&gt;).</summary>
     function HeadText(const AOwner: TTypeParameterOwner): string;
   public
-    /// <summary>Typparameter im Baum ATree der Unit von ATable; beide gehören dem Aufrufer.</summary>
-    constructor Create(ATree: TSyntaxTree; ATable: TScipUnitTargets);
+    /// <summary>Typparameter im Baum ATree der Datei von ADeclarations; beide gehören dem Aufrufer.</summary>
+    constructor Create(ATree: TSyntaxTree; ADeclarations: TScipDeclarations);
     destructor Destroy; override;
-    /// <summary>Ist der Bezeichner ATokenIndex ein Typparameter? ATargets: seine Ziele aus der Namensauflösung.
+    /// <summary>Ist der Bezeichner ATokenIndex ein Typparameter? Nur für Bezeichner, die selbst keine Deklaration aus
+    /// TScipDeclarations sind. ATargets: seine Ziele aus der Namensauflösung.
     /// ASymbol: Symbolname, ADefinition: Steht hier die Definition?</summary>
     function SymbolAt(ATokenIndex: Integer; const ATargets: TArray<TDefinitionTarget>; out ASymbol: string;
       out ADefinition: Boolean): Boolean;
@@ -58,13 +59,14 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Scip.Internals.Symbols;
+  Atlas.Common.Scip.Internals.Symbols,
+  Atlas.Common.Scip.Internals.Targets;
 
-constructor TScipTypeParameters.Create(ATree: TSyntaxTree; ATable: TScipUnitTargets);
+constructor TScipTypeParameters.Create(ATree: TSyntaxTree; ADeclarations: TScipDeclarations);
 begin
   inherited Create;
   FTree := ATree;
-  FTable := ATable;
+  FDeclarations := ADeclarations;
   FOwners := TTypeParameterOwners.Create(ATree);
   FInfos := TList<TScipSymbolInformation>.Create;
 end;
@@ -78,16 +80,12 @@ end;
 
 function TScipTypeParameters.NameOf(const AOwner: TTypeParameterOwner): string;
 var
-  mFound: Integer;
+  mTarget: TScipTarget;
 begin
   Result := '';
-  if AOwner.NameToken >= 0 then
+  if (AOwner.NameToken >= 0) and FDeclarations.Find(FTree.Tokens[AOwner.NameToken].StartPos, '', mTarget) then
   begin
-    mFound := FTable.IndexOf(FTable.UnitIndex.FileName, FTree.Tokens[AOwner.NameToken].StartPos, '');
-    if mFound >= 0 then
-    begin
-      Result := FTable.Names[mFound];
-    end;
+    Result := mTarget.Symbol;
   end;
 end;
 
@@ -117,10 +115,11 @@ function TScipTypeParameters.IsLocal(const AOwners: TTypeParameterOwnerList;
   const ATarget: TDefinitionTarget): Boolean;
 var
   mIndex: Integer;
+  mGlobal: TScipTarget;
 begin
   Result := False;
-  if not TPathKeys.Same(ATarget.FileName, FTable.UnitIndex.FileName) or ATarget.IsWholeUnit or
-    (FTable.IndexOf(ATarget.FileName, ATarget.SelectionRange.StartPos, ATarget.Container) >= 0) then
+  if not TPathKeys.Same(ATarget.FileName, FDeclarations.Table.UnitIndex.FileName) or ATarget.IsWholeUnit or
+    FDeclarations.Find(ATarget.SelectionRange.StartPos, ATarget.Container, mGlobal) then
   begin
     Exit;
   end;
@@ -169,7 +168,6 @@ begin
   mOwners := FOwners.OwnersOf(FTree.Tokens[ATokenIndex].Text);
   mOwner := TTypeParameterOwners.IndexAt(mOwners, mOffset);
   Result := (mOwner >= 0) and not AfterDot(FTree.Tokens, ATokenIndex) and
-    (FTable.IndexOf(FTable.UnitIndex.FileName, FTree.Tokens[ATokenIndex].StartPos, '') < 0) and
     ((ATargets = nil) or not IsLocal(mOwners, ATargets[0]));
   if not Result then
   begin

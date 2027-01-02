@@ -132,11 +132,10 @@ uses
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
   Atlas.Text.Product.Version,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ResolutionCoverage.Report,
-  Atlas.Common.Architecture.Contract,
+  Core.IndexResolutionDefines,
   Core.Linter.FindingsKeys;
 
 type
@@ -178,127 +177,6 @@ begin
   end;
 end;
 
-/// <summary>Defines-Schlüssel der Datei AFileName aus ADefines; '' ohne.</summary>
-function KnownDefines(ADefines: TDictionary<string, string>; const AFileName: string): string;
-begin
-  if not ADefines.TryGetValue(TPathKeys.KeyOf(AFileName), Result) then
-  begin
-    Result := '';
-  end;
-end;
-
-/// <summary>Übernimmt die Defines-Schlüssel der Projekt-Units AUnits nach ADefines; eine Fassung ohne Schlüssel behält
-/// den bekannten.</summary>
-procedure LearnDefines(const AUnits: TArray<TUnitIndex>; ADefines: TDictionary<string, string>);
-var
-  mUnit: TUnitIndex;
-begin
-  for mUnit in AUnits do
-  begin
-    if not mUnit.Library_ and (mUnit.DefinesKey <> '') then
-    begin
-      ADefines.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mUnit.DefinesKey);
-    end;
-  end;
-end;
-
-/// <summary>True, wenn die Projekt-Units AUnits nicht alle denselben Defines-Schlüssel aus ADefines haben (Gruppe mit
-/// verschiedenen Defines).</summary>
-function HasMixedDefines(const AUnits: TArray<TUnitIndex>; ADefines: TDictionary<string, string>): Boolean;
-var
-  mUnit: TUnitIndex;
-  mFirst: string;
-  mFound: Boolean;
-begin
-  Result := False;
-  mFound := False;
-  mFirst := '';
-  for mUnit in AUnits do
-  begin
-    if mUnit.Library_ then
-    begin
-      Continue;
-    end;
-    if not mFound then
-    begin
-      mFirst := KnownDefines(ADefines, mUnit.FileName);
-      mFound := True;
-    end
-    else if KnownDefines(ADefines, mUnit.FileName) <> mFirst then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-/// <summary>Defines-Schlüssel in der uses-Hülle des Knotens ANode, die von AOwn abweichen, jeder einmal und sortiert;
-/// '' ohne.</summary>
-function OtherDefinesOf(AGraph: TUsesGraph; ANode: Integer; const AOwn: string;
-  ADefines: TDictionary<string, string>): string;
-var
-  mKeys: TStringList;
-  mOther: Integer;
-  mKey: string;
-begin
-  mKeys := TStringList.Create;
-  try
-    mKeys.Sorted := True;
-    mKeys.Duplicates := dupIgnore;
-    for mOther in AGraph.VisibleInterfaces(ANode) do
-    begin
-      mKey := KnownDefines(ADefines, AGraph.Node(mOther).FileName);
-      if mKey <> AOwn then
-      begin
-        mKeys.Add(mKey);
-      end;
-    end;
-    Result := mKeys.Text;
-  finally
-    mKeys.Free;
-  end;
-end;
-
-/// <summary>Projekt-Unit (TPathKeys) → abweichende Defines in ihrer uses-Hülle; nur Units mit solchen. Gehört dem
-/// Aufrufer. Haben alle Units dieselben Defines (der übliche Fall), entsteht kein Graph.</summary>
-function HullDefinesOf(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>;
-  ADefines: TDictionary<string, string>): TDictionary<string, string>;
-var
-  mOptions: TUsesGraphOptions;
-  mGraph: TUsesGraph;
-  mUnit: TUnitIndex;
-  mNode: Integer;
-  mOther: string;
-begin
-  Result := TDictionary<string, string>.Create;
-  if not HasMixedDefines(AUnits, ADefines) then
-  begin
-    Exit;
-  end;
-  mOptions := TUsesGraphOptions.Default;
-  mOptions.Namespaces := ANamespaces;
-  mGraph := TUsesGraph.Create(AUnits, mOptions);
-  try
-    for mUnit in AUnits do
-    begin
-      mNode := -1;
-      if not mUnit.Library_ then
-      begin
-        mNode := mGraph.IndexOfFile(mUnit.FileName);
-      end;
-      if mNode >= 0 then
-      begin
-        mOther := OtherDefinesOf(mGraph, mNode, KnownDefines(ADefines, mUnit.FileName), ADefines);
-        if mOther <> '' then
-        begin
-          Result.AddOrSetValue(TPathKeys.KeyOf(mUnit.FileName), mOther);
-        end;
-      end;
-    end;
-  finally
-    mGraph.Free;
-  end;
-end;
-
 /// <summary>Was für alle Units gleich ist: Server und Namensräume.</summary>
 function RunKeyOf(const ANamespaces: TArray<string>): string;
 begin
@@ -315,7 +193,8 @@ begin
     function(const AUnit: TUnitIndex; const AText: string): string
     begin
       Result := THashSHA2.GetHashString(string.Join('|', TArray<string>.Create(AKeys.UnitKey(AUnit.FileName, AText),
-        ARunKey, KnownDefines(ADefines, AUnit.FileName), KnownDefines(AHullDefines, AUnit.FileName))));
+        ARunKey, TIndexResolutionDefines.Known(ADefines, AUnit.FileName),
+        TIndexResolutionDefines.Known(AHullDefines, AUnit.FileName))));
     end;
 end;
 
@@ -412,9 +291,9 @@ var
 begin
   OpenStore(AScope);
   mUnits := AIndex.Units;
-  LearnDefines(mUnits, FDefines);
+  TIndexResolutionDefines.Learn(mUnits, FDefines);
   mKeys := nil;
-  mHullDefines := HullDefinesOf(mUnits, AScope.Namespaces, FDefines);
+  mHullDefines := TIndexResolutionDefines.OfHulls(mUnits, AScope.Namespaces, FDefines, ACancelled);
   try
     mKeys := TLinterFindingsKeys.Create(mUnits, AScope.Namespaces, CancellableReader(FReadText, ACancelled),
       TLinterFindingsKeys.DiskStates);

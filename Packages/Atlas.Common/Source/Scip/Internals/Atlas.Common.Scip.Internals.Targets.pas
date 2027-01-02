@@ -17,7 +17,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Scip.Contract;
+  Atlas.Common.Scip.Contract,
+  Atlas.Common.Scip.Internals.Names;
 
 type
   /// <summary>Globales Ziel eines Vorkommens: Symbolname, Name und Art im Index.</summary>
@@ -50,22 +51,13 @@ type
     FUnit: TUnitIndex;
     /// <summary>Paketname der Symbole (TScipSymbols.UnitSymbol).</summary>
     FPackage: string;
-    FNames: TArray<string>;
+    FNames: TScipNames;
     /// <summary>Stellen der eigenen Datei (TScipPaths.PositionKey) → Position in den Symbolen.</summary>
     FOwn: TDictionary<Int64, Integer>;
     /// <summary>Stellen in Include-Dateien (IncludeKey) → Position in den Symbolen.</summary>
     FIncluded: TDictionary<string, Integer>;
-    /// <summary>Je Symbol: Ist es die Deklaration seines Namens?</summary>
-    FDeclarations: TArray<Boolean>;
-    /// <summary>Bildet FNames: Überladungen mit Parametertypen, der Rumpf wie seine Deklaration.</summary>
-    procedure ReadNames;
-    /// <summary>Rang des Symbols AIndex unter den Fundstellen derselben Routine: 0 = Deklaration (im
-    /// interface-Abschnitt, im Typ, mit forward), 2 = Rumpf (hinter seinem Typ), 1 = nicht zu entscheiden. Alles
-    /// außer Routinen hat Rang 0.</summary>
-    function RankOf(AIndex: Integer): Integer;
-    /// <summary>Bildet FDeclarations aus FNames: je Name der kleinste Rang, bei gleichem der erste. Die Reihenfolge
-    /// allein genügt nicht, weil Symbole aus Include-Dateien hinter denen der Unit stehen.</summary>
-    procedure ReadDeclarations;
+    /// <summary>Lesezugriff zu Names.</summary>
+    function GetNames: TArray<string>;
   public
     /// <summary>Tabelle der Symbole von AUnit mit dem Paketnamen APackage.</summary>
     constructor Create(const AUnit: TUnitIndex; const APackage: string);
@@ -76,10 +68,14 @@ type
     /// <summary>Steht an AIndex die eine Deklaration des Symbols Names[AIndex], also kein Rumpf und keine
     /// Wiederholung?</summary>
     function IsDeclaration(AIndex: Integer): Boolean;
+    /// <summary>Globales Ziel des Symbols AIndex.</summary>
+    function TargetOf(AIndex: Integer): TScipTarget;
     /// <summary>Die Unit der Tabelle.</summary>
     property UnitIndex: TUnitIndex read FUnit;
     /// <summary>Globale Namen der Symbole von UnitIndex in deren Reihenfolge.</summary>
-    property Names: TArray<string> read FNames;
+    property Names: TArray<string> read GetNames;
+    /// <summary>Paketname der Symbole; '' bei einer Unit mit eindeutigem Namen.</summary>
+    property PackageName: string read FPackage;
   end;
 
   /// <summary>Tabellen aller Units eines Exports und seine externen Symbole; von mehreren Threads benutzbar.</summary>
@@ -97,6 +93,7 @@ type
     /// <summary>Units mit Dokument und eindeutigem Namen: Name groß → Symbolname.</summary>
     FDocumentUnits: TDictionary<string, string>;
     FUnitChoice: TUnitChoiceFunc;
+    FSpelling: TScipSpelling;
     FOutsideCount: Integer;
     /// <summary>In uses-Listen genannte Units: Name groß → eine Schreibweise, für alle Dokumente gleich.</summary>
     FWritten: TDictionary<string, string>;
@@ -129,8 +126,9 @@ type
     function IsExternal(ATable: TScipUnitTargets; AIndex: Integer): Boolean;
   public
     /// <summary>Ziele über AIndex; Dokumente werden die Dateien aus AFiles unter ARoot und Include-Dateien dort.
-    /// </summary>
-    constructor Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string);
+    /// ASpelling gleicht ihre Pfade an die Platte an; nil = wie angegeben.</summary>
+    constructor Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string;
+      const ASpelling: TScipSpelling);
     destructor Destroy; override;
     /// <summary>Tabelle der Unit AUnit, die ein Dokument wird.</summary>
     function TableOf(const AUnit: TUnitIndex): TScipUnitTargets;
@@ -145,6 +143,10 @@ type
     /// <summary>Symbolname der Unit AName aus einer uses-Liste, die der Index nicht kennt; in jeder Schreibweise
     /// derselbe.</summary>
     function OfWrittenUnit(const AName: string): string;
+    /// <summary>Pfad von AFileName im Index: relativ zur Wurzel, geschrieben wie auf der Platte. Die .dproj und
+    /// {$I …} schreiben ihn oft anders, und SOURCE/MAIN.PAS wäre in Git eine andere Datei. False und der ganze Pfad
+    /// außerhalb der Wurzel.</summary>
+    function DocumentPath(const AFileName: string; out APath: string): Boolean;
     /// <summary>Wird die Include-Datei AFileName ein Dokument (unter der Wurzel und keine Unit des Exports)? APath:
     /// ihr Pfad darin.</summary>
     function IsIncludeDocument(const AFileName: string; out APath: string): Boolean;
@@ -164,13 +166,6 @@ uses
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
   Atlas.Common.Scip.Internals.Symbols;
-
-const
-  /// <summary>Symbole mit Deklaration und Rumpf.</summary>
-  cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
-  /// <summary>Typen mit Methoden.</summary>
-  cOwnerKinds = [TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
-    TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType];
 
 { TScipPaths }
 
@@ -221,8 +216,7 @@ begin
   FPackage := APackage;
   FOwn := TDictionary<Int64, Integer>.Create;
   FIncluded := TDictionary<string, Integer>.Create;
-  ReadNames;
-  ReadDeclarations;
+  FNames := TScipNames.Create(AUnit, APackage);
   for mIndex := 0 to High(AUnit.Symbols) do
   begin
     mStart := AUnit.Symbols[mIndex].SelectionRange.StartPos;
@@ -240,111 +234,28 @@ end;
 
 destructor TScipUnitTargets.Destroy;
 begin
+  FNames.Free;
   FIncluded.Free;
   FOwn.Free;
   inherited;
 end;
 
-procedure TScipUnitTargets.ReadNames;
-var
-  mOverloaded: TDictionary<string, Boolean>;
-  mSpelled: TDictionary<string, string>;
-  mSymbol: TIndexSymbol;
-  mKey, mName: string;
-  mIndex: Integer;
+function TScipUnitTargets.GetNames: TArray<string>;
 begin
-  mOverloaded := TDictionary<string, Boolean>.Create;
-  mSpelled := TDictionary<string, string>.Create;
-  try
-    for mIndex := 0 to High(FUnit.Symbols) do
-    begin
-      if FUnit.Symbols[mIndex].HasDirective('overload') then
-      begin
-        mOverloaded.AddOrSetValue(AnsiUpperCase(FUnit.Symbols[mIndex].QualifiedName), True);
-      end;
-    end;
-    SetLength(FNames, Length(FUnit.Symbols));
-    for mIndex := 0 to High(FUnit.Symbols) do
-    begin
-      mSymbol := FUnit.Symbols[mIndex];
-      // Der Rumpf trägt overload nicht; er bekommt dieselbe Unterscheidung wie seine Deklaration.
-      if mOverloaded.ContainsKey(AnsiUpperCase(mSymbol.QualifiedName)) and not mSymbol.HasDirective('overload') then
-      begin
-        mSymbol.Directives := mSymbol.Directives + ['overload'];
-      end;
-      mName := TScipSymbols.Global(FPackage, FUnit.UnitName, mSymbol);
-      // Der Rumpf darf anders geschrieben sein als die Deklaration; es bleibt dasselbe Symbol.
-      mKey := AnsiUpperCase(mName);
-      if not mSpelled.TryGetValue(mKey, FNames[mIndex]) then
-      begin
-        mSpelled.Add(mKey, mName);
-        FNames[mIndex] := mName;
-      end;
-    end;
-  finally
-    mSpelled.Free;
-    mOverloaded.Free;
-  end;
-end;
-
-function TScipUnitTargets.RankOf(AIndex: Integer): Integer;
-var
-  mSymbol, mType: TIndexSymbol;
-  mPosition: Integer;
-begin
-  mSymbol := FUnit.Symbols[AIndex];
-  if not (mSymbol.Kind in cRoutineKinds) or mSymbol.InInterface or mSymbol.HasDirective('forward') then
-  begin
-    Exit(0);
-  end;
-  Result := 1;
-  // Ohne umgebenden Typ findet sich nichts: Rang 1.
-  for mPosition in FUnit.SymbolsNamed(Copy(mSymbol.Container, LastDelimiter('.', mSymbol.Container) + 1, MaxInt)) do
-  begin
-    mType := FUnit.Symbols[mPosition];
-    if (mType.Kind in cOwnerKinds) and SameText(mType.QualifiedName, mSymbol.Container) and
-      TPathKeys.Same(mType.FileName, mSymbol.FileName) then
-    begin
-      if mType.Range.Encloses(mSymbol.SelectionRange.StartPos) then
-      begin
-        Exit(0);
-      end;
-      Result := 2;
-    end;
-  end;
-end;
-
-procedure TScipUnitTargets.ReadDeclarations;
-var
-  mFound: TDictionary<string, Integer>;
-  mIndex, mKnown: Integer;
-begin
-  SetLength(FDeclarations, Length(FNames));
-  mFound := TDictionary<string, Integer>.Create;
-  try
-    for mIndex := 0 to High(FNames) do
-    begin
-      if not mFound.TryGetValue(FNames[mIndex], mKnown) then
-      begin
-        mFound.Add(FNames[mIndex], mIndex);
-        FDeclarations[mIndex] := True;
-      end
-      // Den bekannten zuerst: Er ist meist die Deklaration, dann erübrigt sich der andere.
-      else if (RankOf(mKnown) > 0) and (RankOf(mIndex) < RankOf(mKnown)) then
-      begin
-        mFound[FNames[mIndex]] := mIndex;
-        FDeclarations[mIndex] := True;
-        FDeclarations[mKnown] := False;
-      end;
-    end;
-  finally
-    mFound.Free;
-  end;
+  Result := FNames.Names;
 end;
 
 function TScipUnitTargets.IsDeclaration(AIndex: Integer): Boolean;
 begin
-  Result := FDeclarations[AIndex];
+  Result := FNames.IsDeclaration(AIndex);
+end;
+
+function TScipUnitTargets.TargetOf(AIndex: Integer): TScipTarget;
+begin
+  Result.Symbol := FNames.Names[AIndex];
+  Result.Name := FUnit.Symbols[AIndex].Name;
+  Result.Kind := FUnit.Symbols[AIndex].Kind;
+  Result.IsDeclaration := IsDeclaration(AIndex);
 end;
 
 function TScipUnitTargets.IndexOf(const AFileName: string; const APosition: TTextPosition;
@@ -368,7 +279,8 @@ end;
 
 { TScipTargets }
 
-constructor TScipTargets.Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string);
+constructor TScipTargets.Create(const AIndex: ISymbolIndex; const AFiles: TArray<string>; const ARoot: string;
+  const ASpelling: TScipSpelling);
 var
   mNames: TArray<string>;
   mUnit: TUnitIndex;
@@ -377,6 +289,7 @@ begin
   inherited Create;
   FIndex := AIndex;
   FRoot := ARoot;
+  FSpelling := ASpelling;
   FLock := TObject.Create;
   FDocumentFiles := TDictionary<string, string>.Create;
   FPackages := TDictionary<string, string>.Create;
@@ -456,7 +369,7 @@ begin
     for mIndex := 0 to High(AFiles) do
     begin
       mKey := TScipPaths.KeyOf(AFiles[mIndex]);
-      if not TScipPaths.Relative(FRoot, AFiles[mIndex], mPath) then
+      if not DocumentPath(AFiles[mIndex], mPath) then
       begin
         Inc(FOutsideCount);
       end
@@ -607,10 +520,7 @@ begin
   begin
     Exit;
   end;
-  ATarget.Symbol := mTable.Names[mIndex];
-  ATarget.Name := mTable.UnitIndex.Symbols[mIndex].Name;
-  ATarget.Kind := mTable.UnitIndex.Symbols[mIndex].Kind;
-  ATarget.IsDeclaration := mTable.IsDeclaration(mIndex);
+  ATarget := mTable.TargetOf(mIndex);
   if ((mTable <> AOwn) or (mTable.UnitIndex.Symbols[mIndex].FileName <> '')) and IsExternal(mTable, mIndex) then
   begin
     System.TMonitor.Enter(FLock);
@@ -663,9 +573,18 @@ begin
   Result := OfUnit('', mName);
 end;
 
+function TScipTargets.DocumentPath(const AFileName: string; out APath: string): Boolean;
+begin
+  Result := TScipPaths.Relative(FRoot, AFileName, APath);
+  if Result and Assigned(FSpelling) then
+  begin
+    APath := FSpelling(APath);
+  end;
+end;
+
 function TScipTargets.IsIncludeDocument(const AFileName: string; out APath: string): Boolean;
 begin
-  Result := TScipPaths.Relative(FRoot, AFileName, APath) and
+  Result := DocumentPath(AFileName, APath) and
     not FDocumentFiles.ContainsKey(TScipPaths.KeyOf(AFileName));
 end;
 

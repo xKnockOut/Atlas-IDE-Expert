@@ -322,7 +322,9 @@
         <DCCReference Include="Source\Scip\Atlas.Common.Scip.Encoder.pas"/>
         <DCCReference Include="Source\Scip\Atlas.Common.Scip.Export.pas"/>
         <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.Symbols.pas"/>
+        <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.Names.pas"/>
         <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.Targets.pas"/>
+        <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.Declarations.pas"/>
         <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.TypeParameters.pas"/>
         <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.UnitNames.pas"/>
         <DCCReference Include="Source\Scip\Internals\Atlas.Common.Scip.Internals.Information.pas"/>
@@ -556,6 +558,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TreeUnits.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Symbols.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.SymbolLines.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Place.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Units.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Lookup.pas"/>

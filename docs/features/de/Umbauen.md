@@ -156,7 +156,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
   - mehrere Mitglieder einer Klasse in einem Durchgang über die Mehrfachauswahl der Gliederung (#2578): Verwendungen untereinander zählen nicht, eine Vorschau, je Datei ein Rückgängig-Schritt
 - **Variable und Methode einbetten** *(experimentell)*
 - **Klasse in eigene Unit verschieben** *(experimentell)*
-- **uses nachziehen nach dem Umbenennen einer Unit** *(experimentell)*
+- **uses nachziehen nach dem Umbenennen einer Unit** *(experimentell)*; hat eine betroffene Datei der Projektgruppe noch einen Merge-Konflikt, gilt das Angebot nur für das Projekt
 
 ## Klassen-Aktionen
 

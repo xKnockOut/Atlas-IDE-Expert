@@ -5,6 +5,8 @@
 /// eines, dazu die Bibliothekssymbole als externe Symbole. Units des Ziels, die in keinem Projekt stehen, kommen für
 /// den Export mit in den Index. Pfade relativ zum Ordner des Ziels; Units außerhalb davon (..\Common\X.pas eines
 /// Projekts) bekommen kein Dokument, weil SCIP nur relative Pfade ohne „..“ kennt, und eine Meldung nennt ihre Zahl.
+/// Geschrieben sind die Pfade wie auf der Platte (TDiskSpelling). memoryBudgetMb gilt nicht: Ein Index, der Units nur
+/// mit ihrem interface-Abschnitt hält, ergäbe lokale statt globaler Symbole.
 /// Für Sourcegraph den Export im Wurzelordner des Repositorys starten. Wie die Prüfung verteilt der Export die Units auf --threads bzw.
 /// checkThreads Arbeitsthreads; jeder rechnet und kodiert Dokumente mit eigener Namensauflösung, geschrieben wird in
 /// Dateireihenfolge. Die Datei ist mit jeder Zahl von Threads bytegleich. Wird der Index nicht fertig, bricht der
@@ -47,6 +49,7 @@ uses
   Atlas.Common.Scip.Contract,
   Atlas.Common.Scip.Encoder,
   Atlas.Common.Scip.Export,
+  Core.DiskSpelling,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.ProjectIndex;
@@ -93,6 +96,8 @@ type
     FWriter: TProtobufWriter;
     FUnits: TArray<TUnitIndex>;
     FExport: TScipExport;
+    /// <summary>Schreibweise der Pfade unter dem Zielordner.</summary>
+    FSpelling: TDiskSpelling;
     FSlots: TArray<TScipSlot>;
     /// <summary>Schützt FResolvers und FFree.</summary>
     FLock: TObject;
@@ -101,6 +106,8 @@ type
     /// <summary>Namensauflösungen, die gerade kein Thread benutzt.</summary>
     FFree: TStack<TNameResolver>;
     FCounts: TScipCounts;
+    /// <summary>FSpelling für den Export.</summary>
+    function SpellingFunc: TScipSpelling;
     /// <summary>Freie Namensauflösung oder eine neue.</summary>
     function TakeResolver: TNameResolver;
     /// <summary>Gibt AResolver für den nächsten Eintrag frei.</summary>
@@ -170,6 +177,8 @@ begin
       Result := AProject.ReadText(AFileName, AText);
     end;
   mSource.Root := AProject.Root;
+  FSpelling := TDiskSpelling.Create(AProject.Root);
+  mSource.Spelling := SpellingFunc();
   mSource.UnitChoice := AProject.UnitChoice();
   SetLength(mSource.Files, Length(FUnits));
   for mIndex := 0 to High(FUnits) do
@@ -188,10 +197,20 @@ begin
     FSlots[mIndex].Writer.Free;
   end;
   FExport.Free;
+  FSpelling.Free;
   FFree.Free;
   FResolvers.Free;
   FLock.Free;
   inherited;
+end;
+
+function TScipWriteRun.SpellingFunc: TScipSpelling;
+begin
+  Result :=
+    function(const ARelativePath: string): string
+    begin
+      Result := FSpelling.Spelled(ARelativePath);
+    end;
 end;
 
 function TScipWriteRun.TakeResolver: TNameResolver;

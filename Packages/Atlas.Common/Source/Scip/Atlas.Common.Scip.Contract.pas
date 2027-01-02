@@ -22,6 +22,10 @@ const
   cScipRoleReadAccess = $8;
 
 type
+  /// <summary>Schreibweise von ARelativePath (mit Schrägstrichen, relativ zur Wurzel) auf der Platte; unverändert,
+  /// wenn es die Datei dort nicht gibt. Läuft auf mehreren Threads zugleich.</summary>
+  TScipSpelling = reference to function(const ARelativePath: string): string;
+
   /// <summary>Vorkommen eines Symbols in einem Dokument.</summary>
   TScipOccurrence = record
     Range: TTextRange;

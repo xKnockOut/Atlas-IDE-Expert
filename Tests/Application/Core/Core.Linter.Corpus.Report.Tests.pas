@@ -173,8 +173,11 @@ begin
   mInput := SampleInput;
   Assert.IsFalse(TCorpusReport.Text(mInput).Contains('verglichen'), TCorpusReport.Text(mInput));
   mInput.Comparison.SkippedProjects := ['Indy', 'neu'];
+  mInput.Comparison.IndexChangedProjects := ['Spring'];
   mInput.Comparison.OlderProjects := ['jvcl (2026-12-01)'];
   Assert.IsTrue(TCorpusReport.Text(mInput).Contains('Nicht verglichen (nicht in beiden Läufen geprüft): Indy, neu'),
+    TCorpusReport.Text(mInput));
+  Assert.IsTrue(TCorpusReport.Text(mInput).Contains('(Symbolindex nur in einem der beiden Läufe): Spring'),
     TCorpusReport.Text(mInput));
   Assert.IsTrue(TCorpusReport.Text(mInput).Contains('(im letzten gescheitert): jvcl (2026-12-01)'),
     TCorpusReport.Text(mInput));
