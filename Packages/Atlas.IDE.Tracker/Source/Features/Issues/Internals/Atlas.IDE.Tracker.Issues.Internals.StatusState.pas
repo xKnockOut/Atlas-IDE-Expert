@@ -26,7 +26,8 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
 {$SCOPEDENUMS ON}
@@ -59,10 +60,10 @@ type
     Change: string;
     /// <summary>Grund für einen Wechsel mit Kommentar; er braucht beide Rechte.</summary>
     Comment: string;
-    /// <summary>Sperren am Issue aus AAsk nach ARights; nil = alles frei. Bei GitHub ist der Zustand ein Label.
-    /// </summary>
-    class function Create(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
-      static;
+    /// <summary>Sperren am Issue aus AAsk nach ARights; nil = alles frei. Bei GitHub ist der Zustand ein Label, oder er
+    /// steht nach AOptions im Projekt (#2134): Dort gelten eigene Rechte.</summary>
+    class function Create(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk;
+      const AOptions: TAtlasTrackerSyncOptions): TAtlasIssueStateLocks; static;
     /// <summary>Grund für einen Wechsel mit dem Kommentar AComment (leer = ohne).</summary>
     function ReasonFor(const AComment: string): string;
   end;
@@ -108,10 +109,10 @@ type
       const APattern: string): TArray<Integer>; static;
     /// <summary>Nummer des Eintrags zur Kennung einer Zeile; -1, wenn sie nicht von RowId stammt.</summary>
     class function IndexOf(const AId: string): Integer; static;
-    /// <summary>Änderung für AEntry: Übergang (mit AFieldId) bzw. Wert im Feld AStateField, dazu der Kommentar
-    /// AComment mit seiner Sichtbarkeit.</summary>
-    class function Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId: string;
-      const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite; static;
+    /// <summary>Änderung für AEntry: Übergang (mit AFieldId) bzw. Wert im Zustandsfeld aus AOptions (GitHub: Label oder
+    /// Projekt), dazu der Kommentar AComment mit seiner Sichtbarkeit.</summary>
+    class function Change(const AEntry: TAtlasIssueStateEntry; const AOptions: TAtlasTrackerSyncOptions;
+      const AFieldId: string; const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite; static;
     /// <summary>Zustand nach AEntry: der Wert bzw. das bekannte Ziel des Übergangs unter AStates; '' unbekannt.
     /// </summary>
     class function After(const AEntry: TAtlasIssueStateEntry; const AStates: TArray<string>): string; static;
@@ -147,6 +148,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Internals.Rights,
+  Atlas.IDE.Tracker.Issues.Internals.SyncPlan,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIssueStateEntry }
@@ -169,13 +171,16 @@ end;
 { TAtlasIssueStateLocks }
 
 class function TAtlasIssueStateLocks.Create(const ARights: IAtlasTrackerRights;
-  const AAsk: TAtlasTrackerRightAsk): TAtlasIssueStateLocks;
+  const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions): TAtlasIssueStateLocks;
+var
+  mLocks: TAtlasTrackerWriteLocks;
 begin
-  Result.Change := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRightsPlan.AssignRight(AAsk.Target));
-  Result.Comment := Result.Change;
+  mLocks := TAtlasTrackerSyncPlan.WriteLocks(ARights, AAsk, AOptions, nil);
+  Result.Change := mLocks.State;
+  Result.Comment := mLocks.State;
   if Result.Comment = '' then
   begin
-    Result.Comment := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.Comment);
+    Result.Comment := mLocks.Comment;
   end;
 end;
 
@@ -312,12 +317,15 @@ begin
   end;
 end;
 
-class function TAtlasIssueStatus.Change(const AEntry: TAtlasIssueStateEntry; const AStateField, AFieldId: string;
-  const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite;
+class function TAtlasIssueStatus.Change(const AEntry: TAtlasIssueStateEntry; const AOptions: TAtlasTrackerSyncOptions;
+  const AFieldId: string; const AComment: TAtlasTrackerWrite): TAtlasTrackerWrite;
 begin
   Result := AComment;
   Result.Comment := Trim(AComment.Comment);
-  Result.StateField := AStateField;
+  Result.StateField := AOptions.StateField;
+  Result.GitHub := AOptions.GitHub;
+  // In ein Projekt aufgenommen wird nur beim Beginnen.
+  Result.GitHub.AddToProject := False;
   if AEntry.Transition.Id <> '' then
   begin
     Result.Transition := AEntry.Transition;

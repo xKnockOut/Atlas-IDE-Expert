@@ -70,6 +70,7 @@ begin
   mComment.Author := 'Anna';
   mComment.Created := cNow - 3 / HoursPerDay;
   mComment.Text := 'Sieht gut aus.';
+  mComment.VisibleTo := 'Nur Entwicklung';
   Result.Comments := [mComment];
   Result.CommentCount := 7;
 end;
@@ -101,6 +102,7 @@ begin
   Assert.AreEqual(212, mIssue.CodeRefs[0].Line);
   Assert.AreEqual('TAtlasIdeIssueStart.Branch', mIssue.CodeRefs[0].Symbol);
   Assert.AreEqual('Anna', mIssue.Comments[0].Author);
+  Assert.AreEqual('Nur Entwicklung', mIssue.Comments[0].VisibleTo);
   Assert.AreEqual(7, mIssue.CommentCount);
   Assert.AreEqual(Int64(0), SecondsBetween(Sample.Fetched, mIssue.Fetched), 'Stand bleibt auf die Sekunde');
   Assert.AreEqual(Int64(0), SecondsBetween(Sample.Started, mIssue.Started));

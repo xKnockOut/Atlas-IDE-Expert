@@ -24,6 +24,10 @@ type
     procedure BuildTakesDetailsAndChecklist;
     [Test]
     procedure BuildKeepsLastCommentsOnly;
+    /// <summary>Ein Assistent muss erkennen, dass ein beschränkter Kommentar nicht weitergegeben werden darf
+    /// (#4334).</summary>
+    [Test]
+    procedure LimitedCommentNamesItsReaders;
     [Test]
     procedure BuildWithoutDetailsHasHeadOnly;
     [Test]
@@ -48,6 +52,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.IDE.Tracker.Issues.Internals.CurrentIssuePlan,
@@ -59,6 +64,7 @@ const
 
 function Comment(const AAuthor, AText: string): TAtlasTrackerComment;
 begin
+  Result := Default(TAtlasTrackerComment);
   Result.Author := AAuthor;
   Result.Created := cNow;
   Result.Text := AText;
@@ -141,6 +147,26 @@ begin
   Assert.AreEqual(TAtlasCurrentIssue.cMaxComments, Integer(Length(mIssue.Comments)));
   Assert.AreEqual('K3', mIssue.Comments[0].Text, 'die letzten, älteste zuerst');
   Assert.AreEqual('K7', mIssue.Comments[High(mIssue.Comments)].Text);
+end;
+
+procedure TAtlasCurrentIssuePlanTests.LimitedCommentNamesItsReaders;
+var
+  mSource: TAtlasCurrentIssueSource;
+  mIssue: TAtlasCurrentIssue;
+  mLimited, mNameless: TAtlasTrackerComment;
+begin
+  mSource := Source;
+  mSource.Details.CommentsLoaded := True;
+  mLimited := Comment('Anna', 'intern');
+  mLimited.Visibility.Limited := True;
+  mLimited.Visibility.Groups := [TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung')];
+  mNameless := Comment('Anna', 'auch intern');
+  mNameless.Visibility.Limited := True;
+  mSource.Details.Comments := [Comment('Anna', 'offen'), mLimited, mNameless];
+  mIssue := TAtlasCurrentIssuePlan.Build(mSource);
+  Assert.AreEqual('', mIssue.Comments[0].VisibleTo);
+  Assert.AreEqual('Nur Entwicklung', mIssue.Comments[1].VisibleTo);
+  Assert.AreEqual(TAtlasCurrentIssueComment.cLimited, mIssue.Comments[2].VisibleTo, 'beschränkt, ohne Namen');
 end;
 
 procedure TAtlasCurrentIssuePlanTests.BuildWithoutDetailsHasHeadOnly;

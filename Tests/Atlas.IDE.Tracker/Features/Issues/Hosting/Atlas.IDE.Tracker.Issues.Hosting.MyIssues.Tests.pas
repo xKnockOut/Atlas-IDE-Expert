@@ -1270,12 +1270,14 @@ begin
     Assert.AreEqual('together:3 True False ', string.Join(',', mFake.Calls), 'der Filter von „Alle zusammen“ bleibt');
     mFake.Calls := nil;
     mFake.FView.Together.Order := TAtlasMergeOrder.Votes;
+    mFake.FView.Together.OrderBefore := TAtlasMergeOrder.State;
     mFrame.UpdateContent;
     mMenu.OnPopup(mMenu);
     Assert.IsTrue(mFrame.Menus.VotesItem.Checked);
     mFrame.Menus.VotesItem.Click;
     CheckSynchronize;
-    Assert.AreEqual('together:0 True False ', string.Join(',', mFake.Calls), 'wieder wie abgefragt');
+    Assert.AreEqual(Format('together:%d True False ', [Ord(TAtlasMergeOrder.State)]), string.Join(',', mFake.Calls),
+      'zurück zur Sortierung davor (#4334)');
     // Der gemerkte Filter gilt nicht für ein Projekt.
     mFake.FView.Items := nil;
     Assert.AreEqual('Keine offenen Issues für diese Abfrage.', TAtlasTrackerIssuesText.StatusText(mFake.FView));

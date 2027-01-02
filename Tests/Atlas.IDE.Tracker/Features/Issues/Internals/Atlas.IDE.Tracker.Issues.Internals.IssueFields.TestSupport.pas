@@ -180,6 +180,8 @@ type
     Access: Integer;
     /// <summary>Feld (ID), das von außen gesperrt ist; '' = keins.</summary>
     LockedId: string;
+    /// <summary>Kommentieren ist von außen gesperrt.</summary>
+    CommentLocked: Boolean;
     /// <summary>Antwort auf jede Rückfrage und auf „Kommentar senden“.</summary>
     Agrees: Boolean;
     /// <summary>Eingegebener Kommentar.</summary>
@@ -682,6 +684,15 @@ begin
       if AField.Id = LockedId then
       begin
         Result := 'Kein Recht an ' + AKey;
+      end;
+    end;
+  Result.CommentLock :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): string
+    begin
+      Result := '';
+      if CommentLocked then
+      begin
+        Result := 'Kein Kommentar an ' + AKey;
       end;
     end;
   Result.Me :=

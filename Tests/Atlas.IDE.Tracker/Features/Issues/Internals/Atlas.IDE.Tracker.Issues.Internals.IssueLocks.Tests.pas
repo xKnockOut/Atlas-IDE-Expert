@@ -267,12 +267,12 @@ procedure TAtlasIdeIssueLocksTests.ReactingNeedsTheRightToComment;
 begin
   FRights.Denied := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.LinkIssue];
   ShowIssue(YouTrackTarget, 'ATL-12');
-  Assert.AreEqual('', FLocks.ReactLock(YouTrackTarget, 'ATL-12'), 'Kommentieren erlaubt');
+  Assert.AreEqual('', FLocks.CommentLock(YouTrackTarget, 'ATL-12'), 'Kommentieren erlaubt');
   FRights.Denied := [TAtlasTrackerRight.Comment];
-  Assert.AreEqual('Comment ATL-12 anna', FLocks.ReactLock(YouTrackTarget, 'ATL-12'));
-  Assert.AreEqual('Comment KASSE-3', FLocks.ReactLock(YouTrackTarget, 'KASSE-3'), 'nicht gezeigt');
+  Assert.AreEqual('Comment ATL-12 anna', FLocks.CommentLock(YouTrackTarget, 'ATL-12'));
+  Assert.AreEqual('Comment KASSE-3', FLocks.CommentLock(YouTrackTarget, 'KASSE-3'), 'nicht gezeigt');
   FLocks.Stop;
-  Assert.AreEqual('', FLocks.ReactLock(YouTrackTarget, 'ATL-12'), 'abgemeldet');
+  Assert.AreEqual('', FLocks.CommentLock(YouTrackTarget, 'ATL-12'), 'abgemeldet');
 end;
 
 procedure TAtlasIdeIssueLocksTests.FieldWithoutRightsIsFree;

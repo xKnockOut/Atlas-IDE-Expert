@@ -163,7 +163,9 @@ function IssueTransport(const AItems: string): TFakeProjectTransport;
 begin
   Result := TFakeProjectTransport.Create;
   Result.Answer('GET', cIssueUrl, '', 200, cIssueJson);
-  Result.Answer('PATCH', cIssueUrl, '', 200, '{"number":7}');
+  // Gesendete Labels nimmt GitHub an; was es übergeht, gilt nicht als geschrieben (#4334).
+  Result.Answer('PATCH', cIssueUrl, '', 200,
+    '{"number":7,"labels":[{"name":"bug"},{"name":"In Progress"}],"assignees":[]}');
   Result.Answer('POST', cGraphQlUrl, 'projectItems', 200, AItems);
   Result.Answer('POST', cGraphQlUrl, 'updateProjectV2ItemFieldValue', 200, cSetOk);
 end;

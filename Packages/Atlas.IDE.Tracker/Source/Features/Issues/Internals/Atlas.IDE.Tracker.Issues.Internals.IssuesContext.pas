@@ -117,6 +117,8 @@ type
     // Bei „Alle Tracker-Projekte“ (#1928) und „Alle zusammen“ (#2645): Projekt der zuletzt bedienten Zeile.
     FFocus: string;
     FOrder: TAtlasMergeOrder;
+    /// <summary>Sortierung vor Votes.</summary>
+    FOrderBefore: TAtlasMergeOrder;
     FFilter: TAtlasMergeFilter;
     /// <summary>Abfragen, ihre Wahl und der zusätzliche Filter (#2438, #2439).</summary>
     FChoice: TAtlasQueryChoice;
@@ -195,6 +197,8 @@ type
     /// <summary>Sortierung von „Alle zusammen“, „Stimmen“ auch bei einem Projekt und je Gruppe (#2457); Vorgabe zuletzt
     /// geändert.</summary>
     property Order: TAtlasMergeOrder read FOrder;
+    /// <summary>Sortierung, die vor „Stimmen“ galt (#4334).</summary>
+    property OrderBefore: TAtlasMergeOrder read FOrderBefore;
     /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
     property Filter: TAtlasMergeFilter read FFilter;
     /// <summary>Abfragen, ihre Wahl und die gespeicherten Suchen.</summary>
@@ -458,6 +462,7 @@ begin
   inherited Create;
   FOwner := AOwner;
   FOrder := TAtlasMergeOrder.Updated;
+  FOrderBefore := TAtlasMergeOrder.Updated;
   FFilter := TAtlasMergeFilter.None;
   FFilter.OpenOnly := True;
   mOwner := AOwner;
@@ -594,6 +599,10 @@ end;
 
 procedure TAtlasIdeIssuesSelection.SetTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
 begin
+  if (AOrder = TAtlasMergeOrder.Votes) and (FOrder <> TAtlasMergeOrder.Votes) then
+  begin
+    FOrderBefore := FOrder;
+  end;
   FOrder := AOrder;
   FFilter := AFilter;
   FOwner.Changed;

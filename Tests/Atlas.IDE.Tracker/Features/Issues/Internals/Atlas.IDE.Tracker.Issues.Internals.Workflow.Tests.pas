@@ -91,6 +91,10 @@ type
     procedure GitHubDuplicateRejectsSelfAndUnknown;
     [Test]
     procedure GitHubDuplicateFallsBackToNotPlanned;
+    /// <summary>Ohne die Rolle Triage antwortet GitHub mit 200, übergeht Labels und Zuständige aber: nicht
+    /// geschrieben (#4334).</summary>
+    [Test]
+    procedure GitHubSilentlyIgnoredIsNoSuccess;
   end;
 
 implementation
@@ -685,7 +689,8 @@ begin
   mTransport.Answer('POST', 'https://api.github.com/repos/beispiel/atlas/issues/7/comments', 201, '{"id":1}');
   mTransport.Answer('GET', 'https://api.github.com/repos/beispiel/atlas/issues/7', 200,
     '{"number":7,"labels":[{"name":"bug"}],"assignees":[]}');
-  mTransport.Answer('PATCH', 'https://api.github.com/repos/beispiel/atlas/issues/7', 200, '{"number":7}');
+  mTransport.Answer('PATCH', 'https://api.github.com/repos/beispiel/atlas/issues/7', 200,
+    '{"number":7,"labels":[{"name":"In Arbeit"},{"name":"bug"}],"assignees":[{"login":"Anna"}]}');
   mChange := TAtlasTrackerWrite.Empty;
   mChange.State := 'In Arbeit';
   mChange.Assign := TAtlasTrackerAssign.Me;
@@ -974,6 +979,35 @@ begin
   Assert.AreEqual('not_planned', JsonText(mTransport.Bodies[1], 'state_reason'));
   Assert.AreEqual('', JsonText(mTransport.Bodies[1], 'duplicate_issue_id'));
   Assert.AreEqual('Duplikat von #418.', JsonText(mTransport.Bodies[2], 'body'));
+  mTransport.Calls := nil;
+  mTransport.Bodies := nil;
+end;
+
+procedure TAtlasTrackerWriterTests.GitHubSilentlyIgnoredIsNoSuccess;
+const
+  cUrl = 'https://api.github.com/repos/beispiel/atlas/issues/7';
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mWriter: IAtlasTrackerWriter;
+  mChange: TAtlasTrackerWrite;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mWriter := TAtlasGitHubTracker.Create;
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', 'https://api.github.com/user', 200, '{"login":"anna"}');
+  mTransport.Answer('GET', cUrl, 200, '{"number":7,"labels":[{"name":"bug"}],"assignees":[]}');
+  mTransport.AnswerOnce('PATCH', cUrl, 200, '{"number":7,"labels":[{"name":"bug"}],"assignees":[]}');
+  mTransport.Answer('PATCH', cUrl, 200, '{"number":7,"labels":[{"name":"bug"}],"assignees":[{"login":"anna"}]}');
+  mChange := TAtlasTrackerWrite.Empty;
+  mChange.State := 'In Arbeit';
+  mChange.Assign := TAtlasTrackerAssign.Me;
+  mResult := mWriter.Apply(GitHubTarget, mKeep, '#7', mChange, 5000);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mResult.Error, 'nichts übernommen');
+  Assert.AreEqual(403, mResult.Status);
+  mResult := mWriter.Apply(GitHubTarget, mKeep, '#7', mChange, 5000);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mResult.Error, 'Label fehlt, zugewiesen ist');
   mTransport.Calls := nil;
   mTransport.Bodies := nil;
 end;

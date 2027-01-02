@@ -97,6 +97,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.DateUtils,
+  System.StrUtils,
   Atlas.Text.Json;
 
 const
@@ -115,6 +116,8 @@ const
     '- units: Delphi unit names (without .pas) that the text names as affected; only names that appear ' +
     'literally in the text; [] if none.' + sLineBreak +
     'Write the texts in %s. Do not invent facts, names or units.';
+  /// <summary>Leser eines beschränkten Kommentars, die der Tracker nicht nennt.</summary>
+  cRestricted = 'restricted group';
   cOmitted = '[%d comments omitted]';
   cLinkedHead = 'Linked issues:';
   cCommentsHead = 'Comments (%d, oldest first):';
@@ -146,6 +149,11 @@ begin
   if AComment.Created > 0 then
   begin
     mHead := mHead + ', ' + DateOf(AComment.Created);
+  end;
+  if AComment.Visibility.Limited then
+  begin
+    mHead := mHead + ' (only visible to: ' + IfThen(AComment.Visibility.Names <> '', AComment.Visibility.Names,
+      cRestricted) + ')';
   end;
   Result := mHead + sLineBreak + Shortened(AComment.Text, TAtlasIssueSummaries.cMaxComment) + sLineBreak;
 end;

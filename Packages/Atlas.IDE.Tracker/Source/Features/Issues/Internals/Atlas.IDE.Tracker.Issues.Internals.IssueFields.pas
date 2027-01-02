@@ -43,6 +43,9 @@ uses
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Grund, warum am Issue AKey niemand kommentieren darf, z. B. ein fehlendes Recht; '' = frei.</summary>
+  TAtlasIssueFieldsCommentLock = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+
   /// <summary>Fragt mit der Überschrift ACaption nach einem Kommentar; AText steht schon im Feld, danach die Eingabe.
   /// AAudience: Auswahl, wer ihn sieht; nil = keine. False = abgebrochen.</summary>
   TAtlasIssueFieldsAskComment = reference to function(const ACaption: string; const AAudience: IAtlasAudienceChoice;
@@ -60,6 +63,8 @@ type
     Now: TFunc<TDateTime>;
     /// <summary>Grund, warum sich ein Feld nicht ändern lässt, z. B. fehlende Rechte; nil = keine Sperre.</summary>
     LockReason: TAtlasIssueFieldsLock;
+    /// <summary>Grund, warum eine Änderung ohne Kommentar bleiben muss (#4334); nil = keine Sperre.</summary>
+    CommentLock: TAtlasIssueFieldsCommentLock;
     /// <summary>Eigener Anmeldename für „Ich“; nil = unbekannt.</summary>
     Me: TAtlasIssueFieldsMe;
     /// <summary>Eben beim Tracker erfragten Anmeldenamen merken; nil = nicht merken.</summary>
@@ -159,8 +164,12 @@ type
     /// <summary>Auswahl bzw. Eingabe beantwortet: nachfragen, wo nötig, dann schreiben.</summary>
     procedure Answered(const AAnswer: TAtlasIssueFieldAnswer);
     /// <summary>Darf AChange an das Issue AEntry? Nach Stop und an einem anderen als dem gezeigten nicht. Ist das Feld
-    /// gesperrt, steht der Grund darunter; den Kommentar merkt sich der Stand.</summary>
-    function Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange): Boolean;
+    /// gesperrt oder mit AWithComment das Kommentieren, steht der Grund darunter; den Kommentar merkt sich der
+    /// Stand.</summary>
+    function Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange;
+      AWithComment: Boolean): Boolean;
+    /// <summary>Grund, warum am gezeigten Issue niemand kommentieren darf; '' = frei.</summary>
+    function CommentReason: string;
     /// <summary>AChange am gezeigten Issue im Hintergrund schreiben.</summary>
     procedure Send(const AChange: TAtlasIssueFieldChange);
     /// <summary>Ergebnis eines Schreibens, im Hauptthread.</summary>
@@ -439,6 +448,10 @@ begin
       mBar := mOwner.Bar;
       if mBar <> nil then
       begin
+        if mOwner.CommentReason <> '' then
+        begin
+          APrompt.CommentCaption := '';
+        end;
         mBar.ShowPrompt(APrompt);
       end;
     end;
@@ -820,8 +833,17 @@ begin
   FPrompts.Open(FState.Entry.Target, FState.Sheet, mField);
 end;
 
-function TAtlasIdeIssueFields.Allowed(const AEntry: TAtlasIssueHistoryEntry;
-  const AChange: TAtlasIssueFieldChange): Boolean;
+function TAtlasIdeIssueFields.CommentReason: string;
+begin
+  Result := '';
+  if Assigned(FHooks.CommentLock) then
+  begin
+    Result := FHooks.CommentLock(FState.Entry.Target, FState.Entry.Key);
+  end;
+end;
+
+function TAtlasIdeIssueFields.Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange;
+  AWithComment: Boolean): Boolean;
 var
   mReason: string;
 begin
@@ -830,6 +852,10 @@ begin
   begin
     FState.KeepComment(AChange.Field.Id, AChange.Comment);
     mReason := FState.Blocked(AChange.Field.Id, FHooks.LockReason);
+    if (mReason = '') and AWithComment then
+    begin
+      mReason := CommentReason;
+    end;
     if mReason <> '' then
     begin
       Result := False;
@@ -868,17 +894,19 @@ begin
   begin
     mChange.Comment := FState.KeptComment(AAnswer.FieldId);
   end;
-  mSend := Allowed(mEntry, mChange);
+  mSend := Allowed(mEntry, mChange, AAnswer.WithComment);
   if mSend and AAnswer.WithComment then
   begin
     mAudience := FState.KeptAudience;
-    mSend := CommentAsked(mHooks, mEntry, mAudience, mChange) and Allowed(mEntry, mChange);
+    mSend := CommentAsked(mHooks, mEntry, mAudience, mChange) and
+      Allowed(mEntry, mChange, mChange.Comment <> '');
     if not FStopped then
     begin
       FState.KeptAudience := mAudience;
     end;
   end;
-  if mSend and MoveConfirmed(mHooks.Confirm, mEntry.Key, mChange) and Allowed(mEntry, mChange) then
+  if mSend and MoveConfirmed(mHooks.Confirm, mEntry.Key, mChange) and
+    Allowed(mEntry, mChange, mChange.Comment <> '') then
   begin
     Send(mChange);
   end;

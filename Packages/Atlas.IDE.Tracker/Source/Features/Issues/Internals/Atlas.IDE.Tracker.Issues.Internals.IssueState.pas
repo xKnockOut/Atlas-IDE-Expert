@@ -255,9 +255,12 @@ begin
 end;
 
 function TAtlasIdeIssueState.Locks: TAtlasIssueStateLocks;
+var
+  mTarget: TAtlasTrackerTarget;
 begin
-  Result := TAtlasIssueStateLocks.Create(FHooks.Rights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
-    FIssue.Provider, FIssue.Url, FIssue.Project, ''), FIssue.Key, FAuthor));
+  mTarget := TAtlasTrackerTarget.Create(FIssue.Provider, FIssue.Url, FIssue.Project, '');
+  Result := TAtlasIssueStateLocks.Create(FHooks.Rights, TAtlasTrackerRightAsk.ForIssue(mTarget, FIssue.Key, FAuthor),
+    TAtlasIdeTrackerSync.Options(mTarget));
 end;
 
 procedure TAtlasIdeIssueState.Readed(const ARead: TAtlasIssueStateRead);
@@ -417,8 +420,7 @@ begin
     Refused(mReason);
     Exit;
   end;
-  mChange := TAtlasIssueStatus.Change(AEntry, TAtlasIdeTrackerSync.Options(mTarget).StateField, FRead.Rules.FieldId,
-    AComment);
+  mChange := TAtlasIssueStatus.Change(AEntry, TAtlasIdeTrackerSync.Options(mTarget), FRead.Rules.FieldId, AComment);
   if not mChange.HasWork then
   begin
     Exit;

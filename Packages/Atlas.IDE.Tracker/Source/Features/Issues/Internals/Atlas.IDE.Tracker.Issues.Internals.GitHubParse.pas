@@ -13,7 +13,8 @@ interface
 uses
   System.JSON,
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci;
 
 type
   /// <summary>Offener Pull Request, wie ihn /pulls liefert.</summary>
@@ -101,6 +102,11 @@ type
     class function FileAttachments(const ADetails: TAtlasTrackerDetails): TArray<TAtlasTrackerAttachment>; static;
     /// <summary>Labels und Zuständige aus /issues/&lt;n&gt;; False bei ungültigem JSON.</summary>
     class function ParseAssignment(const AJson: string; out ALabels, AAssignees: TArray<string>): Boolean; static;
+    /// <summary>Hat GitHub Labels und Zuständige aus dem PATCH-Inhalt ASent übernommen? AAnswer ist die Antwort,
+    /// ALabels und AAssignees galten davor. Ohne die Rolle Triage antwortet GitHub mit 200 und übergeht sie (#4334):
+    /// Blieb alles beim Alten, fehlt das Recht; kam nur ein Teil an, gilt die Antwort als ungültig.</summary>
+    class function AssignmentTaken(const ASent: string; const ALabels, AAssignees: TArray<string>;
+      const AAnswer: TAtlasCiResponse): TAtlasTrackerWriteResult; static;
     /// <summary>Werte "name" (Labels) bzw. "login" (Zuständige) einer Liste; False bei ungültigem JSON.</summary>
     class function ParseNames(const AJson, AField: string; out AValues: TArray<string>): Boolean; static;
     /// <summary>Mögliche Zuständige (…/assignees) als Benutzer ohne Anzeigenamen (#1278); False bei ungültigem
@@ -159,6 +165,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.Internals.GitHubTags,
   Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.Text.Json,
   Atlas.Plugin.Markdown.Contract;
 
@@ -889,6 +896,75 @@ begin
         end;
       end;
     end;
+  end;
+end;
+
+/// <summary>ATexts klein geschrieben und sortiert, zum Vergleichen: GitHub unterscheidet bei Labels und Anmeldenamen
+/// keine Groß- und Kleinschreibung.</summary>
+function ComparedText(const ATexts: TArray<string>): string;
+var
+  mTexts: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mTexts, Length(ATexts));
+  for mIndex := 0 to High(ATexts) do
+  begin
+    mTexts[mIndex] := ATexts[mIndex].ToLower;
+  end;
+  TArray.Sort<string>(mTexts);
+  Result := string.Join(#10, mTexts);
+end;
+
+/// <summary>Hat GitHub die Liste AField aus ASent übernommen? AAfter galt danach, ABefore davor; AUntouched wird False,
+/// wenn sich etwas geändert hat. Was nicht gesendet wurde, gilt als übernommen.</summary>
+function ListTaken(ASent: TJSONObject; const AField: string; const ABefore, AAfter: TArray<string>;
+  var AUntouched: Boolean): Boolean;
+var
+  mValue, mItem: TJSONValue;
+  mSent: TArray<string>;
+begin
+  mValue := ASent.Values[AField];
+  Result := not (mValue is TJSONArray);
+  if Result then
+  begin
+    Exit;
+  end;
+  mSent := nil;
+  for mItem in TJSONArray(mValue) do
+  begin
+    mSent := mSent + [mItem.Value];
+  end;
+  Result := ComparedText(mSent) = ComparedText(AAfter);
+  AUntouched := AUntouched and (ComparedText(ABefore) = ComparedText(AAfter));
+end;
+
+class function TAtlasGitHubParse.AssignmentTaken(const ASent: string; const ALabels, AAssignees: TArray<string>;
+  const AAnswer: TAtlasCiResponse): TAtlasTrackerWriteResult;
+var
+  mSent: TJSONValue;
+  mLabels, mAssignees: TArray<string>;
+  mTaken, mUntouched: Boolean;
+begin
+  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, AAnswer.Status, '');
+  mSent := TJSONObject.ParseJSONValue(ASent);
+  try
+    if not (mSent is TJSONObject) or not ParseAssignment(AAnswer.Text, mLabels, mAssignees) then
+    begin
+      Exit;
+    end;
+    mUntouched := True;
+    mTaken := ListTaken(TJSONObject(mSent), 'labels', ALabels, mLabels, mUntouched);
+    mTaken := ListTaken(TJSONObject(mSent), 'assignees', AAssignees, mAssignees, mUntouched) and mTaken;
+    if mTaken then
+    begin
+      Result := TAtlasTrackerWriteResult.Ok;
+    end
+    else if mUntouched then
+    begin
+      Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, TAtlasHttpStatus.cForbidden, '');
+    end;
+  finally
+    mSent.Free;
   end;
 end;
 

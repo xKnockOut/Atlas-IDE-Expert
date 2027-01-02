@@ -314,7 +314,7 @@ var
   mConnection: TAtlasTrackerNotifyConnection;
   mNotices: TArray<TAtlasTrackerNotice>;
   mChanges: TArray<TAtlasTrackerChange>;
-  mRest, mDots: Integer;
+  mRest, mDots, mIgnored: Integer;
 begin
   if not FStarted or not FFile.Enabled or AOutcome.Skipped or (AOutcome.Job.Generation <> FGeneration) then
   begin
@@ -344,7 +344,9 @@ begin
   mDots := Length(mConnection.Unseen);
   mChanges := TAtlasNotifyPlan.Accept(mConnection, AOutcome.Job.Poll, AOutcome.Changes, NowUtc);
   mNotices := TAtlasTrackerNotify.Summarize(mChanges, TAtlasNotifyPlan.NoticeLimit(FHistory.Active), mRest);
-  TAtlasTrackerNotify.MarkUnseen(mConnection, Copy(mNotices, 0, TAtlasTrackerNotify.cMaxNotices));
+  // Punkte bekommt dieselbe Auswahl wie ohne Verlauf: Erwähnungen gehen vor (#4334).
+  TAtlasTrackerNotify.MarkUnseen(mConnection, TAtlasTrackerNotify.Summarize(mChanges, TAtlasTrackerNotify.cMaxNotices,
+    mIgnored));
   FFile.Put(mConnection);
   SaveFile(FEnvironment.Files, FFolder, FFile);
   LogMentions(AOutcome.Job.Target.Provider, AOutcome.Job.Poll);
