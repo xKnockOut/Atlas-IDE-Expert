@@ -16,7 +16,15 @@ type
     [Test]
     procedure HunksEqualIsEmpty;
     [Test]
-    procedure HunksTooLargeOneBlock;
+    procedure HunksWithoutCommonLinesAreOneBlock;
+    /// <summary>Große Texte aus lauter mehrfach vorkommenden Zeilen: Auch ohne Anker bleiben die Blöcke klein und
+    /// führen vom alten zum neuen Text (#4306).</summary>
+    [Test]
+    procedure HunksWithoutUniqueLinesStaySmall;
+    /// <summary>20.000 mehrfach vorkommende Zeilen, alt und neu ganz verschieden angeordnet, bleiben schnell.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure HunksWithoutUniqueLinesStayFast;
     /// <summary>Zwei weit entfernte Änderungen einer großen Unit bleiben zwei kleine Blöcke.</summary>
     [Test]
     procedure HunksFarApartStaySeparate;
@@ -108,7 +116,7 @@ begin
   Assert.AreEqual<Integer>(0, Length(TTextDiff.Hunks(['a', 'b'], ['a', 'b'])));
 end;
 
-procedure TTextDiffTests.HunksTooLargeOneBlock;
+procedure TTextDiffTests.HunksWithoutCommonLinesAreOneBlock;
 var
   mOld, mNew: TArray<string>;
   mHunks: TArray<TTextLineHunk>;
@@ -319,6 +327,76 @@ begin
     Assert.IsTrue(TTextDiffTestSupport.ChangedLines(mHunks) <= cMostChanged, Format('Lauf %d: %d Zeilen', [mRun,
       TTextDiffTestSupport.ChangedLines(mHunks)]));
   end;
+end;
+
+/// <summary>ACount Zeilen aus AKinds verschiedenen, zufällig angeordnet.</summary>
+function RepeatedLines(ACount, AKinds: Integer): TArray<string>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result[mIndex] := 'z' + IntToStr(Random(AKinds));
+  end;
+end;
+
+/// <summary>ALines, davor und dahinter ARim.</summary>
+function Rimmed(const ALines: TArray<string>; const ARim: string): TArray<string>;
+begin
+  Result := TArray<string>.Create(ARim) + ALines + TArray<string>.Create(ARim);
+end;
+
+procedure TTextDiffTests.HunksWithoutUniqueLinesStaySmall;
+const
+  cRuns = 20;
+  cMinLines = 2100;
+  cSpread = 1500;
+  cKinds = 50;
+  cEdits = 40;
+var
+  mRun, mIndex: Integer;
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+begin
+  RandSeed := 4;
+  for mRun := 1 to cRuns do
+  begin
+    mOld := RepeatedLines(cMinLines + Random(cSpread), cKinds);
+    mNew := Copy(mOld);
+    for mIndex := 1 to cEdits do
+    begin
+      mNew[Random(Length(mNew))] := 'z' + IntToStr(Random(cKinds));
+    end;
+    // Verschiedene Ränder: Sonst bliebe nach gleichem Anfang und Ende ein kleines Stück.
+    mOld := Rimmed(mOld, 'alt');
+    mNew := Rimmed(mNew, 'neu');
+    mHunks := TTextDiff.Hunks(mOld, mNew);
+    CheckHunks(mOld, mNew, mHunks, 'Lauf ' + IntToStr(mRun));
+    Assert.IsTrue(TTextDiffTestSupport.ChangedLines(mHunks) <= 2 * (cEdits + 2), Format('Lauf %d: %d Zeilen', [mRun,
+      TTextDiffTestSupport.ChangedLines(mHunks)]));
+  end;
+end;
+
+procedure TTextDiffTests.HunksWithoutUniqueLinesStayFast;
+const
+  cCount = 20000;
+  cKinds = 200;
+  cMaxMilliseconds = 1000;
+var
+  mOld, mNew: TArray<string>;
+  mHunks: TArray<TTextLineHunk>;
+  mWatch: TStopwatch;
+begin
+  RandSeed := 5;
+  mOld := Rimmed(RepeatedLines(cCount, cKinds), 'alt');
+  mNew := Rimmed(RepeatedLines(cCount, cKinds), 'neu');
+  mWatch := TStopwatch.StartNew;
+  mHunks := TTextDiff.Hunks(mOld, mNew);
+  mWatch.Stop;
+  CheckHunks(mOld, mNew, mHunks, 'verschieden angeordnet');
+  Assert.IsTrue(mWatch.ElapsedMilliseconds < cMaxMilliseconds, Format('%d ms', [mWatch.ElapsedMilliseconds]));
 end;
 
 procedure TTextDiffTests.HunksOfTwentyThousandLinesStayFast;

@@ -360,6 +360,15 @@ begin
   mQuery.Text := 'Queue';
   Assert.AreEqual('', BytesArguments(mQuery), 'nur ASCII');
   Assert.IsFalse(TTextHistory.DependsOnEncoding(mQuery));
+  Assert.IsFalse(TTextHistory.NeedsBytes(mQuery));
+  mQuery.Text := 'Gr.n';
+  Assert.Contains(BytesArguments(mQuery), '|-GGr(.|~)n|', 'der Punkt trifft auch „Grün“');
+  Assert.IsFalse(TTextHistory.DependsOnEncoding(mQuery));
+  Assert.IsTrue(TTextHistory.NeedsBytes(mQuery));
+  mQuery.Text := 'Gr.*n';
+  Assert.Contains(BytesArguments(mQuery), '|-GGr.*n|', 'andere Bytes, gleiches Muster');
+  mQuery.Mode := TTextHistoryMode.Text;
+  Assert.AreEqual('', BytesArguments(mQuery), 'als Text ist der Punkt ein Punkt');
 end;
 
 procedure TTextHistoryTests.BytesKeepOnlyRealHits;

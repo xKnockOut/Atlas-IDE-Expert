@@ -10,14 +10,12 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Process.Contract,
   Atlas.Common.Semantics.Contract,
+  Core.GitCall,
   Core.Workspace.Visits,
   Lsp.Contract.UnitSearch;
 
 type
-  TUnitSearchProcessFunc = reference to function: IProcessRunner;
-
   /// <summary>Was die Quelle vom Server braucht.</summary>
   TUnitSearchSourceServices = record
     Logger: ILogger;
@@ -26,8 +24,8 @@ type
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TDocumentReadText;
     UsesContextFor: TUsesContextProvider;
-    /// <summary>Startet git für den Zustand einer Datei.</summary>
-    Process: TUnitSearchProcessFunc;
+    /// <summary>git für den Zustand einer Datei.</summary>
+    Git: TGitCall;
   end;
 
   /// <summary>Quelle der Unit-Suche über Index und Arbeitsbereiche.</summary>
@@ -63,8 +61,7 @@ uses
   Atlas.Common.Documents.Reads,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Pascal.UsesClauses,
-  Core.Workspace,
-  Core.VersionControlChanges;
+  Core.Workspace;
 
 /// <summary>Gibt es die Datei auf der Platte?</summary>
 function FileOnDisk(AFileName: string): Boolean;
@@ -167,9 +164,7 @@ end;
 
 function TUnitSearchSourceAdapter.GitStatus(const AFileName: string; out ALines: TArray<string>): Boolean;
 var
-  mRequest: TProcessRequest;
-  mOutput: TArray<string>;
-  mCode: Integer;
+  mStatus: TToolResult;
 begin
   Result := False;
   ALines := nil;
@@ -177,28 +172,19 @@ begin
   begin
     Exit;
   end;
-  mRequest := Default(TProcessRequest);
-  mRequest.Executable := TVcsChanges.FindProgram('git');
-  mRequest.Arguments := ['status', '--porcelain', '--', ExtractFileName(AFileName)];
-  mRequest.WorkingDir := ExtractFileDir(AFileName);
-  mOutput := nil;
-  try
-    mCode := FServices.Process().Run(mRequest,
-      procedure(const ALine: string)
-      begin
-        mOutput := mOutput + [ALine];
-      end);
-  except
-    // Ohne Git: kein Zustand.
-    on E: Exception do
-    begin
-      FServices.Logger.Debug('Git-Zustand nicht ermittelt: ' + E.ClassName);
-      Exit;
-    end;
+  mStatus := FServices.Git(ExtractFileDir(AFileName), TArray<string>.Create('status', '--porcelain', '--',
+    ExtractFileName(AFileName)));
+  Result := mStatus.Ok;
+  if Result then
+  begin
+    ALines := mStatus.Lines;
+  end
+  // Exit-Code 128: kein Repository. Sonst fehlt git oder lief zu lange; Reason nennt Pfade.
+  else if mStatus.ExitCode <> TGitCalls.cFatal then
+  begin
+    FServices.Logger.Debug(Format('Git-Zustand nicht ermittelt: Ende %d, Exit-Code %d', [Ord(mStatus.Outcome),
+      mStatus.ExitCode]));
   end;
-  // Exit-Code 128: kein Repository.
-  ALines := mOutput;
-  Result := mCode = 0;
 end;
 
 function TUnitSearchSourceAdapter.UsesFor(AUri: string): TUsesContext;

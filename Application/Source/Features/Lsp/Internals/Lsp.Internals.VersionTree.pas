@@ -4,7 +4,8 @@
 /// Teil "tree" der Antwort von atlas.server.compareUnits, wenn die Argumente "tree": true enthalten:
 ///   {"parsed": true, "entries": [{"state": same, moved, changed, added, removed oder renamed, "move": up oder down,
 ///   "kind": uses, type, field, routine, property, value, section oder rest, "owner": Typ, "name", "oldName", "place":
-///   interface, implementation oder Sichtbarkeit, "oldPlace", "old": [von, bis, …], "new": [von, bis, …]}]}
+///   interface, implementation oder Sichtbarkeit, "oldPlace", "places": Stellen, an denen der neue Name den alten
+///   ersetzt (nur bei renamed; 0 fehlt), "old": [von, bis, …], "new": [von, bis, …]}]}
 /// Zeilen ab 1, je Block zwei Zahlen. Leere Texte und Listen fehlen. Lässt sich ein Stand nicht zerlegen, ist parsed
 /// false; "side" (old oder new) und "line" nennen dann den ersten Syntaxfehler.
 /// Den Zeilenvergleich eines Eintrags rechnet das Plugin aus seinen Texten.</remarks>
@@ -26,9 +27,11 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.History.PartMatching,
   Lsp.Internals.UnitCompare.Parts,
+  Lsp.Internals.UnitCompare.Renames,
   Lsp.Internals.UnitCompare.Tree,
   Atlas.Text.Json;
 
@@ -62,8 +65,51 @@ begin
   end;
 end;
 
-/// <summary>Eintrag der Antwort zu ANode.</summary>
-function NodeJson(const ANode: TStructuredNode): TJSONObject;
+/// <summary>Bezeichner aus AName: ohne den Typ davor und ohne Parameter.</summary>
+function Identifier(const AName: string): string;
+var
+  mEnd: Integer;
+begin
+  Result := AName;
+  mEnd := Result.IndexOf('(');
+  if mEnd >= 0 then
+  begin
+    Result := Result.Substring(0, mEnd);
+  end;
+  Result := Result.Substring(Result.LastIndexOf('.') + 1);
+end;
+
+/// <summary>Stellen, an denen in ANodes der neue Name von ANode den alten ersetzt; 0 ohne.</summary>
+function PlacesOf(const ANode: TStructuredNode; const ANodes: TArray<TStructuredNode>): Integer;
+var
+  mNode: TStructuredNode;
+  mRename, mWanted: TIdentifierRename;
+begin
+  Result := 0;
+  if (ANode.State <> TStructuredState.Renamed) or (ANode.OldName = '') then
+  begin
+    Exit;
+  end;
+  mWanted.OldName := Identifier(ANode.OldName);
+  mWanted.NewName := Identifier(ANode.Name);
+  if ANode.Kind = TStructuredPartKind.TypeDecl then
+  begin
+    mWanted.NewName := Identifier(ANode.Owner);
+  end;
+  for mNode in ANodes do
+  begin
+    for mRename in mNode.Renames + [mNode.OwnerRename] do
+    begin
+      if mRename.Key = mWanted.Key then
+      begin
+        Inc(Result, mRename.Places);
+      end;
+    end;
+  end;
+end;
+
+/// <summary>Eintrag der Antwort zu ANode mit APlaces Stellen seines neuen Namens.</summary>
+function NodeJson(const ANode: TStructuredNode; APlaces: Integer): TJSONObject;
 begin
   Result := TJSONObject.Create;
   TJsonBuild.AddText(Result, 'state', cStates[ANode.State]);
@@ -74,6 +120,7 @@ begin
   TJsonBuild.AddText(Result, 'oldName', ANode.OldName);
   TJsonBuild.AddText(Result, 'place', ANode.Place);
   TJsonBuild.AddText(Result, 'oldPlace', ANode.OldPlace);
+  TJsonBuild.AddNumber(Result, 'places', APlaces);
   AddLines(Result, cOld, ANode.OldLines);
   AddLines(Result, cNew, ANode.NewLines);
 end;
@@ -105,7 +152,7 @@ begin
   Result.AddPair('entries', mEntries);
   for mNode in mTree.Nodes do
   begin
-    mEntries.AddElement(NodeJson(mNode));
+    mEntries.AddElement(NodeJson(mNode, PlacesOf(mNode, mTree.Nodes)));
   end;
 end;
 

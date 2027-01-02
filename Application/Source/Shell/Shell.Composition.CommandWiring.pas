@@ -31,12 +31,17 @@ uses
   System.SysUtils,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
-  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.ServerStatus.Report,
+  Core.GitCall,
+  Shell.Linter,
   Shell.Composition.CommandArea,
   Atlas.Common.Semantics.Contract,
   Lsp.Contract.Diagnostics;
+
+const
+  /// <summary>Zeitlimit für den Git-Zustand einer Datei in der Vorschau der Unit-Suche.</summary>
+  cFileStateTimeoutMs = 10 * 1000;
 
 { TShellCommandWiring }
 
@@ -149,10 +154,11 @@ begin
     begin
       Result := AParts.UsesContextFor(AUri, AContext);
     end;
-  mServices.UnitSearch.Process :=
-    function: IProcessRunner
+  mServices.UnitSearch.Git :=
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
     begin
-      Result := AParts.CompilerProcess;
+      // Erst beim Aufruf: vcs.git.path kann sich bis dahin ändern.
+      Result := TLinterShell.GitCall(cFileStateTimeoutMs)(AFolder, AArgs);
     end;
   mServices.RuntimeReport.Results := AParts.RuntimeReports;
   mServices.RuntimeReport.Publish :=

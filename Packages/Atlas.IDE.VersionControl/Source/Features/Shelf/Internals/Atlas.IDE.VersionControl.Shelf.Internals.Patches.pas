@@ -1,11 +1,12 @@
 ﻿/// <summary>Beiseitegelegter Block als Patchdatei: schreiben und lesen.</summary>
 /// <remarks>
 /// Datei eines beiseitegelegten Blocks (#898), ohne VCL, OTA und Plattenzugriff. Oben stehen die Angaben von Atlas
-/// als „Schlüssel: Wert“ (Projektgruppe, Datei, Zeile ab 1, Vergleichsbasis, Revision, Methode, Name, Zeitpunkt),
-/// nach einer Leerzeile der Block als vereinigter Diff mit Umgebung (TAtlasHunkShelf.Patch). Gedacht ist die Datei
-/// für Atlas und zum Lesen: git apply und svn patch überlesen zwar den Kopf, nehmen den Block aber nur an, wenn
-/// Zeilenenden (LF) und Kodierung (UTF-8) der Zieldatei passen und die Umgebung nicht bis an ihr Ende reicht, denn die
-/// leere Zeile hinter dem letzten Umbruch kennen sie nicht.</remarks>
+/// als „Schlüssel: Wert“ (Projektgruppe, Datei, Zeile ab 1, Vergleichsbasis, Revision, Methode, Name, Zeitpunkt
+/// und „Truncated: 1“, wenn die Umgebung an einem Nachbarblock endet), nach einer Leerzeile der Block als vereinigter
+/// Diff mit Umgebung (TAtlasHunkShelf.Patch). Gedacht ist die Datei für Atlas und zum Lesen: git apply und
+/// svn patch überlesen zwar den Kopf, nehmen den Block aber nur an, wenn Zeilenenden (LF) und Kodierung (UTF-8)
+/// der Zieldatei passen und die Umgebung nicht bis an ihr Ende reicht, denn die leere Zeile hinter dem
+/// letzten Umbruch kennen sie nicht.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Internals.Patches;
 
 interface
@@ -43,6 +44,9 @@ const
   cMethod = 'Method';
   cName = 'Name';
   cTaken = 'Taken';
+  /// <summary>Steht nur da, wenn die Umgebung gekürzt ist; Wert cYes.</summary>
+  cTruncated = 'Truncated';
+  cYes = '1';
   cSeparator = ': ';
   /// <summary>Beginn des Blocks im Diff.</summary>
   cHunkStart = '@@ ';
@@ -136,7 +140,12 @@ begin
   mLines := TArray<string>.Create(cFormat, Field(cGroup, AGroup), Field(cFile, AEntry.FileName),
     Field(cLine, IntToStr(AEntry.Hunk.Line + 1)), Field(cBase, AEntry.Base), Field(cRevision, AEntry.Revision),
     Field(cMethod, AEntry.Method), Field(cName, AEntry.Name),
-    Field(cTaken, FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss"Z"', AEntry.TakenAt)), '');
+    Field(cTaken, FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss"Z"', AEntry.TakenAt)));
+  if AEntry.Hunk.Truncated then
+  begin
+    mLines := mLines + TArray<string>.Create(Field(cTruncated, cYes));
+  end;
+  mLines := mLines + TArray<string>.Create('');
   Result := string.Join(#10, mLines + TAtlasHunkShelf.Patch(AEntry.Hunk, ExtractFileName(AEntry.FileName))) + #10;
 end;
 
@@ -165,6 +174,7 @@ begin
   AEntry.Name := ValueOf(mLines, mStart, cName);
   AEntry.TakenAt := TTextTimestamp.IsoOrZero(ValueOf(mLines, mStart, cTaken), True);
   AEntry.Hunk.Line := StrToIntDef(ValueOf(mLines, mStart, cLine), 1) - 1;
+  AEntry.Hunk.Truncated := ValueOf(mLines, mStart, cTruncated) = cYes;
   ReadHunk(mLines, mStart + 1, AEntry.Hunk);
   Result := (AEntry.FileName <> '') and ((AEntry.Hunk.OldLines <> nil) or (AEntry.Hunk.NewLines <> nil));
 end;

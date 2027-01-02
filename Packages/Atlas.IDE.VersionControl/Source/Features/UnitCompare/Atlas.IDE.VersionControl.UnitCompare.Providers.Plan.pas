@@ -122,6 +122,7 @@ begin
   AEntry.OldName := TJsonRead.Text(AObject, 'oldName');
   AEntry.Place := TJsonRead.Text(AObject, 'place');
   AEntry.OldPlace := TJsonRead.Text(AObject, 'oldPlace');
+  AEntry.Places := TJsonRead.IntOr(AObject, 'places', 0);
 end;
 
 /// <summary>Alle Einträge aus ATree; False, wenn einer nicht zu lesen ist.</summary>

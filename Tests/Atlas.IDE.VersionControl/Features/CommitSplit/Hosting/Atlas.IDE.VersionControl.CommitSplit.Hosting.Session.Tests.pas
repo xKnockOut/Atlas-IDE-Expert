@@ -160,6 +160,10 @@ type
     /// <summary>Kommt die Prüfung während einer anderen Anfrage, holt die nächste sie nach.</summary>
     [Test]
     procedure CheckWaitsForRunningAnswer;
+    /// <summary>Server neu gestartet und Dateien geändert: Das Nachrechnen ersetzt die Handarbeit nicht und fragt nicht
+    /// noch einmal (#4352).</summary>
+    [Test]
+    procedure RecalculationKeepsEditedSplit;
     /// <summary>Die Antwort eines früheren Ladens verfällt.</summary>
     [Test]
     procedure AnswerOfEarlierLoadExpires;
@@ -705,6 +709,22 @@ begin
   Reply(cRecalculated);
   Assert.IsTrue(FFrame.ApplyButton.Enabled);
   Assert.StartsWith('Die Dateien haben sich geändert.', FFrame.NoteLabel.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.RecalculationKeepsEditedSplit;
+begin
+  LoadGit;
+  Select(cOne);
+  FFrame.TreeMenu.Items[6].Click;
+  Assert.AreEqual(2, FAskCount);
+  Assert.DoesNotContain(FAsked, '"check"');
+  Reply(StaleAnswer);
+  Assert.AreEqual('s1', FFrame.View.Data.Stamp);
+  Assert.AreEqual(2, FAskCount, 'keine weitere Anfrage');
+  Assert.StartsWith('Die Dateien haben sich geändert. Diese Aufteilung bleibt stehen', FFrame.NoteLabel.Caption);
+  FFrame.ProposeButton.Click;
+  Reply(StaleAnswer);
+  Assert.AreEqual('s2', FFrame.View.Data.Stamp, 'neuer Vorschlag auf Wunsch');
 end;
 
 procedure TAtlasCommitSplitSessionTests.AnswerOfEarlierLoadExpires;

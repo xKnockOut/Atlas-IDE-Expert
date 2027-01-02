@@ -186,6 +186,7 @@ type
     FOnQueryChanged: TProc;
     FOnStep: TAtlasSearchBarStep;
     FOnList: TProc;
+    FOnListAgain: TProc;
     FOnKeep: TProc;
     FOnSelectAll: TProc;
     FOnClose: TProc;
@@ -201,8 +202,10 @@ type
     property OnQueryChanged: TProc read FOnQueryChanged write FOnQueryChanged;
     /// <summary>Schritt zum vorigen oder nächsten Treffer.</summary>
     property OnStep: TAtlasSearchBarStep read FOnStep write FOnStep;
-    /// <summary>Treffer im Reiter „Atlas-Suche“ auflisten.</summary>
+    /// <summary>Treffer im Reiter „Atlas-Suche“ auflisten (Enter).</summary>
     property OnList: TProc read FOnList write FOnList;
+    /// <summary>„In Meldungen“: wie OnList, eine fertige Suche im Verlauf beginnt neu (#4306).</summary>
+    property OnListAgain: TProc read FOnListAgain write FOnListAgain;
     /// <summary>„Festhalten“ bzw. keys.searchKeepResults in der Leiste (#2292).</summary>
     property OnKeep: TProc read FOnKeep write FOnKeep;
     /// <summary>„Alle markieren“ bzw. keys.searchSelectAll in der Leiste (#2284).</summary>
@@ -568,7 +571,7 @@ begin
   Result := True;
   if ASender = AParts.ListButton then
   begin
-    AEvent := OnList;
+    AEvent := OnListAgain;
   end
   else if ASender = AParts.SelectAllButton then
   begin

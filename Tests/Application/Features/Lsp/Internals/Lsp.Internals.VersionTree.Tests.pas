@@ -19,6 +19,9 @@ type
     procedure EmptyValuesAreLeftOut;
     [Test]
     procedure BrokenSideAndLine;
+    /// <summary>Ein umbenanntes Feld nennt, wie oft der neue Name den alten ersetzt (#4305).</summary>
+    [Test]
+    procedure RenamedFieldCountsPlaces;
     /// <summary>Eine neue Unit hat keinen alten Stand: Alles darin ist neu, eine Klasse steht als Ganzes da; bei
     /// einer entfernten umgekehrt.</summary>
     [Test]
@@ -68,6 +71,19 @@ begin
   Assert.Contains(mAnswer, '{"state":"added","kind":"field","owner":"TFoo","name":"FB","new":[6,6]}');
   Assert.DoesNotContain(mAnswer, 'oldName');
   Assert.DoesNotContain(mAnswer, 'move');
+end;
+
+procedure TLspVersionTreeTests.RenamedFieldCountsPlaces;
+const
+  cUnit = 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'    FOld: Integer;'#10'    procedure Run;'#10 +
+    '  end;'#10'implementation'#10'procedure TFoo.Run;'#10'begin'#10'  FOld := FOld + 1;'#10'end;'#10'end.'#10;
+var
+  mAnswer: string;
+begin
+  mAnswer := TJsonBuild.TextAndFree(TLspVersionTree.Compare(cUnit, cUnit.Replace('FOld', 'FNew')));
+  Assert.Contains(mAnswer, '"name":"FNew","oldName":"FOld"');
+  Assert.Contains(mAnswer, '"places":3');
+  Assert.DoesNotContain(Answer('    FA: Integer;', '    FA: string;'), 'places');
 end;
 
 procedure TLspVersionTreeTests.BrokenSideAndLine;

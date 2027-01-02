@@ -17,6 +17,16 @@ type
     /// <summary>Umgebung oben und unten, am Anfang des Puffers gekürzt.</summary>
     [Test]
     procedure CaptureKeepsContext;
+    /// <summary>Die Umgebung endet am Nachbarblock, auch an einer reinen Löschung (#4305).</summary>
+    [Test]
+    procedure CaptureStopsAtNeighbours;
+    /// <summary>Zwei nahe Blöcke beiseitegelegt: Beide lassen sich in jeder Reihenfolge wieder einsetzen
+    /// (#4305).</summary>
+    [Test]
+    procedure NeighboursReapplyInAnyOrder;
+    /// <summary>Mit gekürzter Umgebung gilt eine verschobene Stelle nur, wenn sie die einzige ist (#4305).</summary>
+    [Test]
+    procedure ShortContextNeedsTheOnlyPlace;
     /// <summary>Patch mit Kopf, Umgebung, alten und neuen Zeilen.</summary>
     [Test]
     procedure PatchOfModifiedBlock;
@@ -66,7 +76,7 @@ var
 begin
   mChanges := TAtlasLineChanges.Compute(Base, ANew);
   Assert.AreEqual(1, Integer(Length(mChanges)), 'genau ein Block');
-  Result := TAtlasHunkShelf.Capture(mChanges[0], ANew, 1);
+  Result := TAtlasHunkShelf.Capture(mChanges[0], mChanges, ANew, 1);
 end;
 
 function Prepend(ACount: Integer; const ALines: TArray<string>): TArray<string>;
@@ -95,9 +105,81 @@ begin
   Assert.AreEqual('c', string.Join('|', mHunk.OldLines));
   Assert.AreEqual('C', string.Join('|', mHunk.NewLines));
   mChanges := TAtlasLineChanges.Compute(Base, ['A', 'b', 'c', 'd', 'e', 'f']);
-  mHunk := TAtlasHunkShelf.Capture(mChanges[0], ['A', 'b', 'c', 'd', 'e', 'f'], 3);
+  mHunk := TAtlasHunkShelf.Capture(mChanges[0], mChanges, ['A', 'b', 'c', 'd', 'e', 'f'], 3);
   Assert.AreEqual(0, Integer(Length(mHunk.Before)), 'am Anfang keine Umgebung davor');
   Assert.AreEqual('b|c|d', string.Join('|', mHunk.After));
+end;
+
+// Block AIndex der Änderungen von AOld zu ANew mit der üblichen Umgebung.
+function Near(const AOld, ANew: TArray<string>; AIndex: Integer): TAtlasShelvedHunk;
+var
+  mChanges: TAtlasLineChangeList;
+begin
+  mChanges := TAtlasLineChanges.Compute(AOld, ANew);
+  Result := TAtlasHunkShelf.Capture(mChanges[AIndex], mChanges, ANew, 3);
+end;
+
+procedure TAtlasHunkShelfTests.CaptureStopsAtNeighbours;
+var
+  mHunk: TAtlasShelvedHunk;
+  mOld: TArray<string>;
+begin
+  mOld := ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  mHunk := Near(mOld, ['a', 'b', 'C', 'd', 'E', 'f', 'g', 'h'], 0);
+  Assert.AreEqual('a|b', string.Join('|', mHunk.Before));
+  Assert.AreEqual('d', string.Join('|', mHunk.After));
+  Assert.IsTrue(mHunk.Truncated);
+  mHunk := Near(mOld, ['a', 'b', 'C', 'd', 'E', 'f', 'g', 'h'], 1);
+  Assert.AreEqual('d', string.Join('|', mHunk.Before));
+  Assert.AreEqual('f|g|h', string.Join('|', mHunk.After));
+  Assert.IsTrue(mHunk.Truncated);
+  // „e“ gelöscht: Die Löschung steht vor „f“ und hat selbst keine Zeile.
+  mHunk := Near(mOld, ['a', 'b', 'C', 'd', 'f', 'g', 'h'], 0);
+  Assert.AreEqual('d', string.Join('|', mHunk.After));
+  Assert.IsTrue(mHunk.Truncated);
+  mHunk := Near(mOld, ['a', 'b', 'd', 'e', 'F', 'g', 'h'], 1);
+  Assert.AreEqual('d|e', string.Join('|', mHunk.Before));
+  Assert.IsTrue(mHunk.Truncated);
+  // Am Dateirand ist nichts gekürzt.
+  mHunk := Near(mOld, ['a', 'B', 'c', 'd', 'e', 'f', 'g', 'h'], 0);
+  Assert.AreEqual('a', string.Join('|', mHunk.Before));
+  Assert.IsFalse(mHunk.Truncated);
+end;
+
+procedure TAtlasHunkShelfTests.NeighboursReapplyInAnyOrder;
+var
+  mOld, mBoth, mSecondOnly: TArray<string>;
+  mFirst, mSecond: TAtlasShelvedHunk;
+  mLine: Integer;
+begin
+  mOld := ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  mBoth := ['a', 'b', 'C', 'd', 'E', 'f', 'g', 'h'];
+  mSecondOnly := ['a', 'b', 'c', 'd', 'E', 'f', 'g', 'h'];
+  mFirst := Near(mOld, mBoth, 0);
+  mSecond := Near(mOld, mSecondOnly, 0);
+  Assert.AreEqual(Ord(TAtlasShelfFit.Exact), Ord(TAtlasHunkShelf.Locate(mFirst, mOld, mLine)), 'C zuerst');
+  Assert.AreEqual(2, mLine);
+  Assert.AreEqual(Ord(TAtlasShelfFit.Exact), Ord(TAtlasHunkShelf.Locate(mSecond, mOld, mLine)), 'E zuerst');
+  Assert.AreEqual(4, mLine);
+  Assert.AreEqual(Ord(TAtlasShelfFit.Exact), Ord(TAtlasHunkShelf.Locate(mFirst, mSecondOnly, mLine)), 'C nach E');
+end;
+
+procedure TAtlasHunkShelfTests.ShortContextNeedsTheOnlyPlace;
+var
+  mHunk: TAtlasShelvedHunk;
+  mLine: Integer;
+begin
+  mHunk := Near(['a', 'b', 'c', 'd', 'e', 'f'], ['A', 'b', 'C', 'd', 'E', 'f'], 1);
+  Assert.AreEqual('b', string.Join('|', mHunk.Before));
+  Assert.AreEqual('d', string.Join('|', mHunk.After));
+  Assert.AreEqual(Ord(TAtlasShelfFit.Shifted),
+    Ord(TAtlasHunkShelf.Locate(mHunk, ['x', 'a', 'b', 'c', 'd'], mLine)), 'nur eine Stelle');
+  Assert.AreEqual(3, mLine);
+  Assert.AreEqual(Ord(TAtlasShelfFit.Conflict),
+    Ord(TAtlasHunkShelf.Locate(mHunk, ['x', 'a', 'b', 'c', 'd', 'b', 'c', 'd'], mLine)), 'zwei Stellen');
+  Assert.AreEqual(-1, mLine);
+  Assert.AreEqual(Ord(TAtlasShelfFit.Exact),
+    Ord(TAtlasHunkShelf.Locate(mHunk, ['a', 'b', 'c', 'd', 'b', 'c', 'd'], mLine)), 'alte Stelle');
 end;
 
 procedure TAtlasHunkShelfTests.PatchOfModifiedBlock;
@@ -185,9 +267,11 @@ end;
 function ShelvedFile: TAtlasShelvedHunk;
 var
   mNew: TArray<string>;
+  mChanges: TAtlasLineChangeList;
 begin
   mNew := ['a', 'b', ''];
-  Result := TAtlasHunkShelf.Capture(TAtlasLineChanges.Compute(nil, mNew)[0], mNew, 3);
+  mChanges := TAtlasLineChanges.Compute(nil, mNew);
+  Result := TAtlasHunkShelf.Capture(mChanges[0], mChanges, mNew, 3);
 end;
 
 procedure TAtlasHunkShelfTests.ReapplyWholeFileIntoEmptyBuffer;

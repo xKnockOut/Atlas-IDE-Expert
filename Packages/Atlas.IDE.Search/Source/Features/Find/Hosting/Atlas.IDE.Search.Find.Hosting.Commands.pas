@@ -398,7 +398,12 @@ begin
   ABar.Events.OnList := Guarded(ABar,
     procedure
     begin
-      FSteps.List;
+      FSteps.List(False);
+    end);
+  ABar.Events.OnListAgain := Guarded(ABar,
+    procedure
+    begin
+      FSteps.List(True);
     end);
   ABar.Events.OnSelectAll := Guarded(ABar, MarkAll);
   ABar.Events.OnKeep := Guarded(ABar,

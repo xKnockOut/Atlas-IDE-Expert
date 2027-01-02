@@ -129,6 +129,17 @@ begin
   Result := T(cMoves[AMove]);
 end;
 
+/// <summary>„umbenannt?“, dazu die Zahl APlaces der geänderten Stellen, wenn sie bekannt ist.</summary>
+function RenamedText(APlaces: Integer): string;
+begin
+  Result := T(TAtlasUnitCompareTextId.StateRenamed);
+  if APlaces > 0 then
+  begin
+    Result := TAtlasUnitCompareTexts.Counted(TAtlasUnitCompareTextId.StateRenamedOne,
+      TAtlasUnitCompareTextId.StateRenamedMany, APlaces);
+  end;
+end;
+
 /// <summary>Zustand von AEntry in Worten.</summary>
 function StateText(const AEntry: TAtlasCompareEntry): string;
 begin
@@ -155,7 +166,7 @@ begin
     TAtlasCompareState.Removed:
       Result := T(TAtlasUnitCompareTextId.StateRemoved);
     TAtlasCompareState.Renamed:
-      Result := T(TAtlasUnitCompareTextId.StateRenamed);
+      Result := RenamedText(AEntry.Places);
   end;
 end;
 

@@ -89,6 +89,9 @@ type
     procedure BytesEscapeNonAscii;
     [Test]
     procedure BytesRejectWhatGitDoesNotKnow;
+    /// <summary>Muster, die auf Umlaute passen, ohne einen zu nennen.</summary>
+    [Test]
+    procedure NamesPatternsThatMatchNonAscii;
   end;
 
 implementation
@@ -168,6 +171,21 @@ var
   mPattern: string;
 begin
   Assert.IsFalse(TGitRegex.TryTranslateBytes('ä(?=x)', mPattern));
+end;
+
+procedure TGitRegexTests.NamesPatternsThatMatchNonAscii;
+var
+  mPattern: string;
+begin
+  for mPattern in TArray<string>.Create('a.b', '.*', '[^;]', '[^;]*', '\w', '\W+', '\S', '\D', '\H',
+    '[[:alpha:]]', 'ä') do
+  begin
+    Assert.IsTrue(TGitRegex.MatchesNonAscii(mPattern), mPattern);
+  end;
+  for mPattern in TArray<string>.Create('ab', 'a\.b', '[a-z]+', '\d', '\s', '^x$', '\bab\b', '.(?=x)') do
+  begin
+    Assert.IsFalse(TGitRegex.MatchesNonAscii(mPattern), mPattern);
+  end;
 end;
 
 initialization

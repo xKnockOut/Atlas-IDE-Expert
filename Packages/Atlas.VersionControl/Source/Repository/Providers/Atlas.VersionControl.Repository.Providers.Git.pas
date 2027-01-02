@@ -229,6 +229,8 @@ type
     /// <inheritdoc/>
     function StagedForm(const AFileName: string): TAtlasVcsStagedForm;
     /// <inheritdoc/>
+    function StagedPath(const AFileName: string): string;
+    /// <inheritdoc/>
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
@@ -533,6 +535,7 @@ function IndexSpelling(ACommand: TAtlasVcsCommand; const ARelative: string): str
 var
   mOutput: TBytes;
   mPaths: TArray<string>;
+  mPath, mFound: string;
 begin
   Result := '';
   if RunGit(ACommand, ['ls-files', '-z', '--', ':(icase,literal)' + ARelative], mOutput) <> TAtlasVcsOutcome.Ok then
@@ -540,10 +543,23 @@ begin
     Exit;
   end;
   mPaths := VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty);
-  if (Length(mPaths) = 1) and (mPaths[0] <> ARelative) and SameText(mPaths[0], ARelative) and
+  if mPaths = nil then
+  begin
+    Exit;
+  end;
+  mFound := mPaths[0];
+  for mPath in mPaths do
+  begin
+    // Eine Datei im Konflikt steht mit jeder ihrer Fassungen da.
+    if mPath <> mFound then
+    begin
+      Exit;
+    end;
+  end;
+  if (mFound <> ARelative) and SameText(mFound, ARelative) and
     ((PathDelim = '\') or ConfigFlag(ACommand, 'core.ignorecase')) then
   begin
-    Result := mPaths[0];
+    Result := mFound;
   end;
 end;
 
@@ -1803,6 +1819,21 @@ begin
   end;
 end;
 
+function TAtlasGitComparisonPart.StagedPath(const AFileName: string): string;
+var
+  mStored: string;
+begin
+  Result := '';
+  if VcsRelativePath(FRoot, AFileName, Result) then
+  begin
+    mStored := IndexSpelling(FCommand, Result);
+    if mStored <> '' then
+    begin
+      Result := mStored;
+    end;
+  end;
+end;
+
 function TAtlasGitComparisonPart.StagedForm(const AFileName: string): TAtlasVcsStagedForm;
 const
   cEncoding = 'working-tree-encoding';
@@ -1889,7 +1920,8 @@ var
   mOutput: TBytes;
 begin
   Result := TAtlasVcsOutcome.Failed;
-  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  mRelative := StagedPath(AFileName);
+  if mRelative <> '' then
   begin
     // Ohne (literal) läse Git eckige Klammern als Muster: „A[1].pas“ nähme A1.pas mit auf.
     Result := RunGitWrite(FCommand, FRoot, ['add', '--', ':(literal)' + mRelative], mOutput);

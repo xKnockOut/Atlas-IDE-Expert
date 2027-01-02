@@ -43,7 +43,6 @@ implementation
 uses
   Atlas.Text.Locked,
   Atlas.VersionControl.Repository.Contract.Staging,
-  Atlas.VersionControl.Repository.Detection,
   Atlas.IDE.VersionControl.LineChanges.Internals.Staging,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Files.TextFile;
@@ -106,8 +105,12 @@ var
   mCodePage: Integer;
 begin
   Result := TAtlasStageOutcome.Failed;
-  if not TAtlasVcsDetection.RelativePath(AVcs.WorkingCopy.Root, AFileName, mPath) or
-    not Supports(AVcs, IAtlasVcsStaging, mStaging) then
+  if not Supports(AVcs, IAtlasVcsStaging, mStaging) then
+  begin
+    Exit;
+  end;
+  mPath := mStaging.StagedPath(AFileName);
+  if mPath = '' then
   begin
     Exit;
   end;

@@ -211,6 +211,10 @@ begin
   mEntry := Method(TAtlasCompareState.Renamed);
   mEntry.OldName := 'Run(string)';
   Assert.AreEqual('Run(string) → Go(string) · umbenannt?', EntryText(mEntry));
+  mEntry.Places := 1;
+  Assert.AreEqual('Run(string) → Go(string) · umbenannt? (1 Stelle)', EntryText(mEntry));
+  mEntry.Places := 4;
+  Assert.AreEqual('Run(string) → Go(string) · umbenannt? (4 Stellen)', EntryText(mEntry));
 end;
 
 procedure TAtlasUnitCompareCellsTests.HeadingsAndRest;

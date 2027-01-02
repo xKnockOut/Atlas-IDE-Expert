@@ -68,6 +68,8 @@ type
     Message: string;
     /// <summary>Hinweis des Servers zu dem, was die Suche nicht findet; '' ohne.</summary>
     Hint: string;
+    /// <summary>In ANSI-Units können Treffer fehlen: Hint gilt auch, wenn es Commits gibt.</summary>
+    AnsiMissed: Boolean;
     /// <summary>Index des jüngsten Commits, der den Suchtext entfernt hat; -1 ohne.</summary>
     function LastRemoved: Integer;
   end;
@@ -93,6 +95,9 @@ type
       ASliceMs: Integer): string;
     /// <summary>Stand nach der Antwort AJson des Servers auf eine Zeitscheibe ('' = keine Antwort).</summary>
     function Take(const AState: TAtlasVcsHistoryState; const AJson: string): TAtlasVcsHistoryState;
+    /// <summary>Ist die Suche mit AState zu Ende, sodass nur ein neuer Lauf noch etwas findet (fertig oder ohne
+    /// Versionsverwaltung)? Eine angehaltene oder gescheiterte lässt sich fortsetzen.</summary>
+    function IsOver(const AState: TAtlasVcsHistoryState): Boolean;
     /// <summary>Zeile der Trefferliste für einen Commit: Vorkommen, Kürzel, Datum, Autor, Nachricht. AMoved: Zusatz bei
     /// verschobenen Vorkommen; AWithFile: Pfad nennen, wenn es nur eine Datei ist.</summary>
     function CommitLine(const ACommit: TAtlasVcsHistoryCommit; const AMoved: string; AWithFile: Boolean): string;

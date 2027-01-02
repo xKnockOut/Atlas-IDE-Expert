@@ -73,6 +73,9 @@ type
     /// bleibt.</summary>
     [Test]
     procedure HintOfEmptySliceEndsWithHits;
+    /// <summary>Nur eine fertige Suche und eine ohne Versionsverwaltung sind vorbei (#4306).</summary>
+    [Test]
+    procedure OverIsFinishedOrWithoutVcs;
     [Test]
     procedure LastRemovedIsTheNewestRemoval;
     [Test]
@@ -303,7 +306,7 @@ procedure TAtlasVcsHistoryTests.ReadsMessageAndHint;
 var
   mState: TAtlasVcsHistoryState;
 begin
-  mState := After([cFirst.Replace('"vcs":true', '"vcs":true,"hint":"nur UTF-8"')]);
+  mState := After([cFirst.Replace('"vcs":true', '"vcs":true,"ansiMissed":true,"hint":"nur UTF-8"')]);
   Assert.AreEqual('nur UTF-8', mState.Hint);
   mState := FHistory.Take(mState, '{"vcs":true,"failed":true,"error":"fatal: Absicht"}');
   Assert.AreEqual('fatal: Absicht', mState.Message);
@@ -313,7 +316,7 @@ end;
 
 procedure TAtlasVcsHistoryTests.HintOfEmptySliceEndsWithHits;
 const
-  cHint = '"vcs":true,"hint":"ANSI"';
+  cHint = '"vcs":true,"ansiMissed":true,"hint":"ANSI"';
   cEmpty = '{"vcs":true,"complete":false,"start":"' + cStart + '","checked":%d,"total":6,"commits":[],"hint":"leer"}';
 var
   mState: TAtlasVcsHistoryState;
@@ -326,6 +329,17 @@ begin
   Assert.AreEqual('', mState.Hint, 'weitere leere Zeitscheibe');
   mState := After([cFirst.Replace('"vcs":true', cHint), cLast]);
   Assert.AreEqual('ANSI', mState.Hint);
+  mState := After([Format(cEmpty, [1]).Replace('"vcs":true', '"vcs":true,"ansiMissed":true'), cFirst]);
+  Assert.AreEqual('leer', mState.Hint, 'auch die Zeitscheibe ohne Treffer war unvollständig');
+end;
+
+procedure TAtlasVcsHistoryTests.OverIsFinishedOrWithoutVcs;
+begin
+  Assert.IsFalse(FHistory.IsOver(Default(TAtlasVcsHistoryState)), 'nicht begonnen');
+  Assert.IsFalse(FHistory.IsOver(After([cFirst])), 'angehalten');
+  Assert.IsFalse(FHistory.IsOver(After([''])), 'gescheitert');
+  Assert.IsTrue(FHistory.IsOver(After([cFirst, cLast])), 'fertig');
+  Assert.IsTrue(FHistory.IsOver(After(['{"vcs":false}'])), 'ohne Versionsverwaltung');
 end;
 
 procedure TAtlasVcsHistoryTests.LastRemovedIsTheNewestRemoval;
