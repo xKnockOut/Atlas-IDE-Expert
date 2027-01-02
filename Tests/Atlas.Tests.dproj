@@ -968,6 +968,8 @@
         <DCCReference Include="Atlas.IDE.Base\Adapters\Atlas.IDE.Base.Adapters.ServerProgram.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.ServerToolClient.pas"/>
         <DCCReference Include="Atlas.IDE.Base\Adapters\Atlas.IDE.Base.Adapters.ServerToolClient.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SettingsLock.pas"/>
+        <DCCReference Include="Atlas.IDE.Base\Adapters\Atlas.IDE.Base.Adapters.SettingsLock.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SettingsPages.pas"/>
         <DCCReference Include="Atlas.IDE.Base\Adapters\Atlas.IDE.Base.Adapters.SettingsPages.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SettingsPalette.pas"/>
@@ -5354,6 +5356,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTilePages.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Box.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines.pas"/>
