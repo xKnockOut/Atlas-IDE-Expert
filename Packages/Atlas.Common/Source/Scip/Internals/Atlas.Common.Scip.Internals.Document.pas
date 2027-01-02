@@ -5,8 +5,9 @@
 /// Symbolnamen (TScipTargets), sonst (Parameter, lokale Variablen) ein lokales Symbol des Dokuments. Am Ziel selbst
 /// trägt es die Rolle Definition, sonst die Art des Zugriffs (schreibend, lesend). Typparameter (TScipTypeParameters)
 /// und Unit-Namen (TScipUnitNames) kommen aus dem Baum dazu. Self ist wie bei find_references kein Vorkommen der
-/// Klasse, zu der es auflöst. Gelesen werden wie bei find_references alle Zweige der
-/// bedingten Übersetzung.</remarks>
+/// Klasse, zu der es auflöst. Gelesen werden wie bei find_references alle Zweige der bedingten Übersetzung;
+/// Deklarationen inaktiver Zweige benennt TScipDeclarations. Result ist am Schlüsselwort seiner Funktion definiert,
+/// weil der Name dahinter schon die Funktion selbst definiert.</remarks>
 unit Atlas.Common.Scip.Internals.Document;
 
 interface
@@ -20,6 +21,7 @@ uses
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Scip.Contract,
+  Atlas.Common.Scip.Internals.Declarations,
   Atlas.Common.Scip.Internals.Targets,
   Atlas.Common.Scip.Internals.TypeParameters,
   Atlas.Common.Scip.Internals.UnitNames;
@@ -35,6 +37,7 @@ type
     FTree: TSyntaxTree;
     FFileName: string;
     FLookup: TFlowSignatureLookup;
+    FDeclarations: TScipDeclarations;
     FTypeParameters: TScipTypeParameters;
     FUnits: TScipUnitNames;
     /// <summary>Nummern der lokalen Symbole nach Anfang ihres Namens (TScipPaths.PositionKey).</summary>
@@ -49,6 +52,8 @@ type
     /// <summary>Lokales Symbol zum Namen an APosition in dieser Datei; beim ersten Mal mit Symbolinformation.
     /// </summary>
     function LocalSymbol(const APosition: TTextPosition; const AName: string): string;
+    /// <summary>Globales Ziel zu ADefinition: im Index oder in einem inaktiven Zweig dieser Datei.</summary>
+    function FindGlobal(const ADefinition: TDefinitionTarget; out ATarget: TScipTarget): Boolean;
     /// <summary>Rollen des Bezeichners ATokenIndex mit dem Ziel ADefinition; ATarget: dessen globales Ziel, leer bei
     /// lokalen Namen.</summary>
     function RolesOf(ATokenIndex: Integer; const ADefinition: TDefinitionTarget;
@@ -63,6 +68,8 @@ type
     /// <summary>Vorkommen für den Bezeichner ATokenIndex, wenn er auflöst; Ergebnis: letztes Token des Vorkommens,
     /// sonst ATokenIndex.</summary>
     function AddToken(ATokenIndex: Integer): Integer;
+    /// <summary>Trägt je lokalem Result die Definition am Schlüsselwort seines Funktionskopfs ein.</summary>
+    procedure AddResultDefinitions;
   public
     /// <summary>Dokument der Unit von ATable mit dem Baum ATree; alle Teile gehören dem Aufrufer.</summary>
     constructor Create(ATargets: TScipTargets; ATable: TScipUnitTargets; AResolver: TNameResolver;
@@ -72,7 +79,8 @@ type
     function Occurrences: TArray<TScipOccurrence>;
     /// <summary>Symbolinformation der Unit; vorn im Dokument.</summary>
     function UnitInformation: TScipSymbolInformation;
-    /// <summary>Symbolinformationen der Typparameter und lokalen Symbole aus Occurrences.</summary>
+    /// <summary>Symbolinformationen der inaktiven Deklarationen, Typparameter und lokalen Symbole aus Occurrences.
+    /// </summary>
     function Informations: TArray<TScipSymbolInformation>;
   end;
 
@@ -80,8 +88,10 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Defaults,
   Atlas.Text.PathKeys,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Index.Accesses,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.ResolvedSignatures,
@@ -100,10 +110,11 @@ begin
   FLocals := TDictionary<Int64, Integer>.Create;
   FLocalInfos := TList<TScipSymbolInformation>.Create;
   FOccurrences := TList<TScipOccurrence>.Create;
-  FTypeParameters := TScipTypeParameters.Create(ATree, ATable);
   // Den Baum einmal auswerten statt je Bezeichner (wie HitsInTree der Referenzsuche).
   FResolver.PinTree(FTree, FFileName);
   FPinned := True;
+  FDeclarations := TScipDeclarations.Create(ATable, FResolver.ExtractedUnit(FTree, FFileName));
+  FTypeParameters := TScipTypeParameters.Create(ATree, FDeclarations);
   FUnits := TScipUnitNames.Create(ATree, ATargets, AResolver, ATable.UnitIndex);
 end;
 
@@ -115,6 +126,7 @@ begin
   end;
   FUnits.Free;
   FTypeParameters.Free;
+  FDeclarations.Free;
   FOccurrences.Free;
   FLocalInfos.Free;
   FLocals.Free;
@@ -142,6 +154,12 @@ begin
     FLocalInfos.Add(mInfo);
   end;
   Result := TScipSymbols.Local(mId);
+end;
+
+function TScipDocumentRun.FindGlobal(const ADefinition: TDefinitionTarget; out ATarget: TScipTarget): Boolean;
+begin
+  Result := FTargets.Find(FTable, ADefinition, ATarget) or (TPathKeys.Same(ADefinition.FileName, FFileName) and
+    FDeclarations.Find(ADefinition.SelectionRange.StartPos, ADefinition.Container, ATarget));
 end;
 
 function TScipDocumentRun.RolesOf(ATokenIndex: Integer; const ADefinition: TDefinitionTarget;
@@ -217,6 +235,13 @@ var
   mDefinition: Boolean;
 begin
   Result := ATokenIndex;
+  // Deklarationen und Rümpfe kennt die Tabelle selbst. Die Namensauflösung fände zum Rumpf eines Klassenoperators
+  // den ersten mit denselben Parametern, auch wenn er ein anderes Ergebnis hat.
+  if FDeclarations.Find(FTree.Tokens[ATokenIndex].StartPos, '', mTarget) then
+  begin
+    Add(ATokenIndex, ATokenIndex, mTarget.Symbol, cScipRoleDefinition * Ord(mTarget.IsDeclaration));
+    Exit;
+  end;
   mTargets := TargetsAt(ATokenIndex);
   if FTypeParameters.SymbolAt(ATokenIndex, mTargets, mSymbol, mDefinition) then
   begin
@@ -246,7 +271,7 @@ begin
       Result := ATokenIndex;
     end;
   end
-  else if FTargets.Find(FTable, mTargets[0], mTarget) then
+  else if FindGlobal(mTargets[0], mTarget) then
   begin
     if not IsBuiltinSelf(ATokenIndex, mTarget) then
     begin
@@ -258,6 +283,28 @@ begin
     // Parameter, lokale Variablen und lokale Routinen: nur im eigenen Dokument.
     mSymbol := LocalSymbol(mTargets[0].SelectionRange.StartPos, FTree.Tokens[ATokenIndex].Text);
     Add(ATokenIndex, ATokenIndex, mSymbol, RolesOf(ATokenIndex, mTargets[0], mTarget));
+  end;
+end;
+
+procedure TScipDocumentRun.AddResultDefinitions;
+const
+  cClass = 'class';
+var
+  mIndex, mKeyword, mId: Integer;
+begin
+  for mIndex := 0 to High(FTree.Tokens) do
+  begin
+    if (FTree.Tokens[mIndex].Kind = TPascalTokenKind.Keyword) and
+      FLocals.TryGetValue(TScipPaths.PositionKey(FTree.Tokens[mIndex].StartPos), mId) then
+    begin
+      mKeyword := mIndex;
+      // class function: am zweiten Wort.
+      if SameText(FTree.Tokens[mIndex].Text, cClass) then
+      begin
+        mKeyword := NextCodeAfter(FTree.Tokens, mIndex);
+      end;
+      Add(mKeyword, mKeyword, TScipSymbols.Local(mId), cScipRoleDefinition);
+    end;
   end;
 end;
 
@@ -288,7 +335,13 @@ begin
   finally
     FLookup := nil;
   end;
+  AddResultDefinitions;
   Result := FOccurrences.ToArray;
+  TArray.Sort<TScipOccurrence>(Result, TComparer<TScipOccurrence>.Construct(
+    function(const ALeft, ARight: TScipOccurrence): Integer
+    begin
+      Result := TTextPosition.Compare(ALeft.Range.StartPos, ARight.Range.StartPos);
+    end));
 end;
 
 function TScipDocumentRun.UnitInformation: TScipSymbolInformation;
@@ -298,7 +351,7 @@ end;
 
 function TScipDocumentRun.Informations: TArray<TScipSymbolInformation>;
 begin
-  Result := FTypeParameters.Infos + FLocalInfos.ToArray;
+  Result := FDeclarations.Infos + FTypeParameters.Infos + FLocalInfos.ToArray;
 end;
 
 end.

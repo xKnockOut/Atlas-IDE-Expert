@@ -185,6 +185,9 @@ type
     /// <summary>Unit-Index nur aus ATree (ohne Include-Symbole), wie TIndexExtractor.Extract; bei gepinntem
     /// Baum ohne neue Auswertung. Die Symbole tragen Positionen in ATree.</summary>
     function ExtractedUnit(ATree: TSyntaxTree; const AFileName: string): TUnitIndex;
+    /// <summary>Positionen der Symbole von ExtractedUnit, deren Name die Zeile ALine berührt, aufsteigend; bei
+    /// gepinntem Baum ohne Suche durch alle Symbole.</summary>
+    function SymbolsOnLine(ATree: TSyntaxTree; const AFileName: string; ALine: Integer): TArray<Integer>;
     /// <summary>Ist AName der Anfang eines Unit-Namens im Bereich (Atlas in Atlas.Core.Foo.Bar, Winapi in
     /// Winapi.Windows.TextOut)? Nach PinTree bzw. Resolve gültig.</summary>
     function IsUnitPrefix(const AName: string): Boolean;
@@ -440,6 +443,11 @@ end;
 function TNameResolver.ExtractedUnit(ATree: TSyntaxTree; const AFileName: string): TUnitIndex;
 begin
   Result := FCore.Place.ExtractedUnit(ATree, AFileName);
+end;
+
+function TNameResolver.SymbolsOnLine(ATree: TSyntaxTree; const AFileName: string; ALine: Integer): TArray<Integer>;
+begin
+  Result := FCore.Place.SymbolsOnLine(ATree, AFileName, ALine);
 end;
 
 function TNameResolver.IsUnitPrefix(const AName: string): Boolean;

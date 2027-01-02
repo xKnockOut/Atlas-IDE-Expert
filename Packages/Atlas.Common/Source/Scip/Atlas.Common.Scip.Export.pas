@@ -27,6 +27,8 @@ type
     Files: TArray<string>;
     /// <summary>Wahl unter gleichnamigen Units wie in den Namensauflösungen der Dokumente; nil ohne.</summary>
     UnitChoice: TUnitChoiceFunc;
+    /// <summary>Schreibweise der Pfade auf der Platte; nil = wie in Files und den Include-Anweisungen.</summary>
+    Spelling: TScipSpelling;
   end;
 
   /// <summary>Ein Exportlauf; sammelt externe Symbole und Include-Dateien über alle Dokumente.</summary>
@@ -68,7 +70,7 @@ constructor TScipExport.Create(const ASource: TScipExportSource);
 begin
   inherited Create;
   FSource := ASource;
-  FTargets := TScipTargets.Create(ASource.Index, ASource.Files, ASource.Root);
+  FTargets := TScipTargets.Create(ASource.Index, ASource.Files, ASource.Root, ASource.Spelling);
   FTargets.UnitChoice := ASource.UnitChoice;
   FIncludes := TScipIncludes.Create(FTargets);
 end;
@@ -107,7 +109,7 @@ var
   mInformation: TScipInformation;
 begin
   ADocument := Default(TScipDocument);
-  Result := TScipPaths.Relative(FSource.Root, AUnit.FileName, ADocument.RelativePath) and
+  Result := FTargets.DocumentPath(AUnit.FileName, ADocument.RelativePath) and
     Assigned(FSource.ReadText) and FSource.ReadText(AUnit.FileName, mText);
   if not Result then
   begin

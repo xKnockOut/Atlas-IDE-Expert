@@ -52,13 +52,23 @@ type
     /// (interface-Abschnitt bzw. forward) und Rumpf bleiben ein Paar.</summary>
     [Test]
     procedure RepeatedOverloadKeepsPair;
+    /// <summary>Gepinnter Baum und einzelner Aufruf finden dieselben Ziele.</summary>
+    [Test]
+    procedure PinnedTreeFindsTheSame;
+    /// <summary>Ziele aller Namen einer Unit: viermal so viele Routinen dauern höchstens achtmal so lange (#4336). Mit
+    /// einer Suche durch alle Symbole je Name war es das Sechzehnfache.</summary>
+    [Test]
+    [Category('Benchmark')]
+    procedure TargetsGrowLinearlyWithTheUnit;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
@@ -382,6 +392,115 @@ begin
   Assert.AreEqual(2, TargetsIn(cText, 'Oben(', 2, False)[0].SelectionRange.StartPos.Line);
   Assert.AreEqual(8, TargetsIn(cText, 'Vorne(', 1, False)[0].SelectionRange.StartPos.Line);
   Assert.AreEqual(4, TargetsIn(cText, 'Vorne(', 2, False)[0].SelectionRange.StartPos.Line);
+end;
+
+/// <summary>Ziele aller Bezeichner von ATree als Zeile:Spalte, getrennt mit |; -, wo keins ist.</summary>
+function AllTargets(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
+  const AFileName: string): string;
+var
+  mIndex: Integer;
+  mTargets: TArray<TDefinitionTarget>;
+begin
+  Result := '';
+  for mIndex := 0 to High(ATree.Tokens) do
+  begin
+    if ATree.Tokens[mIndex].Kind = TPascalTokenKind.Identifier then
+    begin
+      mTargets := TDefinitions.Targets(AResolver, AIndex, ATree, AFileName, ATree.Tokens[mIndex].StartPos, False);
+      if mTargets = nil then
+      begin
+        Result := Result + '-|';
+      end
+      else
+      begin
+        Result := Result + Format('%d:%d|', [mTargets[0].SelectionRange.StartPos.Line,
+          mTargets[0].SelectionRange.StartPos.Character]);
+      end;
+    end;
+  end;
+end;
+
+procedure TDefinitionsTests.PinnedTreeFindsTheSame;
+var
+  mTree: TSyntaxTree;
+  mSingle, mPinned: string;
+begin
+  mTree := TPascalParser.Parse(cUnitKonsole);
+  try
+    mSingle := AllTargets(FResolver, FIndex, mTree, cKonsoleFile);
+    FResolver.PinTree(mTree, cKonsoleFile);
+    try
+      mPinned := AllTargets(FResolver, FIndex, mTree, cKonsoleFile);
+    finally
+      FResolver.UnpinTree;
+    end;
+  finally
+    mTree.Free;
+  end;
+  Assert.IsTrue(mSingle.Contains('11:19|'), mSingle);
+  Assert.AreEqual(mSingle, mPinned);
+end;
+
+/// <summary>Millisekunden für die Ziele aller Namen einer Unit mit ACount Konstanten bei gepinntem Baum; der beste
+/// von drei Läufen.</summary>
+function TargetsMs(AResolver: TNameResolver; const AIndex: ISymbolIndex; ACount: Integer): Double;
+const
+  cFile = 'C:\P\Gross.pas';
+var
+  mText: TStringBuilder;
+  mTree: TSyntaxTree;
+  mWatch: TStopwatch;
+  mIndex, mRun: Integer;
+begin
+  mText := TStringBuilder.Create;
+  try
+    mText.Append('unit Gross;'#10'interface'#10'const'#10);
+    for mIndex := 1 to ACount do
+    begin
+      mText.Append(Format('  cWert%d = %d;'#10, [mIndex, mIndex]));
+    end;
+    mText.Append('implementation'#10'end.');
+    mTree := TPascalParser.Parse(mText.ToString);
+  finally
+    mText.Free;
+  end;
+  try
+    Result := MaxInt;
+    for mRun := 1 to 3 do
+    begin
+      AResolver.PinTree(mTree, cFile);
+      try
+        mWatch := TStopwatch.StartNew;
+        for mIndex := 0 to High(mTree.Tokens) do
+        begin
+          if mTree.Tokens[mIndex].Kind = TPascalTokenKind.Identifier then
+          begin
+            TDefinitions.Targets(AResolver, AIndex, mTree, cFile, mTree.Tokens[mIndex].StartPos, True);
+          end;
+        end;
+        if mWatch.Elapsed.TotalMilliseconds < Result then
+        begin
+          Result := mWatch.Elapsed.TotalMilliseconds;
+        end;
+      finally
+        AResolver.UnpinTree;
+      end;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TDefinitionsTests.TargetsGrowLinearlyWithTheUnit;
+const
+  cSmall = 4000;
+var
+  mSmall, mLarge: Double;
+begin
+  mSmall := TargetsMs(FResolver, FIndex, cSmall);
+  mLarge := TargetsMs(FResolver, FIndex, 4 * cSmall);
+  Assert.IsTrue(mLarge < 8 * mSmall, Format('%d Namen: %.1f ms, %d Namen: %.1f ms', [cSmall, mSmall, 4 * cSmall,
+    mLarge]));
 end;
 
 initialization

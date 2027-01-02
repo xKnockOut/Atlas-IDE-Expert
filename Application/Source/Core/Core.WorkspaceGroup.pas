@@ -65,6 +65,7 @@ type
     FOthers: TObjectList<TCoreWorkspace>;
     FProcessIdentity: TIndexProcessInfo;
     FCacheRoot: string;
+    FUnlimitedIndex: Boolean;
     FRefactorings: TCheckRefactorings;
     FIndexWait: TCoreIndexWait;
     FLock: TObject;
@@ -140,6 +141,8 @@ type
     property ProcessIdentity: TIndexProcessInfo read FProcessIdentity write FProcessIdentity;
     /// <summary>Vor Load setzen (#1112): Ordner der Index-Caches.</summary>
     property CacheRoot: string read FCacheRoot write FCacheRoot;
+    /// <summary>Vor Load setzen (#4336): Index ohne memoryBudgetMb (TCoreWorkspaceSetup.UnlimitedIndex).</summary>
+    property UnlimitedIndex: Boolean read FUnlimitedIndex write FUnlimitedIndex;
     /// <summary>Vor Load setzen: Refactorings für die Korrekturen der Prüfregeln; je Eintrag nil = keine.</summary>
     property Refactorings: TCheckRefactorings read FRefactorings write FRefactorings;
     /// <summary>Vor Load setzen (#1480): Index eines Arbeitsbereichs fertig, True beim Hauptarbeitsbereich; läuft
@@ -275,6 +278,7 @@ procedure TCoreWorkspaceGroup.Prepare(AWorkspace: TCoreWorkspace);
 begin
   AWorkspace.Setup.ProcessIdentity := FProcessIdentity;
   AWorkspace.Setup.CacheRoot := FCacheRoot;
+  AWorkspace.Setup.UnlimitedIndex := FUnlimitedIndex;
   AWorkspace.Setup.Refactorings := FRefactorings;
   AWorkspace.Events.OnIndexFinished :=
     procedure

@@ -5,9 +5,10 @@
 /// der Datei ("delphi App/Main.pas ."), denn ein Symbolname muss im Paket eindeutig sein. Dann die Unit als Namensraum (allein: die Unit selbst),
 /// die umgebenden Typen, zuletzt das Symbol: Typen mit #, Routinen mit (…)., Typparameter in eckigen Klammern hinter
 /// ihrem Typ bzw. ihrer Methode ([T]), alles andere mit Punkt. Namen mit anderen Zeichen als
-/// Buchstaben, Ziffern, _ + - $ stehen in Backticks (Unit-Namen mit Punkt). Überladungen (Direktive overload)
-/// unterscheiden sich über die Parametertypen; die Unterscheidung darf nur aus diesen Zeichen bestehen, darum
-/// trennt - die Parameter und $ steht für jedes andere Zeichen. So bleibt der Name über Läufe gleich.</remarks>
+/// Buchstaben, Ziffern, _ + - $ stehen in Backticks (Unit-Namen mit Punkt). Überladungen unterscheiden sich über die
+/// Parametertypen, Klassenoperatoren auch über den Ergebnistyp (Signature); wann das nötig ist, entscheidet
+/// TScipNames. Die Unterscheidung darf nur aus diesen Zeichen bestehen, darum trennt - die Parameter, + steht vor dem
+/// Ergebnis und $ für jedes andere Zeichen. So bleibt der Name über Läufe gleich.</remarks>
 unit Atlas.Common.Scip.Internals.Symbols;
 
 interface
@@ -18,8 +19,13 @@ uses
 type
   TScipSymbols = class
   public
-    /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName; APackage wie bei UnitSymbol.</summary>
-    class function Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName; APackage wie bei UnitSymbol, ASignature:
+    /// Unterscheidung einer überladenen Routine (Signature), '' ohne.</summary>
+    class function Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol;
+      const ASignature: string): string; static;
+    /// <summary>Unterscheidung der Routine ASymbol von gleichnamigen: Parametertypen, bei Klassenoperatoren
+    /// (Implicit, Explicit) auch der Ergebnistyp.</summary>
+    class function Signature(const ASymbol: TIndexSymbol): string; static;
     /// <summary>Symbolname der Unit AUnitName (Namensraum aller ihrer Symbole). APackage: Paketname, der
     /// gleichnamige Units unterscheidet; '' bei eindeutigen.</summary>
     class function UnitSymbol(const APackage, AUnitName: string): string; static;
@@ -42,7 +48,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.StrUtils;
 
 const
   /// <summary>Schema und Manager des Pakets.</summary>
@@ -51,6 +58,10 @@ const
   cEmpty = '.';
   /// <summary>Trennt die Parametertypen in der Unterscheidung von Überladungen.</summary>
   cParameterSeparator = '-';
+  /// <summary>Steht in der Unterscheidung eines Klassenoperators vor dem Ergebnistyp.</summary>
+  cResultSeparator = '+';
+  /// <summary>Anfang des Kopfs eines Klassenoperators im Index.</summary>
+  cOperatorHead = 'class operator ';
   /// <summary>Steht in der Unterscheidung für jedes nicht erlaubte Zeichen eines Parametertyps.</summary>
   cOtherChar = '$';
   /// <summary>SymbolInformation.Kind je Symbolart.</summary>
@@ -116,16 +127,11 @@ begin
   end;
 end;
 
-/// <summary>Unterscheidung einer Überladung aus ihren Parametertypen; '' ohne Direktive overload.</summary>
-function Disambiguator(const ASymbol: TIndexSymbol): string;
+class function TScipSymbols.Signature(const ASymbol: TIndexSymbol): string;
 var
   mIndex: Integer;
 begin
   Result := '';
-  if not ASymbol.HasDirective('overload') then
-  begin
-    Exit;
-  end;
   for mIndex := 0 to High(ASymbol.ParamTypes) do
   begin
     if mIndex > 0 then
@@ -134,10 +140,14 @@ begin
     end;
     Result := Result + ParameterPart(ASymbol.ParamTypes[mIndex]);
   end;
+  if StartsText(cOperatorHead, ASymbol.Signature) then
+  begin
+    Result := Result + cResultSeparator + ParameterPart(ASymbol.TypeName);
+  end;
 end;
 
-/// <summary>Deskriptor des Symbols selbst: Typ mit #, Routine mit (…)., sonst Term mit Punkt.</summary>
-function OwnDescriptor(const ASymbol: TIndexSymbol): string;
+/// <summary>Deskriptor des Symbols selbst: Typ mit #, Routine mit (ASignature)., sonst Term mit Punkt.</summary>
+function OwnDescriptor(const ASymbol: TIndexSymbol; const ASignature: string): string;
 begin
   case ASymbol.Kind of
     TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
@@ -145,13 +155,14 @@ begin
     TIndexSymbolKind.TypeAlias:
       Result := Escaped(ASymbol.Name) + '#';
     TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine:
-      Result := Escaped(ASymbol.Name) + '(' + Disambiguator(ASymbol) + ').';
+      Result := Escaped(ASymbol.Name) + '(' + ASignature + ').';
   else
     Result := Escaped(ASymbol.Name) + '.';
   end;
 end;
 
-class function TScipSymbols.Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol): string;
+class function TScipSymbols.Global(const APackage, AUnitName: string; const ASymbol: TIndexSymbol;
+  const ASignature: string): string;
 var
   mPart: string;
 begin
@@ -163,7 +174,7 @@ begin
       Result := Result + Escaped(mPart) + '#';
     end;
   end;
-  Result := Result + OwnDescriptor(ASymbol);
+  Result := Result + OwnDescriptor(ASymbol, ASignature);
 end;
 
 class function TScipSymbols.UnitSymbol(const APackage, AUnitName: string): string;

@@ -10,8 +10,9 @@
 ///
 /// Compare zählt je Regel die Treffer jetzt und im Vorlauf; Regeln mit Treffern nur jetzt sind neu, nur im Vorlauf
 /// weggefallen. Dafür zählen nur Projekte, die in beiden Läufen ohne Fehler geprüft wurden: Der Vergleich soll zeigen,
-/// was sich an den Regeln geändert hat, nicht, dass ein Projekt fehlt. Die übrigen nennt SkippedProjects; ihre
-/// Treffer stehen nur in Current. Sortiert nach Treffern jetzt (absteigend), dann nach Regel.</remarks>
+/// was sich an den Regeln geändert hat, nicht, dass ein Projekt fehlt. Die übrigen nennt SkippedProjects. Ebenso zählt
+/// nicht, wer nur in einem der Läufe einen Symbolindex hatte (IndexChangedProjects). Treffer nicht verglichener
+/// Projekte stehen nur in Current. Sortiert nach Treffern jetzt (absteigend), dann nach Regel.</remarks>
 unit Core.Linter.Corpus.Run;
 
 interface
@@ -70,6 +71,9 @@ type
     DroppedRules: TArray<string>;
     /// <summary>Projekte, die in einem der beiden Läufe fehlen oder scheiterten und deshalb nicht zählen.</summary>
     SkippedProjects: TArray<string>;
+    /// <summary>Projekte, die nur in einem der Läufe einen Symbolindex hatten und deshalb nicht zählen: Die Regeln, die
+    /// ihn brauchen, erschienen sonst alle als neu bzw. weggefallen.</summary>
+    IndexChangedProjects: TArray<string>;
     /// <summary>Verglichene Projekte, deren Stand im Vorlauf aus einem früheren stammt, je "Name (yyyy-mm-dd)".
     /// </summary>
     OlderProjects: TArray<string>;
@@ -255,6 +259,26 @@ begin
   end;
 end;
 
+/// <summary>Nimmt Projekte beider Läufe, die nur in einem von ihnen einen Symbolindex hatten, aus ANow und ABefore;
+/// ihre Namen in der Reihenfolge von ARun.</summary>
+function TakeIndexChanged(const ARun, APrevious: TCorpusRun; ANow, ABefore: TDictionary<string, Integer>):
+  TArray<string>;
+var
+  mProject: TCorpusProjectRun;
+begin
+  Result := nil;
+  for mProject in ARun.Projects do
+  begin
+    if IsShared(ANow, ABefore, mProject.Name) and
+      (mProject.WithoutIndex <> APrevious.Projects[ABefore[LowerCase(mProject.Name)]].WithoutIndex) then
+    begin
+      ANow.Remove(LowerCase(mProject.Name));
+      ABefore.Remove(LowerCase(mProject.Name));
+      Result := Result + [mProject.Name];
+    end;
+  end;
+end;
+
 /// <summary>Verglichene Projekte mit einem Stand aus einem Lauf vor APrevious, je "Name (yyyy-mm-dd)".</summary>
 function OlderProjects(const APrevious: TCorpusRun; ANow: TDictionary<string, Integer>): TArray<string>;
 var
@@ -356,8 +380,9 @@ begin
   try
     if AHasPrevious then
     begin
-      CountRuns(mCounts, ARun, APrevious, mNow, mBefore);
       Result.SkippedProjects := SkippedProjects(ARun, APrevious, mNow, mBefore);
+      Result.IndexChangedProjects := TakeIndexChanged(ARun, APrevious, mNow, mBefore);
+      CountRuns(mCounts, ARun, APrevious, mNow, mBefore);
       Result.OlderProjects := OlderProjects(APrevious, mNow);
     end
     else

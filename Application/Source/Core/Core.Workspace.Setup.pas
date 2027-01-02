@@ -97,6 +97,7 @@ type
   private
     FProjectFile: string;
     FCacheRoot: string;
+    FUnlimitedIndex: Boolean;
     FPriority: Integer;
     FScheduler: TIndexScheduler;
     FDeferred: Boolean;
@@ -124,6 +125,9 @@ type
     /// <summary>Ordner der Index-Caches (#1112, --index-cache); Vorgabe TIndexCacheDirectory.DefaultRoot.
     /// </summary>
     property CacheRoot: string read FCacheRoot write FCacheRoot;
+    /// <summary>Index ohne Obergrenze statt memoryBudgetMb: Darüber hielte er von Units nur den
+    /// interface-Abschnitt, und wer jedes Symbol braucht (--export-scip), verlöre die übrigen still.</summary>
+    property UnlimitedIndex: Boolean read FUnlimitedIndex write FUnlimitedIndex;
     /// <summary>Reihenfolge im gemeinsamen Scheduler; auch die Nummer im Diagnoselog.</summary>
     property Priority: Integer read FPriority write FPriority;
     /// <summary>Planer des Indexaufbaus.</summary>

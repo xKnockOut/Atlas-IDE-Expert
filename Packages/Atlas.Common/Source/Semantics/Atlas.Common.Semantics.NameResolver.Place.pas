@@ -12,7 +12,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Semantics.NameResolver.SymbolLines;
 
 type
   TResolverPlace = class
@@ -25,6 +26,8 @@ type
       Extracted: TUnitIndex;
       /// <summary>Wie TreeUnit: mit den Symbolen der Include-Dateien und Namenstabelle.</summary>
       Merged: TUnitIndex;
+      /// <summary>Symbole von Extracted nach Zeile; entsteht bei der ersten Frage.</summary>
+      Lines: TSymbolLines;
       /// <summary>Zahl der noch offenen PinTree-Aufrufe für diesen Baum.</summary>
       Depth: Integer;
     end;
@@ -80,6 +83,9 @@ type
     /// <summary>Unit-Index nur aus ATree (ohne Include-Symbole), wie TIndexExtractor.Extract; bei gepinntem
     /// Baum ohne neue Auswertung.</summary>
     function ExtractedUnit(ATree: TSyntaxTree; const AFileName: string): TUnitIndex;
+    /// <summary>Positionen der Symbole von ExtractedUnit, deren Name die Zeile ALine berührt, aufsteigend; bei
+    /// gepinntem Baum aus einem Verzeichnis.</summary>
+    function SymbolsOnLine(ATree: TSyntaxTree; const AFileName: string; ALine: Integer): TArray<Integer>;
     /// <summary>Routinen um die Stelle, innerste zuerst; anonyme Methoden zählen mit.</summary>
     function EnclosingRoutines: TArray<TSyntaxNode>;
     /// <summary>with-Anweisungen, in deren Rumpf die Stelle liegt, innerste zuerst.</summary>
@@ -333,6 +339,22 @@ begin
   end;
 end;
 
+function TResolverPlace.SymbolsOnLine(ATree: TSyntaxTree; const AFileName: string; ALine: Integer): TArray<Integer>;
+var
+  mPinIndex: Integer;
+begin
+  mPinIndex := PinnedIndex(ATree, AFileName);
+  if mPinIndex < 0 then
+  begin
+    Exit(TSymbolLines.Scan(ExtractedUnit(ATree, AFileName), ALine));
+  end;
+  if not FPins.List[mPinIndex].Lines.Built then
+  begin
+    FPins.List[mPinIndex].Lines := TSymbolLines.Build(FPins.List[mPinIndex].Extracted);
+  end;
+  Result := FPins.List[mPinIndex].Lines.OnLine(ALine);
+end;
+
 function TResolverPlace.EnclosingRoutines: TArray<TSyntaxNode>;
 var
   mPath: TList<TSyntaxNode>;
@@ -410,8 +432,7 @@ end;
 
 function TResolverPlace.MemberClassName: string;
 var
-  mNode, mInner: TSyntaxNode;
-  mIndex: Integer;
+  mNode: TSyntaxNode;
 begin
   Result := '';
   mNode := FTree.Root;
@@ -425,15 +446,7 @@ begin
     begin
       Exit(mNode.EnclosingTypeName);
     end;
-    mInner := nil;
-    for mIndex := 0 to mNode.ChildCount - 1 do
-    begin
-      if TResolverNodes.Contains(mNode[mIndex], FOffset) then
-      begin
-        mInner := mNode[mIndex];
-      end;
-    end;
-    mNode := mInner;
+    mNode := TResolverNodes.LastChildAround(mNode, FOffset);
   end;
 end;
 

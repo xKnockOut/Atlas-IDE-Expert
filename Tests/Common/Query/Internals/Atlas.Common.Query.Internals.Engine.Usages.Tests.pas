@@ -128,6 +128,9 @@ type
     /// <summary>Methoden mit override nach einem geschachtelten Typ, ohne die des geschachtelten.</summary>
     [Test]
     procedure OverridesAfterNestedType;
+    /// <summary>Methoden mit override nach „array of record … end“ und nach „of object“ (#4354).</summary>
+    [Test]
+    procedure OverridesAfterArrayOfRecord;
     /// <summary>Zwei Fassungen eines Klassenkopfs und zwei begin unter {$IFDEF} mit nur einem end.</summary>
     [Test]
     procedure ConditionalVersionsKeepBoundaries;
@@ -1061,6 +1064,17 @@ begin
     '      procedure Fremd; override;'#10'    end;'#10'    TKlasse = class of TInnen;'#10'    TFall = record'#10 +
     '      case Byte of 0: (A: Integer); end;'#10'  public'#10'    class procedure Tu;'#10 +
     '    procedure Speichern; override;'#10'  end;'), 'TBasis')), 'Klasse und varianter Record');
+end;
+
+procedure TQueryUsageFormsTests.OverridesAfterArrayOfRecord;
+begin
+  Assert.AreEqual('|_ = class(TBasis) override Speichern', Patterns(UsagesIn(Declaring('type'#10 +
+    '  TSatz = class(TBasis)'#10'  private'#10'    FPunkte: array[0..1] of record'#10'      X: Integer;'#10 +
+    '    end;'#10'  public'#10'    procedure Speichern; override;'#10'  end;'), 'TBasis')), 'array of record');
+  Assert.AreEqual('|_ = class(TBasis) override Speichern', Patterns(UsagesIn(Declaring('type'#10 +
+    '  TSatz = class(TBasis)'#10'  private'#10'    FPunkte: array of packed record'#10'      X: Integer;'#10 +
+    '    end;'#10'    FRuf: procedure(A: Integer) of object;'#10 +
+    '  public'#10'    procedure Speichern; override;'#10'  end;'), 'TBasis')), 'packed record und of object');
 end;
 
 procedure TQueryUsageFormsTests.ConditionalVersionsKeepBoundaries;

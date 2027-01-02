@@ -170,7 +170,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 
 - **Inline variable and method** *(experimental)*
 - **Move class to its own unit** *(experimental)*
-- **Update uses after renaming a unit** *(experimental)*
+- **Update uses after renaming a unit** *(experimental)*; if an affected file of the project group still has a merge conflict, the offer covers the project only
 
 ## Class actions
 

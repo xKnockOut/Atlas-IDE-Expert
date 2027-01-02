@@ -51,6 +51,9 @@ type
     /// </summary>
     constructor Create(ATargets: TScipTargets; AResolver: TNameResolver; ATable: TScipUnitTargets);
     destructor Destroy; override;
+    /// <summary>Symbolinformation von ASymbol mit dem Symbolnamen AName: Art, Name, Signatur und Kurzdoku, ohne
+    /// Beziehungen.</summary>
+    class function Describe(const ASymbol: TIndexSymbol; const AName: string): TScipSymbolInformation; static;
     /// <summary>Informationen der Symbole in der Datei der Unit.</summary>
     function Own: TArray<TScipSymbolInformation>;
     /// <summary>Symbole der Unit in Include-Dateien.</summary>
@@ -119,26 +122,29 @@ begin
   end;
 end;
 
+class function TScipInformation.Describe(const ASymbol: TIndexSymbol; const AName: string): TScipSymbolInformation;
+begin
+  Result := Default(TScipSymbolInformation);
+  Result.Symbol := AName;
+  Result.Kind := TScipSymbols.KindOf(ASymbol.Kind);
+  Result.DisplayName := ASymbol.Name;
+  if ASymbol.Signature <> '' then
+  begin
+    Result.Documentation := TArray<string>.Create(TScipSymbols.CodeBlock(ASymbol.Signature));
+  end;
+  if ASymbol.Summary <> '' then
+  begin
+    Result.Documentation := Result.Documentation + [ASymbol.Summary];
+  end;
+end;
+
 function TScipInformation.InformationOf(AIndex: Integer;
   const AOverridden: TArray<TResolvedSymbol>): TScipSymbolInformation;
 var
-  mSymbol: TIndexSymbol;
   mOverridden: TResolvedSymbol;
 begin
-  mSymbol := FTable.UnitIndex.Symbols[AIndex];
-  Result := Default(TScipSymbolInformation);
-  Result.Symbol := FTable.Names[AIndex];
-  Result.Kind := TScipSymbols.KindOf(mSymbol.Kind);
-  Result.DisplayName := mSymbol.Name;
-  if mSymbol.Signature <> '' then
-  begin
-    Result.Documentation := TArray<string>.Create(TScipSymbols.CodeBlock(mSymbol.Signature));
-  end;
-  if mSymbol.Summary <> '' then
-  begin
-    Result.Documentation := Result.Documentation + [mSymbol.Summary];
-  end;
-  AddAncestors(mSymbol, Result);
+  Result := Describe(FTable.UnitIndex.Symbols[AIndex], FTable.Names[AIndex]);
+  AddAncestors(FTable.UnitIndex.Symbols[AIndex], Result);
   for mOverridden in AOverridden do
   begin
     AddRelationship(mOverridden, True, Result);

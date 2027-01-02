@@ -205,6 +205,9 @@ type
     class function Contains(ANode: TSyntaxNode; AOffset: Integer): Boolean; static;
     /// <summary>Erstes Kind von ANode, in dem AOffset liegt; nil ohne.</summary>
     class function ChildAround(ANode: TSyntaxNode; AOffset: Integer): TSyntaxNode; static;
+    /// <summary>Letztes Kind von ANode, in dem AOffset liegt: an der Grenze zweier Kinder das hintere; nil ohne.
+    /// </summary>
+    class function LastChildAround(ANode: TSyntaxNode; AOffset: Integer): TSyntaxNode; static;
     /// <summary>Legt die Kinder von ANode bis vor das erste, das hinter AOffset beginnt, rückwärts auf APending:
     /// So kommen sie in Quelltextreihenfolge wieder herunter wie in der früheren Rekursion.</summary>
     class procedure PushChildrenBefore(APending: TStack<TSyntaxNode>; ANode: TSyntaxNode; AOffset: Integer); static;
@@ -813,6 +816,19 @@ begin
     end;
   end;
   Result := nil;
+end;
+
+class function TResolverNodes.LastChildAround(ANode: TSyntaxNode; AOffset: Integer): TSyntaxNode;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  mIndex := FirstEndingAtOrAfter(ANode, AOffset);
+  while (mIndex < ANode.ChildCount) and (ANode[mIndex].StartOffset <= AOffset) do
+  begin
+    Result := ANode[mIndex];
+    Inc(mIndex);
+  end;
 end;
 
 class procedure TResolverNodes.PushChildrenBefore(APending: TStack<TSyntaxNode>; ANode: TSyntaxNode;

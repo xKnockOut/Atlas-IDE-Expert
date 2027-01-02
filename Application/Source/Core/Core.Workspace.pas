@@ -237,7 +237,15 @@ begin
     FSetup.Factories.Encodings.SetFolder(FRoot, ASettings.DefaultEncoding);
   end;
   // Der Index ist gemeinsam; bei mehreren Ordnern gilt das zuletzt gelesene Budget.
-  FIndexing.Index.SetBudget(Int64(ASettings.MemoryBudgetMb) * 1024 * 1024);
+  if FSetup.UnlimitedIndex then
+  begin
+    // Nicht 0: Ohne jede Grenze läse der Aufbau Bibliotheken neu, die kompakt im Cache liegen.
+    FIndexing.Index.SetBudget(High(Int64));
+  end
+  else
+  begin
+    FIndexing.Index.SetBudget(Int64(ASettings.MemoryBudgetMb) * 1024 * 1024);
+  end;
   FEvents.SettingsChanged(ASettings);
   StartIndex(ASettings);
 end;

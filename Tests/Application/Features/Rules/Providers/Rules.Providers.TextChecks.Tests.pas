@@ -33,6 +33,9 @@ type
     /// <summary>Eine Unit, die nur der übergebene Index kennt, fehlt auf der Platte, aber nicht in uses.</summary>
     [Test]
     procedure KnowsUnitsOfGivenIndex;
+    /// <summary>Dasselbe mit dem Namen ohne den Namespace des Projekts: uses Neu für Firma.Neu (#4354).</summary>
+    [Test]
+    procedure KnowsUnitsOfGivenIndexByShortName;
     /// <summary>CheckStored fragt den Befund-Cache des Hosts (#3957) und rechnet mit allen Regeln oder nur mit denen, die
     /// er verlangt; ohne ihn wie Check.</summary>
     [Test]
@@ -369,6 +372,40 @@ begin
   mText := StringReplace(cRuf, 'uses Basis;', 'uses Basis, Fehlt;', []);
   Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A: Integer'), nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', mText,
     TServerSettings.Default), cRule), 'fehlt auch im übergebenen Index');
+end;
+
+procedure TRuleTextChecksProviderTests.KnowsUnitsOfGivenIndexByShortName;
+const
+  cRule = 'uses-unit-not-found';
+  cNeu = 'unit Firma.Neu;'#10'interface'#10'implementation'#10'end.';
+var
+  mChecks: IRuleTextChecks;
+  mUnits: IUnitLookup;
+  mProject: TCheckProjectFunc;
+  mSaved, mPlanned: ISymbolIndex;
+  mText: string;
+begin
+  mUnits := TOnlySystem.Create;
+  mSaved := IndexWith('A: Integer');
+  mProject :=
+    function(const AFileName: string): TCheckProject
+    begin
+      Result := Default(TCheckProject);
+      Result.FileName := AFileName;
+      Result.Services.Units := mUnits;
+      Result.Services.Index := mSaved;
+      Result.Services.Namespaces := ['Winapi', 'Firma'];
+    end;
+  mPlanned := IndexWith('A: Integer');
+  mPlanned.AddUnit(TIndexExtractor.ExtractText(cNeu, 'C:\P\Firma.Neu.pas', nil));
+  mText := StringReplace(cRuf, 'uses Basis;', 'uses Neu;', []);
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, mProject, nil);
+  Assert.IsFalse(HasRule(mChecks.CheckOver(mPlanned, nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', mText,
+    TServerSettings.Default), cRule));
+  // Kennt auch der Index des Projekts die Unit, hat die Unit-Suche recht.
+  mSaved.AddUnit(TIndexExtractor.ExtractText(cNeu, 'C:\P\Firma.Neu.pas', nil));
+  Assert.IsTrue(HasRule(mChecks.CheckOver(mPlanned, nil, 'C:\P\Nutzer.pas', 'Nutzer.pas', mText,
+    TServerSettings.Default), cRule), 'schon im Index');
 end;
 
 initialization
