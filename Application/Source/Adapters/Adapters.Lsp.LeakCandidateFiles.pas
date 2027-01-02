@@ -77,4 +77,7 @@ begin
   Result := FReadText(AFileName, AText);
 end;
 
+initialization
+  TAtlasTextTables.Add('Adapters.Lsp.LeakCandidateFiles', cTexts);
+
 end.

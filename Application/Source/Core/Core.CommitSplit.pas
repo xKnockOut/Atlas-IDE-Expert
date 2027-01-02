@@ -1005,4 +1005,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Core.CommitSplit', cTexts);
+
 end.

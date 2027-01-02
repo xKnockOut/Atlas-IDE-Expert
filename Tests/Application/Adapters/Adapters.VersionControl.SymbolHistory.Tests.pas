@@ -60,6 +60,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
@@ -67,7 +68,6 @@ uses
   Atlas.Common.History.Contract,
   Atlas.Common.History.Service,
   Shell.Composition.Platform,
-  Core.VersionControlChanges,
   Core.VersionControl.TestSupport,
   Adapters.VersionControl.SymbolHistory;
 
@@ -169,7 +169,7 @@ var
   mRequest: TSymbolHistoryRequest;
   mResult: TSymbolHistoryResult;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   // Ohne git keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
   if mGit = '' then
   begin
@@ -253,7 +253,7 @@ var
   mGit, mFolder, mError: string;
   mVcs: ISymbolHistoryVcs;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   // Ohne git keine Prüfung (wie oben).
   if mGit = '' then
   begin
@@ -291,7 +291,7 @@ var
   mQuery: TTextHistoryQuery;
   mResult: TTextHistoryResult;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   // Ohne git keine Prüfung (wie oben).
   if mGit = '' then
   begin
@@ -327,7 +327,7 @@ var
   mRunner: IAtlasVcsRunner;
   mResult: TTextHistoryResult;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   // Ohne git keine Prüfung (wie oben).
   if mGit = '' then
   begin
@@ -356,7 +356,7 @@ var
   mRunner: IAtlasVcsRunner;
   mResult: TTextHistoryResult;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   // Ohne git keine Prüfung (wie oben).
   if mGit = '' then
   begin
@@ -393,7 +393,7 @@ end;
 function NewRepository(const ARunner: IAtlasVcsRunner; out AFolder: string): string;
 begin
   AFolder := '';
-  Result := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  Result := TNeededVcsTools.Git('Adapters.VersionControl.SymbolHistory.Tests');
   if Result <> '' then
   begin
     AFolder := NewFolder;

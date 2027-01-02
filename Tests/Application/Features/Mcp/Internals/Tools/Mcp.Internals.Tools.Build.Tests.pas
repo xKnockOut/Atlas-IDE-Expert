@@ -54,8 +54,11 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  System.IOUtils,
+  Atlas.Text.Profile,
   Atlas.Common.Compiler.RuleGaps,
-  Atlas.Common.Compiler.RuleGapReport;
+  Atlas.Common.Compiler.RuleGapReport,
+  Atlas.Common.Index.CacheDirectory;
 
 const
   cGappy = 'unit Gappy;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10'Rest hinter dem Ende'#13#10;
@@ -74,15 +77,27 @@ begin
 end;
 
 procedure TMcpBuildToolTests.WithoutIdeRunsGiveHints;
+var
+  mFolder: string;
 begin
   Assert.Contains(FProject.Text('get_last_build', '{"project":"Lauf"}'), FProject.Folder);
-  Assert.IsNotEmpty(FProject.Text('get_profile', '{"top":3}'));
+  // Der Ordner gehört dem Benutzer: Liegen dort Läufe, antwortet das Werkzeug mit dem letzten statt mit dem Hinweis.
+  mFolder := TAtlasProfileStore.Folder(TIndexCacheDirectory.DefaultRoot);
+  if TDirectory.Exists(mFolder) and
+    (TDirectory.GetFiles(mFolder, TAtlasProfileStore.cPrefix + '*.json') <> nil) then
+  begin
+    Assert.Contains(FProject.Text('get_profile', '{"top":3}'), TAtlasProfileStore.cPrefix);
+  end
+  else
+  begin
+    Assert.Contains(FProject.Text('get_profile', '{"top":3}'), mFolder);
+  end;
 end;
 
 procedure TMcpBuildToolTests.BuildProjectNeedsModeAndIde;
 begin
   Assert.Contains(FProject.Error('build_project', '{"mode":"zaubern"}'), 'make');
-  Assert.IsNotEmpty(FProject.Error('build_project', '{"project":"Lauf.dproj"}'), 'keine IDE mit Atlas-Plugin');
+  Assert.Contains(FProject.Error('build_project', '{"project":"Lauf.dproj"}'), 'IDE mit Atlas-Plugin');
 end;
 
 procedure TMcpBuildToolTests.ExplainsMessageAtProjectLine;
@@ -121,7 +136,7 @@ begin
   FProject.WriteFile('luecken.json', TRuleGapReport.Json([mStored]));
   mText := FProject.Text('find_rule_gaps', '{"store":"luecken.json","format":"markdown"}');
   Assert.Contains(mText, 'E2010');
-  Assert.IsNotEmpty(FProject.Error('find_rule_gaps', '{}'));
+  Assert.Contains(FProject.Error('find_rule_gaps', '{}'), 'messages');
 end;
 
 procedure TMcpBuildToolTests.RuleOfProjectTrapCoversMessage;

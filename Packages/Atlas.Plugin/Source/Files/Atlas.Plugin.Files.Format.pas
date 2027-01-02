@@ -77,6 +77,20 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Language;
 
+const
+  cEncodingNames: array[TAtlasFileEncoding] of TAtlasUiText = (
+    (De: 'UTF-8 ohne BOM'; En: 'UTF-8 without BOM'),
+    (De: 'UTF-8 mit BOM'; En: 'UTF-8 with BOM'),
+    (De: 'ANSI'; En: 'ANSI'),
+    (De: 'UTF-16 LE'; En: 'UTF-16 LE'),
+    (De: 'UTF-16 BE'; En: 'UTF-16 BE'));
+  cLineBreakNames: array[TAtlasLineBreak] of TAtlasUiText = (
+    (De: 'ohne Zeilenende'; En: 'no line break'),
+    (De: 'CRLF'; En: 'CRLF'),
+    (De: 'LF'; En: 'LF'),
+    (De: 'CR'; En: 'CR'),
+    (De: 'gemischte Zeilenenden'; En: 'mixed line breaks'));
+
 { TAtlasFileFormat }
 
 class function TAtlasFileFormat.Create(AEncoding: TAtlasFileEncoding; ALineBreak: TAtlasLineBreak): TAtlasFileFormat;
@@ -266,27 +280,17 @@ begin
 end;
 
 class function TAtlasFileFormats.EncodingText(AEncoding: TAtlasFileEncoding): string;
-const
-  cNames: array[TAtlasFileEncoding] of TAtlasUiText = (
-    (De: 'UTF-8 ohne BOM'; En: 'UTF-8 without BOM'),
-    (De: 'UTF-8 mit BOM'; En: 'UTF-8 with BOM'),
-    (De: 'ANSI'; En: 'ANSI'),
-    (De: 'UTF-16 LE'; En: 'UTF-16 LE'),
-    (De: 'UTF-16 BE'; En: 'UTF-16 BE'));
 begin
-  Result := cNames[AEncoding].Text;
+  Result := cEncodingNames[AEncoding].Text;
 end;
 
 class function TAtlasFileFormats.LineBreakText(ALineBreak: TAtlasLineBreak): string;
-const
-  cNames: array[TAtlasLineBreak] of TAtlasUiText = (
-    (De: 'ohne Zeilenende'; En: 'no line break'),
-    (De: 'CRLF'; En: 'CRLF'),
-    (De: 'LF'; En: 'LF'),
-    (De: 'CR'; En: 'CR'),
-    (De: 'gemischte Zeilenenden'; En: 'mixed line breaks'));
 begin
-  Result := cNames[ALineBreak].Text;
+  Result := cLineBreakNames[ALineBreak].Text;
 end;
+
+initialization
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.Format.Encodings', cEncodingNames);
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.Format.LineBreaks', cLineBreakNames);
 
 end.

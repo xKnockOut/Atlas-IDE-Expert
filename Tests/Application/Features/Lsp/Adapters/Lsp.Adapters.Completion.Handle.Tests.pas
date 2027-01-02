@@ -114,6 +114,9 @@ type
     /// </summary>
     [Test]
     procedure UsesOffersUnitFilesOfDocument;
+    /// <summary>#4338: Was nur im Browsing-Pfad liegt (Hooks.UnitUsableFor), fehlt in der Liste.</summary>
+    [Test]
+    procedure UsesSkipsUnitsTheCompilerMisses;
     /// <summary>#4020: Im Rumpf kommen Namen aus Hooks.LibraryNamesFor zum Dokument dazu, mit uses-Eintrag.
     /// </summary>
     [Test]
@@ -1319,6 +1322,39 @@ begin
   mAnswer := Complete('unit Haupt;'#10'interface'#10'uses System.Net.Ht|'#10'implementation'#10'end.');
   try
     Assert.IsTrue(Labels(mAnswer).Contains('System.Net.HttpClient'), mAnswer.ToJSON);
+    Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspCompletionHandleTests.UsesSkipsUnitsTheCompilerMisses;
+var
+  mAnswer: TJSONObject;
+  mAskedUri: string;
+begin
+  mAskedUri := '';
+  FCompletion.Hooks.UnitFilesFor :=
+    function(const AUri: string): TArray<TUnitFileEntry>
+    begin
+      SetLength(Result, 1);
+      Result[0].UnitName := 'ToolsAPI';
+      Result[0].FileName := 'C:\BDS\source\ToolsAPI\ToolsAPI.pas';
+      Result[0].Library_ := True;
+    end;
+  FCompletion.Hooks.UnitUsableFor :=
+    function(const AUri: string): TUnitUsableFunc
+    begin
+      mAskedUri := AUri;
+      Result :=
+        function(const AUnitName: string): Boolean
+        begin
+          Result := False;
+        end;
+    end;
+  mAnswer := Complete('unit Haupt;'#10'interface'#10'uses Tools|'#10'implementation'#10'end.');
+  try
+    Assert.IsFalse(Labels(mAnswer).Contains('ToolsAPI'), Labels(mAnswer));
     Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
   finally
     mAnswer.Free;

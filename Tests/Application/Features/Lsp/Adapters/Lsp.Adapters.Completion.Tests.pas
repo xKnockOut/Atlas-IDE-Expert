@@ -90,6 +90,10 @@ type
     /// </summary>
     [Test]
     procedure OffersLibraryNamesWithUsesEdit;
+    /// <summary>#4338: Namen und Helfer aus Units, die der Compiler nicht findet, fehlen; gefragt wird je Unit einmal
+    /// und nur bei passenden Namen.</summary>
+    [Test]
+    procedure SkipsNamesFromUnitsTheCompilerMisses;
     /// <summary>#4020: An Typpositionen nur Typen aus dem Namensindex, und Index-Symbole gehen gleichnamigen
     /// Bibliotheksnamen vor.</summary>
     [Test]
@@ -1019,6 +1023,48 @@ begin
     mJson.Free;
   end;
 end;
+
+procedure TLspCompletionTests.SkipsNamesFromUnitsTheCompilerMisses;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mRequest: TCompletionRequest;
+  mItems: TCompletionItems;
+  mPostfix: TPostfixOptions;
+  mAsked: string;
+begin
+  mText := WithCode('  ShellEx');
+  mPostfix := TPostfixOptions.Default;
+  mPostfix.Enabled := False;
+  mAsked := '';
+  mTree := TPascalParser.Parse(mText);
+  mRequest := RequestOf(LookupOf(FResolver, FIndex, mTree, mText, nil), PositionOf(mText, '  ShellEx'));
+  try
+    mRequest.LibraryNames :=
+      function: TLibraryNames
+      begin
+        Result := TLibraryNameIndex.Snapshot([
+          LibraryUnit('Quelle', ['ShellExecute', 'ShellExecuteEx'],
+            [TIndexSymbolKind.Routine, TIndexSymbolKind.Routine]),
+          LibraryUnit('Winapi.ShellAPI', ['ShellExecuteW'], [TIndexSymbolKind.Routine]),
+          LibraryUnit('Andere', ['Rechne'], [TIndexSymbolKind.Routine])]);
+      end;
+    mRequest.UnitUsable :=
+      function(const AUnitName: string): Boolean
+      begin
+        mAsked := mAsked + AUnitName + ' ';
+        Result := AUnitName <> 'Quelle';
+      end;
+    mItems := TCompletionLists.Collect(mRequest, mPostfix, nil);
+  finally
+    mRequest.Free;
+    mTree.Free;
+  end;
+  Assert.AreEqual('ShellExecuteW', ItemNamed(mItems, 'ShellExecuteW').Name);
+  Assert.AreEqual('', ItemNamed(mItems, 'ShellExecute').Name);
+  Assert.AreEqual('Winapi.ShellAPI Quelle', Trim(mAsked));
+end;
+
 procedure TLspCompletionTests.OffersLibraryNamesWithUsesEdit;
 var
   mText: string;

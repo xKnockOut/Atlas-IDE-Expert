@@ -203,6 +203,7 @@ uses
   {$IFDEF MSWINDOWS}
   Winapi.Windows,
   {$ENDIF}
+  Atlas.Tests.VcsTools,
   Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
@@ -210,7 +211,6 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.VersionControl.Repository.Contract,
   Shell.Composition.Platform,
-  Core.VersionControlChanges,
   Atlas.Common.Configuration.Contract,
   Core.CommandLine,
   Shell.Linter,
@@ -566,7 +566,7 @@ begin
   Assert.IsFalse(TFile.Exists(mReport));
   Assert.AreEqual(3, TLinterShell.Hotspots(TCommandLineOptions.Parse(['--check', TPath.Combine(FFolder, 'Src'),
     '--hotspots', Path('hotspots.pdf')])));
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Shell.Linter.Tests');
   if mGit = '' then
   begin
     Exit;

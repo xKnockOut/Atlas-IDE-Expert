@@ -14,6 +14,9 @@
 ///   Öffnen mehrere Serverinstanzen dasselbe Projekt, schreibt nur die erste den
 ///   Cache; die anderen lesen ihn nur.
 /// - Ein Name je Projektschlüssel, gleich für LSP- und MCP-Modus (#62).
+/// - Ein Aufräumgang aus mehreren Schritten fragt jeden Cache eines anderen Prozesses nur einmal nach seiner Sperre
+///   (TIndexCacheLocks, #4338): Unter Linux wiederholt Free Pascal das Öffnen einer gesperrten Datei mehrmals mit
+///   Pause (gemessen 33 ms je Frage), und jeder laufende Atlas-Prozess hält mindestens eine.
 /// - Aufräumen auf eine Höchstgröße, älteste Caches zuerst; Caches im alten
 ///   Format (index-*.json direkt in der Wurzel) zählen mit und gehen zuerst.
 /// - Leeren auf Wunsch (Kommandozeile --clear-cache, Befehl „Index löschen“).
@@ -35,9 +38,25 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  System.Generics.Collections;
 
 type
+  /// <summary>Sperren der Caches während eines Aufräumgangs: Was einmal gesperrt war, gilt bis zu seinem Ende als
+  /// gesperrt. Nach freien Caches fragt jeder Schritt neu, denn das kostet nichts, und inzwischen kann ein anderer
+  /// Prozess sie geöffnet haben. Nicht threadsicher.</summary>
+  TIndexCacheLocks = class
+  private
+    /// <summary>Gesperrte Cache-Dateien (TPathKeys).</summary>
+    FLocked: TDictionary<string, Boolean>;
+  public
+    /// <summary>Noch nichts gefragt.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Wie TIndexCacheDirectory.IsLocked, für gesperrte Dateien nur beim ersten Mal.</summary>
+    function IsLocked(const ACacheFile: string): Boolean;
+  end;
+
   TIndexCacheDirectory = class
   public const
     /// <summary>Caches bis Format 11 direkt in der Wurzel.</summary>
@@ -109,16 +128,25 @@ type
     /// <summary>Wie oben mit mehreren eigenen Caches (Projekt und Bibliothek, #616).</summary>
     class function Cleanup(const ARoot: string; AMaxBytes: Int64; const AKeep: TArray<string>): Integer; overload;
       static;
+    /// <summary>Wie oben als Schritt eines Aufräumgangs mit den Sperren ALocks.</summary>
+    class function Cleanup(const ARoot: string; AMaxBytes: Int64; const AKeep: TArray<string>;
+      ALocks: TIndexCacheLocks): Integer; overload; static;
     /// <summary>Löscht verwaiste Caches (Herkunft gelöscht) und Build-Dateien gelöschter Projekte; AKeep
     /// (eigene Caches) und gesperrte bleiben. Liefert die Anzahl.</summary>
-    class function RemoveOrphans(const ARoot: string; const AKeep: TArray<string>): Integer; static;
+    class function RemoveOrphans(const ARoot: string; const AKeep: TArray<string>): Integer; overload; static;
+    /// <summary>Wie oben als Schritt eines Aufräumgangs mit den Sperren ALocks.</summary>
+    class function RemoveOrphans(const ARoot: string; const AKeep: TArray<string>; ALocks: TIndexCacheLocks): Integer;
+      overload; static;
     /// <summary>Schreibt die Herkunft (Projektdatei, sonst Arbeitsordner) neben ACacheFile, wenn sie sich
     /// ändert.</summary>
     class procedure WriteOrigin(const ACacheFile, AOrigin: string); static;
     /// <summary>Löscht Caches, die vor mehr als AMaxAgeDays Tagen zuletzt benutzt wurden (0 = keine); AKeep
     /// und gesperrte bleiben. Liefert die Anzahl.</summary>
     class function RemoveUnused(const ARoot: string; AMaxAgeDays: Integer; const AKeep: TArray<string>): Integer;
-      static;
+      overload; static;
+    /// <summary>Wie oben als Schritt eines Aufräumgangs mit den Sperren ALocks.</summary>
+    class function RemoveUnused(const ARoot: string; AMaxAgeDays: Integer; const AKeep: TArray<string>;
+      ALocks: TIndexCacheLocks): Integer; overload; static;
     /// <summary>Vermerkt die Benutzung von ACacheFile (benutzt.stamp).</summary>
     class procedure TouchUse(const ACacheFile: string); static;
     /// <summary>Letzte Benutzung: jüngerer Zeitpunkt von Cache und Marke.</summary>
@@ -144,13 +172,36 @@ uses
   System.IOUtils,
   System.StrUtils,
   System.JSON,
-  System.Generics.Collections,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.CacheHousekeeping;
+
+{ TIndexCacheLocks }
+
+constructor TIndexCacheLocks.Create;
+begin
+  inherited Create;
+  FLocked := TDictionary<string, Boolean>.Create;
+end;
+
+destructor TIndexCacheLocks.Destroy;
+begin
+  FLocked.Free;
+  inherited Destroy;
+end;
+
+function TIndexCacheLocks.IsLocked(const ACacheFile: string): Boolean;
+begin
+  Result := FLocked.ContainsKey(TPathKeys.KeyOf(ACacheFile));
+  if not Result and TIndexCacheDirectory.IsLocked(ACacheFile) then
+  begin
+    FLocked.Add(TPathKeys.KeyOf(ACacheFile), True);
+    Result := True;
+  end;
+end;
 
 { TIndexCacheDirectory }
 
@@ -423,7 +474,8 @@ begin
   end;
 end;
 
-function ListCaches(const ARoot: string): TArray<TCacheFileInfo>;
+/// <summary>Alle Caches unter ARoot mit Größe, letzter Benutzung und Sperre aus ALocks.</summary>
+function ListCaches(const ARoot: string; ALocks: TIndexCacheLocks): TArray<TCacheFileInfo>;
 var
   mFileName: string;
   mInfo: TCacheFileInfo;
@@ -434,7 +486,7 @@ begin
     mInfo.FileName := mFileName;
     mInfo.Size := TFile.GetSize(mFileName);
     mInfo.LastWrite := TIndexCacheDirectory.LastUse(mFileName);
-    mInfo.Locked := TIndexCacheDirectory.IsLocked(mFileName);
+    mInfo.Locked := ALocks.IsLocked(mFileName);
     Result := Result + [mInfo];
   end;
 end;
@@ -478,10 +530,23 @@ end;
 class function TIndexCacheDirectory.Cleanup(const ARoot: string; AMaxBytes: Int64;
   const AKeep: TArray<string>): Integer;
 var
+  mLocks: TIndexCacheLocks;
+begin
+  mLocks := TIndexCacheLocks.Create;
+  try
+    Result := Cleanup(ARoot, AMaxBytes, AKeep, mLocks);
+  finally
+    mLocks.Free;
+  end;
+end;
+
+class function TIndexCacheDirectory.Cleanup(const ARoot: string; AMaxBytes: Int64; const AKeep: TArray<string>;
+  ALocks: TIndexCacheLocks): Integer;
+var
   mFileName: string;
 begin
   Result := 0;
-  for mFileName in TIndexCacheHousekeeping.SelectForRemoval(ListCaches(ARoot), AMaxBytes, AKeep) do
+  for mFileName in TIndexCacheHousekeeping.SelectForRemoval(ListCaches(ARoot, ALocks), AMaxBytes, AKeep) do
   begin
     if RemoveCache(mFileName) then
     begin
@@ -598,6 +663,19 @@ end;
 class function TIndexCacheDirectory.RemoveUnused(const ARoot: string; AMaxAgeDays: Integer;
   const AKeep: TArray<string>): Integer;
 var
+  mLocks: TIndexCacheLocks;
+begin
+  mLocks := TIndexCacheLocks.Create;
+  try
+    Result := RemoveUnused(ARoot, AMaxAgeDays, AKeep, mLocks);
+  finally
+    mLocks.Free;
+  end;
+end;
+
+class function TIndexCacheDirectory.RemoveUnused(const ARoot: string; AMaxAgeDays: Integer;
+  const AKeep: TArray<string>; ALocks: TIndexCacheLocks): Integer;
+var
   mFileName: string;
 begin
   Result := 0;
@@ -605,7 +683,7 @@ begin
   begin
     Exit;
   end;
-  for mFileName in TIndexCacheHousekeeping.SelectUnused(ListCaches(ARoot), AKeep, Now, AMaxAgeDays) do
+  for mFileName in TIndexCacheHousekeeping.SelectUnused(ListCaches(ARoot, ALocks), AKeep, Now, AMaxAgeDays) do
   begin
     if RemoveCache(mFileName) then
     begin
@@ -724,6 +802,19 @@ end;
 
 class function TIndexCacheDirectory.RemoveOrphans(const ARoot: string; const AKeep: TArray<string>): Integer;
 var
+  mLocks: TIndexCacheLocks;
+begin
+  mLocks := TIndexCacheLocks.Create;
+  try
+    Result := RemoveOrphans(ARoot, AKeep, mLocks);
+  finally
+    mLocks.Free;
+  end;
+end;
+
+class function TIndexCacheDirectory.RemoveOrphans(const ARoot: string; const AKeep: TArray<string>;
+  ALocks: TIndexCacheLocks): Integer;
+var
   mFileName: string;
   mInfos: TList<TCacheFileInfo>;
   mInfo: TCacheFileInfo;
@@ -736,7 +827,7 @@ begin
     begin
       mInfo := Default(TCacheFileInfo);
       mInfo.FileName := mFileName;
-      mInfo.Locked := IsLocked(mFileName);
+      mInfo.Locked := ALocks.IsLocked(mFileName);
       if IsLegacyCache(ARoot, mFileName) then
       begin
         // Format bis 11: liest keine Version mehr.
@@ -772,13 +863,12 @@ end;
 
 class function TIndexCacheDirectory.Clear(const ARoot: string): Integer;
 var
-  mInfo: TCacheFileInfo;
   mFileName: string;
 begin
   Result := 0;
-  for mInfo in ListCaches(ARoot) do
+  for mFileName in CacheFiles(ARoot) do
   begin
-    if not mInfo.Locked and RemoveCache(mInfo.FileName) then
+    if not IsLocked(mFileName) and RemoveCache(mFileName) then
     begin
       Inc(Result);
     end;

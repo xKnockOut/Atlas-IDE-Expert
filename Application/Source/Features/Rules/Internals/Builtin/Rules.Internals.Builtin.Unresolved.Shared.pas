@@ -326,4 +326,7 @@ begin
   TArray.Sort<string>(Result);
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Unresolved.Shared', cTexts);
+
 end.

@@ -67,11 +67,11 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Shell.Composition.Platform,
-  Core.VersionControlChanges,
   Core.VersionControl.TestSupport;
 
 const
@@ -106,7 +106,7 @@ const
 constructor TMergeRiskRepository.Create;
 begin
   inherited Create;
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  FGit := TNeededVcsTools.Git('Core.MergeRisks.TestSupport');
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasMergeRisks-' + TGUID.NewGuid.ToString.Substring(1, 8));
   TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Src'));
 end;

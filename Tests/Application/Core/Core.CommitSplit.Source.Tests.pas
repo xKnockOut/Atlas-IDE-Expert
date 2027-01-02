@@ -101,6 +101,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
@@ -132,7 +133,7 @@ function TCommitSplitSourceTests.CommitFiles: Boolean;
 var
   mGit: string;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.CommitSplit.Source.Tests');
   Result := mGit <> '';
   if not Result then
   begin
@@ -314,7 +315,7 @@ begin
     Exit;
   end;
   mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.CommitSplit.Source.Tests');
   ForceDirectories(FRepository);
   InitGit(mRunner, mGit, FRepository, 'Atlas Test');
   TFile.WriteAllText(TPath.Combine(FRepository, 'Teil.pas'), 'unit Teil;'#10);
@@ -419,7 +420,7 @@ var
   mRunner: IAtlasVcsRunner;
   mFile: Integer;
 begin
-  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  mSvn := TNeededVcsTools.Svn('Core.CommitSplit.Source.Tests');
   if SvnAdminOf(mSvn) = '' then
   begin
     Exit;
@@ -551,7 +552,7 @@ var
   end;
 
 begin
-  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  mSvn := TNeededVcsTools.Svn('Core.CommitSplit.Source.Tests');
   if SvnAdminOf(mSvn) = '' then
   begin
     Exit;
@@ -637,7 +638,7 @@ var
   mRunner: IAtlasVcsRunner;
   mCommit: TArray<string>;
 begin
-  mSvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
+  mSvn := TNeededVcsTools.Svn('Core.CommitSplit.Source.Tests');
   if SvnAdminOf(mSvn) = '' then
   begin
     Exit;

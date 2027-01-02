@@ -339,4 +339,7 @@ begin
   Result := TJsonBuild.TextAndFree(JsonObject(AReport));
 end;
 
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Projects.UnitSources.Report', cTexts);
+
 end.

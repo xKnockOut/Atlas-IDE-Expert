@@ -221,4 +221,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Shell.Composition.LeakSetup', cTexts);
+
 end.

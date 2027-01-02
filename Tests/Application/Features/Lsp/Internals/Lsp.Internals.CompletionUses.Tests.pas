@@ -21,6 +21,8 @@ type
     FResolver: TNameResolver;
     // Unit-Dateien der Pfade (#4019); nil = keine Quelle.
     FUnitFiles: TArray<TUnitFileEntry>;
+    /// <summary>TCompletionRequest.UnitUsable; nil = jede Unit.</summary>
+    FUsable: TUnitUsableFunc;
     function ItemsAt(const AText, AMarker: string): TCompletionItems; overload;
     function ItemsAt(const AText, AMarker: string; AUsesDetails: Boolean): TCompletionItems; overload;
     procedure AddUnit(const AText, AFileName: string; ALibrary: Boolean);
@@ -65,6 +67,10 @@ type
     procedure FileUnitsJoinIndexUnitsWithoutDuplicates;
     [Test]
     procedure FileUnitsSkipUsedAndOwnUnits;
+    /// <summary>#4338: Bibliotheks-Units, die der Compiler nicht findet, fehlen in der Liste, aus Dateien wie aus dem
+    /// Index; nach Units, die nicht zum Getippten passen, und nach denen des Projekts wird nicht gefragt.</summary>
+    [Test]
+    procedure SkipsUnitsTheCompilerMisses;
     /// <summary>System und SysInit bindet der Compiler immer ein; als Einträge in uses taugen sie nicht.</summary>
     [Test]
     procedure ImplicitUnitsAreNotOffered;
@@ -85,6 +91,7 @@ implementation
 uses
   Lsp.Internals.Completion.Lists,
   System.SysUtils,
+  System.Classes,
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
@@ -145,6 +152,7 @@ begin
     mSettings := TCompletionSettings.Default;
     mSettings.UsesDetails := AUsesDetails;
     mRequest.Settings := mSettings;
+    mRequest.UnitUsable := FUsable;
     Result := TCompletionLists.Collect(mRequest, TPostfixOptions.Default, nil);
   finally
     mRequest.Free;
@@ -201,6 +209,30 @@ begin
   FResolver.Free;
   FIndex := nil;
   FUnitFiles := nil;
+  FUsable := nil;
+end;
+
+procedure TCompletionUsesTests.SkipsUnitsTheCompilerMisses;
+var
+  mAsked: TStringList;
+begin
+  AddFile('Generator.Quelle', 'C:\BDS\source\Generator.Quelle.pas', True);
+  mAsked := TStringList.Create;
+  try
+    FUsable :=
+      function(const AUnitName: string): Boolean
+      begin
+        mAsked.Add(AUnitName);
+        Result := AUnitName.StartsWith('System.');
+      end;
+    Assert.AreEqual('uGeneratorBeleg System.Generics.Defaults System.Generics.Collections',
+      ItemNames(ItemsAt(cUnitHaupt, 'Gener')));
+    Assert.IsTrue(mAsked.IndexOf('System.Classes') < 0, 'passt nicht zum Getippten');
+    Assert.IsTrue(mAsked.IndexOf('uGeneratorBeleg') < 0, 'Unit des Projekts');
+  finally
+    FUsable := nil;
+    mAsked.Free;
+  end;
 end;
 
 procedure TCompletionUsesTests.GenerShowsGenericsUnitsGroupedAndSkipsUsedUnit;

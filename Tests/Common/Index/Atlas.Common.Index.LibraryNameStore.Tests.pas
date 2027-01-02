@@ -50,10 +50,27 @@ type
     /// <summary>Ohne Freigabe startet eine Anfrage keinen Aufbau.</summary>
     [Test]
     procedure NoBuildUntilAllowed;
-    /// <summary>Nach einer Ausnahme im Aufbau versucht es keine Anfrage noch einmal, bis Forget kommt; das Protokoll
-    /// nennt den Fehler einmal.</summary>
+    /// <summary>Nach einer Ausnahme im Aufbau versucht es vor Ablauf von RetryMs keine Anfrage noch einmal, bis Forget
+    /// kommt; das Protokoll nennt den Fehler einmal.</summary>
     [Test]
     procedure FailedBuildIsNotRepeatedUntilForget;
+    /// <summary>#4338: Nach RetryMs versucht es die nächste Anfrage noch einmal.</summary>
+    [Test]
+    procedure FailedBuildIsRepeatedAfterDelay;
+    /// <summary>#4338: Scheitert eine Unit mit einer Ausnahme, stehen die Namen der übrigen im Namensindex; nach
+    /// RetryMs kommt sie dazu.</summary>
+    [Test]
+    procedure FailedUnitIsReadLater;
+    /// <summary>#4338: Refresh liest geänderte Units bei gleicher Dateiliste, Current nicht.</summary>
+    [Test]
+    procedure RefreshReadsChangedUnits;
+    /// <summary>#4338: Zwei Symbolsätze im Wechsel bauen je einmal auf, auch wenn die Anfragen während des Aufbaus
+    /// kommen.</summary>
+    [Test]
+    procedure PlatformsKeepTheirOwnState;
+    /// <summary>Nach Forget liest jeder Symbolsatz neu, nicht nur der erste.</summary>
+    [Test]
+    procedure ForgetAppliesToEveryPlatform;
     /// <summary>Eine andere Dateiliste während eines Aufbaus bricht ihn ab; danach gilt nur der Stand der neuen
     /// Liste.</summary>
     [Test]
@@ -162,6 +179,7 @@ begin
       end;
       Result := True;
     end;
+  Result.RetryMs := TLibraryNameStore.cRetryMs;
   Result.Log :=
     procedure(const AMessage: string)
     begin
@@ -302,11 +320,20 @@ begin
   mSetup.Io.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      if mBroken and AFileName.EndsWith('.pas') then
+      if mBroken and (AFileName = cCacheFile) then
       begin
         raise EInOutError.Create('Datenträger fehlt');
       end;
       Result := mReadText(AFileName, AText);
+    end;
+  mSetup.WriteText :=
+    function(const AFileName, AText: string): Boolean
+    begin
+      if mBroken then
+      begin
+        raise EInOutError.Create('Datenträger fehlt');
+      end;
+      Result := True;
     end;
   mSetup.Log :=
     procedure(const AMessage: string)
@@ -328,6 +355,160 @@ begin
     mBroken := False;
     mStore.Forget;
     Assert.AreEqual(4, Integer(Length(Built(mStore, mFiles).Entries)));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.FailedBuildIsRepeatedAfterDelay;
+var
+  mStore: TLibraryNameStore;
+  mSetup: TLibraryNameStoreSetup;
+  mFiles: TArray<TLibraryNameFile>;
+  mReadText: TDocumentReadText;
+  mBroken: Boolean;
+begin
+  mFiles := AddUnits(2, 1);
+  mBroken := True;
+  mSetup := SetupOf;
+  mSetup.RetryMs := 0;
+  mReadText := mSetup.Io.ReadText;
+  mSetup.Io.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      if mBroken and (AFileName = cCacheFile) then
+      begin
+        raise EInOutError.Create('Datenträger fehlt');
+      end;
+      Result := mReadText(AFileName, AText);
+    end;
+  mStore := TLibraryNameStore.Create(mSetup);
+  try
+    mStore.Current(SourceOf(mFiles), True);
+    mStore.WaitIdle;
+    Assert.AreEqual(0, mStore.Builds, 'gescheitert');
+    mBroken := False;
+    Assert.AreEqual(4, Integer(Length(Built(mStore, mFiles).Entries)));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.FailedUnitIsReadLater;
+var
+  mStore: TLibraryNameStore;
+  mSetup: TLibraryNameStoreSetup;
+  mFiles: TArray<TLibraryNameFile>;
+  mReadText: TDocumentReadText;
+  mBroken: Boolean;
+begin
+  mFiles := AddUnits(3, 1);
+  mBroken := True;
+  mSetup := SetupOf;
+  mSetup.RetryMs := 0;
+  mReadText := mSetup.Io.ReadText;
+  mSetup.Io.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      if mBroken and AFileName.EndsWith('L0001.pas') then
+      begin
+        raise EInOutError.Create('gesperrt');
+      end;
+      Result := mReadText(AFileName, AText);
+    end;
+  mStore := TLibraryNameStore.Create(mSetup);
+  try
+    mStore.Current(SourceOf(mFiles), True);
+    mStore.WaitIdle;
+    Assert.AreEqual(4, Integer(Length(mStore.Current(SourceOf(mFiles), False).Entries)), 'ohne L0001');
+    mBroken := False;
+    FSourceReads := 0;
+    Assert.AreEqual(6, Integer(Length(Built(mStore, mFiles).Entries)), 'mit L0001');
+    Assert.AreEqual(1, FSourceReads, 'nur die gescheiterte');
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.RefreshReadsChangedUnits;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+begin
+  mFiles := AddUnits(3, 1);
+  mStore := TLibraryNameStore.Create(SetupOf);
+  try
+    Built(mStore, mFiles);
+    FSourceReads := 0;
+    FFiles.AddOrSetValue(mFiles[1].FileName, 'unit L0001; interface type TNeu = class end; implementation end.');
+    Built(mStore, mFiles);
+    Assert.AreEqual(0, FSourceReads, 'Anfragen lesen bei gleicher Liste nichts');
+    mStore.Refresh(SourceOf(mFiles));
+    mStore.WaitIdle;
+    Assert.AreEqual(1, FSourceReads);
+    Assert.AreEqual('TNeu', mStore.Current(SourceOf(mFiles), True).Units[1].Names[0].Name);
+    Assert.AreEqual(2, mStore.Builds);
+  finally
+    mStore.Free;
+  end;
+end;
+
+/// <summary>AFiles mit dem Symbol ADefine und eigener Cache-Datei.</summary>
+function PlatformSource(const AFiles: TArray<TLibraryNameFile>; const ADefine: string): TLibraryNameSource;
+begin
+  Result := SourceOf(AFiles);
+  Result.Defines := TArray<string>.Create(ADefine);
+  Result.CacheFile := 'C:\Cache\' + ADefine + '.atlasnames';
+end;
+
+procedure TLibraryNameStoreTests.PlatformsKeepTheirOwnState;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+  mReading, mGate: TEvent;
+  mRound: Integer;
+begin
+  mFiles := AddUnits(2, 1);
+  mStore := nil;
+  mReading := TEvent.Create(nil, True, False, '');
+  mGate := TEvent.Create(nil, True, False, '');
+  try
+    mStore := TLibraryNameStore.Create(HeldSetup(mReading, mGate));
+    mStore.Current(PlatformSource(mFiles, 'WIN32'), True);
+    Assert.IsTrue(mReading.WaitFor(cGateMs) = wrSignaled, 'Aufbau läuft');
+    mStore.Current(PlatformSource(mFiles, 'WIN64'), True);
+    mGate.SetEvent;
+    mStore.WaitIdle;
+    Assert.AreEqual(1, mStore.Builds, 'Win64 bricht den Aufbau für Win32 nicht ab');
+    for mRound := 1 to 3 do
+    begin
+      Built(mStore, PlatformSource(mFiles, 'WIN32'));
+      Built(mStore, PlatformSource(mFiles, 'WIN64'));
+    end;
+    Assert.AreEqual(2, mStore.Builds, 'je Symbolsatz ein Aufbau');
+  finally
+    mGate.SetEvent;
+    mStore.Free;
+    mGate.Free;
+    mReading.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.ForgetAppliesToEveryPlatform;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+begin
+  mFiles := AddUnits(2, 1);
+  mStore := TLibraryNameStore.Create(SetupOf);
+  try
+    Built(mStore, PlatformSource(mFiles, 'WIN32'));
+    Built(mStore, PlatformSource(mFiles, 'WIN64'));
+    FSourceReads := 0;
+    mStore.Forget;
+    Built(mStore, PlatformSource(mFiles, 'WIN32'));
+    Built(mStore, PlatformSource(mFiles, 'WIN64'));
+    Assert.AreEqual(4, FSourceReads);
   finally
     mStore.Free;
   end;

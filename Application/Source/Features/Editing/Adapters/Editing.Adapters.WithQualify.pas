@@ -178,4 +178,7 @@ begin
   Result := TWithQualify.Qualify(ATree, AText, AExpression, AOffset, Lookup(AResolver, ATree, AFileName));
 end;
 
+initialization
+  TAtlasTextTables.Add('Editing.Adapters.WithQualify', cTexts);
+
 end.

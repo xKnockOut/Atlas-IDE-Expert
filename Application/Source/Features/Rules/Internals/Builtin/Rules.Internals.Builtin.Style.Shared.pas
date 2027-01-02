@@ -112,4 +112,7 @@ begin
   Result := -1;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Style.Shared', cTexts);
+
 end.

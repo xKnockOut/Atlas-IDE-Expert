@@ -377,6 +377,10 @@ begin
     end;
     mRequest.UnitFiles := UnitFilesOf(FHooks.UnitFilesFor, AUri);
     mRequest.LibraryNames := LibraryNamesOf(FHooks.LibraryNamesFor, AUri);
+    if Assigned(FHooks.UnitUsableFor) then
+    begin
+      mRequest.UnitUsable := FHooks.UnitUsableFor(AUri);
+    end;
     mTrigger := '';
     if AParams <> nil then
     begin

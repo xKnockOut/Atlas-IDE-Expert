@@ -89,12 +89,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControl.TestSupport,
-  Core.VersionControlChanges,
   Shell.Composition.Platform;
 
 const
@@ -161,7 +161,7 @@ end;
 
 procedure TAtlasVcsRealGitTests.Setup;
 begin
-  FGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  FGit := TNeededVcsTools.Git('Atlas.VersionControl.Repository.Providers.RealGit.Tests');
   if FGit = '' then
   begin
     Exit;

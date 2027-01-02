@@ -14,6 +14,12 @@
 ///   Dateien unter .git (auch Submodul und Worktree); git selbst startet hier nie.
 /// - Die Wurzel des eigenen Repositorys ist keine Bibliothek: Ein eigener Commit ändert den Stand nicht. Liegen die
 ///   Projekte in verschiedenen Repositorys, ist jedes für die anderen eine.
+/// - Programme ohne eigenen Arbeitsbereich (#4338): Jede .dproj wertet der Stand so aus wie die Stückliste (Release und
+///   Win32, wenn es sie gibt) und nimmt ihre Suchpfade und die Ordner ihrer Units dazu. Eine Datei, die sich nicht
+///   auswerten lässt, zählt nur mit ihrem Inhalt; aus ihr entsteht auch keine Stückliste.
+/// - Die Map-Datei neben der exe (#4338) sagt, welche Units gelinkt sind. Die Stückliste nimmt sie nur, wenn keine
+///   Quelldatei jünger ist; deshalb zählen ihr Inhalt und die Namen der Quelldateien, die jünger sind. Nur hier
+///   entscheidet der Zeitstempel, und nur bei Projekten mit Map-Datei.
 /// </remarks>
 unit Core.FindingsCache.Libraries;
 
@@ -47,6 +53,11 @@ type
     FOwnRoots: TDictionary<string, Boolean>;
     /// <summary>Ordner → Kennzeichen, je Ordner einmal gelesen.</summary>
     FMarks: TDictionary<string, TMarks>;
+    /// <summary>Projektdateien (.dproj), deren Programme eine Stückliste haben können.</summary>
+    FProjects: TDictionary<string, Boolean>;
+    /// <summary>Quelldateien der Projekte, für das Alter der Map-Dateien.</summary>
+    FSources: TDictionary<string, Boolean>;
+    FVariables: TArray<TPair<string, string>>;
     FCheckpoint: TProc;
     /// <summary>Kennzeichen des Ordners AFolder.</summary>
     function MarksOf(const AFolder: string): TMarks;
@@ -55,6 +66,11 @@ type
     /// <summary>Nimmt den Bibliotheksordner zu AFolder in AFound auf, gesehen vom eigenen Projekt AOwnRoot aus. ASeen:
     /// Ordner, von denen aus schon gesucht wurde.</summary>
     procedure FindFrom(const AFolder, AOwnRoot: string; ASeen, AFound: TDictionary<string, Boolean>);
+    /// <summary>Wertet die Projektdateien aus: nimmt ihre Suchpfade und die Ordner ihrer Units auf und den Stand ihrer
+    /// Map-Dateien in ALines.</summary>
+    procedure AddProjects(ALines: TStrings);
+    /// <summary>Stand der Map-Datei AMapFile in ALines; ohne Datei nichts.</summary>
+    procedure AddMap(const AMapFile: string; ALines: TStrings);
     /// <summary>Stand des Bibliotheksordners AFolder: Kennzeichen, Lizenztexte und Git-Stand.</summary>
     procedure AddLines(const AFolder: string; ALines: TStrings);
     /// <summary>Ausgecheckter Commit und Tags der Arbeitskopie in AFolder.</summary>
@@ -70,8 +86,15 @@ type
     procedure AddFolder(const AFolder: string);
     /// <summary>Nimmt den Ordner AFolder eines geprüften Projekts auf: Sein Repository ist eigener Code.</summary>
     procedure AddOwnFolder(const AFolder: string);
-    /// <summary>Stand aller Bibliotheken als Zeilen, unabhängig von der Reihenfolge der Ordner; leer ohne Bibliothek
-    /// oder ohne eigenes Projekt.</summary>
+    /// <summary>Nimmt das Projekt AProjectFile auf (absolut; '' und fehlende Dateien zählen nicht): seine Suchpfade,
+    /// die Ordner seiner Units und die Map-Datei neben seiner exe.</summary>
+    procedure AddProject(const AProjectFile: string);
+    /// <summary>Nimmt die Quelldatei AFileName auf: Ist sie jünger als eine Map-Datei, gilt diese nicht.</summary>
+    procedure AddSource(const AFileName: string);
+    /// <summary>Variablen für die Auswertung der Projekte aus AddProject; die zuerst genannten gelten.</summary>
+    procedure AddVariables(const AVariables: TArray<TPair<string, string>>);
+    /// <summary>Stand aller Bibliotheken und Map-Dateien als Zeilen, unabhängig von der Reihenfolge der Ordner; leer
+    /// ohne Bibliothek und Map-Datei oder ohne eigenes Projekt.</summary>
     function Lines: TArray<string>;
     /// <summary>Wird vor jedem Ordner gerufen, dessen Kennzeichen gelesen werden, und darf mit EAbort abbrechen; nil =
     /// nie.</summary>
@@ -84,8 +107,12 @@ uses
   System.StrUtils,
   Atlas.Text.Files,
   Atlas.Text.PathKeys,
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Sbom.Roots;
+  Atlas.Common.Sbom.Root,
+  Atlas.Common.Sbom.Roots,
+  Core.Sbom;
 
 const
   /// <summary>Ordner bzw. Dateien einer Arbeitskopie.</summary>
@@ -101,6 +128,7 @@ const
   cMaxLevels = 8;
   cGitFolderPrefix = 'gitdir:';
   cReferencePrefix = 'ref:';
+  cMapExtension = '.map';
 
 /// <summary>True, wenn der Dateiname AName mit einem Eintrag aus cLicensePrefixes beginnt.</summary>
 function IsLicense(const AName: string): Boolean;
@@ -134,6 +162,43 @@ begin
   end;
 end;
 
+/// <summary>Wertet AFileName mit AVariables so aus wie die Stückliste ohne Angaben; False, wenn die Datei fehlt oder
+/// sich nicht auswerten lässt.</summary>
+function TryLoad(const AFileName: string; const AVariables: TArray<TPair<string, string>>;
+  out AProject: TProjectInfo): Boolean;
+var
+  mOptions: TDprojOptions;
+begin
+  Result := False;
+  AProject := Default(TProjectInfo);
+  if not FileExists(AFileName) then
+  begin
+    Exit;
+  end;
+  mOptions := Default(TDprojOptions);
+  mOptions.Variables := AVariables;
+  mOptions.FileExists :=
+    function(AName: string): Boolean
+    begin
+      Result := FileExists(AName);
+    end;
+  try
+    AProject := TDprojReader.Load(AFileName, mOptions, nil);
+    TCoreSbom.DefaultTarget(AProject, mOptions.Config, mOptions.Platform);
+    if (mOptions.Config <> '') or (mOptions.Platform <> '') then
+    begin
+      AProject := TDprojReader.Load(AFileName, mOptions, nil);
+    end;
+    Result := True;
+  except
+    // Ungültiges XML oder gerade gesperrt: Auch die Stückliste kommt nicht zustande.
+    on EProjectError do
+      Result := False;
+    on EStreamError do
+      Result := False;
+  end;
+end;
+
 { TCoreFindingsLibraries }
 
 constructor TCoreFindingsLibraries.Create(const AStamps: ICoreContentStamps);
@@ -143,10 +208,14 @@ begin
   FFolders := TDictionary<string, Boolean>.Create;
   FOwnRoots := TDictionary<string, Boolean>.Create;
   FMarks := TDictionary<string, TMarks>.Create;
+  FProjects := TDictionary<string, Boolean>.Create;
+  FSources := TDictionary<string, Boolean>.Create;
 end;
 
 destructor TCoreFindingsLibraries.Destroy;
 begin
+  FSources.Free;
+  FProjects.Free;
   FMarks.Free;
   FOwnRoots.Free;
   FFolders.Free;
@@ -166,6 +235,76 @@ begin
   if AFolder <> '' then
   begin
     FOwnRoots.AddOrSetValue(RepositoryOf(TProjectPaths.Normalize(AFolder)), True);
+  end;
+end;
+
+procedure TCoreFindingsLibraries.AddProject(const AProjectFile: string);
+begin
+  if AProjectFile <> '' then
+  begin
+    FProjects.AddOrSetValue(TProjectPaths.Normalize(AProjectFile), True);
+  end;
+end;
+
+procedure TCoreFindingsLibraries.AddSource(const AFileName: string);
+begin
+  FSources.AddOrSetValue(AFileName, True);
+end;
+
+procedure TCoreFindingsLibraries.AddVariables(const AVariables: TArray<TPair<string, string>>);
+begin
+  if Length(FVariables) = 0 then
+  begin
+    FVariables := AVariables;
+  end;
+end;
+
+procedure TCoreFindingsLibraries.AddMap(const AMapFile: string; ALines: TStrings);
+var
+  mStamp, mSource: string;
+  mMapTime, mTime: TDateTime;
+begin
+  mStamp := FStamps.StampOf(AMapFile);
+  if mStamp = '' then
+  begin
+    Exit;
+  end;
+  ALines.Add(AMapFile + '|' + mStamp);
+  TTextFiles.LastWriteUtc(AMapFile, mMapTime);
+  for mSource in FSources.Keys do
+  begin
+    if TTextFiles.LastWriteUtc(mSource, mTime) and (mTime > mMapTime) then
+    begin
+      ALines.Add(AMapFile + '|' + mSource);
+    end;
+  end;
+end;
+
+procedure TCoreFindingsLibraries.AddProjects(ALines: TStrings);
+var
+  mFile, mFolder: string;
+  mProject: TProjectInfo;
+  mUnit: TProjectUnit;
+begin
+  for mFile in FProjects.Keys do
+  begin
+    if Assigned(FCheckpoint) then
+    begin
+      FCheckpoint();
+    end;
+    if not TryLoad(mFile, FVariables, mProject) then
+    begin
+      Continue;
+    end;
+    for mFolder in mProject.SearchPaths do
+    begin
+      AddFolder(mFolder);
+    end;
+    for mUnit in mProject.Units do
+    begin
+      AddFolder(TProjectPaths.DirectoryOf(mUnit.FileName));
+    end;
+    AddMap(TProjectPaths.Combine(TSbom.OutputFolder(mProject), TProjectPaths.BaseName(mFile) + cMapExtension), ALines);
   end;
 end;
 
@@ -345,6 +484,10 @@ begin
   mFound := TDictionary<string, Boolean>.Create;
   mLines := TStringList.Create;
   try
+    if FOwnRoots.Count > 0 then
+    begin
+      AddProjects(mLines);
+    end;
     for mOwnRoot in FOwnRoots.Keys do
     begin
       mSeen := TDictionary<string, Boolean>.Create;

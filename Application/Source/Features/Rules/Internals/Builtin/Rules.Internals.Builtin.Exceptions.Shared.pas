@@ -423,4 +423,7 @@ begin
   Result := AHandler.Name <> '';
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Exceptions.Shared', cTexts);
+
 end.

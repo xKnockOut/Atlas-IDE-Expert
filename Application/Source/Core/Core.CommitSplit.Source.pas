@@ -658,4 +658,7 @@ begin
   Result.Stamp := StampOf(mTexts, mStaged, Result.StagedStamp);
 end;
 
+initialization
+  TAtlasTextTables.Add('Core.CommitSplit.Source', cTexts);
+
 end.

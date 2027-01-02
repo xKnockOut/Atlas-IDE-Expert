@@ -83,6 +83,12 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Localization.Language;
 
+const
+  cTexts: array[TAtlasReloadAction] of TAtlasUiText = (
+    (De: 'neu laden'; En: 'reload'),
+    (De: 'ungespeicherte Änderungen, behalten'; En: 'unsaved changes, kept'),
+    (De: 'gelöscht'; En: 'deleted'));
+
 { TAtlasObservedFile }
 
 class function TAtlasObservedFile.Create(const AFileName: string; AExists: Boolean; AStamp: Int64;
@@ -215,11 +221,6 @@ begin
 end;
 
 class function TAtlasExternalChanges.ActionText(AAction: TAtlasReloadAction): string;
-const
-  cTexts: array[TAtlasReloadAction] of TAtlasUiText = (
-    (De: 'neu laden'; En: 'reload'),
-    (De: 'ungespeicherte Änderungen, behalten'; En: 'unsaved changes, kept'),
-    (De: 'gelöscht'; En: 'deleted'));
 begin
   Result := cTexts[AAction].Text;
 end;
@@ -244,5 +245,8 @@ begin
   end;
   SetLength(Result, mCount);
 end;
+
+initialization
+  TAtlasTextLanguage.AddTable('Atlas.Plugin.Files.ExternalChanges', cTexts);
 
 end.

@@ -35,6 +35,9 @@ type
     /// <summary>Höchstens zehn Units je Name aus dem Namensindex, RTL und VCL zuerst (#4020).</summary>
     [Test]
     procedure LimitsUnitsFromLibraryNames;
+    /// <summary>#4338: Units, die der Compiler nicht findet, schlägt „Unit einbinden“ nicht vor.</summary>
+    [Test]
+    procedure SkipsUnitsTheCompilerMisses;
     /// <summary>Nach Herkunft gliedern (#2794) nur, wenn sortiert wird; die Gruppe folgt dem Fundort der Datei.
     /// </summary>
     [Test]
@@ -48,6 +51,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.LibraryNames,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.Contract;
@@ -151,6 +155,32 @@ begin
   end;
   mUnits[12] := LibraryUnit('System.Laden', TArray<string>.Create('Laden'));
   Assert.AreEqual('System.Laden F0 F1 F2 F3 F4 F5 F6 F7 F8', Suggested(LibraryServices(mUnits), 'Laden'));
+end;
+
+procedure TCoreUsesContextTests.SkipsUnitsTheCompilerMisses;
+var
+  mServices: TCoreUsesContextServices;
+  mUnit: TUnitIndex;
+begin
+  mServices := LibraryServices(TArray<TLibraryNameUnit>.Create(
+    LibraryUnit('ToolsAPI', TArray<string>.Create('ShellExecute')),
+    LibraryUnit('Winapi.ShellAPI', TArray<string>.Create('ShellExecute'))));
+  mUnit := TIndexExtractor.ExtractText('unit Quelle; interface procedure Geladen; implementation end.',
+    'C:\BDS\source\Quelle.pas', nil);
+  mUnit.Library_ := True;
+  mServices.Index.AddUnit(mUnit);
+  mServices.UnitUsableFor :=
+    function(const AUri: string): TUnitUsableFunc
+    begin
+      Result :=
+        function(const AUnitName: string): Boolean
+        begin
+          Result := AUnitName = 'Winapi.ShellAPI';
+        end;
+    end;
+  Assert.AreEqual('Winapi.ShellAPI', Suggested(mServices, 'ShellExecute'), 'Namensindex');
+  Assert.AreEqual('', Suggested(mServices, 'Geladen'), 'Index');
+  Assert.AreEqual('Bekannt', Suggested(mServices, 'Vorhanden'), 'Projekt-Unit ohne Prüfung');
 end;
 
 procedure TCoreUsesContextTests.EmptyWithoutWorkspace;

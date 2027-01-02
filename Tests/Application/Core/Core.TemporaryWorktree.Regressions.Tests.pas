@@ -54,10 +54,10 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Tests.VcsTools,
   Atlas.Tests.FakeGit,
   Core.CheckCi,
   Core.TemporaryWorktree,
-  Core.VersionControlChanges,
   Core.VersionControl.TestSupport,
   Shell.Composition.Platform;
 
@@ -148,7 +148,7 @@ var
   mGit, mFolder, mMain, mError: string;
   mWorktree: TTemporaryWorktree;
 begin
-  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  mGit := TNeededVcsTools.Git('Core.TemporaryWorktree.Regressions.Tests');
   if mGit = '' then
   begin
     Exit;

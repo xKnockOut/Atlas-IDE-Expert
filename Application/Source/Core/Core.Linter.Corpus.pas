@@ -685,4 +685,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Core.Linter.Corpus', cTexts);
+
 end.
