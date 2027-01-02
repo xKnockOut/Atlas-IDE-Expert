@@ -1295,6 +1295,7 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas"/>

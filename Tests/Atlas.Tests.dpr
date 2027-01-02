@@ -1216,6 +1216,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.SnippetCatalog in '..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetCatalog.pas',
   Atlas.IDE.Base.Settings.Hosting.SnippetCatalog.Tests in 'Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetCatalog.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.SnippetsPage in '..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.pas' {AtlasSnippetsPage: TFrame},
+  Atlas.IDE.Base.Settings.Hosting.SnippetsPage.Tests in 'Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.SnippetsPage.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts in '..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas',
   Atlas.IDE.Base.Settings.Hosting.Texts.Tests in 'Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.TransferDialog in '..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.TransferDialog.pas',
