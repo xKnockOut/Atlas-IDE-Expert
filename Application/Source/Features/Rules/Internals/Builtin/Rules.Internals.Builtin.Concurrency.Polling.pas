@@ -5,7 +5,8 @@
 /// Zustand außerhalb der Routine abfragt (Feld, Eigenschaft, globale Variable, Funktion). Warten auf ein Signal
 /// (TEvent.WaitFor, TThread.WaitFor, ITask.Wait) reagiert sofort, kostet keine Rechenzeit und hängt nicht still.
 /// Schleifen, die thread-loop-without-terminated (Thread-Klassen ohne Terminated in der Schleife) oder
-/// blocking-call-in-main-thread (Formulare, Frames, Ereignis-Handler) schon meldet, bleiben still.
+/// blocking-call-in-main-thread (Formulare, Frames, Ereignis-Handler und deren übrige Einstiegspunkte: Timer, Paint,
+/// Notifier) schon meldet, bleiben still.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Polling;
 
@@ -37,7 +38,8 @@ uses
   Rules.Internals.Builtin.Concurrency.MainThread,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Rules.Internals.Trees;
+  Rules.Internals.Trees,
+  Rules.Internals.Builtin.Concurrency.EntryPoints;
 
 {$SCOPEDENUMS ON}
 
@@ -83,6 +85,8 @@ type
     FReport: IRuleReport;
     FAncestry: TAncestry;
     FThreads: TArray<string>;
+    /// <summary>Einstiegspunkte des Hauptthreads, wie blocking-call-in-main-thread sie in der Vorgabe kennt.</summary>
+    FEntries: TMainThreadEntryPoints;
     FLocals: TArray<string>;
     function CalleeName(AStatement: TSyntaxNode; out AArguments: TSyntaxNode): string;
     function IsLocal(ANode: TSyntaxNode): Boolean;
@@ -144,6 +148,7 @@ end;
 
 destructor TPollingScan.Destroy;
 begin
+  FEntries.Free;
   FAncestry.Free;
   FThreads := nil;
   FLocals := nil;
@@ -406,7 +411,8 @@ begin
 end;
 
 // Meldet schon eine andere Regel die Schleifen der Routine? Methoden von Thread-Klassen gehören zu
-// thread-loop-without-terminated, Formulare, Frames und Ereignis-Handler zu blocking-call-in-main-thread.
+// thread-loop-without-terminated, Formulare, Frames, Ereignis-Handler und die übrigen Einstiegspunkte zu
+// blocking-call-in-main-thread.
 function TPollingScan.Skipped(ARoutine: TSyntaxNode): Boolean;
 var
   mMethod: TSyntaxNode;
@@ -419,7 +425,7 @@ begin
   end;
   mOwner := ClassPart(mMethod.Name);
   Result := MatchText(mOwner, FThreads) or FAncestry.DescendsFrom(mOwner, 'TThread') or
-    RunsInMainThread(FAncestry, FThreads, mMethod);
+    RunsInMainThread(FAncestry, FThreads, mMethod) or FEntries.IsEntry(mMethod);
 end;
 
 // Schleife einer Thread-Klasse, die Terminated prüft? (Die übrigen meldet thread-loop-without-terminated.)
@@ -457,6 +463,7 @@ var
   mRoutine: TSyntaxNode;
 begin
   FThreads := SharedThreadClasses(FContext);
+  FEntries := TMainThreadEntryPoints.Create(FAncestry, FThreads, TMainThreadEntryOptions.All, FContext.Tree);
   for mRoutine in TRuleDerived.Routines(TRuleDerived.Open(FContext), FContext) do
   begin
     CheckRoutine(mRoutine);

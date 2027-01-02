@@ -1,6 +1,8 @@
 ﻿/// <summary>Regel conditional-expression-version: Bedingungsausdruck vor Delphi 13.</summary>
 /// <remarks>
-/// Regel conditional-expression-version aus Rules.Internals.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// Regel conditional-expression-version aus Rules.Internals.Builtin.Expressions (#3096); angemeldet wird sie dort. Für
+/// Sammelkorrekturen sicher ist die Korrektur, wenn der Ausdruck der ganze Wert ist (Zuweisung, Exit, Inline-Variable);
+/// als Argument oder Teil eines größeren Ausdrucks könnte jeder Zweig eine andere Überladung wählen.
 /// </remarks>
 unit Rules.Internals.Builtin.Expressions.ConditionalExpressionVersion;
 
@@ -121,6 +123,33 @@ begin
   end;
 end;
 
+/// <summary>Ist der Bedingungsausdruck ANode der ganze Wert einer Zuweisung, eines Exit oder einer Inline-Variablen?
+/// </summary>
+function IsWholeValue(ANode: TSyntaxNode): Boolean;
+var
+  mValue, mParent: TSyntaxNode;
+begin
+  mValue := ANode;
+  while (mValue.Parent <> nil) and (mValue.Parent.Kind = TSyntaxKind.ParenExpr) do
+  begin
+    mValue := mValue.Parent;
+  end;
+  mParent := mValue.Parent;
+  Result := False;
+  if mParent = nil then
+  begin
+    Exit;
+  end;
+  case mParent.Kind of
+    TSyntaxKind.AssignStatement:
+      Result := mParent[mParent.ChildCount - 1] = mValue;
+    TSyntaxKind.InlineVar:
+      Result := (mParent.Parent <> nil) and (mParent.Parent.Kind = TSyntaxKind.Block);
+    TSyntaxKind.Call:
+      Result := (mParent[0].Kind = TSyntaxKind.Identifier) and SameText(mParent[0].Name, 'Exit');
+  end;
+end;
+
 procedure TConditionalExpressionVersionRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
 var
   mBlocks: TArray<TOffsetRange>;
@@ -181,7 +210,8 @@ begin
     mFixes := nil;
     if TConditionalExpression.ToStatement(AContext.Text, AContext.Tree, mNode, mLayout, mRewrite) then
     begin
-      mFixes := [TRuleFix.Create(mRewrite.Title, [TTextEdit.Create(mRewrite.Edit.Range, mRewrite.Edit.NewText)])];
+      mFixes := [TRuleFix.Create(mRewrite.Title, [TTextEdit.Create(mRewrite.Edit.Range, mRewrite.Edit.NewText)],
+        IsWholeValue(mNode))];
     end;
     AReport.Add(TTextRange.Create(mNode.StartPos, mNode.EndPos), mMessage, TRuleConfidence.High, mFixes);
   end;

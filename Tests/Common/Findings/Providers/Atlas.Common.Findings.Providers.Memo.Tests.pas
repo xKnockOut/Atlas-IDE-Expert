@@ -65,6 +65,10 @@ type
     /// <summary>Ein Lauf, der bei Expire schon rechnet, hat noch den alten Stand gelesen.</summary>
     [Test]
     procedure RunStartedBeforeExpireIsOld;
+    /// <summary>#4620: Endet der Lauf zum alten Text nach dem zum neuen, bleiben die neueren Treffer
+    /// abgelegt.</summary>
+    [Test]
+    procedure LateRunKeepsNewerFindings;
   end;
 
 implementation
@@ -617,6 +621,27 @@ begin
     end, nil);
   mFound := mMemo.Obtain(cFileName, cText, RunWith('neu'), nil);
   Assert.AreEqual('neu', mFound[0].RuleId);
+  mFound := nil;
+end;
+
+procedure TRuleFindingsMemoTests.LateRunKeepsNewerFindings;
+var
+  mMemo: IRuleFindingsMemo;
+  mFound: TArray<TRuleFinding>;
+begin
+  mMemo := TRuleFindingsMemo.Create;
+  mFound := mMemo.Obtain(cFileName, cText,
+    function: TArray<TRuleFinding>
+    begin
+      mMemo.Obtain(cFileName, cText + ' ', RunWith('neu'), nil);
+      Result := [Finding('alt', 1, 'Korrektur')];
+    end, nil);
+  Assert.AreEqual('alt', mFound[0].RuleId, 'der Aufrufer bekommt seine Treffer');
+  Assert.IsTrue(mMemo.TryGet(cFileName, cText + ' ', mFound), 'neuerer Text bleibt abgelegt');
+  Assert.AreEqual('neu', mFound[0].RuleId);
+  // Ein später begonnener Lauf ersetzt ihn wieder.
+  mMemo.Obtain(cFileName, cText, RunWith('wieder'), nil);
+  Assert.IsTrue(mMemo.TryGet(cFileName, cText, mFound));
   mFound := nil;
 end;
 

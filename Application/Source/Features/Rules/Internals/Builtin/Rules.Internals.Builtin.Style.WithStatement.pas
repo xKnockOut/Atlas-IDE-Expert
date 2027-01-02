@@ -32,7 +32,8 @@ uses
 { TWithStatementRule }
 function TWithStatementRule.Descriptor: TRuleDescriptor;
 begin
-  Result := TRuleDescriptor.Create('with-statement', TRuleSeverity.Hint, 'with-Anweisung');
+  Result := TRuleDescriptor.Create('with-statement', TRuleSeverity.Hint,
+    cTexts[TStyleText.WithTitle].Text);
 end;
 
 procedure TWithStatementRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);

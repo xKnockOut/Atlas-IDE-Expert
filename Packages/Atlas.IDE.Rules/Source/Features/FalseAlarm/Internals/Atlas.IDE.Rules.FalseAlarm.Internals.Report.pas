@@ -9,7 +9,8 @@
 /// - Issue-Text (Markdown): Regel, Meldung, Fall in einem Codeblock, Begründung des Nutzers. Ohne ersetzte Namen
 ///   steht auch die Routine drin; mit ersetzten Namen nie, denn der Server nennt sie aus der ungekürzten Unit.
 /// - Adresse der Issue-Seite: reportUrl mit title und body; ist sie zu lang für einen Browser, trägt body nur die
-///   Kurzfassung, der volle Text liegt dann in der Zwischenablage.
+///   Kurzfassung, der volle Text liegt dann in der Zwischenablage. Reicht auch das nicht, endet die Begründung in der
+///   Adresse mit „…“ und demselben Hinweis.
 /// Nichts davon sendet etwas; Anzeige, Zwischenablage, Datei und Browser sind Sache des Dialogs.</remarks>
 unit Atlas.IDE.Rules.FalseAlarm.Internals.Report;
 
@@ -37,6 +38,10 @@ type
     class function Compose(const ADraft: TAtlasFalseAlarmDraft; AWithCase: Boolean): string; static;
     /// <summary>AText in einem Codezaun, der länger ist als jede Folge von Backticks darin.</summary>
     class function Fence(const AText: string): string; static;
+    /// <summary>ADraft mit den ersten ALength Zeichen der Begründung und dem Hinweis auf die Zwischenablage.</summary>
+    class function Shortened(const ADraft: TAtlasFalseAlarmDraft; ALength: Integer): TAtlasFalseAlarmDraft; static;
+    /// <summary>Adresse mit der Kurzfassung, deren Begründung so weit gekürzt ist, dass die Adresse passt.</summary>
+    class function ShortenedUrl(const ABaseUrl: string; const ADraft: TAtlasFalseAlarmDraft): string; static;
     /// <summary>Adresse für ein neues Issue mit Titel und Text als Parameter.</summary>
     class function Join(const ABaseUrl, ATitle, ABody: string): string; static;
     /// <summary>Zeilenenden auf LF vereinheitlichen und Leerzeilen am Ende entfernen.</summary>
@@ -59,8 +64,8 @@ type
     class function ShortBody(const ADraft: TAtlasFalseAlarmDraft): string; static;
     /// <summary>Vorschlag für den Dateinamen beim Speichern (ohne Ordner).</summary>
     class function FileName(const ARule: string): string; static;
-    /// <summary>Adresse der Issue-Seite ABaseUrl mit title und body; die Kurzfassung, wenn die volle zu lang ist.
-    /// </summary>
+    /// <summary>Adresse der Issue-Seite ABaseUrl mit title und body; die Kurzfassung, wenn die volle zu lang ist,
+    /// notfalls mit gekürzter Begründung.</summary>
     class function IssueUrl(const ABaseUrl: string; const ADraft: TAtlasFalseAlarmDraft): string; static;
   end;
 
@@ -74,6 +79,10 @@ uses
 const
   cMinFence = 3;
   cFenceChar = '`';
+  cEllipsis = '…';
+  /// <summary>Bereich der ersten Hälfte eines Ersatzpaars (UTF-16).</summary>
+  cHighSurrogateFirst = $D800;
+  cHighSurrogateLast = $DBFF;
 
 { TAtlasFalseAlarmReport }
 
@@ -308,12 +317,60 @@ begin
     '&body=' + TTextUris.PercentEncode(ABody);
 end;
 
+class function TAtlasFalseAlarmReport.Shortened(const ADraft: TAtlasFalseAlarmDraft;
+  ALength: Integer): TAtlasFalseAlarmDraft;
+var
+  mLength: Integer;
+  mReason: string;
+begin
+  Result := ADraft;
+  mReason := Trim(Normalized(ADraft.Reason));
+  mLength := ALength;
+  // Kein halbes Zeichen: Ein Ersatzpaar bleibt ganz oder fällt ganz weg.
+  if (mLength > 0) and (mLength <= Length(mReason)) and (Ord(mReason[mLength]) >= cHighSurrogateFirst) and
+    (Ord(mReason[mLength]) <= cHighSurrogateLast) then
+  begin
+    Dec(mLength);
+  end;
+  Result.Reason := TrimRight(Copy(mReason, 1, mLength)) + cEllipsis + #10#10 +
+    TAtlasRulesFalseAlarmStrings.Text(TAtlasRulesFalseAlarmTextId.IssueUrlShort);
+end;
+
+class function TAtlasFalseAlarmReport.ShortenedUrl(const ABaseUrl: string;
+  const ADraft: TAtlasFalseAlarmDraft): string;
+var
+  mLow, mHigh, mMiddle: Integer;
+  mUrl: string;
+begin
+  Result := Join(ABaseUrl, Title(ADraft.Rule), ShortBody(Shortened(ADraft, 0)));
+  mLow := 1;
+  mHigh := Length(ADraft.Reason);
+  while mLow <= mHigh do
+  begin
+    mMiddle := (mLow + mHigh) div 2;
+    mUrl := Join(ABaseUrl, Title(ADraft.Rule), ShortBody(Shortened(ADraft, mMiddle)));
+    if Length(mUrl) <= cMaxUrlLength then
+    begin
+      Result := mUrl;
+      mLow := mMiddle + 1;
+    end
+    else
+    begin
+      mHigh := mMiddle - 1;
+    end;
+  end;
+end;
+
 class function TAtlasFalseAlarmReport.IssueUrl(const ABaseUrl: string; const ADraft: TAtlasFalseAlarmDraft): string;
 begin
   Result := Join(ABaseUrl, Title(ADraft.Rule), Body(ADraft));
   if Length(Result) > cMaxUrlLength then
   begin
     Result := Join(ABaseUrl, Title(ADraft.Rule), ShortBody(ADraft));
+  end;
+  if Length(Result) > cMaxUrlLength then
+  begin
+    Result := ShortenedUrl(ABaseUrl, ADraft);
   end;
 end;
 

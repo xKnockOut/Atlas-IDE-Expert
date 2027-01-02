@@ -849,7 +849,10 @@ begin
   else
   begin
     mSettings := TFormatSettings.Invariant;
-    mSettings.DecimalSeparator := ',';
+    if TAtlasLocale.Language = TTextLanguage.German then
+    begin
+      mSettings.DecimalSeparator := ',';
+    end;
     Result := FormatFloat('0.#', ASize.Bytes / (Int64(1) shl 30), mSettings) + ' GB';
   end;
   if not ASize.Exact and (ASize.Bytes < cTypeSizeCap) then

@@ -109,6 +109,9 @@ type
     procedure MissingBeginEndOverridesRedundantBeginEnd;
     [Test]
     procedure MissingBeginEndOffAndExclude;
+    /// <summary>#4622: Der Name der Regel steht in der Sprache der Oberfläche.</summary>
+    [Test]
+    procedure WithStatementTitleInBothLanguages;
   end;
 
 implementation
@@ -137,7 +140,9 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
   Rules.Internals.Builtin.Style.Shared,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Localization.Texts,
+  Rules.Contract;
 
 const
   cParensOn = '{ "rules": { "redundant-parens": "hint" } }';
@@ -1117,6 +1122,22 @@ begin
   // Optionen mit falschem Typ meldet der Konfigurationsparser.
   TConfigurationParser.Parse('{"rules": {"missing-begin-end": {"statements": "if", "allowSameLine": 1}}}', mIssues);
   Assert.AreEqual(2, Integer(Length(mIssues)));
+end;
+
+procedure TStyleRulesTests.WithStatementTitleInBothLanguages;
+var
+  mLanguage: TTextLanguage;
+  mTitle: string;
+begin
+  Assert.AreEqual('with-Anweisung', (TWithStatementRule.Create as IRule).Descriptor.Description);
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mTitle := (TWithStatementRule.Create as IRule).Descriptor.Description;
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual('with statement', mTitle);
 end;
 
 initialization

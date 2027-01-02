@@ -33,6 +33,9 @@ type
     procedure InlineSilentCases;
     [Test]
     procedure Options;
+    /// <summary>#4622: Die Semikolons zwischen den Indexparametern beenden die Property nicht.</summary>
+    [Test]
+    procedure AccessorOfPropertyWithSeveralIndexes;
   end;
 
 implementation
@@ -278,6 +281,24 @@ begin
   Assert.AreEqual(1, Integer(Length(Findings(mSource,
     '{"rules": {"override-case-mismatch": {"severity": "hint", "exclude": ["Alt/*.pas"]}}}',
     'Source/Kunden.pas'))));
+end;
+
+procedure TOverrideCaseRulesTests.AccessorOfPropertyWithSeveralIndexes;
+const
+  cMembers = '  private'#10'    function %s(ASpalte: Integer; AZeile: Integer): string;'#10'  public'#10 +
+    '    property Zelle[ASpalte: Integer; AZeile: Integer]: string read %0:s;'#10;
+  cBody = 'function TKunde.%s(ASpalte: Integer; AZeile: Integer): string;'#10'begin'#10'  Result := '''';'#10'end;'#10;
+var
+  mSource: string;
+  mFound: TArray<TRuleFinding>;
+begin
+  mSource := Kunden('', Format(cMembers, ['getZelle']), Format(cBody, ['getZelle']));
+  mFound := Findings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFound)), TRuleAssert.Messages(mFound, ' | '));
+  Assert.AreEqual('Die Zugriffsmethode TKunde.getZelle sollte TKunde.GetZelle geschrieben werden.',
+    mFound[0].Message);
+  Assert.AreEqual(Kunden('', Format(cMembers, ['GetZelle']), Format(cBody, ['GetZelle'])),
+    ApplyFix(mSource, mFound[0].Fixes[0]));
 end;
 
 initialization

@@ -8,8 +8,8 @@
 ///   '' außerhalb eines Handlers.
 /// - Access: was der geschützte Teil (try) tut: file-read, file-write, parse, other; '' außerhalb eines Handlers.
 /// - Context: umgebende Routine: thread-execute (Execute), destructor, routine, unit.
-/// - Call: erster Aufruf der Zeile ohne Qualifizierer, mit Stelle des Arguments, wenn die Zeile eine Zahl enthält
-///   (SetBounds#2).
+/// - Call: erster Aufruf der Zeile ohne Qualifizierer, mit Stelle des Arguments, wenn die erste Zahl der Zeile in
+///   seinen Klammern steht (SetBounds#2).
 /// - Value: erste Zahl der Zeile (magic-number).
 /// - Kind: Art der Anweisung der Zeile (AssignStatement, CallStatement …); '' ohne.
 /// - Reason: Begründung nach "--" im Unterdrückungskommentar, normalisiert (NormalizeReason); '' ohne.
@@ -50,8 +50,8 @@ type
     /// <summary>Umgebende Routine von ANode: thread-execute (Execute), destructor (Destroy), routine oder unit
     /// außerhalb einer Routine.</summary>
     class function ContextOf(ANode: TSyntaxNode): string; static;
-    /// <summary>Liest aus den Token der Zeile die erste Zahl (Value) und, wenn sie in einem Aufruf steht, Aufruf und
-    /// Stelle des Arguments (Call, etwa SetBounds#2).</summary>
+    /// <summary>Liest aus den Token der Zeile die erste Zahl (Value) und den ersten Aufruf, mit der Stelle des
+    /// Arguments, wenn die Zahl darin steht (Call, etwa SetBounds#2).</summary>
     class procedure ReadLine(ATree: TSyntaxTree; AOffset, AEnd: Integer; var AFeatures: TSuppressionFeatures); static;
   public
     /// <summary>Merkmale der Zeile ALine (ab 0) in ATree; AReason ist die Begründung der Unterdrückung ('' ohne).
@@ -362,55 +362,81 @@ begin
   end;
 end;
 
-/// <summary>Erste Zahl der Zeile und der erste Aufruf davor, mit Stelle der Zahl unter den Argumenten.</summary>
+type
+  /// <summary>Folgt dem ersten Aufruf einer Zeile über ihre Token.</summary>
+  TFirstCall = record
+  private
+    FDepth: Integer;
+    FPrevious: TPascalToken;
+    /// <summary>Öffnende Klammer: Steht ein Bezeichner davor, beginnt hier der erste Aufruf.</summary>
+    procedure Open;
+  public
+    /// <summary>Name des ersten Aufrufs; '' ohne.</summary>
+    Callee: string;
+    /// <summary>Stelle des laufenden Arguments (ab 0).</summary>
+    Argument: Integer;
+    /// <summary>Das letzte Token steht in den Klammern des ersten Aufrufs.</summary>
+    Inside: Boolean;
+    /// <summary>Nimmt das nächste Token der Zeile auf.</summary>
+    procedure Next(const AToken: TPascalToken);
+  end;
+
+procedure TFirstCall.Open;
+begin
+  Inc(FDepth);
+  if (FDepth = 1) and (Callee = '') and (FPrevious.Kind = TPascalTokenKind.Identifier) then
+  begin
+    Callee := FPrevious.Text;
+    Inside := True;
+  end;
+end;
+
+procedure TFirstCall.Next(const AToken: TPascalToken);
+begin
+  if AToken.IsSymbol('(') then
+  begin
+    Open;
+  end
+  else if AToken.IsSymbol(')') then
+  begin
+    Dec(FDepth);
+    Inside := Inside and (FDepth > 0);
+  end
+  else if Inside and AToken.IsSymbol(',') and (FDepth = 1) then
+  begin
+    Inc(Argument);
+  end;
+  FPrevious := AToken;
+end;
+
+/// <summary>Erste Zahl der Zeile und ihr erster Aufruf, mit Stelle der Zahl, wenn sie unter seinen Argumenten steht.
+/// </summary>
 class procedure TSuppressionFeatureReader.ReadLine(ATree: TSyntaxTree; AOffset, AEnd: Integer;
   var AFeatures: TSuppressionFeatures);
 var
   mToken: TPascalToken;
-  mCallee: string;
-  mIndex, mDepth: Integer;
-  mPrevious: TPascalToken;
+  mCall: TFirstCall;
 begin
-  mCallee := '';
-  mIndex := 0;
-  mDepth := 0;
-  mPrevious := Default(TPascalToken);
+  mCall := Default(TFirstCall);
   for mToken in ATree.Tokens do
   begin
     if OutsideLine(mToken, AOffset, AEnd) then
     begin
       Continue;
     end;
-    if mToken.IsSymbol('(') then
-    begin
-      Inc(mDepth);
-      if (mDepth = 1) and (mPrevious.Kind = TPascalTokenKind.Identifier) then
-      begin
-        mCallee := mPrevious.Text;
-        mIndex := 0;
-      end;
-    end
-    else if mToken.IsSymbol(')') then
-    begin
-      Dec(mDepth);
-    end
-    else if mToken.IsSymbol(',') and (mDepth = 1) then
-    begin
-      Inc(mIndex);
-    end
-    else if (mToken.Kind = TPascalTokenKind.Number) and (AFeatures.Value = '') then
+    mCall.Next(mToken);
+    if (mToken.Kind = TPascalTokenKind.Number) and (AFeatures.Value = '') then
     begin
       AFeatures.Value := mToken.Text;
-      if mCallee <> '' then
+      if mCall.Inside then
       begin
-        AFeatures.Call := mCallee + '#' + IntToStr(mIndex);
+        AFeatures.Call := mCall.Callee + '#' + IntToStr(mCall.Argument);
       end;
     end;
-    mPrevious := mToken;
   end;
-  if (AFeatures.Call = '') and (mCallee <> '') then
+  if AFeatures.Call = '' then
   begin
-    AFeatures.Call := mCallee;
+    AFeatures.Call := mCall.Callee;
   end;
 end;
 

@@ -281,6 +281,8 @@ end;
 
 /// <summary>Token der Property AProperty: vom Namen bis vor das abschließende ";".</summary>
 procedure TOverrideCaseCheck.PropertyTokens(const AProperty: TIndexSymbol; out AFirst, ALast: Integer);
+var
+  mDepth: Integer;
 begin
   AFirst := 0;
   while (AFirst <= High(FTokens)) and ((FTokens[AFirst].StartPos.Line < AProperty.Range.StartPos.Line) or
@@ -290,8 +292,18 @@ begin
     Inc(AFirst);
   end;
   ALast := AFirst;
-  while (ALast < High(FTokens)) and not FTokens[ALast].IsSymbol(';') do
+  mDepth := 0;
+  // Ein ";" in der Liste der Indexparameter beendet die Property nicht.
+  while (ALast < High(FTokens)) and ((mDepth > 0) or not FTokens[ALast].IsSymbol(';')) do
   begin
+    if FTokens[ALast].IsSymbol('[') then
+    begin
+      Inc(mDepth);
+    end
+    else if FTokens[ALast].IsSymbol(']') then
+    begin
+      Dec(mDepth);
+    end;
     Inc(ALast);
   end;
 end;

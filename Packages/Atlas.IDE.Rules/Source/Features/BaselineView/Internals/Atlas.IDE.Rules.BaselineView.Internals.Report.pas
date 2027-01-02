@@ -45,6 +45,9 @@ type
     /// <summary>Package eines Pfads der Baseline: der Ordner vor „Source“ bzw. „Src“, sonst der erste Ordner; ohne
     /// Ordner ''.</summary>
     class function PackageOf(const APath: string): string; static;
+    /// <summary>Beschriftung der Projektdateien AProjects für eine Auswahl: der Dateiname, bei gleichen Namen mit
+    /// dem Ordner dahinter; heißt auch der gleich, mit dem ganzen Pfad des Ordners.</summary>
+    class function ProjectLabels(const AProjects: TArray<string>): TArray<string>; static;
     /// <summary>Summen des Berichts.</summary>
     class function TotalsOf(const AReport: TAtlasBaselineReport): TAtlasBaselineTotals; static;
     /// <summary>Regeln aus ARules (leer = alle), die automatisch Behebbares haben.</summary>
@@ -320,6 +323,49 @@ begin
     end;
   end;
   Result := mParts[0];
+end;
+
+/// <summary>Steht ALabels[AIndex] mehr als einmal in ALabels (ohne Groß- und Kleinschreibung)?</summary>
+function IsRepeated(const ALabels: TArray<string>; AIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to High(ALabels) do
+  begin
+    Result := Result or ((mIndex <> AIndex) and SameText(ALabels[mIndex], ALabels[AIndex]));
+  end;
+end;
+
+class function TAtlasBaselineReports.ProjectLabels(const AProjects: TArray<string>): TArray<string>;
+var
+  mNames, mWithFolder: TArray<string>;
+  mIndex: Integer;
+  mFolder: string;
+begin
+  Result := nil;
+  SetLength(Result, Length(AProjects));
+  SetLength(mNames, Length(AProjects));
+  SetLength(mWithFolder, Length(AProjects));
+  for mIndex := 0 to High(AProjects) do
+  begin
+    mNames[mIndex] := ExtractFileName(AProjects[mIndex]);
+    mFolder := ExcludeTrailingPathDelimiter(ExtractFilePath(AProjects[mIndex]));
+    mWithFolder[mIndex] := Format('%s (%s)', [mNames[mIndex], ExtractFileName(mFolder)]);
+  end;
+  for mIndex := 0 to High(AProjects) do
+  begin
+    Result[mIndex] := mNames[mIndex];
+    if IsRepeated(mWithFolder, mIndex) then
+    begin
+      mFolder := ExcludeTrailingPathDelimiter(ExtractFilePath(AProjects[mIndex]));
+      Result[mIndex] := Format('%s (%s)', [mNames[mIndex], mFolder]);
+    end
+    else if IsRepeated(mNames, mIndex) then
+    begin
+      Result[mIndex] := mWithFolder[mIndex];
+    end;
+  end;
 end;
 
 class function TAtlasBaselineReports.TotalsOf(const AReport: TAtlasBaselineReport): TAtlasBaselineTotals;

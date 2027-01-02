@@ -110,6 +110,9 @@ type
     /// <summary>Canvas.Lock schützt das Gerät der Zeichenfläche, keine Felder der Klasse.</summary>
     [Test]
     procedure CanvasLockGuardsNoField;
+    /// <summary>#4621: Ein Setter hinter einer öffentlichen Property erbt keine Sperre.</summary>
+    [Test]
+    procedure PublicPropertySetterInheritsNoLock;
   end;
 
 implementation
@@ -699,6 +702,20 @@ begin
   Assert.AreEqual(0, Count(mSource));
   Assert.AreEqual(0, Count(mSource.Replace('C.', 'FBild.Canvas.')));
   Assert.AreEqual(1, Count(mSource.Replace('C: TCanvas', 'C: TCriticalSection')));
+end;
+
+procedure TFieldLockInconsistentRuleTests.PublicPropertySetterInheritsNoLock;
+const
+  cSetter = '    procedure SetCount(AValue: Integer);'#10;
+  cProperty = '    property Count: Integer read FCount write SetCount;'#10;
+var
+  mMethods: string;
+begin
+  mMethods := GuardedTwice + Locked('Reset', 'SetCount(0);') + Plain('SetCount(AValue: Integer)', 'FCount := AValue;');
+  Assert.AreEqual(1, Count(CacheUnit(cSetter + '  public'#10 + cProperty, mMethods)));
+  // Über eine private oder geschützte Property kommt von außen niemand an den Setter.
+  Assert.AreEqual(0, Count(CacheUnit(cSetter + cProperty, mMethods)));
+  Assert.AreEqual(0, Count(CacheUnit(cSetter + '  protected'#10 + cProperty, mMethods)));
 end;
 
 initialization

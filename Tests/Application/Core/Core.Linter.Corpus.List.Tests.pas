@@ -38,6 +38,9 @@ type
     /// <summary>"indexUnits" 0: Prüfung ohne Symbolindex; mit Units und ohne das Feld nicht.</summary>
     [Test]
     procedure FindingsOfKnowsMissingIndex;
+    /// <summary>#4620: "memoryMb" unter 1 nimmt die Vorgabe, sonst überschreiten die Läufe das Budget.</summary>
+    [Test]
+    procedure ProjectMemoryIsPositive;
   end;
 
 implementation
@@ -185,6 +188,17 @@ begin
   Assert.IsTrue(WithoutIndex(', "indexUnits": 0'));
   Assert.IsFalse(WithoutIndex(', "indexUnits": 12'));
   Assert.IsFalse(WithoutIndex(''));
+end;
+
+procedure TCorpusListTests.ProjectMemoryIsPositive;
+var
+  mList: TCorpusList;
+  mErrors: TArray<string>;
+begin
+  mList := TCorpus.ParseList('{"projects": [{"name": "a", "folder": "a", "memoryMb": 0},' +
+    '{"name": "b", "folder": "b", "memoryMb": -512}]}', mErrors);
+  Assert.AreEqual(TCorpus.cDefaultMemoryMb, mList.Projects[0].MemoryMb);
+  Assert.AreEqual(TCorpus.cDefaultMemoryMb, mList.Projects[1].MemoryMb);
 end;
 
 initialization

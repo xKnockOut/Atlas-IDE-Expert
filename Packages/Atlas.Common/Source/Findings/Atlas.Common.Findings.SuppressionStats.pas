@@ -60,7 +60,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Suppressions,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Configuration.RuleAliases;
 
 {$SCOPEDENUMS ON}
 
@@ -171,7 +172,8 @@ begin
         mUnused := IsUnused(AFindings, mEntry.Range.StartPos.Line);
         for mId in mEntry.Ids do
         begin
-          Count(mId, mEntry.TargetLine < 0, mUnused, mSeen);
+          // Eine frühere Kennung zählt zur heutigen Regel.
+          Count(TRuleIdAliases.Current(mId), mEntry.TargetLine < 0, mUnused, mSeen);
         end;
       end;
     finally

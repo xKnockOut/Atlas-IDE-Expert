@@ -187,6 +187,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Fixes.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Uninitialized.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.UseAfterFree.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.ForbiddenSymbols.pas"/>
