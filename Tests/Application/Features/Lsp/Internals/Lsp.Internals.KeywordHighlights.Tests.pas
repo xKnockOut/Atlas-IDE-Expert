@@ -161,8 +161,11 @@ procedure TKeywordHighlightsTests.RecordConstraintOpensNoBlock;
 const
   cSource =
     'unit U;'#10'interface'#10'type'#10'  TA<T: record> = class'#10'    F: T;'#10'  end;'#10 +
-    '  TB<T: record; K> = record'#10'    F: T;'#10'  end;'#10'implementation'#10'end.';
+    '  TB<T: record; K> = record'#10'    F: T;'#10'  end;'#10 +
+    '  TC = class'#10'    procedure P<T: record>(A: T);'#10'  end;'#10'implementation'#10'end.';
 begin
+  Assert.AreEqual('9:7 11:2', Highlight(cSource, 11, 2), 'generische Methode in der Klasse');
+  Assert.AreEqual('9:7 11:2', Highlight(cSource, 9, 8), 'vom class aus');
   Assert.AreEqual('3:18 5:2', Highlight(cSource, 5, 2));
   Assert.AreEqual('6:21 8:2', Highlight(cSource, 8, 2));
   Assert.AreEqual('3:8', Highlight(cSource, 3, 9), 'record der Einschränkung ohne Partner');
