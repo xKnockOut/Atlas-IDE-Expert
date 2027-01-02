@@ -164,7 +164,20 @@ uses
   Atlas.Text.Json,
   Lsp.Internals.Hover.Raises,
   Lsp.Internals.Hover.Rationale,
-  Lsp.Internals.IdeUnits.Source;
+  Lsp.Internals.IdeUnits.Source,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  THoverInfoText = (Value);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[THoverInfoText] of TAtlasText = (
+    (De: 'Wert: '; En: 'Value: '));
 
 // Entfernt nur die Auszeichnung, die der Hover selbst erzeugt: **fett** (Veraltet,
 // Überschriften), *Name*: am Absatzanfang (Parameter) und `Code`. Andere Zeichen aus
@@ -375,7 +388,7 @@ begin
   Result := WithPart(Result, #10#10, Effects.ToMarkdown);
   if Value <> '' then
   begin
-    Result := Result + #10#10 + 'Wert: `' + Value + '`';
+    Result := Result + #10#10 + cTexts[THoverInfoText.Value].Text + '`' + Value + '`';
   end;
   if Documentation <> '' then
   begin
@@ -432,7 +445,7 @@ begin
   Result := WithPart(Result, #10#10, Effects.ToPlainText);
   if Value <> '' then
   begin
-    Result := Result + #10#10 + 'Wert: ' + Value;
+    Result := Result + #10#10 + cTexts[THoverInfoText.Value].Text + Value;
   end;
   if not Doc.IsEmpty then
   begin
@@ -537,5 +550,8 @@ begin
     Result.AddPair('effects', mEffects);
   end;
 end;
+
+initialization
+  TAtlasTextTables.Add('Lsp.Internals.Hover.Info', cTexts);
 
 end.

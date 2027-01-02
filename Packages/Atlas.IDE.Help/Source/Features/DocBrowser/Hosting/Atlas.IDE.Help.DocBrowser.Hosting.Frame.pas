@@ -128,6 +128,9 @@ type
     /// <summary>Wurzeln (Units bzw. Treffer) und geladene Kinder je Schlüssel; daraus baut CreateWnd neu.</summary>
     FRoots: TArray<TAtlasDocNode>;
     FChildren: TDictionary<string, TArray<TAtlasDocNode>>;
+    /// <summary>Zeigt der Baum die flache Trefferliste? Dann hängt AddChildren nichts an, auch wenn FChildren die
+    /// Kinder der Unit aus der Ordneransicht noch kennt.</summary>
+    FFlat: Boolean;
     FSelectedKey: string;
     FUpdating: Boolean;
     /// <summary>Maustasten 4 und 5 (WM_APPCOMMAND Zurück/Vor) blättern im Verlauf.</summary>
@@ -791,7 +794,7 @@ begin
     begin
       Result := ANode.ShortName;
     end;
-    Result := Format('%s  %d %%', [Result, Round(ANode.Percent)]);
+    Result := Format('%s  %d %%', [Result, Trunc(ANode.Percent)]);
   end
   else if (ANode.Address.Path <> '') and (Pos('.', ANode.Address.Path) = 0) and (ANode.Kind <> '') and
     not ANode.Expandable then
@@ -814,7 +817,7 @@ var
   mChild: TAtlasDocNode;
   mNode: TTreeNode;
 begin
-  if not FChildren.TryGetValue(AKey, mChildren) then
+  if FFlat or not FChildren.TryGetValue(AKey, mChildren) then
   begin
     Exit;
   end;
@@ -922,6 +925,7 @@ procedure TAtlasDocBrowserFrame.ShowLayout(const ALayout: TAtlasDocLayout);
 var
   mBranch: TAtlasDocBranch;
 begin
+  FFlat := False;
   FRoots := Copy(ALayout.Roots);
   for mBranch in ALayout.Branches do
   begin
@@ -934,6 +938,7 @@ procedure TAtlasDocBrowserFrame.ShowHits(const ANodes: TArray<TAtlasDocNode>);
 var
   mIndex: Integer;
 begin
+  FFlat := True;
   FRoots := Copy(ANodes);
   // Treffer stehen flach; aufklappen gibt es in der Trefferliste nicht.
   for mIndex := 0 to High(FRoots) do

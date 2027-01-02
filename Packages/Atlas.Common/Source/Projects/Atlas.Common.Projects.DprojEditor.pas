@@ -300,6 +300,29 @@ type
     Edits: TArray<TTextEdit>;
   end;
 
+/// <summary>Beendet das Semikolon an AIndex eine XML-Entität (&amp;amp;, &amp;#38;), die nach AFirst beginnt?</summary>
+function EndsEntity(const ALine: string; AFirst, AIndex: Integer): Boolean;
+var
+  mPos: Integer;
+begin
+  mPos := AIndex - 1;
+  while (mPos >= AFirst) and CharInSet(ALine[mPos], ['0'..'9', 'A'..'Z', 'a'..'z', '#']) do
+  begin
+    Dec(mPos);
+  end;
+  Result := (mPos >= AFirst) and (mPos < AIndex - 1) and (ALine[mPos] = '&');
+end;
+
+/// <summary>Nächstes Semikolon ab AFirst, das Einträge der Liste trennt; 0 ohne.</summary>
+function NextSeparator(const ALine: string; AFirst: Integer): Integer;
+begin
+  Result := Pos(';', ALine, AFirst);
+  while (Result > 0) and EndsEntity(ALine, AFirst, Result) do
+  begin
+    Result := Pos(';', ALine, Result + 1);
+  end;
+end;
+
 /// <summary>Einträge der Liste zwischen AFirst und AStop (ab 1, ohne Tags) in Zeile ALine.</summary>
 procedure ScanListLine(const ALine: string; ALineIndex, AFirst, AStop: Integer; var AScan: TListItemScan);
 var
@@ -310,7 +333,7 @@ begin
   mPreviousRemoved := False;
   while mStart <= AStop do
   begin
-    mStop := Pos(';', ALine, mStart);
+    mStop := NextSeparator(ALine, mStart);
     if (mStop = 0) or (mStop > AStop) then
     begin
       mStop := AStop;

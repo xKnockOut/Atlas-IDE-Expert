@@ -44,13 +44,13 @@ type
 implementation
 
 uses
-  // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.ApplyEdit,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts,
+  Atlas.Text.PathKeys,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.ExplainJson,
   Lsp.Internals.CompilerBulkFix;
@@ -144,6 +144,24 @@ begin
   end;
 end;
 
+/// <summary>Zahl der verschiedenen Dateien, in denen die Meldungen AMessages stehen.</summary>
+function FileCount(const AMessages: TArray<TCompilerExplainMessage>): Integer;
+var
+  mFiles: TDictionary<string, Boolean>;
+  mMessage: TCompilerExplainMessage;
+begin
+  mFiles := TDictionary<string, Boolean>.Create;
+  try
+    for mMessage in AMessages do
+    begin
+      mFiles.AddOrSetValue(TPathKeys.KeyOf(mMessage.FileName), True);
+    end;
+    Result := mFiles.Count;
+  finally
+    mFiles.Free;
+  end;
+end;
+
 function AnswerJson(const AResult: TCompilerBulkResult; AScanOnly: Boolean; ALanguage: TTextLanguage): TJSONObject;
 var
   mFile: TCompilerBulkFile;
@@ -164,6 +182,7 @@ begin
     if AScanOnly then
     begin
       mFixes := Length(AResult.Safe);
+      mFiles := FileCount(AResult.Safe);
     end;
     Result.AddPair('summary', Format(cTexts[TCompilerBulkFixText.Summary].TextIn(ALanguage), [mFixes, mFiles,
       Length(AResult.Skipped)]));

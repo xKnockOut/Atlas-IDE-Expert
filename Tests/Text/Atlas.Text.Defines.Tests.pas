@@ -100,6 +100,10 @@ end;
 
 procedure TTextDefinesTests.CompilerVersionOfBds;
 begin
+  // XE bis XE5 (BDS 8 bis 12) liegen um 14 darunter, ab XE6 (BDS 14; 13 gab es nicht) um 13 (#4619).
+  Assert.AreEqual(22.0, TTextDefines.CompilerVersionOfBds(8.0), 0.001);
+  Assert.AreEqual(26.0, TTextDefines.CompilerVersionOfBds(12.0), 0.001);
+  Assert.AreEqual(27.0, TTextDefines.CompilerVersionOfBds(14.0), 0.001);
   Assert.AreEqual(36.0, TTextDefines.CompilerVersionOfBds(23.0), 0.001);
   Assert.AreEqual(37.0, TTextDefines.CompilerVersionOfBds(37.0), 0.001);
   Assert.AreEqual(0.0, TTextDefines.CompilerVersionOfBds(5), 0.001);

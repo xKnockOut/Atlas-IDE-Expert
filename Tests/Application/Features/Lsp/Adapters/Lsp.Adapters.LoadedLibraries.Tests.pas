@@ -104,6 +104,8 @@ end;
 procedure TLspLoadedLibrariesTests.ExternalWithConstantIsNotGuessed;
 begin
   Assert.AreEqual('', Found('implementation'#10'procedure P; external SqliteLib;'#10'end.', 'Win64'));
+  // #4619: Auch ein zusammengesetzter Name ist kein Literal.
+  Assert.AreEqual('', Found('implementation'#10'procedure P; external ''lib'' + cSuffix;'#10'end.', 'Win64'));
 end;
 
 procedure TLspLoadedLibrariesTests.ExternalWithoutLibraryIsIgnored;
@@ -116,6 +118,8 @@ begin
   Assert.AreEqual('libcrypto-3.dll:3:load,helper.dll:4:load',
     Found('implementation'#10'procedure P;'#10'begin H := LoadLibrary(''libcrypto-3.dll'');'#10 +
     '  G := SafeLoadLibrary(PChar(''helper.dll''), 0);'#10'end;'#10'end.', 'Win64'));
+  Assert.AreEqual('ansi.dll:3:load', Found('implementation'#10'procedure P;'#10 +
+    'begin H := LoadLibraryExA(''ansi.dll'', 0, 0);'#10'end;'#10'end.', 'Win64'), 'LoadLibraryExA (#4619)');
 end;
 
 procedure TLspLoadedLibrariesTests.LoadLibraryWithExpressionIsNotGuessed;

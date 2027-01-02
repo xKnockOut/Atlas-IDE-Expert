@@ -37,9 +37,15 @@ type
       FSession: TLspSession;
       FArguments: TJSONArray;
       FDone: TDone;
+      /// <summary>Antwort des Servers; gehört der Anfrage und wird mit ihr frei.</summary>
+      FAnswer: TJSONValue;
+      /// <summary>Ging die Antwort schon an FDone? Nur im Hauptthread.</summary>
+      FDelivered: Boolean;
     protected
       procedure Execute; override;
     public
+      /// <summary>Hauptthread, nach dem Ende der Anfrage: gibt die Antwort an ADone, genau einmal.</summary>
+      procedure Deliver;
       /// <summary>Startet die Anfrage atlas.server.selectBuild sofort im eigenen Thread. Übernimmt AArguments; ADone
       /// läuft im Hauptthread mit der Antwort (nil bei Fehler oder Zeitlimit) und darf sie nicht freigeben.</summary>
       constructor Create(ASession: TLspSession; AArguments: TJSONArray; const ADone: TDone);
@@ -54,13 +60,14 @@ type
     FRetryFrom: UInt64;
     FRetryPending: Boolean;
     // Laufende bzw. angehaltene Anfragen; frei, sobald fertig.
-    FRequests: TObjectList<TThread>;
+    FRequests: TObjectList<TRequest>;
     // Zählt Sitzungen: Antworten einer alten Sitzung verwerfen.
     FGeneration: Integer;
     /// <summary>Schickt den Stand ATarget mit AAction im Hintergrund an den Server; die Antwort zählt nur in derselben
     /// Sitzung. Hat eine Abfrage kein geladenes Projekt ergeben, wird sie nach cRetryMs wiederholt.</summary>
     procedure Send(ASession: TLspSession; const ATarget: TAtlasBuildTarget; AAction: TAtlasBuildTargetAction);
-    /// <summary>Gibt beendete Anfragen frei und verwirft ihre noch eingereihten Antworten.</summary>
+    /// <summary>Gibt beendete Anfragen frei; eine noch eingereihte oder nach einer Ausnahme fehlende Antwort stellt
+    /// sie vorher zu, sonst fragt der Tracker nie wieder.</summary>
     procedure FreeFinished;
   public
     /// <summary>ALog schreibt Meldungen ins Protokoll des Plugins (Hauptthread).</summary>
@@ -96,38 +103,38 @@ begin
   inherited Destroy;
   // Nicht gesendet (Thread nie gelaufen): Argumente selbst freigeben.
   FArguments.Free;
+  FAnswer.Free;
 end;
 
 procedure TAtlasIdeBuildTarget.TRequest.Execute;
 var
   mArguments: TJSONArray;
-  mAnswer: TJSONValue;
 begin
   try
     mArguments := FArguments;
     // ExecuteCommand übernimmt die Argumente.
     FArguments := nil;
-    mAnswer := FSession.ExecuteCommand(cSelectBuildCommand, mArguments, cRequestTimeoutMs);
-    if Terminated then
+    FAnswer := FSession.ExecuteCommand(cSelectBuildCommand, mArguments, cRequestTimeoutMs);
+    if not Terminated then
     begin
-      mAnswer.Free;
-      Exit;
+      Queue(Deliver);
     end;
-    Queue(
-      procedure
-      begin
-        try
-          FDone(mAnswer);
-        finally
-          mAnswer.Free;
-        end;
-      end);
   except
     on E: Exception do
     begin
       TAtlasGuard.Report(TAtlasFeature.Build, E);
     end;
   end;
+end;
+
+procedure TAtlasIdeBuildTarget.TRequest.Deliver;
+begin
+  if FDelivered then
+  begin
+    Exit;
+  end;
+  FDelivered := True;
+  FDone(FAnswer);
 end;
 
 { TAtlasIdeBuildTarget }
@@ -137,7 +144,7 @@ begin
   inherited Create;
   FLog := ALog;
   FTracker := TAtlasBuildTargetTracker.Create;
-  FRequests := TObjectList<TThread>.Create(True);
+  FRequests := TObjectList<TRequest>.Create(True);
 end;
 
 destructor TAtlasIdeBuildTarget.Destroy;
@@ -199,6 +206,7 @@ begin
     if FRequests[mIndex].Finished then
     begin
       TThread.RemoveQueuedEvents(FRequests[mIndex]);
+      FRequests[mIndex].Deliver;
       FRequests.Delete(mIndex);
     end;
   end;

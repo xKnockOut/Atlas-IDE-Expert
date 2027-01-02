@@ -25,6 +25,9 @@ type
     procedure CommonWordsHaveNoHover;
     [Test]
     procedure TableIsConsistent;
+    /// <summary>#4616: Mit englischer Sprache sind auch Art und Versionsangabe englisch.</summary>
+    [Test]
+    procedure EnglishHoverHasNoGermanText;
   end;
 
 implementation
@@ -33,6 +36,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Lexer,
   Lsp.Internals.KeywordReference;
 
@@ -123,7 +127,10 @@ end;
 procedure TKeywordReferenceTests.CommonWordsHaveNoHover;
 const
   cSource = 'begin if A then B; end;';
+  /// <summary>Nach dem Doppelpunkt eines case-Zweigs oder einer Sprungmarke beginnt eine Anweisung (#4616).</summary>
+  cBranch = 'begin case X of 1: if A then B; end; end;';
 begin
+  Assert.AreEqual('', HoverAt(cBranch, 'if'));
   Assert.AreEqual('', HoverAt(cSource, 'begin'));
   Assert.AreEqual('', HoverAt(cSource, 'if'));
   Assert.AreEqual('', HoverAt(cSource, 'A then'));
@@ -148,6 +155,22 @@ begin
       end;
     end;
     Assert.AreEqual(1, mCount, mInfo.Name);
+  end;
+end;
+
+procedure TKeywordReferenceTests.EnglishHoverHasNoGermanText;
+const
+  cSource = 'type T = class class var X: Integer; end; begin if A is not TFoo then; end;';
+var
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.IsTrue(Pos('(declaration)', HoverAt(cSource, 'var X')) > 0, HoverAt(cSource, 'var X'));
+    Assert.IsTrue(Pos('From Delphi 13 on.', HoverAt(cSource, 'is not')) > 0, HoverAt(cSource, 'is not'));
+  finally
+    TAtlasLocale.Use(mLanguage);
   end;
 end;
 

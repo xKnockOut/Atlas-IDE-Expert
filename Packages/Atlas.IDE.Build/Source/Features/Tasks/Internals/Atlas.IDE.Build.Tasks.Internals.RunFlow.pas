@@ -116,6 +116,9 @@ type
       Running: Integer;
       Awaited: TArray<TAwaited>;
       Entries: TArray<TAtlasTaskGateEntry>;
+      /// <summary>Von CancelAll abgebrochen: Die Reihe entscheidet nicht mehr über den Build, denn inzwischen kann
+      /// der nächste geprüft werden.</summary>
+      Abandoned: Boolean;
     end;
   private
     FLauncher: IAtlasTaskLauncher;
@@ -577,6 +580,7 @@ var
   mRun: TAtlasTaskRun;
   mProject: TAtlasCompileProject;
   mNote: TAtlasTaskFlowNote;
+  mAbandoned: Boolean;
 begin
   if not ABatch.PreBuild then
   begin
@@ -584,6 +588,7 @@ begin
     Exit;
   end;
   mDecision := TAtlasTaskGate.Decide(ABatch.Entries);
+  mAbandoned := ABatch.Abandoned;
   FBatches.Remove(ABatch);
   for mRun in mDecision.Blocking do
   begin
@@ -592,6 +597,10 @@ begin
   for mRun in mDecision.Warnings do
   begin
     NoteRun(TAtlasTaskFlowNoteKind.Warned, mRun);
+  end;
+  if mAbandoned then
+  begin
+    Exit;
   end;
   mProject := FPreBuild.Project;
   if not FPreBuild.Finish(not mDecision.Block, Int64(TThread.GetTickCount64)) then
@@ -660,6 +669,7 @@ begin
   begin
     mBatch.Waiting := nil;
     mBatch.WaitingModes := nil;
+    mBatch.Abandoned := True;
   end;
   // Auch ein vorgemerkter Neustart nach dem Speichern (#2299) entfällt.
   FRestarts := nil;

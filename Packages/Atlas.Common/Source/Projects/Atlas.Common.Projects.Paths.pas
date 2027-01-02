@@ -28,8 +28,8 @@ type
     /// <summary>Ordner der Datei ohne abschließenden Trenner.</summary>
     class function DirectoryOf(const AFileName: string): string; static;
     /// <summary>Tiefster Ordner, der A und B enthält (ganze Ordnernamen, Groß-/Kleinschreibung egal), in der
-    /// Schreibweise von A ohne abschließenden Trenner; '' bei verschiedenen Laufwerken oder leerem A bzw. B.
-    /// </summary>
+    /// Schreibweise von A ohne abschließenden Trenner; '' bei verschiedenen Laufwerken, Servern oder Freigaben
+    /// oder leerem A bzw. B.</summary>
     class function CommonFolder(const A, B: string): string; static;
     /// <summary>Dateiname ohne Ordner und ohne Endung.</summary>
     class function BaseName(const AFileName: string): string; static;
@@ -235,11 +235,20 @@ begin
   end;
 end;
 
+/// <summary>Gehören die Teile AParts zu einem Pfad auf einer Freigabe (\\server\freigabe\…)?</summary>
+function IsShare(const AParts: TArray<string>): Boolean;
+begin
+  Result := (Length(AParts) > 2) and (AParts[0] = '') and (AParts[1] = '');
+end;
+
 class function TProjectPaths.CommonFolder(const A, B: string): string;
 var
   mLeft, mRight: TArray<string>;
   mIndex, mCount: Integer;
   mSeparator: Char;
+const
+  /// <summary>Zwei leere Teile, Server und Freigabe: So viel müssen Netzwerkpfade gemeinsam haben.</summary>
+  cShareParts = 4;
 begin
   Result := '';
   if (A = '') or (B = '') then
@@ -258,7 +267,7 @@ begin
     end;
     Inc(mCount);
   end;
-  if mCount = 0 then
+  if (mCount = 0) or ((IsShare(mLeft) or IsShare(mRight)) and (mCount < cShareParts)) then
   begin
     Exit;
   end;

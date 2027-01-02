@@ -101,6 +101,10 @@ type
     /// <summary>„Alle Prüfungen“ wartet nicht auf eine Aufgabe, die schon läuft.</summary>
     [Test]
     procedure BatchWithoutBuildSkipsTheRunningTask;
+    /// <summary>#4601: Endet eine abgebrochene Reihe erst, wenn der nächste Build schon geprüft wird, entscheidet sie nicht
+    /// über diesen.</summary>
+    [Test]
+    procedure AbandonedBatchLeavesTheNextBuildAlone;
   end;
 
 implementation
@@ -685,6 +689,21 @@ begin
   FFlow.Run(Target, Task('A'));
   FFlow.RunBatch(Target, Tasks('A', 'B', 'C'), Modes(TAtlasTaskBeforeBuild.Off, 3), False, False);
   Assert.IsTrue(FFlow.IsRunning(cKey, 'B'), 'gleich weiter mit B');
+end;
+
+procedure TAtlasTaskFlowTests.AbandonedBatchLeavesTheNextBuildAlone;
+begin
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('A'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, False);
+  FFlow.CancelAll;
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('B'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, False);
+  FFlow.Finished(2, Ran('A', 0));
+  Assert.IsTrue(FFlow.PreBuild.Running, 'B prüft noch');
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))), 'kein Neubau durch die alte Reihe');
+  FFlow.Finished(4, Ran('B', 0));
+  Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
+  Assert.IsFalse(FFlow.PreBuild.Running);
 end;
 
 end.

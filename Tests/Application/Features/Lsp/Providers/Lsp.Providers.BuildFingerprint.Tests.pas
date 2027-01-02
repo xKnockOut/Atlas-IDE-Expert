@@ -68,6 +68,10 @@ type
     procedure MissingGraphIsPending;
     [Test]
     procedure ProjectIsRequired;
+    /// <summary>#4601: Ließ sich eine Datei einmal nicht lesen, wird sie bei gleichem Zeitstempel und gleicher Größe wieder
+    /// gelesen.</summary>
+    [Test]
+    procedure UnreadableFileIsReadAgain;
   end;
 
 implementation
@@ -480,6 +484,48 @@ begin
       end, EJsonRpcError);
   finally
     mArgs.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.UnreadableFileIsReadAgain;
+var
+  mUnit: TUnitIndex;
+  mStamp: TDateTime;
+  mFind: TSearchRec;
+  mAnswer: TJSONObject;
+  mBytes: TBytes;
+begin
+  // Ein Ordner an der Stelle der Datei: vorhanden, aber nicht als Datei zu öffnen.
+  mUnit := UsesUnit('Q', nil, nil);
+  mUnit.FileName := TPath.Combine(FRoot, 'Q.pas');
+  ForceDirectories(mUnit.FileName);
+  mStamp := EncodeDate(2026, 5, 4);
+  TDirectory.SetLastWriteTime(mUnit.FileName, mStamp);
+  Assert.AreEqual(0, FindFirst(mUnit.FileName, faAnyFile, mFind));
+  SetLength(mBytes, mFind.Size);
+  FindClose(mFind);
+  FIndex.AddUnit(mUnit);
+  FreeAndNil(FCommand);
+  FCommand := TLspBuildFingerprint.Create(FGraph, FIndex,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := FTexts.TryGetValue(AFileName, AText);
+    end,
+    function(const AFileName: string): TUsesGraphOptions
+    begin
+      Result := TUsesGraphOptions.Default;
+    end, TPath.Combine(FRoot, 'cache'), nil);
+  Run('store').Free;
+  Assert.IsTrue(FGraph.WaitIdle(cGraphWaitMs));
+  Run('store').Free;
+  TDirectory.Delete(mUnit.FileName);
+  TFile.WriteAllBytes(mUnit.FileName, mBytes);
+  TFile.SetLastWriteTime(mUnit.FileName, mStamp);
+  mAnswer := Run('check');
+  try
+    Assert.AreEqual(1, mAnswer.GetValue<Integer>('changeCount'));
+  finally
+    mAnswer.Free;
   end;
 end;
 

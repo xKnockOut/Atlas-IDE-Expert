@@ -103,8 +103,8 @@ const
   cKindNames: array[TLoadedLibraryKind] of string = ('external', 'load', 'driver');
 
   /// <summary>Funktionen, die eine Bibliothek aus einem Textliteral laden.</summary>
-  cLoadFunctions: array[0..6] of string = ('loadlibrary', 'loadlibrarya', 'loadlibraryw', 'loadlibraryex',
-    'loadlibraryexw', 'safeloadlibrary', 'dlopen');
+  cLoadFunctions: array[0..7] of string = ('loadlibrary', 'loadlibrarya', 'loadlibraryw', 'loadlibraryex',
+    'loadlibraryexa', 'loadlibraryexw', 'safeloadlibrary', 'dlopen');
   /// <summary>Umwandlungen, die um das Literal stehen dürfen: LoadLibrary(PChar('x.dll')).</summary>
   cCastFunctions: array[0..3] of string = ('pchar', 'pwidechar', 'pansichar', 'pbyte');
 
@@ -239,11 +239,12 @@ begin
   Result := Trim(TPascalLexer.UnquotedString(AToken.Text));
 end;
 
-/// <summary>Name der Bibliothek in "external 'x.dll'" (AIndex = Stelle von external); False ohne Literal.</summary>
+/// <summary>Name der Bibliothek in "external 'x.dll'" (AIndex = Stelle von external); False ohne Literal oder
+/// bei einem zusammengesetzten Namen.</summary>
 function ExternalName(const ATokens: TArray<TPascalToken>; AIndex: Integer; out AName: string): Boolean;
 begin
   AName := '';
-  Result := IsLiteralAt(ATokens, AIndex + 1);
+  Result := IsLiteralAt(ATokens, AIndex + 1) and not IsSymbolAt(ATokens, AIndex + 2, '+');
   if Result then
   begin
     AName := LiteralName(ATokens[AIndex + 1]);

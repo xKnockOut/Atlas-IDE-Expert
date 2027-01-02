@@ -67,6 +67,9 @@ type
     procedure SharedFileIsReported;
     [Test]
     procedure OutputDirsCountAsFindings;
+    /// <summary>#4600: Ohne laufenden Server meldet der Befehl das; die Prüfung nach einem Compile schweigt.</summary>
+    [Test]
+    procedure MissingServerIsReportedOnCommandOnly;
   end;
 
 implementation
@@ -358,6 +361,16 @@ begin
   Assert.AreEqual(1, Check(True));
   Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.AreEqual(0, FAsked);
+end;
+
+procedure TAtlasGroupOrderServiceTests.MissingServerIsReportedOnCommandOnly;
+begin
+  FServer := False;
+  Check(False);
+  Assert.AreEqual(0, Integer(FMessages.Count));
+  Check(True);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('Server', FMessages[0]) + Pos('server', FMessages[0]) > 0, FMessages[0]);
 end;
 
 end.

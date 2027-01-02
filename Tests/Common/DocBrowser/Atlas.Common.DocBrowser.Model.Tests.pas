@@ -50,6 +50,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure TreeOfManyUnits;
+    /// <summary>#4615: Fehlt noch eine Doku, zeigt der Anteil nicht 100.</summary>
+    [Test]
+    procedure PercentIsNotRoundedUpToComplete;
   end;
 
 implementation
@@ -252,6 +255,26 @@ begin
     mBrowser.Free;
   end;
   mFiles := nil;
+end;
+
+procedure TDocBrowserModelTests.PercentIsNotRoundedUpToComplete;
+  procedure Expect(ADocumented, ATotal: Integer; AExpected: Double);
+  var
+    mPercent: TJSONNumber;
+  begin
+    mPercent := TDocBrowser.Percent(ADocumented, ATotal);
+    try
+      Assert.AreEqual(AExpected, mPercent.AsDouble, 0.0001);
+    finally
+      mPercent.Free;
+    end;
+  end;
+
+begin
+  Expect(2999, 3000, 99.9);
+  Expect(3000, 3000, 100);
+  Expect(1, 3, 33.3);
+  Expect(0, 0, 100);
 end;
 
 initialization

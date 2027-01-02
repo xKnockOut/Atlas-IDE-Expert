@@ -36,6 +36,9 @@ type
     procedure OneFindingPerProjectPairAndFolder;
     [Test]
     procedure DifferentAssertionsAreReported;
+    /// <summary>#4619: Eine Bibliothek schreibt eine .dll.</summary>
+    [Test]
+    procedure LibraryWritesADll;
   end;
 
 implementation
@@ -64,7 +67,8 @@ begin
   Result.FileName := AFile;
 end;
 
-function Run(const AServer, ATests: string): TArray<TOutputDirFinding>;
+/// <summary>Befunde zu den zwei Projekten; AMain ist der Text beider Hauptdateien ('' = nicht lesbar).</summary>
+function Run(const AServer, ATests: string; const AMain: string = ''): TArray<TOutputDirFinding>;
 begin
   Result := TOutputDirs.Check([Member(cServer), Member(cTests)],
     function(const AFileName: string; out AText: string): Boolean
@@ -81,7 +85,8 @@ begin
       end
       else
       begin
-        Result := False;
+        AText := AMain;
+        Result := AMain <> '';
       end;
     end);
 end;
@@ -209,6 +214,16 @@ begin
     Proj('Tests.dpr', '<DCC_DcuOutput>Dcu</DCC_DcuOutput>'));
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual('DCC_AssertionsAtRuntime', mFindings[0].Differences[0].Name);
+end;
+
+procedure TOutputDirsTests.LibraryWritesADll;
+var
+  mFindings: TArray<TOutputDirFinding>;
+begin
+  mFindings := Run(Proj('App.dpr', '<DCC_ExeOutput>Bin</DCC_ExeOutput>'),
+    Proj('App.dpr', '<DCC_ExeOutput>Bin</DCC_ExeOutput>'), '{ Kopf: program } library App;'#10'begin end.');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('C:\Work\Grp\Bin\App.dll', mFindings[0].Target);
 end;
 
 end.

@@ -33,6 +33,9 @@ type
     /// <summary>Scheitert die Frage nach dem Abbruch, endet der Prozess, statt ohne Grenze weiterzulaufen.</summary>
     [Test]
     procedure FailingCancelRequestStopsProcess;
+    /// <summary>#4600: Bricht jemand den Prozess direkt ab und nicht der Wächter, gilt der Lauf als abgebrochen.</summary>
+    [Test]
+    procedure CancelFromOutsideIsNotAFinish;
   end;
 
 implementation
@@ -183,6 +186,23 @@ begin
   mRun := RunScript(1, True, False, TRunLimits.Make(60000, mFails));
   Assert.AreEqual(Ord(TLimitedRunEnd.Cancelled), Ord(mRun.EndKind));
   Assert.AreEqual('dcc 1|keine Antwort', string.Join('|', mRun.Output));
+end;
+
+procedure TLimitedRunTests.CancelFromOutsideIsNotAFinish;
+var
+  mScript: TScriptedProcess;
+  mProcess: IProcessRunner;
+  mRequest: TProcessRequest;
+  mRun: TLimitedRun;
+begin
+  mScript := TScriptedProcess.Create(1, True, False);
+  mProcess := mScript;
+  mScript.Cancel;
+  mRequest := Default(TProcessRequest);
+  mRequest.Executable := 'dcc';
+  mRun := TLimitedRuns.Run(mProcess, mRequest, TRunLimits.Make(0, nil));
+  Assert.AreEqual(Ord(TLimitedRunEnd.Cancelled), Ord(mRun.EndKind));
+  Assert.AreEqual(TLimitedRun.cNoExitCode, mRun.ExitCode);
 end;
 
 initialization

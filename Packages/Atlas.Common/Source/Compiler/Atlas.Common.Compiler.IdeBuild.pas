@@ -39,13 +39,17 @@ type
     FOnCompiling: TIdeBuildCompilingEvent;
     // Laufende Compiles: "group" bzw. Projektdatei in Kleinschreibung. Unter FLock.
     FRunning: TDictionary<string, Boolean>;
+    /// <summary>Endete seit dem Beginn des Gruppenlaufs ein Projekt? Dann gilt dessen Auslöser auch am Ende der
+    /// Gruppe. Unter FLock.</summary>
+    FProjectInGroup: Boolean;
     /// <summary>Meldet den aktuellen letzten Build an OnChanged, falls gesetzt.</summary>
     procedure Changed;
     /// <summary>Compile AParams beginnt (ARunning) bzw. endet; meldet den Wechsel von Compiling.</summary>
     procedure Track(const AParams: TJSONValue; ARunning: Boolean);
     /// <summary>Behandelt atlas/compileFinished: beendet den laufenden Eintrag und übernimmt bei einem Lauf im
     /// Vordergrund Projekt, Konfiguration und Ergebnis in den letzten Build. Ein Gruppenlauf ohne Projekt behält das
-    /// Projekt des vorigen Laufs; Hintergrundläufe (Bau-Zwilling) ändern den letzten Build nicht.</summary>
+    /// Projekt des vorigen Laufs, den Auslöser nur, wenn dieses Projekt zu ihm gehört; Hintergrundläufe
+    /// (Bau-Zwilling) ändern den letzten Build nicht.</summary>
     procedure HandleFinished(const AParams: TJSONValue);
     /// <summary>Behandelt atlas/compilerMessages: Meldungen eines Hintergrundlaufs gehen nur an OnMessages, sonst
     /// ersetzen sie die Meldungen des letzten Builds (threadsicher).</summary>
@@ -148,6 +152,7 @@ begin
     if ARunning then
     begin
       FRunning.AddOrSetValue(mKey, True);
+      FProjectInGroup := FProjectInGroup and (mKey <> 'group');
     end
     else if mKey = 'group' then
     begin
@@ -191,6 +196,11 @@ begin
       FLast.Project := mParams.GetValue<string>('project', '');
       FLast.Configuration := mParams.GetValue<string>('configuration', '');
       FLast.Platform := mParams.GetValue<string>('platform', '');
+      FLast.RequestedBy := mParams.GetValue<string>('requestedBy', '');
+      FProjectInGroup := True;
+    end
+    else if not FProjectInGroup then
+    begin
       FLast.RequestedBy := mParams.GetValue<string>('requestedBy', '');
     end;
     FLast.Kind := mParams.GetValue<string>('kind', FLast.Kind);

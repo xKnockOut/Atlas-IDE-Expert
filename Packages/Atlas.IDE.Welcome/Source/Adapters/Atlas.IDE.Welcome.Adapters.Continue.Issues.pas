@@ -297,9 +297,9 @@ var
   mRoot: string;
   mSummary: TAtlasProjectSummary;
   mEntries: TAtlasIssueWorkEntries;
-  mOld, mEntry: TAtlasIssueWorkEntry;
   mResolved: TArray<string>;
   mCount: Integer;
+  mSince: TArray<TAtlasWorkTab>;
 begin
   if (ATarget = '') or (Trim(AIssue.Key) = '') or (Length(ASnapshot.Tabs) = 0) then
   begin
@@ -311,23 +311,29 @@ begin
   begin
     FPage.Issues.Read(mSummary, mEntries);
   end;
-  if not FPage.Issues.Find(mEntries, AIssue.Key, mOld) then
-  begin
-    mOld := TAtlasIssueWorkEntry.Create(AIssue.Key, '', '', TAtlasWorkState.Empty);
-  end;
-  mEntry := FPage.Issues.KeepNames(TAtlasIssueWorkEntry.Create(AIssue.Key, AIssue.Title,
-    AIssue.Branch, FPage.Steps.Build(ASnapshot.Tabs, ASnapshot.Active, SinceChanges, mOld.State, NowUtc)),
-    mOld);
   // Behobene Issues fallen beim Speichern heraus.
   mResolved := FPage.Issues.ResolvedKeys(FPage.Issues.Keys(mEntries),
     StatesOf(ATarget, FPage.Issues.Keys(mEntries)));
   mCount := FPage.Settings.Current().WelcomePageContinueIssuesCount;
-  mEntries := FPage.Issues.Store(FPage.Issues.Without(mEntries, mResolved), mEntry,
-    mCount);
+  mSince := SinceChanges;
   TAtlasProjectSummaries.Update(mRoot, ATarget,
     procedure(var ASummary: TAtlasProjectSummary)
+    var
+      mStored: TAtlasIssueWorkEntries;
+      mOld, mEntry: TAtlasIssueWorkEntry;
     begin
-      FPage.Issues.Write(ASummary, mEntries);
+      // Den Stand der Datei fortschreiben, nicht den von vorhin: Bis hierher kann ihn eine andere IDE geändert haben.
+      if not FPage.Issues.Read(ASummary, mStored) then
+      begin
+        mStored := nil;
+      end;
+      if not FPage.Issues.Find(mStored, AIssue.Key, mOld) then
+      begin
+        mOld := TAtlasIssueWorkEntry.Create(AIssue.Key, '', '', TAtlasWorkState.Empty);
+      end;
+      mEntry := FPage.Issues.KeepNames(TAtlasIssueWorkEntry.Create(AIssue.Key, AIssue.Title,
+        AIssue.Branch, FPage.Steps.Build(ASnapshot.Tabs, ASnapshot.Active, mSince, mOld.State, NowUtc)), mOld);
+      FPage.Issues.Write(ASummary, FPage.Issues.Store(FPage.Issues.Without(mStored, mResolved), mEntry, mCount));
     end);
 end;
 
