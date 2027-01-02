@@ -20,7 +20,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.QueryInfo,
-  Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook;
+  Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook,
+  Atlas.IDE.Tracker.Issues.Internals.SearchRun;
 
 type
   /// <summary>Tracker und eigene Abfragen von AProject in APlan; False ohne Tracker.</summary>
@@ -73,8 +74,9 @@ type
     /// <summary>Antwort AInfo auf APlan merken, dann das nächste Projekt.</summary>
     procedure Answered(const AProject: string; const APlan: TAtlasQueryInfoPlan; const AInfo: TAtlasQueryInfo);
   public
-    /// <summary>Dienst mit den Beiträgen AHooks und der Ablage ABook; fragt noch nichts.</summary>
-    constructor Create(const AHooks: TAtlasQueryInfoHooks; ABook: TAtlasSavedQueryBook);
+    /// <summary>Dienst mit den Beiträgen AHooks und der Ablage ABook; fragt noch nichts. ABudget: gemeinsames
+    /// Suchlimit aller Zählungen, gehört dem Aufrufer.</summary>
+    constructor Create(const AHooks: TAtlasQueryInfoHooks; ABook: TAtlasSavedQueryBook; ABudget: TAtlasCountBudget);
     /// <summary>Gibt die Fristen frei; laufende Arbeit hält der Aufrufer vorher an.</summary>
     destructor Destroy; override;
     /// <summary>Das erste fällige Projekt fragen; nichts, solange eine Frage läuft.</summary>
@@ -141,12 +143,13 @@ end;
 
 { TAtlasIdeQueryInfo }
 
-constructor TAtlasIdeQueryInfo.Create(const AHooks: TAtlasQueryInfoHooks; ABook: TAtlasSavedQueryBook);
+constructor TAtlasIdeQueryInfo.Create(const AHooks: TAtlasQueryInfoHooks; ABook: TAtlasSavedQueryBook;
+  ABudget: TAtlasCountBudget);
 begin
   inherited Create;
   FHooks := AHooks;
   FBook := ABook;
-  FClock := TAtlasQueryCountClock.Create;
+  FClock := TAtlasQueryCountClock.Create(ABudget);
 end;
 
 destructor TAtlasIdeQueryInfo.Destroy;
@@ -242,7 +245,7 @@ begin
   begin
     if AInfo.SavedLoaded then
     begin
-      mChanged := FBook.Keep(APlan.Target, AInfo.Saved);
+      mChanged := FBook.Keep(APlan.Target, AInfo.Saved, AInfo.OwnerKnown);
     end
     else
     begin

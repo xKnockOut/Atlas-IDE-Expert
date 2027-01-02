@@ -222,7 +222,8 @@ begin
   begin
     FCounts.Rest;
   end
-  else if FCounts.Due(FTarget.Key, mUnit) and (FRunning = 0) then
+  else if FCounts.Due(FTarget.Key, mUnit) and (FRunning = 0) and
+    (not Assigned(FHooks.TakeSearch) or FHooks.TakeSearch(FTarget)) then
   begin
     Ask(mUnit);
   end;

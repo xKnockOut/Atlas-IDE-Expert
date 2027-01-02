@@ -112,6 +112,16 @@ begin
   end;
 end;
 
+/// <summary>Eine Suche bei ATarget aus dem gemeinsamen Limit der Zählungen; False ohne Platz und ohne Sitzung.
+/// </summary>
+function TakeSearch(ATarget: TAtlasTrackerTarget): Boolean;
+var
+  mSession: IAtlasIssuesSession;
+begin
+  mSession := TAtlasTrackerShellLink.Session;
+  Result := (mSession <> nil) and mSession.TakeSearch(ATarget);
+end;
+
 /// <summary>Was der Dienst von „Meine Issues“ und dem Editor braucht.</summary>
 function ServiceHooks: TAtlasUnitCountHooks;
 begin
@@ -121,6 +131,7 @@ begin
   Result.Provider := TAtlasTrackerShellLink.Provider;
   Result.Transport := TAtlasTrackerShellLink.Transport;
   Result.Run := RunJob;
+  Result.TakeSearch := TakeSearch;
   Result.Changed :=
     procedure
     begin

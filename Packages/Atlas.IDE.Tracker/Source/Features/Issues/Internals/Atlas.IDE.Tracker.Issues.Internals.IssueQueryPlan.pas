@@ -189,6 +189,8 @@ begin
       Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueQueryUnreadable, [AAnswer.HttpStatus]);
     TAtlasTrackerQueryOutcome.ServerError:
       Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueQueryServerError, [AAnswer.HttpStatus]);
+    TAtlasTrackerQueryOutcome.RateLimited:
+      Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueQueryRateLimited, [AAnswer.HttpStatus]);
     TAtlasTrackerQueryOutcome.Unreachable:
       Result := TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueQueryUnreachable,
         [TAtlasTrackerQueryTest.cTimeoutMs div cMsPerSecond]);

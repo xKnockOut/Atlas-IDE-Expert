@@ -58,6 +58,8 @@ type
     /// <inheritdoc/>
     function CanStart: Boolean;
     /// <inheritdoc/>
+    function TakeSearch(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
     function MentionHidden(const AProject, AUnitName: string): Boolean;
     /// <inheritdoc/>
     function HideMention(const AProject, AUnitName: string; AHidden: Boolean): Boolean;
@@ -178,6 +180,11 @@ end;
 function TAtlasIssuesSession.CanStart: Boolean;
 begin
   Result := FIssues.Context.CanStart;
+end;
+
+function TAtlasIssuesSession.TakeSearch(const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := FIssues.Context.Counting.Take(ATarget, 1);
 end;
 
 function TAtlasIssuesSession.MentionHidden(const AProject, AUnitName: string): Boolean;

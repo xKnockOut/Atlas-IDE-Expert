@@ -33,7 +33,9 @@ type
     Rejected,
     /// <summary>Gesendet, aber ohne brauchbare Antwort oder nur zum Teil übernommen: Das Issue kann geändert sein.
     /// </summary>
-    Unclear);
+    Unclear,
+    /// <summary>Nichts zu tun: Am Issue steht schon alles, was der Befehl verlangt. Gesendet wurde nichts.</summary>
+    Unchanged);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ein Issue eines Laufs mit seinem Ergebnis.</summary>
@@ -46,11 +48,13 @@ type
     Result: TAtlasTrackerWriteResult;
     /// <summary>Noch nicht begonnenes Issue AKey.</summary>
     class function Create(const AKey: string): TAtlasBulkItem; static;
-    /// <summary>Issue AKey, an das nichts gesendet wurde: geändert, wenn AResult Ok ist, sonst abgelehnt.</summary>
+    /// <summary>Issue AKey, an das nichts gesendet wurde: unverändert, wenn AResult Ok ist, sonst abgelehnt.</summary>
     class function Unsent(const AKey: string; const AResult: TAtlasTrackerWriteResult): TAtlasBulkItem; static;
     /// <summary>Issue AKey nach einem Schreibzugriff mit dem Ergebnis AResult: Ohne Antwort und bei einem Fehler des
     /// Servers (ab 500) ist offen, ob er noch gewirkt hat.</summary>
     class function Sent(const AKey: string; const AResult: TAtlasTrackerWriteResult): TAtlasBulkItem; static;
+    /// <summary>Ist das Issue so, wie der Befehl es verlangt, also geändert oder schon vorher so?</summary>
+    function Done: Boolean;
   end;
 
   /// <summary>Ergebnis der Prüfung eines Befehls.</summary>
@@ -73,7 +77,8 @@ type
     ['{8B0F5D36-71CE-4A9B-9D42-E63A07C1F58B}']
     /// <summary>Prüft ACommand für die Issues AKeys, ohne etwas zu ändern; ACaret = Einfügemarke ab 0 für die
     /// Vorschläge. True mit ACheck, wenn der Tracker geantwortet hat, auch wenn der Befehl nicht gilt. Befehle, die
-    /// Issues löschen, gelten nie.</summary>
+    /// Issues löschen, gelten nie. Bei False steht in ACheck.Problem der Text, mit dem der Tracker die Prüfung
+    /// ablehnt, z. B. welches Issue es nicht gibt; '' ohne.</summary>
     function CheckCommand(const ACall: TAtlasTrackerCall; const AKeys: TArray<string>; const ACommand: string;
       ACaret: Integer; out ACheck: TAtlasCommandCheck; out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Wendet ACommand auf das Issue AKey an, in höchstens ACall.TimeoutMs. YouTrack bekommt den Text
@@ -102,7 +107,7 @@ class function TAtlasBulkItem.Unsent(const AKey: string; const AResult: TAtlasTr
 begin
   Result.Key := AKey;
   Result.Result := AResult;
-  Result.Outcome := TAtlasBulkOutcome.Changed;
+  Result.Outcome := TAtlasBulkOutcome.Unchanged;
   if AResult.Error <> TAtlasCiFetchError.None then
   begin
     Result.Outcome := TAtlasBulkOutcome.Rejected;
@@ -112,11 +117,20 @@ end;
 class function TAtlasBulkItem.Sent(const AKey: string; const AResult: TAtlasTrackerWriteResult): TAtlasBulkItem;
 begin
   Result := Unsent(AKey, AResult);
-  if (AResult.Error in [TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Cancelled]) or
+  if AResult.Error = TAtlasCiFetchError.None then
+  begin
+    Result.Outcome := TAtlasBulkOutcome.Changed;
+  end
+  else if (AResult.Error in [TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Cancelled]) or
     (AResult.Status >= cServerError) then
   begin
     Result.Outcome := TAtlasBulkOutcome.Unclear;
   end;
+end;
+
+function TAtlasBulkItem.Done: Boolean;
+begin
+  Result := Outcome in [TAtlasBulkOutcome.Changed, TAtlasBulkOutcome.Unchanged];
 end;
 
 { TAtlasCommandCheck }

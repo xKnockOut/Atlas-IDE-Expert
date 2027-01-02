@@ -62,8 +62,8 @@ type
     ChecklistTestEndFailed, ChecklistTestEndWithout,
     IssueQueryNoTracker, IssueQueryNoConnection, IssueQueryNoRepository, IssueQueryGone, IssueQuerySavedGone,
     IssueQueryNoToken, IssueQueryTokenRejected, IssueQueryProjectUnknown, IssueQueryRejected,
-    IssueQueryRejectedReason, IssueQueryUnreadable, IssueQueryServerError, IssueQueryUnreachable,
-    IssueQueryTokenRefused, IssueQuerySavedUnreadable, IssueQueryMine, IssueTagNotSet,
+    IssueQueryRejectedReason, IssueQueryUnreadable, IssueQueryServerError, IssueQueryRateLimited,
+    IssueQueryUnreachable, IssueQueryTokenRefused, IssueQuerySavedUnreadable, IssueQueryMine, IssueTagNotSet,
     IssueTagNotRemoved, IssueTagForeign, IssueFieldChanged, IssueAcceptanceOpen, IssueAcceptanceOpenOne);
 
   TAtlasIssueMessages = class
@@ -541,6 +541,7 @@ const
      'der Tracker lehnt die Abfrage ab (HTTP %d): %s',
      'die Antwort des Trackers ist keine Liste von Issues (HTTP %d).',
      'der Tracker meldet einen Fehler (HTTP %d).',
+     'das Abfragelimit des Trackers ist erreicht, in einigen Minuten noch einmal versuchen (HTTP %d).',
      'der Tracker ist nicht erreichbar (kein Netz oder keine Antwort innerhalb von %d s).',
      'der Tracker lehnt das Token ab.',
      'der Tracker nennt seine gespeicherten Suchen nicht.',
@@ -625,6 +626,7 @@ const
      'the tracker rejects the query (HTTP %d): %s',
      'the tracker''s answer is not a list of issues (HTTP %d).',
      'the tracker reports an error (HTTP %d).',
+     'the rate limit of the tracker is reached; try again in a few minutes (HTTP %d).',
      'the tracker cannot be reached (no network or no answer within %d s).',
      'the tracker rejects the token.',
      'the tracker does not list its saved searches.',

@@ -30,6 +30,9 @@ type
     procedure GetJsonMapsStatusAndTransportErrors;
     [Test]
     procedure RestMsNeverNegative;
+    /// <summary>Abfragelimit: 429 oder 403 mit dem Text von GitHub; 401 ist immer die Anmeldung.</summary>
+    [Test]
+    procedure RateLimitHasTwoForms;
     [Test]
     procedure OutcomeOfIgnoresCase;
     /// <summary>Kein Array: Invalid; leer: NoBuild; erstes Element kein Objekt: Invalid.</summary>
@@ -143,6 +146,15 @@ begin
   mTransport.FailWith(TAtlasCiFetchError.Timeout);
   Assert.IsFalse(TAtlasCiReports.GetJson(mKeep, 'https://ci/ok', 1000, mText, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Timeout, mError);
+end;
+
+procedure TAtlasCiReportsTests.RateLimitHasTwoForms;
+begin
+  Assert.IsTrue(TAtlasCiReports.IsRateLimited(429, ''));
+  Assert.IsTrue(TAtlasCiReports.IsRateLimited(403, '{"message": "API rate limit exceeded"}'));
+  Assert.IsTrue(TAtlasCiReports.IsRateLimited(403, 'You have exceeded a secondary Rate Limit.'));
+  Assert.IsFalse(TAtlasCiReports.IsRateLimited(403, '{"message": "Forbidden"}'));
+  Assert.IsFalse(TAtlasCiReports.IsRateLimited(401, 'rate limit'));
 end;
 
 procedure TAtlasCiReportsTests.RestMsNeverNegative;

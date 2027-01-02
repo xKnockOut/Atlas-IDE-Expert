@@ -5,12 +5,15 @@
 /// den Takt stellt Atlas.IDE.Tracker.Issues.Internals.IdeIssueSearchFetch.
 /// - Die Tracker verknüpfen Suchwörter mit UND: Viele Begriffe treffen genau, aber oft nichts. Findet die Suche nach
 ///   AQuery.Text zu wenig, folgt eine zweite nach AQuery.Wider. Die Palette lässt Wider leer und fragt nur einmal.
-/// - TAtlasIssueSearchBudget begrenzt Suchen, die das Tippen auslöst: GitHub erlaubt 30 je Minute.</remarks>
+/// - TAtlasIssueSearchBudget begrenzt Suchen, die das Tippen auslöst: GitHub erlaubt 30 je Minute.
+/// - TAtlasCountBudget teilt sich diese Grenze unter den Zählungen auf: Treffer der Abfragen und Issues zur Unit
+///   (#4343).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.SearchRun;
 
 interface
 
 uses
+  System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract;
 
@@ -42,10 +45,33 @@ type
   public
     /// <summary>Höchstens AMaxPerMinute Suchen in 60 s; 0 = ohne Grenze.</summary>
     constructor Create(AMaxPerMinute: Integer);
-    /// <summary>Ist in den letzten 60 s noch eine Suche frei?</summary>
-    function HasRoom(ANowMs: UInt64): Boolean;
-    /// <summary>Eine Suche verbraucht.</summary>
-    procedure Use(ANowMs: UInt64);
+    /// <summary>Sind in den letzten 60 s noch ACount Suchen frei?</summary>
+    function HasRoom(ANowMs: UInt64; ACount: Integer = 1): Boolean;
+    /// <summary>ACount Suchen verbraucht.</summary>
+    procedure Use(ANowMs: UInt64; ACount: Integer = 1);
+  end;
+
+  /// <summary>Gemeinsame Minute aller Zählungen je GitHub-Server; andere Tracker zählen ohne Grenze. Nur im
+  /// Hauptthread.</summary>
+  TAtlasCountBudget = class
+  public const
+    /// <summary>So viele Suchen je Minute nimmt das Zählen bei GitHub: Der Rest bleibt Listen und Palette.</summary>
+    cGitHubPerMinute = 16;
+  private
+    /// <summary>Server in Kleinbuchstaben zu seiner Minute.</summary>
+    FServers: TObjectDictionary<string, TAtlasIssueSearchBudget>;
+    /// <summary>Minute des Servers von ATarget; nil ohne Grenze.</summary>
+    function BudgetOf(const ATarget: TAtlasTrackerTarget): TAtlasIssueSearchBudget;
+  public
+    /// <summary>Nichts ist verbraucht.</summary>
+    constructor Create;
+    /// <summary>Gibt die Minuten frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Sind beim Server von ATarget noch ACount Suchen frei?</summary>
+    function HasRoom(const ATarget: TAtlasTrackerTarget; ACount: Integer): Boolean;
+    /// <summary>ACount Suchen beim Server von ATarget verbrauchen; False ohne Platz, dann bleibt alles wie es war.
+    /// </summary>
+    function Take(const ATarget: TAtlasTrackerTarget; ACount: Integer): Boolean;
   end;
 
   /// <summary>Eine Suche beim Tracker; im Hintergrund aufzurufen.</summary>
@@ -66,6 +92,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearch;
 
 const
@@ -104,23 +132,88 @@ begin
   FMaxPerMinute := AMaxPerMinute;
 end;
 
-function TAtlasIssueSearchBudget.HasRoom(ANowMs: UInt64): Boolean;
+function TAtlasIssueSearchBudget.HasRoom(ANowMs: UInt64; ACount: Integer): Boolean;
+var
+  mUsed: UInt64;
+  mRecent: Integer;
 begin
-  // Use hält höchstens FMaxPerMinute Zeiten: Voll ist das Fenster, solange die älteste davon noch darin liegt.
-  Result := (FMaxPerMinute <= 0) or (Length(FUsed) < FMaxPerMinute) or (FUsed[0] + cMinuteMs <= ANowMs);
+  mRecent := 0;
+  for mUsed in FUsed do
+  begin
+    if mUsed + cMinuteMs > ANowMs then
+    begin
+      Inc(mRecent);
+    end;
+  end;
+  Result := (FMaxPerMinute <= 0) or (mRecent + ACount <= FMaxPerMinute);
 end;
 
-procedure TAtlasIssueSearchBudget.Use(ANowMs: UInt64);
+procedure TAtlasIssueSearchBudget.Use(ANowMs: UInt64; ACount: Integer);
+var
+  mIndex: Integer;
 begin
   if FMaxPerMinute <= 0 then
   begin
     Exit;
   end;
-  if Length(FUsed) >= FMaxPerMinute then
+  for mIndex := 1 to ACount do
   begin
-    Delete(FUsed, 0, Length(FUsed) - FMaxPerMinute + 1);
+    FUsed := FUsed + [ANowMs];
   end;
-  FUsed := FUsed + [ANowMs];
+  if Length(FUsed) > FMaxPerMinute then
+  begin
+    Delete(FUsed, 0, Length(FUsed) - FMaxPerMinute);
+  end;
+end;
+
+{ TAtlasCountBudget }
+
+constructor TAtlasCountBudget.Create;
+begin
+  inherited Create;
+  FServers := TObjectDictionary<string, TAtlasIssueSearchBudget>.Create([doOwnsValues]);
+end;
+
+destructor TAtlasCountBudget.Destroy;
+begin
+  FServers.Free;
+  inherited;
+end;
+
+function TAtlasCountBudget.BudgetOf(const ATarget: TAtlasTrackerTarget): TAtlasIssueSearchBudget;
+var
+  mServer: string;
+begin
+  Result := nil;
+  if SameText(ATarget.Provider, TAtlasGitHubApi.cProviderName) then
+  begin
+    mServer := ATarget.Server.ToLowerInvariant;
+    if not FServers.TryGetValue(mServer, Result) then
+    begin
+      Result := TAtlasIssueSearchBudget.Create(cGitHubPerMinute);
+      FServers.Add(mServer, Result);
+    end;
+  end;
+end;
+
+function TAtlasCountBudget.HasRoom(const ATarget: TAtlasTrackerTarget; ACount: Integer): Boolean;
+var
+  mBudget: TAtlasIssueSearchBudget;
+begin
+  mBudget := BudgetOf(ATarget);
+  Result := (mBudget = nil) or mBudget.HasRoom(TAtlasTicks.Now, ACount);
+end;
+
+function TAtlasCountBudget.Take(const ATarget: TAtlasTrackerTarget; ACount: Integer): Boolean;
+var
+  mBudget: TAtlasIssueSearchBudget;
+begin
+  mBudget := BudgetOf(ATarget);
+  Result := HasRoom(ATarget, ACount);
+  if Result and (mBudget <> nil) then
+  begin
+    mBudget.Use(TAtlasTicks.Now, ACount);
+  end;
 end;
 
 { TAtlasIssueSearchRun }

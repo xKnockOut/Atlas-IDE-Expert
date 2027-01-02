@@ -201,6 +201,11 @@ begin
     mResult.TrackerMessage);
   mResult := Evaluate(mProvider, mTarget, 401, TTestData.Fixture('GitHub', 'user-401.json'));
   Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.Rejected), Ord(mResult.Outcome));
+  mResult := Evaluate(mProvider, mTarget, 403, '{"message":"API rate limit exceeded for user ID 1."}');
+  Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.RateLimited), Ord(mResult.Outcome));
+  mResult := Evaluate(mProvider, mTarget, 429, '<html></html>');
+  Assert.AreEqual(Ord(TAtlasTrackerQueryOutcome.RateLimited), Ord(mResult.Outcome));
+  Assert.AreEqual(429, mResult.HttpStatus);
   mResult := Default(TAtlasTrackerQueryTestResult);
 end;
 

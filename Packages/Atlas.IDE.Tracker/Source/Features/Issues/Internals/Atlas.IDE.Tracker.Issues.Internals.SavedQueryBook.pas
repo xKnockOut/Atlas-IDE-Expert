@@ -61,8 +61,11 @@ type
     function QueriesOf(const ATarget: TAtlasTrackerTarget): TArray<TAtlasSavedQuery>;
     /// <summary>Sind die Suchen dieser Verbindung neu zu laden? Ohne Tracker nie.</summary>
     function Due(const ATarget: TAtlasTrackerTarget): Boolean;
-    /// <summary>Geladene Suchen AQueries merken; True, wenn sich etwas geändert hat.</summary>
-    function Keep(const ATarget: TAtlasTrackerTarget; const AQueries: TArray<TAtlasSavedQuery>): Boolean;
+    /// <summary>Geladene Suchen AQueries merken; True, wenn sich etwas geändert hat. Ohne AOwnerKnown sagen sie
+    /// nicht, welche die eigenen sind: Dann gilt dafür der gemerkte Stand, und der nächste Versuch kommt schon nach
+    /// cRetryMinutes.</summary>
+    function Keep(const ATarget: TAtlasTrackerTarget; const AQueries: TArray<TAtlasSavedQuery>;
+      AOwnerKnown: Boolean = True): Boolean;
     /// <summary>Laden misslungen: die gemerkten bleiben, der nächste Versuch wartet.</summary>
     procedure Failed(const ATarget: TAtlasTrackerTarget);
     /// <summary>Alle Verbindungen gleich neu laden.</summary>
@@ -96,6 +99,42 @@ begin
       (ALeft[mIndex].Owner = ARight[mIndex].Owner);
     Inc(mIndex);
   end;
+end;
+
+/// <summary>Kennt AKnown die Suche AId als eigene?</summary>
+function IsMine(const AKnown: TArray<TAtlasSavedQuery>; const AId: string): Boolean;
+var
+  mQuery: TAtlasSavedQuery;
+begin
+  Result := False;
+  for mQuery in AKnown do
+  begin
+    Result := Result or ((mQuery.Id = AId) and mQuery.Mine);
+  end;
+end;
+
+/// <summary>AQueries, als eigene markiert, was AKnown als eigene kennt; diese stehen vorn, sonst bleibt die
+/// Reihenfolge.</summary>
+function WithKnownOwner(const AQueries, AKnown: TArray<TAtlasSavedQuery>): TArray<TAtlasSavedQuery>;
+var
+  mQuery: TAtlasSavedQuery;
+  mOthers: TArray<TAtlasSavedQuery>;
+begin
+  Result := nil;
+  mOthers := nil;
+  for mQuery in AQueries do
+  begin
+    if IsMine(AKnown, mQuery.Id) then
+    begin
+      Result := Result + [mQuery];
+      Result[High(Result)].Mine := True;
+    end
+    else
+    begin
+      mOthers := mOthers + [mQuery];
+    end;
+  end;
+  Result := Result + mOthers;
 end;
 
 /// <summary>Suchen einer Verbindung als JSON-Liste.</summary>
@@ -235,10 +274,11 @@ begin
 end;
 
 function TAtlasSavedQueryBook.Keep(const ATarget: TAtlasTrackerTarget;
-  const AQueries: TArray<TAtlasSavedQuery>): Boolean;
+  const AQueries: TArray<TAtlasSavedQuery>; AOwnerKnown: Boolean): Boolean;
 var
   mId: string;
   mShelf: TShelf;
+  mQueries: TArray<TAtlasSavedQuery>;
 begin
   mId := TAtlasTrackerNotify.ConnectionId(ATarget);
   if mId = '' then
@@ -246,9 +286,15 @@ begin
     Exit(False);
   end;
   Find(mId, mShelf);
-  Result := not SameQueries(mShelf.Queries, AQueries);
-  mShelf.Queries := AQueries;
+  mQueries := AQueries;
   mShelf.Refresh := TAtlasDeadline.After(cRefreshMinutes * cMinuteMs);
+  if not AOwnerKnown then
+  begin
+    mQueries := WithKnownOwner(AQueries, mShelf.Queries);
+    mShelf.Refresh := TAtlasDeadline.After(cRetryMinutes * cMinuteMs);
+  end;
+  Result := not SameQueries(mShelf.Queries, mQueries);
+  mShelf.Queries := mQueries;
   FShelves.AddOrSetValue(mId, mShelf);
   if Result then
   begin

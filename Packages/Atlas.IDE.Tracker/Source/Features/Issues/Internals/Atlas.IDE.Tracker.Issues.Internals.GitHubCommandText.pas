@@ -87,6 +87,16 @@ type
     function PartIndexAt(ACaret: Integer): Integer;
   end;
 
+  /// <summary>Werte mit und ohne Anführungszeichen; innen steht ein Anführungszeichen als \".</summary>
+  TAtlasGitHubCommandText = class
+  public
+    /// <summary>AValue so, wie er im Befehl stehen muss: mit Leerraum oder Anführungszeichen vorn in
+    /// Anführungszeichen, sonst unverändert.</summary>
+    class function Quoted(const AValue: string): string; static;
+    /// <summary>Wert zum Text AText aus dem Befehl, auch wenn das schließende Anführungszeichen noch fehlt.</summary>
+    class function Unquoted(const AText: string): string; static;
+  end;
+
 implementation
 
 uses
@@ -96,11 +106,26 @@ uses
 const
   /// <summary>Anführungszeichen um Werte mit Leerraum.</summary>
   cQuote = '"';
+  /// <summary>Steht vor einem Anführungszeichen, das zum Wert gehört.</summary>
+  cEscape = '\';
 
 /// <summary>Trennt AText[AIndex] zwei Teile (außerhalb von Anführungszeichen)?</summary>
 function IsBlank(const AText: string; AIndex: Integer): Boolean;
 begin
   Result := CharInSet(AText[AIndex], [' ', #9, #10, #13]);
+end;
+
+/// <summary>Beginnt mit dem Anführungszeichen AText[AIndex] ein Wert in Anführungszeichen? Nur ganz vorn in dem Teil ab
+/// AStart und hinter seinem ersten Doppelpunkt; sonst gehört das Zeichen zum Wert.</summary>
+function OpensQuote(const AText: string; AStart, AIndex: Integer): Boolean;
+begin
+  Result := (AIndex = AStart) or (Pos(':', AText, AStart) = AIndex - 1);
+end;
+
+/// <summary>Ist das Anführungszeichen AText[AIndex] mit \ maskiert?</summary>
+function IsEscaped(const AText: string; AIndex: Integer): Boolean;
+begin
+  Result := (AIndex > 1) and (AText[AIndex - 1] = cEscape);
 end;
 
 /// <summary>Stelle des nächsten Teils ab dem Zeichen AFrom (ab 1); leer ohne weiteren. AOpen: Das letzte
@@ -120,7 +145,7 @@ begin
   begin
     if AText[mEnd] = cQuote then
     begin
-      AOpen := not AOpen;
+      AOpen := (AOpen and IsEscaped(AText, mEnd)) or (not AOpen and OpensQuote(AText, mStart, mEnd));
     end;
     Inc(mEnd);
   end;
@@ -151,7 +176,7 @@ begin
       Result.Kind := mKind;
       Inc(mStart, Length(cAtlasGitHubCommandKeys[mKind]));
       Delete(mWord, 1, Length(cAtlasGitHubCommandKeys[mKind]));
-      Result.Value := Trim(StringReplace(mWord, cQuote, '', [rfReplaceAll]));
+      Result.Value := TAtlasGitHubCommandText.Unquoted(mWord);
       Break;
     end;
   end;
@@ -203,6 +228,46 @@ function TAtlasGitHubCommandPart.Contradicts(const AOther: TAtlasGitHubCommandPa
 begin
   Result := (Kind = AOther.Kind) and (Remove <> AOther.Remove) and (Value <> '') and
     AnsiSameText(Value, AOther.Value);
+end;
+
+{ TAtlasGitHubCommandText }
+
+class function TAtlasGitHubCommandText.Quoted(const AValue: string): string;
+var
+  mIndex: Integer;
+  mNeeded: Boolean;
+begin
+  mNeeded := AValue.StartsWith(cQuote);
+  for mIndex := 1 to Length(AValue) do
+  begin
+    mNeeded := mNeeded or IsBlank(AValue, mIndex);
+  end;
+  Result := AValue;
+  if mNeeded then
+  begin
+    Result := cQuote + AValue.Replace(cQuote, cEscape + cQuote) + cQuote;
+  end;
+end;
+
+class function TAtlasGitHubCommandText.Unquoted(const AText: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := Trim(AText);
+  if not Result.StartsWith(cQuote) then
+  begin
+    Exit;
+  end;
+  mIndex := 2;
+  while (mIndex <= Length(Result)) and ((Result[mIndex] <> cQuote) or IsEscaped(Result, mIndex)) do
+  begin
+    Inc(mIndex);
+  end;
+  // Steht hinter dem schließenden Zeichen noch etwas, ist es kein Wert in Anführungszeichen.
+  if mIndex >= Length(Result) then
+  begin
+    Result := Trim(Copy(Result, 2, mIndex - 2).Replace(cEscape + cQuote, cQuote));
+  end;
 end;
 
 { TAtlasGitHubCommand }

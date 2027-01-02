@@ -34,7 +34,7 @@ const
   /// <summary>Ergebnis eines Laufs als Ergebnis des Verschiebens.</summary>
   cOutcomes: array[TAtlasBulkOutcome] of TAtlasTrackerVersionMoveOutcome = (TAtlasTrackerVersionMoveOutcome.Open,
     TAtlasTrackerVersionMoveOutcome.Changed, TAtlasTrackerVersionMoveOutcome.Rejected,
-    TAtlasTrackerVersionMoveOutcome.Unclear);
+    TAtlasTrackerVersionMoveOutcome.Unclear, TAtlasTrackerVersionMoveOutcome.Changed);
 
 /// <summary>AKeys, alle mit AOutcome und AReason.</summary>
 function ItemsOf(const AKeys: TArray<string>; AOutcome: TAtlasTrackerVersionMoveOutcome;

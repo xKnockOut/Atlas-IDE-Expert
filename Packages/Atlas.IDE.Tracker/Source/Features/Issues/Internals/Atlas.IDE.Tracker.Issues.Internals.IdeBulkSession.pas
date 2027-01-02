@@ -179,11 +179,17 @@ begin
   end;
 end;
 
-/// <summary>Prüfung von ACommand mit Einfügemarke ACaret, die an AError gescheitert ist.</summary>
-function FailedCheck(const ACommand: string; ACaret: Integer; AError: TAtlasCiFetchError): TAtlasCommandCheck;
+/// <summary>Prüfung von ACommand mit Einfügemarke ACaret, die an AError gescheitert ist; AReason ist der Text des
+/// Trackers dazu, '' ohne.</summary>
+function FailedCheck(const ACommand: string; ACaret: Integer; AError: TAtlasCiFetchError;
+  const AReason: string = ''): TAtlasCommandCheck;
 begin
   Result := TAtlasCommandCheck.None(ACommand, ACaret);
-  Result.Problem := TAtlasBulkMessages.CheckProblem(AError);
+  Result.Problem := AReason;
+  if AReason = '' then
+  begin
+    Result.Problem := TAtlasBulkMessages.CheckProblem(AError);
+  end;
 end;
 
 { TAtlasIdeBulkSession }
@@ -301,7 +307,7 @@ begin
         if not mJob.Commands.CheckCommand(mJob.Call, mJob.Keys, mJob.Command, mJob.Caret, mCheck, mError) then
         begin
           TAtlasGuard.Log(Format(cLogCheckError, [mJob.Call.Target.Provider, TAtlasCiBuild.ErrorKey(mError)]));
-          mCheck := FailedCheck(mJob.Command, mJob.Caret, mError);
+          mCheck := FailedCheck(mJob.Command, mJob.Caret, mError, mCheck.Problem);
         end;
       except
         // Kein Dialog, kein Fehler an die IDE: als Netzfehler werten.

@@ -24,6 +24,8 @@ type
     FProvider: IAtlasTrackerProvider;
     FIssues: TArray<TAtlasTrackerIssue>;
     FError: TAtlasCiFetchError;
+    /// <summary>Stand der Testuhr in Millisekunden.</summary>
+    FNow: UInt64;
     /// <summary>Antwort AStatus mit den Issues ANumbers auf genau den Suchtext AText (schon kodiert).</summary>
     procedure Answer(const AText: string; AStatus: Integer; const ANumbers: TArray<Integer>);
     /// <summary>Sucht AText und danach AWider mit den Grenzen des Dialogs „Issue anlegen“.</summary>
@@ -51,6 +53,12 @@ type
     procedure BudgetFreesAfterAMinute;
     [Test]
     procedure BudgetZeroIsUnlimited;
+    /// <summary>Alle Zählungen bei einem GitHub-Server teilen sich die Minute, ein anderer hat seine eigene.</summary>
+    [Test]
+    procedure CountsShareTheMinute;
+    /// <summary>YouTrack hat keine solche Grenze.</summary>
+    [Test]
+    procedure OtherTrackersCountFreely;
     /// <summary>Die Palette sucht wie bisher (#1270).</summary>
     [Test]
     procedure PaletteLimits;
@@ -62,6 +70,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
@@ -225,6 +234,52 @@ begin
       mBudget.Use(7);
     end;
     Assert.IsTrue(mBudget.HasRoom(7));
+  finally
+    mBudget.Free;
+  end;
+end;
+
+procedure TAtlasIssueSearchRunTests.CountsShareTheMinute;
+var
+  mBudget: TAtlasCountBudget;
+  mTarget, mOther: TAtlasTrackerTarget;
+begin
+  mTarget := TAtlasTrackerTarget.Create('GitHub', 'https://github.com', 'a/eins', 'is:open');
+  mOther := TAtlasTrackerTarget.Create('github', 'https://github.beispiel.de', 'a/eins', '');
+  TAtlasTicks.SetClock(
+    function: UInt64
+    begin
+      Result := FNow;
+    end);
+  mBudget := TAtlasCountBudget.Create;
+  try
+    FNow := 60000;
+    Assert.IsTrue(mBudget.Take(mTarget, 8));
+    Inc(FNow, 1000);
+    mTarget.Project := 'a/zwei';
+    Assert.IsTrue(mBudget.Take(mTarget, 7));
+    Assert.IsFalse(mBudget.HasRoom(mTarget, 2), 'nur eine ist frei');
+    Assert.IsFalse(mBudget.Take(mTarget, 2));
+    Assert.IsTrue(mBudget.Take(mTarget, 1), 'die abgelehnten haben nichts verbraucht');
+    Assert.IsFalse(mBudget.Take(mTarget, 1));
+    Assert.IsTrue(mBudget.Take(mOther, 8), 'anderer Server');
+    FNow := 120000;
+    Assert.IsTrue(mBudget.HasRoom(mTarget, 8), 'die ersten acht sind 60 s her');
+    Assert.IsFalse(mBudget.HasRoom(mTarget, 9));
+  finally
+    mBudget.Free;
+    TAtlasTicks.SetClock(nil);
+  end;
+end;
+
+procedure TAtlasIssueSearchRunTests.OtherTrackersCountFreely;
+var
+  mBudget: TAtlasCountBudget;
+begin
+  mBudget := TAtlasCountBudget.Create;
+  try
+    Assert.IsTrue(mBudget.Take(YouTrackTarget, 30));
+    Assert.IsTrue(mBudget.Take(YouTrackTarget, 30));
   finally
     mBudget.Free;
   end;

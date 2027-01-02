@@ -46,6 +46,8 @@ type
     FJobs: TFakeJobs;
     /// <summary>So oft sollte der Editor neu zeichnen.</summary>
     FChanges: Integer;
+    /// <summary>So viele Suchen erlaubt das gemeinsame Limit noch.</summary>
+    FRoom: Integer;
     /// <summary>Klick: „Repository Abfrage Unit“.</summary>
     FOpened: string;
     /// <summary>Stellt issues.counts.editor ein.</summary>
@@ -81,6 +83,9 @@ type
     /// <summary>IDE im Hintergrund: keine Abfrage; danach beginnt die Ruhezeit neu.</summary>
     [Test]
     procedure BackgroundAsksNothing;
+    /// <summary>Ist das gemeinsame Suchlimit verbraucht (#4343), wartet die Abfrage, bis wieder Platz ist.</summary>
+    [Test]
+    procedure WaitsForRoom;
     /// <summary>Höchstens eine Abfrage zugleich.</summary>
     [Test]
     procedure OneRequestAtATime;
@@ -256,6 +261,7 @@ begin
   FFile := cFile;
   FBarFile := '';
   FOpened := '';
+  FRoom := MaxInt;
   FChanges := 0;
   Switch(True);
   FCounts := TAtlasIdeUnitCounts.Create(Hooks, TTrackerTestEnvironment.Current);
@@ -321,6 +327,15 @@ begin
     function(AFileName: string): Boolean
     begin
       Result := AFileName = FBarFile;
+    end;
+  Result.TakeSearch :=
+    function(ATarget: TAtlasTrackerTarget): Boolean
+    begin
+      Result := FRoom > 0;
+      if Result then
+      begin
+        Dec(FRoom);
+      end;
     end;
   Result.Changed :=
     procedure
@@ -412,6 +427,19 @@ begin
   Tick(500);
   Tick(500);
   Assert.AreEqual(1, FChanges, 'einmal neu zeichnen');
+end;
+
+procedure TAtlasIdeUnitCountsTests.WaitsForRoom;
+begin
+  FRoom := 1;
+  Look(cFile);
+  Look(cOther);
+  Tick(TAtlasUnitCounts.cSpacingMs);
+  Assert.AreEqual(PageOf('Shop.Kasse'), FPages.Calls, 'die zweite wartet');
+  FRoom := 1;
+  Tick(500);
+  Assert.AreEqual(PageOf('Shop.Kasse') + ' | ' + PageOf('Shop.Lager'), FPages.Calls);
+  Assert.AreEqual(0, FRoom);
 end;
 
 procedure TAtlasIdeUnitCountsTests.BackgroundAsksNothing;

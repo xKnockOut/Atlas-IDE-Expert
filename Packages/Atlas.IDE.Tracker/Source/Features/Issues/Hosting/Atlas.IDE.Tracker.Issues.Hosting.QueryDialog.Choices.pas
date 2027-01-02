@@ -106,6 +106,8 @@ begin
       Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Unreadable, [AResult.HttpStatus]);
     TAtlasTrackerQueryOutcome.ServerError:
       Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.ServerError, [AResult.HttpStatus]);
+    TAtlasTrackerQueryOutcome.RateLimited:
+      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.RateLimited, [AResult.HttpStatus]);
   else
     Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.Unreachable);
   end;

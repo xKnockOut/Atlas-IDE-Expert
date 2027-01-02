@@ -11,6 +11,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeQueryInfo,
   Atlas.IDE.Tracker.Issues.Internals.QueryInfo,
   Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook,
+  Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.IDE.Tracker.Issues.TestSupport;
 
 type
@@ -27,6 +28,8 @@ type
     FTransport: IAtlasCiTransport;
     /// <summary>Ablage der Suchen.</summary>
     FBook: TAtlasSavedQueryBook;
+    /// <summary>Suchlimit von GitHub.</summary>
+    FBudget: TAtlasCountBudget;
     /// <summary>Geprüfter Dienst.</summary>
     FInfo: TAtlasIdeQueryInfo;
     /// <summary>Gezeigte Projekte.</summary>
@@ -70,6 +73,9 @@ type
     /// <summary>Während eine Frage läuft, beginnt keine zweite.</summary>
     [Test]
     procedure OneQuestionAtATime;
+    /// <summary>Bleibt der Anmeldename offen, fragt Atlas schon nach zehn Minuten wieder nach den Suchen.</summary>
+    [Test]
+    procedure UnknownLoginAsksAgainSoon;
     /// <summary>issues.savedQueries aus: keine Suchen; issues.counts.queries aus: keine Zahlen; ohne Klappliste
     /// nichts.</summary>
     [Test]
@@ -148,12 +154,14 @@ begin
   FSeen := '';
   Switch(True, True, True);
   FBook := TAtlasSavedQueryBook.Create(mFolder, TTrackerTestEnvironment.Files);
-  FInfo := TAtlasIdeQueryInfo.Create(Hooks, FBook);
+  FBudget := TAtlasCountBudget.Create;
+  FInfo := TAtlasIdeQueryInfo.Create(Hooks, FBook, FBudget);
 end;
 
 procedure TAtlasIdeQueryInfoTests.TearDown;
 begin
   FreeAndNil(FInfo);
+  FreeAndNil(FBudget);
   FreeAndNil(FBook);
   FreeAndNil(FJobs);
   FTransport := nil;
@@ -302,6 +310,23 @@ begin
   Assert.AreEqual('SZZZZ', Asked, 'die Suchen gelten für die Verbindung');
 end;
 
+procedure TAtlasIdeQueryInfoTests.UnknownLoginAsksAgainSoon;
+begin
+  FFake := TFakeMethodTransport.Create;
+  FTransport := FFake;
+  FFake.Answer('GET', cServer + '/api/users/me', 500, '');
+  FFake.Answer('GET', cServer + '/api/savedQueries', 200, '[{"id":"7-1","name":"Sprint","query":"#Sprint"}]');
+  FFake.Answer('POST', cServer + '/api/issuesGetter/count', 200, '{"count":4}');
+  FInfo.Refresh;
+  Asked;
+  Inc(FNow, 9 * cMinute);
+  FInfo.Refresh;
+  Assert.DoesNotContain(Asked, 'S');
+  Inc(FNow, cMinute);
+  FInfo.Refresh;
+  Assert.Contains(Asked, 'S', 'nicht erst nach einer Stunde');
+end;
+
 procedure TAtlasIdeQueryInfoTests.OneQuestionAtATime;
 begin
   FJobs.Delayed := True;
@@ -411,7 +436,7 @@ begin
   FOwn := 8;
   FProjects := TArray<string>.Create('a/eins', 'a/zwei', 'a/drei');
   FInfo.Refresh;
-  Assert.AreEqual(StringOfChar(Char('Z'), TAtlasQueryCountClock.cGitHubPerMinute), Asked, 'zwei Projekte zu acht');
+  Assert.AreEqual(StringOfChar(Char('Z'), TAtlasCountBudget.cGitHubPerMinute), Asked, 'zwei Projekte zu acht');
   FInfo.Refresh;
   Assert.AreEqual('', Asked, 'die Minute ist noch nicht um');
   Inc(FNow, cMinute);

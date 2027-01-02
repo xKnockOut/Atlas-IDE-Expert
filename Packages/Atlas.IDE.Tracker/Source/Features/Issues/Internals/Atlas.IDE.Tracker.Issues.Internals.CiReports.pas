@@ -33,6 +33,9 @@ type
     /// <summary>Fehler zu einem HTTP-Status außer 200: 401/403 Unauthorized, 404 NotFound, 429 RateLimited, sonst
     /// Server.</summary>
     class function ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError; static;
+    /// <summary>Meldet der Status AStatus mit dem Text AText ein überschrittenes Abfragelimit? Immer bei 429, bei 403
+    /// nur mit dem Hinweis darauf: GitHub antwortet so auch mit gültigem Token.</summary>
+    class function IsRateLimited(AStatus: Integer; const AText: string): Boolean; static;
     /// <summary>Fehlschlag ATest (ohne Leerraum) mit der ersten Zeile von AMessage anhängen; nichts ohne Namen oder
     /// ab TAtlasCiBuild.cMaxFailures.</summary>
     class procedure AddFailure(var ABuild: TAtlasCiBuild; const ATest, AMessage: string); static;
@@ -159,6 +162,12 @@ begin
   end;
 end;
 
+class function TAtlasCiReports.IsRateLimited(AStatus: Integer; const AText: string): Boolean;
+begin
+  Result := (ErrorOfStatus(AStatus) = TAtlasCiFetchError.RateLimited) or
+    ((AStatus = TAtlasHttpStatus.cForbidden) and ContainsText(AText, cRateLimitText));
+end;
+
 class function TAtlasCiReports.GetJson(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
   out AText: string; out AError: TAtlasCiFetchError): Boolean;
 var
@@ -173,7 +182,7 @@ begin
   if mStatus <> TAtlasHttpStatus.cOk then
   begin
     AError := ErrorOfStatus(mStatus);
-    if (mStatus = TAtlasHttpStatus.cForbidden) and ContainsText(AText, cRateLimitText) then
+    if IsRateLimited(mStatus, AText) then
     begin
       AError := TAtlasCiFetchError.RateLimited;
     end;

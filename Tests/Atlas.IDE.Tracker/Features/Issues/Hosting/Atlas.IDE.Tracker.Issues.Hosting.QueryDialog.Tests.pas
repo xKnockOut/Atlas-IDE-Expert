@@ -26,6 +26,9 @@ type
     procedure TestShowsResult;
     [Test]
     procedure ResultTextPerOutcome;
+    /// <summary>Ein erschöpftes Abfragelimit ist kein Fehler des Tokens, auch bei HTTP 403.</summary>
+    [Test]
+    procedure RateLimitIsNoBadToken;
     /// <summary>Beim Tippen fragt das Feld Abfrage den Tracker der gewählten Verbindung (#2438).</summary>
     [Test]
     procedure TypingAsksTheChosenConnection;
@@ -215,6 +218,16 @@ begin
   mLate := nil;
   mSeenConnection := '';
   mSeen := Default(TAtlasTrackerTarget);
+end;
+
+procedure TAtlasTrackerQueryDialogTests.RateLimitIsNoBadToken;
+var
+  mResult: TAtlasTrackerQueryTestResult;
+begin
+  mResult := TAtlasTrackerQueryTestResult.Create(TAtlasTrackerQueryOutcome.RateLimited, '');
+  mResult.HttpStatus := 403;
+  Assert.StartsWith(TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.RateLimited, [403]),
+    TAtlasQueryDialogChoices.ResultText(mResult, 'Firma'));
 end;
 
 procedure TAtlasTrackerQueryDialogTests.ResultTextPerOutcome;

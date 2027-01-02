@@ -36,6 +36,10 @@ type
     /// </summary>
     [Test]
     procedure DueFollowsTheClock;
+    /// <summary>Ohne Anmeldename bleibt bekannt, welche Suchen die eigenen sind, und der nächste Versuch kommt
+    /// bald.</summary>
+    [Test]
+    procedure UnknownOwnerKeepsMine;
     /// <summary>Eine unlesbare Datei zählt wie keine.</summary>
     [Test]
     procedure BrokenFileIsEmpty;
@@ -178,6 +182,31 @@ begin
     mBook.Expire;
     Assert.IsTrue(mBook.Due(YouTrackTarget), '„Aktualisieren“ lädt neu');
     Assert.IsFalse(mBook.Due(TAtlasTrackerTarget.Create('', '', '', '')), 'ohne Tracker nie');
+  finally
+    mBook.Free;
+  end;
+end;
+
+procedure TAtlasSavedQueryBookTests.UnknownOwnerKeepsMine;
+var
+  mBook: TAtlasSavedQueryBook;
+  mQueries: TArray<TAtlasSavedQuery>;
+begin
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
+  try
+    mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('2', 'Sprint')));
+    mQueries := TArray<TAtlasSavedQuery>.Create(Saved('1', 'Alle'), Saved('2', 'Sprint neu'));
+    mQueries[0].Mine := False;
+    mQueries[1].Mine := False;
+    Assert.IsTrue(mBook.Keep(YouTrackTarget, mQueries, False));
+    mQueries := mBook.QueriesOf(YouTrackTarget);
+    Assert.AreEqual('Sprint neu', mQueries[0].Name, 'eigene zuerst');
+    Assert.IsTrue(mQueries[0].Mine);
+    Assert.IsFalse(mQueries[1].Mine);
+    Inc(FNow, 9 * cMinute);
+    Assert.IsFalse(mBook.Due(YouTrackTarget));
+    Inc(FNow, cMinute);
+    Assert.IsTrue(mBook.Due(YouTrackTarget), 'nicht erst nach einer Stunde');
   finally
     mBook.Free;
   end;
