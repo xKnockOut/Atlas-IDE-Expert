@@ -24,11 +24,12 @@ type
   public
     /// <summary>AExeFolder: Ordner mit der exe (Ausgabeordner), '' ohne. ADeclared: Ergebnis von
     /// TLibraryDeclarations.Scan über alle Quelltexte. APackages: Namen der Laufzeit-Packages ohne Endung.
-    /// APackageFolders: weitere Ordner für Packages nach dem Ausgabeordner (Installation, bin und bin64). Ergebnis
-    /// nach Art und Namen sortiert.</summary>
+    /// APackageFolders: weitere Ordner für Packages nach dem Ausgabeordner (Installation, bin und bin64).
+    /// APackageSuffix: Versionsendung der Packages des verwendeten Delphi (290); liegen mehrere Fassungen da, gilt
+    /// diese, ohne Angabe die erste. Ergebnis nach Art und Namen sortiert.</summary>
     class function Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
-      const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):
-      TArray<TRuntimeFile>; static;
+      const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>;
+      const APackageSuffix: string = ''): TArray<TRuntimeFile>; static;
     /// <summary>Setzt Fundort, Version, Hersteller und SHA-256 von AFileName in AFile (#573: Dateien, die der
     /// Suchpfad statt des Ausgabeordners liefert).</summary>
     class procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
@@ -89,7 +90,10 @@ begin
   end;
 end;
 
-function PackageIn(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string): string;
+/// <summary>Erste Datei des Packages APackage in AFolder; mit ASuffix nur ohne Ziffern oder mit genau diesen; ''
+/// ohne.</summary>
+function PackageIn(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string;
+  const ASuffix: string = ''): string;
 var
   mFile, mRest: string;
 begin
@@ -98,9 +102,29 @@ begin
   begin
     mRest := ChangeFileExt(NameOf(mFile), '');
     mRest := Copy(mRest, Length(APackage) + 1, MaxInt);
-    if IsNumeric(mRest) then
+    if IsNumeric(mRest) and ((ASuffix = '') or (mRest = '') or (mRest = ASuffix)) then
     begin
       Exit(mFile);
+    end;
+  end;
+end;
+
+/// <summary>Datei des Packages APackage aus dem ersten passenden Ordner; '' ohne. Zuerst zählt die Fassung mit
+/// ASuffix in allen Ordnern, dann irgendeine.</summary>
+function FindPackage(const AFiles: IRuntimeFileSystem; const AFolders: TArray<string>;
+  const APackage, ASuffix: string): string;
+var
+  mFolder, mSuffix: string;
+begin
+  Result := '';
+  for mSuffix in TArray<string>.Create(ASuffix, '') do
+  begin
+    for mFolder in AFolders do
+    begin
+      if Result = '' then
+      begin
+        Result := PackageIn(AFiles, mFolder, APackage, mSuffix);
+      end;
     end;
   end;
 end;
@@ -156,12 +180,18 @@ begin
 end;
 
 procedure AddPackages(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
-  const APackages, AFolders: TArray<string>; AResult: TList<TRuntimeFile>);
+  const APackages, APackageFolders: TArray<string>; const ASuffix: string; AResult: TList<TRuntimeFile>);
 var
-  mPackage, mFolder, mPath: string;
+  mPackage, mPath: string;
+  mFolders: TArray<string>;
   mFile: TRuntimeFile;
   mSeen: TDictionary<string, Boolean>;
 begin
+  mFolders := APackageFolders;
+  if AExeFolder <> '' then
+  begin
+    mFolders := TArray<string>.Create(AExeFolder) + APackageFolders;
+  end;
   mSeen := TDictionary<string, Boolean>.Create;
   try
     for mPackage in APackages do
@@ -175,18 +205,7 @@ begin
       mFile.Name := mPackage + cBplMask;
       mFile.Kind := TRuntimeFileKind.Package;
       mFile.Reason := cPackageReason;
-      mPath := '';
-      if AExeFolder <> '' then
-      begin
-        mPath := PackageIn(AFiles, AExeFolder, mPackage);
-      end;
-      for mFolder in AFolders do
-      begin
-        if mPath = '' then
-        begin
-          mPath := PackageIn(AFiles, mFolder, mPackage);
-        end;
-      end;
+      mPath := FindPackage(AFiles, mFolders, mPackage, ASuffix);
       if mPath <> '' then
       begin
         mFile.Name := NameOf(mPath);
@@ -214,8 +233,8 @@ begin
 end;
 
 class function TRuntimeFileFinder.Find(const AFiles: IRuntimeFileSystem; const AExeFolder: string;
-  const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>):
-  TArray<TRuntimeFile>;
+  const ADeclared: TArray<TDeclaredLibrary>; const APackages, APackageFolders: TArray<string>;
+  const APackageSuffix: string): TArray<TRuntimeFile>;
 var
   mResult: TList<TRuntimeFile>;
   mSeen: TDictionary<string, Boolean>;
@@ -223,7 +242,7 @@ begin
   mResult := TList<TRuntimeFile>.Create;
   mSeen := TDictionary<string, Boolean>.Create;
   try
-    AddPackages(AFiles, AExeFolder, APackages, APackageFolders, mResult);
+    AddPackages(AFiles, AExeFolder, APackages, APackageFolders, APackageSuffix, mResult);
     AddLibraries(AFiles, AExeFolder, ADeclared, mResult, mSeen);
     mResult.Sort(TComparer<TRuntimeFile>.Construct(
       function(const ALeft, ARight: TRuntimeFile): Integer

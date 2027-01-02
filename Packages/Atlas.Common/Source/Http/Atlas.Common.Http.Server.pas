@@ -276,11 +276,12 @@ begin
   begin
     Exit(StatusResponse(400));
   end;
+  // Vor der ersten Ablehnung: Auch die Antwort mit 403 hat bei HEAD keinen Inhalt.
+  AHeadOnly := mRequest.Method = 'HEAD';
   if not THttpServer.HostAllowed(mRequest.Host, AOptions.Port) then
   begin
     Exit(StatusResponse(403));
   end;
-  AHeadOnly := mRequest.Method = 'HEAD';
   if (mRequest.Method <> 'GET') and not AHeadOnly then
   begin
     Exit(StatusResponse(405));

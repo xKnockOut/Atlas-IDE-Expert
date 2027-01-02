@@ -142,7 +142,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TExtractText = (IntroduceVariable, IntroduceVariableAllOccurrences, ExtractConstantInTheUnit, NoSelection,
     NotInTheBodyOf, NotAWholeCondition, AnonymousMethodInTheCondition, ResultInTheCondition, IsOnlyVisibleInThe,
-    TheConditionChanges, TypeOfUnknown, MoveConditionIntoAFunction);
+    TheConditionChanges, TypeOfUnknown, MoveConditionIntoAFunction, ExtractConstant);
 
 const
   cTexts: array[TExtractText] of TAtlasText = (
@@ -157,7 +157,8 @@ const
     (De: ' ist nur in der Routine sichtbar'; En: ' is only visible in the routine'),
     (De: 'die Bedingung ändert '; En: 'the condition changes '),
     (De: 'Typ von %s unbekannt'; En: 'Type of %s unknown'),
-    (De: 'Bedingung in Funktion auslagern'; En: 'Move condition into a function'));
+    (De: 'Bedingung in Funktion auslagern'; En: 'Move condition into a function'),
+    (De: 'Konstante extrahieren'; En: 'Extract constant'));
 
 {$SCOPEDENUMS OFF}
 
@@ -583,7 +584,7 @@ begin
   else
   begin
     mEdit := TRoutineBody.AddConstant(FText, FRoutine, mName, mValue, FOptions.Style);
-    AAction.Title := 'Konstante extrahieren';
+    AAction.Title := cTexts[TExtractText.ExtractConstant].Text;
   end;
   AAction.Kind := cExtractKind;
   AAction.Edits := [mEdit, TTextEdit.Create(TTextRange.Create(FLiteral.StartPos, FLiteral.EndPos), mName)];

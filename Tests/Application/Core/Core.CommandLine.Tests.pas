@@ -641,6 +641,11 @@ begin
   Assert.AreEqual('fix', TCommandLineOptions.Parse(['--check', 'Src', '--fix', 'all']).RunCommand);
   Assert.AreEqual('format-check', TCommandLineOptions.Parse(['--check', 'Src', '--format-check']).RunCommand);
   Assert.AreEqual('format-write', TCommandLineOptions.Parse(['--check', 'Src', '--format-write']).RunCommand);
+  // Vorrang wie in TLinterShell.Run: Das Formatieren geht beiden Prüfungen vor.
+  Assert.AreEqual('format-write', TCommandLineOptions.Parse(['--check', 'Src', '--format-write',
+    '--check-duplicates']).RunCommand);
+  Assert.AreEqual('format-write', TCommandLineOptions.Parse(['--check', 'Src', '--format-write',
+    '--check-file-format']).RunCommand);
   // #2615: Anweisungsdateien für KI-Assistenten, auch ohne --check.
   Assert.AreEqual('write-instructions', TCommandLineOptions.Parse(['--write-instructions']).RunCommand);
   Assert.AreEqual('check-instructions', TCommandLineOptions.Parse(['--check', 'Src', '--check-instructions',

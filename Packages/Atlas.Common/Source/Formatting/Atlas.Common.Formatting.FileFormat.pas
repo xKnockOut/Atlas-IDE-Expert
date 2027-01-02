@@ -163,6 +163,7 @@ uses
   Atlas.Text.Encoding,
   Atlas.Text.Json,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Formatting.EditorConfig,
   Atlas.Common.Localization.Texts;
@@ -581,13 +582,15 @@ begin
   end;
 end;
 
-/// <summary>Alle Dateien der Ziele, sortiert, ohne Ausschlüsse.</summary>
+/// <summary>Alle Dateien der Ziele, sortiert, jede nur einmal, ohne Ausschlüsse.</summary>
 function FilesOf(const ATargets: TArray<string>; const AOptions: TFileFormatScanOptions): TArray<string>;
 var
   mFiles: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
   mTarget, mFileName: string;
 begin
   mFiles := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
     for mTarget in ATargets do
     begin
@@ -604,12 +607,19 @@ begin
     Result := nil;
     for mFileName in mFiles do
     begin
+      // Eine Datei kann selbst und über ihren Ordner genannt sein.
+      if mSeen.ContainsKey(TPathKeys.KeyOf(mFileName)) then
+      begin
+        Continue;
+      end;
+      mSeen.Add(TPathKeys.KeyOf(mFileName), True);
       if not Assigned(AOptions.Excluded) or not AOptions.Excluded(RelativeOf(AOptions.Root, mFileName)) then
       begin
         Result := Result + [mFileName];
       end;
     end;
   finally
+    mSeen.Free;
     mFiles.Free;
   end;
 end;

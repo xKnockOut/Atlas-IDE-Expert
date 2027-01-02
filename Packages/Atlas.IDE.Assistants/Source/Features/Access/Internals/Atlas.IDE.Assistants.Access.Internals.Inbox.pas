@@ -20,8 +20,8 @@ type
     cTakenExtension = '.taken';
     cResultSuffix = '.result.json';
   public
-    /// <summary>Wartende Aufträge in AFolder (ohne .tmp, .taken und Ergebnisse), nach Dateinamen geordnet;
-    /// leer ohne Ordner.</summary>
+    /// <summary>Wartende Aufträge in AFolder (ohne .tmp, .taken und Ergebnisse) in der Reihenfolge ihres Eingangs
+    /// (Zeit der Datei, bei gleicher Zeit Name; der Name allein ist eine GUID); leer ohne Ordner.</summary>
     class function Pending(const AFolder: string): TArray<string>; static;
     /// <summary>Übernimmt den Auftrag AFileName (Umbenennen in .taken) und liest seinen Text; AId ist der Name
     /// ohne Endung. False, wenn ihn schon jemand hat; unlesbar ergibt True mit leerem AText.</summary>
@@ -40,6 +40,32 @@ uses
   System.Classes,
   System.IOUtils,
   System.Generics.Collections;
+
+/// <summary>AFiles nach der Zeit der Datei geordnet, bei gleicher Zeit nach Namen. Eine inzwischen übernommene Datei
+/// hat keine Zeit und steht vorn; ihr Claim scheitert ohnehin.</summary>
+function ByArrival(const AFiles: TArray<string>): TArray<string>;
+var
+  mKeys: TArray<string>;
+  mTime: TDateTime;
+  mIndex: Integer;
+begin
+  Result := Copy(AFiles);
+  SetLength(mKeys, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
+  begin
+    if not FileAge(AFiles[mIndex], mTime) then
+    begin
+      mTime := 0;
+    end;
+    // Gleich lange Zeitangaben ordnen sich als Text wie die Zeiten.
+    mKeys[mIndex] := FormatDateTime('yyyymmddhhnnsszzz', mTime) + AFiles[mIndex];
+  end;
+  TArray.Sort<string>(mKeys);
+  for mIndex := 0 to High(mKeys) do
+  begin
+    Result[mIndex] := Copy(mKeys[mIndex], Length('yyyymmddhhnnsszzz') + 1, MaxInt);
+  end;
+end;
 
 { TAtlasFileInbox }
 
@@ -62,8 +88,7 @@ begin
         mFound.Add(mName);
       end;
     end;
-    mFound.Sort;
-    Result := mFound.ToArray;
+    Result := ByArrival(mFound.ToArray);
   finally
     mFound.Free;
   end;

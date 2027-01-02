@@ -50,6 +50,8 @@ type
     procedure NoPeFileIsInvalid;
     [Test]
     procedure TruncatedFileDoesNotFail;
+    [Test]
+    procedure AbsurdOffsetsDoNotFail;
   end;
 
   [TestFixture]
@@ -381,6 +383,34 @@ begin
   Assert.AreEqual('z.bpl', mFound[0].Name);
   Assert.AreEqual('A.dll', mFound[1].Name);
   Assert.AreEqual('b.dll', mFound[2].Name);
+end;
+
+procedure TPeVersionTests.AbsurdOffsetsDoNotFail;
+var
+  mBytes: TBytes;
+  mField, mLow: Integer;
+begin
+  // e_lfanew ($3C) und jedes 32-Bit-Feld dahinter nahe am größten Integer: ein Ergebnis, nie eine Ausnahme.
+  mField := $3C;
+  mBytes := TTestPeFile.WithVersion(1, 2, 3, 4, 'A', 'B', 'C');
+  while mField <= Length(mBytes) - 4 do
+  begin
+    for mLow in TArray<Integer>.Create($FF, $FE, $FC, $F0) do
+    begin
+      mBytes := TTestPeFile.WithVersion(1, 2, 3, 4, 'A', 'B', 'C');
+      mBytes[mField] := mLow;
+      mBytes[mField + 1] := $FF;
+      mBytes[mField + 2] := $FF;
+      mBytes[mField + 3] := $7F;
+      if (mField = $3C) and TPeVersionReader.Read(mBytes).Valid then
+      begin
+        Assert.Fail('Ohne PE-Kopf keine Version');
+      end;
+      TPeVersionReader.Read(mBytes);
+    end;
+    Inc(mField, 2);
+  end;
+  Assert.IsTrue(mField > $3C);
 end;
 
 end.

@@ -40,6 +40,8 @@ type
     procedure FindsFreedMembers;
     [Test]
     procedure ListsOwnLines;
+    [Test]
+    procedure KindNamesFollowLanguage;
   end;
 
 implementation
@@ -54,7 +56,8 @@ uses
   Editing.Internals.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.SafeDelete,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Localization.Texts;
 
 const
   cSource =
@@ -347,6 +350,23 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TSafeDeleteTests.KindNamesFollowLanguage;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('method', TSafeDeleteTarget.KindName(TSafeDeleteKind.Method));
+    Assert.AreEqual('property', TSafeDeleteTarget.KindName(TSafeDeleteKind.Property_));
+    Assert.AreEqual('type', TSafeDeleteTarget.KindName(TSafeDeleteKind.Type_));
+    Assert.AreEqual('constant', TSafeDeleteTarget.KindName(TSafeDeleteKind.Constant));
+    Assert.AreEqual('variable', TSafeDeleteTarget.KindName(TSafeDeleteKind.Variable));
+    Assert.AreEqual('routine', TSafeDeleteTarget.KindName(TSafeDeleteKind.Routine));
+    Assert.AreEqual('unit', TSafeDeleteTarget.KindName(TSafeDeleteKind.Unit_));
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.AreEqual('Methode', TSafeDeleteTarget.KindName(TSafeDeleteKind.Method));
 end;
 
 initialization

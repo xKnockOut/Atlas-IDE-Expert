@@ -75,6 +75,8 @@ type
     /// <summary>OSV.dev führt Repositorys klein geschrieben: So geht die Adresse hinaus.</summary>
     [Test]
     procedure RepositoryIsAskedInLowerCase;
+    [Test]
+    procedure LaterHitJoinsEarlierOnes;
   end;
 
 implementation
@@ -335,6 +337,16 @@ procedure TSbomOsvTests.RepositoryIsAskedInLowerCase;
 begin
   Assert.AreEqual('{"package":{"name":"https://github.com/davegamble/cjson","ecosystem":"GIT"},"version":"v1.7.17"}',
     TSbomOsv.RequestBody(TSbomLookup.Git('https://github.com/DaveGamble/cJSON', ['v1.7.17']), ''));
+end;
+
+procedure TSbomOsvTests.LaterHitJoinsEarlierOnes;
+begin
+  // A und B haben nichts gemeinsam; erst C nennt beide.
+  Assert.AreEqual('GHSA-a high', Severities(TSbomOsv.Distinct([Hit('GHSA-a', ['X-1'], TSbomSeverity.Medium),
+    Hit('GHSA-b', ['X-2'], TSbomSeverity.High), Hit('GHSA-c', ['X-1', 'X-2'], TSbomSeverity.Low)])));
+  // Auch mit einer CVE: Die Meldung ohne gemeinsame Kennung geht über die dritte in ihr auf.
+  Assert.AreEqual('CVE-1 high', Severities(TSbomOsv.Distinct([Hit('CVE-1', nil, TSbomSeverity.Medium),
+    Hit('GHSA-b', ['X-2'], TSbomSeverity.High), Hit('GHSA-c', ['CVE-1', 'X-2'], TSbomSeverity.Low)])));
 end;
 
 end.

@@ -98,7 +98,8 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TEditingSafeDeleteText = (AtlasCannotSafelyDeleteThis, TheClassIsNotIn, TheDeclarationOfCannotBe,
-    LocalVariablesAreDeletedBy, SafelyDelete, LocalRoutine, Field);
+    LocalVariablesAreDeletedBy, SafelyDelete, LocalRoutine, Field, Method, PropertyText, TypeText, ConstantText,
+    Variable, Routine, UnitText);
 
 const
   cTexts: array[TEditingSafeDeleteText] of TAtlasText = (
@@ -109,7 +110,14 @@ const
      En: 'Local variables are deleted by the rule unused-local.'),
     (De: '%s „%s“ sicher löschen …'; En: 'Safely delete %s “%s” …'),
     (De: 'lokale Routine'; En: 'local routine'),
-    (De: 'Feld'; En: 'field'));
+    (De: 'Feld'; En: 'field'),
+    (De: 'Methode'; En: 'method'),
+    (De: 'Property'; En: 'property'),
+    (De: 'Typ'; En: 'type'),
+    (De: 'Konstante'; En: 'constant'),
+    (De: 'Variable'; En: 'variable'),
+    (De: 'Routine'; En: 'routine'),
+    (De: 'Unit'; En: 'unit'));
 
 {$SCOPEDENUMS OFF}
 
@@ -119,23 +127,23 @@ class function TSafeDeleteTarget.KindName(AKind: TSafeDeleteKind): string;
 begin
   case AKind of
     TSafeDeleteKind.Method:
-      Result := 'Methode';
+      Result := cTexts[TEditingSafeDeleteText.Method].Text;
     TSafeDeleteKind.Field:
       Result := cTexts[TEditingSafeDeleteText.Field].Text;
     TSafeDeleteKind.Property_:
-      Result := 'Property';
+      Result := cTexts[TEditingSafeDeleteText.PropertyText].Text;
     TSafeDeleteKind.Type_:
-      Result := 'Typ';
+      Result := cTexts[TEditingSafeDeleteText.TypeText].Text;
     TSafeDeleteKind.Constant:
-      Result := 'Konstante';
+      Result := cTexts[TEditingSafeDeleteText.ConstantText].Text;
     TSafeDeleteKind.Variable:
-      Result := 'Variable';
+      Result := cTexts[TEditingSafeDeleteText.Variable].Text;
     TSafeDeleteKind.Routine:
-      Result := 'Routine';
+      Result := cTexts[TEditingSafeDeleteText.Routine].Text;
     TSafeDeleteKind.LocalRoutine:
       Result := cTexts[TEditingSafeDeleteText.LocalRoutine].Text;
   else
-    Result := 'Unit';
+    Result := cTexts[TEditingSafeDeleteText.UnitText].Text;
   end;
 end;
 

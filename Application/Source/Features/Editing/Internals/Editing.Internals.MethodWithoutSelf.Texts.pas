@@ -25,7 +25,7 @@ type
     AfterTheChangeNoLonger, BecomesAFreeRoutine, MovesToRecordHelperFor, BecomesAClassMethod, ChangedCalls,
     MethodWithoutBody, MethodOfAnInterface, UsedAsAMethodPointer, InheritedCall, CallWithoutArguments, NestedCalls,
     Line, Line2, UsesInherited, UsesWith, UsesSelf, UsesText, UsesStrict, ConvertToClassMethod,
-    ConvertToClassMethodCalls, ConvertToStandaloneRoutine, MoveToRecordHelperFor);
+    ConvertToClassMethodCalls, ConvertToStandaloneRoutine, MoveToRecordHelperFor, WithoutParameters);
 
 const
   cTexts: array[TEditingMethodWithoutSelfText] of TAtlasText = (
@@ -94,7 +94,8 @@ const
     (De: 'In class-Methode umwandeln'; En: 'Convert to class method'),
     (De: 'In class-Methode umwandeln, Aufrufe über %s'; En: 'Convert to class method, calls via %s'),
     (De: 'In freie Routine umwandeln'; En: 'Convert to standalone routine'),
-    (De: 'In Record-Helper für %s verschieben'; En: 'Move to record helper for %s'));
+    (De: 'In Record-Helper für %s verschieben'; En: 'Move to record helper for %s'),
+    (De: 'ohne Parameter'; En: 'without parameters'));
 
 {$SCOPEDENUMS OFF}
 

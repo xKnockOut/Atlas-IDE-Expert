@@ -50,6 +50,8 @@ type
     procedure ExtractConditionAsRoutineWithConstant;
     [Test]
     procedure ExtractConditionRejectsWritesAndPartialSelection;
+    [Test]
+    procedure ConstantTitleFollowsLanguage;
   end;
 
 implementation
@@ -63,7 +65,8 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.Extract,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Localization.Texts;
 
 /// <summary>Text ohne « und » und die Auswahl dazwischen; ein "|" steht für den Cursor.</summary>
 function Unmark(const AMarked: string; out ARange: TTextRange): string;
@@ -864,6 +867,20 @@ begin
     'begin',
     'end.']), mReason));
   Assert.AreEqual('Result in der Bedingung', mReason);
+end;
+
+procedure TExtractTests.ConstantTitleFollowsLanguage;
+var
+  mTitle: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Constant(TTestSource.Lines(['unit U;', 'interface', 'implementation', 'procedure Run;', 'begin',
+      '  Sleep(«250»);', 'end;', 'end.']), False, mTitle);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.AreEqual('Extract constant', mTitle);
 end;
 
 initialization

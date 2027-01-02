@@ -52,6 +52,8 @@ type
     procedure ExplainsEarlierRequestWithoutAnswer;
     [Test]
     procedure AnsweredRequestIsNotPending;
+    [Test]
+    procedure BreakpointWithoutFileNamesItsTool;
   end;
 
 implementation
@@ -412,6 +414,18 @@ begin
   TFile.WriteAllText(TPath.Combine(FInbox, 'alt.taken'), '{}', TEncoding.UTF8);
   TFile.WriteAllText(TPath.Combine(FInbox, 'alt.result.json'), '{"ok":true}', TEncoding.UTF8);
   Assert.IsFalse(TMcpIdeDebug.HasUnanswered(FInbox));
+end;
+
+procedure TMcpIdeDebugTests.BreakpointWithoutFileNamesItsTool;
+var
+  mRequest: TJSONObject;
+  mReason: string;
+begin
+  Assert.IsFalse(Build('set_breakpoint', '{"line":3}', mRequest, mReason));
+  Assert.IsTrue(mReason.Contains('set_breakpoint'), mReason);
+  Assert.IsFalse(mReason.Contains('toLine'), mReason);
+  Assert.IsFalse(Build('debug_step', '{"kind":"toLine","line":3}', mRequest, mReason));
+  Assert.IsTrue(mReason.Contains('toLine'), mReason);
 end;
 
 initialization

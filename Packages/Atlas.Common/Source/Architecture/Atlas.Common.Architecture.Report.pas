@@ -172,7 +172,7 @@ type
     UsedBy, Project, ProjectGroup, WithoutLibraryUnits, Excluded, Resolution, SettingsResolution, Split,
     FoundationsGroupedToo, Own, Narrow, Rare, NarrowlyAssigned, Architecture, State, ComputingTime, Scope, Subsystems,
     Cycles, Component, CrossLinks, Forward, MoreInTotal, Subsystems2, InSuggestion, Architecture2, CrossLink,
-    UsesText);
+    UsesText, NoneText, IndexGeneration);
 
 const
   cTexts: array[TArchitectureReportText] of TAtlasText = (
@@ -285,7 +285,9 @@ const
     (De: '  %s in %s, Vorschlag %s (%s)'; En: '  %s in %s, suggestion %s (%s)'),
     (De: 'Architektur %s (%s)'; En: 'Architecture %s (%s)'),
     (De: 'Querverbindung: '; En: 'Cross link: '),
-    (De: 'verwendet: '; En: 'uses: '));
+    (De: 'verwendet: '; En: 'uses: '),
+    (De: 'Keine.'; En: 'None.'),
+    (De: ' · Index-Generation '; En: ' · index generation '));
 
 const
   cLineBreak = #13#10;
@@ -1063,7 +1065,7 @@ begin
   ABuilder.Append(cTexts[TArchitectureReportText.Architecture].Text).Append(AOverview.Title).Append(cLineBreak)
     .Append(cLineBreak);
   ABuilder.Append(cTexts[TArchitectureReportText.State].Text).Append(CreatedText(AOverview))
-    .Append(' · Index-Generation ')
+    .Append(cTexts[TArchitectureReportText.IndexGeneration].Text)
     .Append(IntToStr(AOverview.Generation)).Append(cTexts[TArchitectureReportText.ComputingTime].Text)
     .Append(IntToStr(AOverview.DurationMs))
     .Append(' ms').Append(cLineBreak).Append(cLineBreak);
@@ -1154,7 +1156,7 @@ begin
   ABuilder.Append(cTexts[TArchitectureReportText.Outliers].Text).Append(cLineBreak).Append(cLineBreak);
   if Length(AOverview.Outliers) = 0 then
   begin
-    ABuilder.Append('Keine.').Append(cLineBreak).Append(cLineBreak);
+    ABuilder.Append(cTexts[TArchitectureReportText.NoneText].Text).Append(cLineBreak).Append(cLineBreak);
     Exit;
   end;
   ABuilder.Append(cTexts[TArchitectureReportText.UnitInSubsystemSuggestionReason].Text)
@@ -1180,7 +1182,7 @@ begin
   ABuilder.Append(cTexts[TArchitectureReportText.Cycles].Text).Append(cLineBreak).Append(cLineBreak);
   if Length(AOverview.Cycles) = 0 then
   begin
-    ABuilder.Append('Keine.').Append(cLineBreak).Append(cLineBreak);
+    ABuilder.Append(cTexts[TArchitectureReportText.NoneText].Text).Append(cLineBreak).Append(cLineBreak);
   end;
   mNumber := 0;
   for mCycle in AOverview.Cycles do
@@ -1209,7 +1211,7 @@ begin
   ABuilder.Append(cTexts[TArchitectureReportText.CrossLinks].Text).Append(cLineBreak).Append(cLineBreak);
   if Length(AOverview.CrossLinks) = 0 then
   begin
-    ABuilder.Append('Keine.').Append(cLineBreak);
+    ABuilder.Append(cTexts[TArchitectureReportText.NoneText].Text).Append(cLineBreak);
     Exit;
   end;
   ABuilder.Append(cTexts[TArchitectureReportText.FromToSectionSubsystemsReason].Text).Append(cLineBreak);

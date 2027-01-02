@@ -119,6 +119,13 @@ type
     procedure ReleaseName(const AUnitName: string; ANode: Integer);
     /// <summary>Verknüpft alle aktiven Knoten neu, die in FUnresolved auf einen der Namen in ANames warten.</summary>
     procedure Relink(const ANames: TArray<string>);
+    /// <summary>Löst die uses-Namen der aktiven Knoten ANodes neu auf.</summary>
+    procedure Reconnect(const ANodes: TArray<Integer>);
+    /// <summary>uses-Namen, die eine Unit AUnitName treffen können: ihr Name und die Kurznamen ohne einen der
+    /// Namensräume aus den Optionen.</summary>
+    function UsableNames(const AUnitName: string): TArray<string>;
+    /// <summary>Knoten, deren uses-Eintrag einer der Namen in ANames ist und schon ein Ziel hat, jeder einmal.</summary>
+    function ResolvedUsers(const ANames: TArray<string>): TArray<Integer>;
     /// <summary>Je Knoten, ob er bei einer interface-Änderung von ANode neu übersetzt wird (ohne ANode); ACount: Zahl
     /// der markierten. Neues Feld je Aufruf.</summary>
     function RecompileMarks(ANode: Integer; out ACount: Integer): TArray<Boolean>;
@@ -186,7 +193,8 @@ type
     /// dem kleinsten Namen. Nach diesem Namen sortiert.</summary>
     function Cycles(ASections: TUsesSections): TArray<TUsesCycle>;
     /// <summary>Alle Zyklen für die Anzeige (#1118): zuerst die über interface-uses (Compilerfehler), dann jede
-    /// weitere Komponente über alle Kanten mit ihrem kürzesten Rundweg.</summary>
+    /// weitere Komponente über alle Kanten mit ihrem kürzesten Rundweg; liegt der ganz im interface, mit einem
+    /// Rundweg über eine Verbindung zwischen den interface-Zyklen.</summary>
     function AllCycles: TArray<TUsesCycle>;
     /// <summary>Initialisierungsreihenfolge ab ARoot (Programm oder Unit): Tiefensuche über die uses in
     /// Quelltextreihenfolge, erst interface, dann implementation; eine Unit kommt nach allen, die sie zuerst
@@ -460,11 +468,55 @@ begin
 end;
 
 procedure TUsesGraph.Relink(const ANames: TArray<string>);
+begin
+  // Ein neuer oder entfernter Knoten ändert die Auflösung bei allen, die seinen Namen verwenden.
+  Reconnect(WaitingFor(FUnresolved, ANames));
+end;
+
+function TUsesGraph.UsableNames(const AUnitName: string): TArray<string>;
+var
+  mNamespace: string;
+begin
+  Result := [AUnitName];
+  for mNamespace in FOptions.Namespaces do
+  begin
+    if StartsText(mNamespace + '.', AUnitName) then
+    begin
+      Result := Result + [Copy(AUnitName, Length(mNamespace) + 2, MaxInt)];
+    end;
+  end;
+end;
+
+function TUsesGraph.ResolvedUsers(const ANames: TArray<string>): TArray<Integer>;
+var
+  mName: string;
+  mTarget: Integer;
+  mRef: TUsesEdgeRef;
+begin
+  Result := nil;
+  for mName in ANames do
+  begin
+    mTarget := Resolve(mName);
+    if mTarget < 0 then
+    begin
+      Continue;
+    end;
+    for mRef in FNodes[mTarget].Incoming do
+    begin
+      if SameText(FNodes[mRef.Source].Outgoing[mRef.Item].Name, mName) and
+        not TTextArrays.ContainsInteger(Result, mRef.Source) then
+      begin
+        Result := Result + [mRef.Source];
+      end;
+    end;
+  end;
+end;
+
+procedure TUsesGraph.Reconnect(const ANodes: TArray<Integer>);
 var
   mNode: Integer;
 begin
-  // Ein neuer oder entfernter Knoten ändert die Auflösung bei allen, die seinen Namen verwenden.
-  for mNode in WaitingFor(FUnresolved, ANames) do
+  for mNode in ANodes do
   begin
     if FNodes[mNode].Active then
     begin
@@ -524,7 +576,8 @@ function TUsesGraph.Update(const AUnit: TUnitIndex): Boolean;
 var
   mIndex_: Integer;
   mItem: TUsesNode;
-  mKey, mNamespace: string;
+  mNames: TArray<string>;
+  mDisplaced: TArray<Integer>;
 begin
   if not Accepts(AUnit) then
   begin
@@ -532,6 +585,8 @@ begin
     Exit(False);
   end;
   Result := True;
+  mNames := UsableNames(AUnit.UnitName);
+  mDisplaced := nil;
   if FByFile.TryGetValue(TPathKeys.KeyOf(AUnit.FileName), mIndex_) then
   begin
     mItem := FNodes[mIndex_];
@@ -555,6 +610,8 @@ begin
     FInterfaceNames.Add(nil);
     FImplementationNames.Add(nil);
     FByFile.Add(TPathKeys.KeyOf(AUnit.FileName), mIndex_);
+    // Der neue Knoten kann einen Namen übernehmen, der bisher eine andere Unit traf.
+    mDisplaced := ResolvedUsers(mNames);
     FByName.AddOrSetValue(LowerCase(AUnit.UnitName), mIndex_);
   end;
   mItem := FNodes[mIndex_];
@@ -571,15 +628,8 @@ begin
   FImplementationNames[mIndex_] := AUnit.ImplementationUses;
   Link(mIndex_);
   // Units, die diesen Namen schon verwenden (auch ohne Namensraum), bekommen ihre Kante.
-  mKey := AUnit.UnitName;
-  Relink([mKey]);
-  for mNamespace in FOptions.Namespaces do
-  begin
-    if StartsText(mNamespace + '.', mKey) then
-    begin
-      Relink([Copy(mKey, Length(mNamespace) + 2, MaxInt)]);
-    end;
-  end;
+  Relink(mNames);
+  Reconnect(mDisplaced);
 end;
 
 procedure TUsesGraph.ReleaseName(const AUnitName: string; ANode: Integer);
@@ -606,11 +656,10 @@ end;
 
 procedure TUsesGraph.Remove(const AFileName: string);
 var
-  mIndex_, mName_: Integer;
+  mIndex_: Integer;
   mItem: TUsesNode;
   mUsers: TArray<Integer>;
   mRef: TUsesEdgeRef;
-  mNamespace: string;
 begin
   if not FByFile.TryGetValue(TPathKeys.KeyOf(AFileName), mIndex_) then
   begin
@@ -633,21 +682,8 @@ begin
   FNodes[mIndex_] := mItem;
   FByFile.Remove(TPathKeys.KeyOf(AFileName));
   ReleaseName(mItem.UnitName, mIndex_);
-  for mName_ in mUsers do
-  begin
-    if FNodes[mName_].Active then
-    begin
-      Unlink(mName_);
-      Link(mName_);
-    end;
-  end;
-  for mNamespace in FOptions.Namespaces do
-  begin
-    if StartsText(mNamespace + '.', mItem.UnitName) then
-    begin
-      Relink([Copy(mItem.UnitName, Length(mNamespace) + 2, MaxInt)]);
-    end;
-  end;
+  Reconnect(mUsers);
+  Relink(UsableNames(mItem.UnitName));
 end;
 
 procedure TUsesGraph.LoadNode(const AUnit: TUnitIndex);
@@ -1445,37 +1481,92 @@ begin
   Result := CyclesOf(Self, ASections);
 end;
 
-function TUsesGraph.AllCycles: TArray<TUsesCycle>;
+/// <summary>Je Knoten die Nummer (ab 1) des Zyklus aus ACycles, zu dessen Komponente er gehört; 0 ohne.</summary>
+function CycleNumbers(const ACycles: TArray<TUsesCycle>; ANodeCount: Integer): TArray<Integer>;
 var
-  mErrors, mWider: TArray<TUsesCycle>;
-  mCycle, mError: TUsesCycle;
-  mCovered: Boolean;
-  mMember: Integer;
-  mInError: TArray<Boolean>;
+  mIndex, mMember: Integer;
 begin
-  mErrors := CyclesOf(Self, cInterfaceUsesOnly);
-  mWider := CyclesOf(Self, cAllUsesSections);
-  Result := mErrors;
-  SetLength(mInError, FNodes.Count);
-  for mError in mErrors do
+  Result := nil;
+  SetLength(Result, ANodeCount);
+  for mIndex := 0 to High(ACycles) do
   begin
-    for mMember in mError.Component do
+    for mMember in ACycles[mIndex].Component do
     begin
-      mInError[mMember] := True;
+      Result[mMember] := mIndex + 1;
     end;
   end;
-  // Eine Komponente über alle Kanten, die nur aus Units eines interface-Zyklus besteht, zeigt nichts Neues.
-  for mCycle in mWider do
+end;
+
+/// <summary>Gehören alle Units AComponent zum selben Zyklus nach ANumbers?</summary>
+function IsOneCycle(const AComponent, ANumbers: TArray<Integer>): Boolean;
+var
+  mMember: Integer;
+begin
+  Result := ANumbers[AComponent[0]] > 0;
+  for mMember in AComponent do
   begin
-    mCovered := True;
-    for mMember in mCycle.Component do
+    Result := Result and (ANumbers[mMember] = ANumbers[AComponent[0]]);
+  end;
+end;
+
+/// <summary>Rundweg über die Kante ABridge und den kürzesten Weg zurück.</summary>
+function CycleOver(AGraph: TUsesGraph; const ABridge: TUsesEdge): TUsesCycle;
+var
+  mEdge: TUsesEdge;
+begin
+  Result := Default(TUsesCycle);
+  Result.Edges := [ABridge] + AGraph.Path(ABridge.Target, ABridge.Source, cAllUsesSections);
+  for mEdge in Result.Edges do
+  begin
+    Result.Units := Result.Units + [mEdge.Source];
+  end;
+end;
+
+/// <summary>ACycle mit einem Rundweg, der nicht ganz in einem Zyklus nach ANumbers liegt: über die erste Kante der
+/// Komponente, die zwei Zyklen (oder eine Unit ohne Zyklus) verbindet.</summary>
+function BridgingCycle(AGraph: TUsesGraph; const ACycle: TUsesCycle; const ANumbers: TArray<Integer>): TUsesCycle;
+var
+  mMember: Integer;
+  mEdge: TUsesEdge;
+begin
+  for mMember in ACycle.Component do
+  begin
+    for mEdge in AGraph.Node(mMember).Outgoing do
     begin
-      if not mInError[mMember] then
+      if EdgeAllowed(AGraph, mEdge, cAllUsesSections) and (ANumbers[mEdge.Target] <> ANumbers[mMember]) and
+        TTextArrays.ContainsInteger(ACycle.Component, mEdge.Target) then
       begin
-        mCovered := False;
+        Result := CycleOver(AGraph, mEdge);
+        Result.Component := ACycle.Component;
+        Exit;
       end;
     end;
-    if not mCovered then
+  end;
+  Result := ACycle;
+end;
+
+function TUsesGraph.AllCycles: TArray<TUsesCycle>;
+var
+  mErrors: TArray<TUsesCycle>;
+  mCycle: TUsesCycle;
+  mNumbers: TArray<Integer>;
+begin
+  mErrors := CyclesOf(Self, cInterfaceUsesOnly);
+  mNumbers := CycleNumbers(mErrors, FNodes.Count);
+  Result := mErrors;
+  for mCycle in CyclesOf(Self, cAllUsesSections) do
+  begin
+    // Eine Komponente über alle Kanten, die nur aus Units eines interface-Zyklus besteht, zeigt nichts Neues.
+    if IsOneCycle(mCycle.Component, mNumbers) then
+    begin
+      Continue;
+    end;
+    // Liegt ihr kürzester Rundweg ganz im interface, steht er schon in der Liste; neu ist die Verbindung.
+    if mCycle.InterfaceOnly then
+    begin
+      Result := Result + [BridgingCycle(Self, mCycle, mNumbers)];
+    end
+    else
     begin
       Result := Result + [mCycle];
     end;

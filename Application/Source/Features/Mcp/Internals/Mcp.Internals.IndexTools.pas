@@ -148,7 +148,8 @@ type
     MoreMatchesNarrowTheSearch, MoreDeclarationsNarrowTheName, MoreSymbolsNarrowTheName, ClassText, ObjectType,
     Helper, Field, ConstructorText, More, Line, From, None2, Unknown, Events, Signature, Ancestors,
     RegistrationPalettePage, Ancestors2, Descendants, Line2, DocAtBody, ImplementationNote, SignatureHits,
-    NoSignatureHits, SignatureInvalid, SignatureHit, CloseExact, CloseAlias, CloseAncestor);
+    NoSignatureHits, SignatureInvalid, SignatureHit, CloseExact, CloseAlias, CloseAncestor, ImplementsExtends,
+    RecordText, InterfaceText, TypeText, ConstantText, Variable, PropertyText, Method, Routine);
 
 const
   cTexts: array[TIndexToolsText] of TAtlasText = (
@@ -202,7 +203,16 @@ const
     (De: '%s – %s – Unit %s, %s (%s)'; En: '%s – %s – unit %s, %s (%s)'),
     (De: 'genau'; En: 'exact'),
     (De: 'über Alias oder Typparameter'; En: 'via alias or type parameter'),
-    (De: 'über Vorfahr'; En: 'via ancestor'));
+    (De: 'über Vorfahr'; En: 'via ancestor'),
+    (De: 'Implementiert/erweitert: '; En: 'Implements/extends: '),
+    (De: 'Record'; En: 'Record'),
+    (De: 'Interface'; En: 'Interface'),
+    (De: 'Typ'; En: 'Type'),
+    (De: 'Konstante'; En: 'Constant'),
+    (De: 'Variable'; En: 'Variable'),
+    (De: 'Property'; En: 'Property'),
+    (De: 'Methode'; En: 'Method'),
+    (De: 'Routine'; En: 'Routine'));
 
 {$SCOPEDENUMS OFF}
 
@@ -851,7 +861,8 @@ begin
     mLines.Add(Describe(mFound[0]));
     if Length(mFound[0].Symbol.Ancestors) > 1 then
     begin
-      mLines.Add('Implementiert/erweitert: ' + string.Join(', ', Copy(mFound[0].Symbol.Ancestors, 1, MaxInt)));
+      mLines.Add(cTexts[TIndexToolsText.ImplementsExtends].Text +
+        string.Join(', ', Copy(mFound[0].Symbol.Ancestors, 1, MaxInt)));
     end;
     AddAncestors(mLines, mFound[0]);
     mLines.Add(cTexts[TIndexToolsText.Descendants].Text);
@@ -1127,20 +1138,20 @@ begin
   case AKind of
     TIndexSymbolKind.ClassType: Result := cTexts[TIndexToolsText.ClassText].Text;
     TIndexSymbolKind.ObjectType: Result := cTexts[TIndexToolsText.ObjectType].Text;
-    TIndexSymbolKind.RecordType: Result := 'Record';
-    TIndexSymbolKind.InterfaceType: Result := 'Interface';
+    TIndexSymbolKind.RecordType: Result := cTexts[TIndexToolsText.RecordText].Text;
+    TIndexSymbolKind.InterfaceType: Result := cTexts[TIndexToolsText.InterfaceText].Text;
     TIndexSymbolKind.HelperType: Result := cTexts[TIndexToolsText.Helper].Text;
     TIndexSymbolKind.EnumType: Result := cTexts[TIndexToolsText.Enumeration].Text;
-    TIndexSymbolKind.TypeAlias: Result := 'Typ';
+    TIndexSymbolKind.TypeAlias: Result := cTexts[TIndexToolsText.TypeText].Text;
     TIndexSymbolKind.EnumMember: Result := cTexts[TIndexToolsText.EnumerationValue].Text;
-    TIndexSymbolKind.Constant: Result := 'Konstante';
-    TIndexSymbolKind.Variable: Result := 'Variable';
+    TIndexSymbolKind.Constant: Result := cTexts[TIndexToolsText.ConstantText].Text;
+    TIndexSymbolKind.Variable: Result := cTexts[TIndexToolsText.Variable].Text;
     TIndexSymbolKind.Field: Result := cTexts[TIndexToolsText.Field].Text;
-    TIndexSymbolKind.Property_: Result := 'Property';
-    TIndexSymbolKind.Method: Result := 'Methode';
+    TIndexSymbolKind.Property_: Result := cTexts[TIndexToolsText.PropertyText].Text;
+    TIndexSymbolKind.Method: Result := cTexts[TIndexToolsText.Method].Text;
     TIndexSymbolKind.Constructor_: Result := cTexts[TIndexToolsText.ConstructorText].Text;
   else
-    Result := 'Routine';
+    Result := cTexts[TIndexToolsText.Routine].Text;
   end;
 end;
 

@@ -54,7 +54,7 @@ type
     function Key: string;
     /// <summary>Auflösung weicht von 1 ab (Kopf des Berichts, Hinweis im Vergleich).</summary>
     function ResolutionChanged: Boolean;
-    /// <summary>"1,5" (deutsch, höchstens zwei Nachkommastellen).</summary>
+    /// <summary>"1,5", englisch "1.5" (höchstens zwei Nachkommastellen).</summary>
     class function ResolutionText(AValue: Double): string; static;
     /// <summary>AValue liegt in 0,2–5,0 (Anfrage und get_architecture).</summary>
     class function ValidResolution(AValue: Double): Boolean; static;
@@ -71,7 +71,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Common.Localization.Texts;
 
 { TArchitectureGrouping }
 
@@ -129,7 +130,10 @@ var
   mSettings: TFormatSettings;
 begin
   mSettings := TFormatSettings.Invariant;
-  mSettings.DecimalSeparator := ',';
+  if TAtlasLocale.Language = TTextLanguage.German then
+  begin
+    mSettings.DecimalSeparator := ',';
+  end;
   Result := FormatFloat('0.0#', AValue, mSettings);
 end;
 

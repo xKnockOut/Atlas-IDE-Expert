@@ -18,7 +18,8 @@ type
     /// <summary>Methode an ALine (ab 1) in AFileName, wenn die Datei im oberen Editor steht; sonst ''.</summary>
     class function MethodAt(const AFileName: string; ALine: Integer): string; static;
     /// <summary>Editor, Auswahl, aktives Projekt und Reiter für get_ide_context; den Text einer Auswahl holt es nur
-    /// bei geändertem Bereich neu. ASelection: Text der Auswahl mitgeben, höchstens AMaxSelection Zeichen.</summary>
+    /// bei geändertem Bereich oder Stand neu. ASelection: Text der Auswahl mitgeben, höchstens AMaxSelection Zeichen.
+    /// </summary>
     function ReadContext(ASelection: Boolean; AMaxSelection: Integer): TIdeContext;
   end;
 
@@ -32,6 +33,7 @@ uses
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.StatusBar.Content,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.ToolsApi.Outline.Cache,
   Atlas.ToolsApi.Files.DirtyExport;
@@ -131,8 +133,9 @@ begin
   if (mBlock <> nil) and mBlock.IsValid and (mBlock.Size > 0) then
   begin
     // Text nur bei geändertem Bereich neu holen: Große Auswahlen kosten sonst bei jedem Takt.
-    mRange := Format('%s|%d:%d-%d:%d|%d', [Result.Editor.FileName, mBlock.StartingRow, mBlock.StartingColumn,
-      mBlock.EndingRow, mBlock.EndingColumn, mBlock.Size]);
+    // Der Stand gehört dazu: Gleich langer anderer Text an derselben Stelle ändert den Bereich nicht.
+    mRange := Format('%s|%d:%d-%d:%d|%d|%d', [Result.Editor.FileName, mBlock.StartingRow, mBlock.StartingColumn,
+      mBlock.EndingRow, mBlock.EndingColumn, mBlock.Size, TAtlasEditorSnapshots.Get(mView).Version]);
     if mRange <> FSelectionRange then
     begin
       FSelectionRange := mRange;
@@ -141,6 +144,11 @@ begin
     Result.Selection := TIdeContexts.Selected(
       TIdeContexts.Range(mBlock.StartingRow, mBlock.StartingColumn, mBlock.EndingRow, mBlock.EndingColumn),
       FSelectionText, ASelection, AMaxSelection);
+  end
+  else
+  begin
+    FSelectionRange := '';
+    FSelectionText := '';
   end;
   Result.Project := ProjectOf;
   Result.Tabs := TAtlasEditorTabs.Ordered(TAtlasDirtyExport.OpenFiles);

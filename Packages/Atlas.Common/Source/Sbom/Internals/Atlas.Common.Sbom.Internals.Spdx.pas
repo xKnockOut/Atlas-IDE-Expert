@@ -60,6 +60,7 @@ type
     function IdOf(const ARef: string): string;
     function NextId(const AKind: string): string;
     procedure OpenElement(const AType, AId: string; AInDocument: Boolean);
+    /// <summary>spdxId des Herstellers AName (ohne Groß-/Kleinschreibung), je Hersteller eindeutig.</summary>
     function AgentFor(const AName: string): string;
     /// <summary>spdxId der CustomLicense zu ARef; beim ersten Mal schreibt es das Element.</summary>
     function CustomLicenseFor(const ARef: string): string;
@@ -112,12 +113,24 @@ begin
 end;
 
 function TGraphWriter.AgentFor(const AName: string): string;
+var
+  mBase: string;
+  mCount: Integer;
 begin
-  if not FAgents.TryGetValue(LowerCase(AName), Result) then
+  if FAgents.TryGetValue(LowerCase(AName), Result) then
   begin
-    Result := IdOf('supplier-' + TSbomComponents.RefOf('org', AName));
-    FAgents.Add(LowerCase(AName), Result);
+    Exit;
   end;
+  // „A&B“ und „A B“ ergeben dieselbe Kennung: weiterzählen, bis sie frei ist.
+  mBase := IdOf('supplier-' + TSbomComponents.RefOf('org', AName));
+  Result := mBase;
+  mCount := 1;
+  while FAgents.ContainsValue(Result) do
+  begin
+    Inc(mCount);
+    Result := mBase + '-' + IntToStr(mCount);
+  end;
+  FAgents.Add(LowerCase(AName), Result);
 end;
 
 procedure TGraphWriter.WriteCustomLicense(const AId, AName: string);
@@ -322,22 +335,23 @@ begin
   AWriter.CloseObject;
 end;
 
-/// <summary>Die Hersteller der Komponenten ohne Doppelte, nach Namen sortiert.</summary>
+/// <summary>Die Hersteller der Komponenten ohne Doppelte, nach Namen sortiert; bei verschiedener Groß- und
+/// Kleinschreibung gilt die erste Schreibweise.</summary>
 function SuppliersOf(const AComponents: TArray<TSbomComponent>): TArray<string>;
 var
-  mSet: TDictionary<string, Boolean>;
+  mSet: TDictionary<string, string>;
   mComponent: TSbomComponent;
 begin
-  mSet := TDictionary<string, Boolean>.Create;
+  mSet := TDictionary<string, string>.Create;
   try
     for mComponent in AComponents do
     begin
-      if mComponent.Supplier <> '' then
+      if (mComponent.Supplier <> '') and not mSet.ContainsKey(LowerCase(mComponent.Supplier)) then
       begin
-        mSet.AddOrSetValue(mComponent.Supplier, True);
+        mSet.Add(LowerCase(mComponent.Supplier), mComponent.Supplier);
       end;
     end;
-    Result := mSet.Keys.ToArray;
+    Result := mSet.Values.ToArray;
   finally
     mSet.Free;
   end;

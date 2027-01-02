@@ -2,7 +2,7 @@
 /// <remarks>
 /// Zusammenfassung einer Stückliste (#3613) für die Kommandozeile und das MCP-Werkzeug get_sbom:
 ///
-///   Quelle: Index (412 Units), abgeglichen mit Kasse.map vom 2026-12-07 21:40
+///   Quelle: Index (412 Units), abgeglichen mit Kasse.map vom 2026-12-07 21:40 UTC
 ///   Komponenten: 9 · ohne Lizenz: 1 · ohne Version: 1
 ///   Geschrieben: Win64\Release\Kasse.cdx.json (CycloneDX 1.6)
 ///
@@ -77,9 +77,10 @@ begin
   Result := Length(ADocument.Units) - ADocument.NotLinkedUnits;
 end;
 
+/// <summary>Zeitpunkt AValue der Map-Datei mit Angabe der Zone.</summary>
 function StampText(AValue: TDateTime): string;
 begin
-  Result := FormatDateTime('yyyy-mm-dd hh:nn', AValue, TFormatSettings.Invariant);
+  Result := FormatDateTime('yyyy-mm-dd hh:nn', AValue, TFormatSettings.Invariant) + ' UTC';
 end;
 
 function UnresolvedText(const ADocument: TSbomDocument): string;

@@ -38,6 +38,8 @@ type
     procedure OtherUnit;
     [Test]
     procedure NewUnit;
+    [Test]
+    procedure CandidateTextsFollowLanguage;
   end;
 
 implementation
@@ -51,7 +53,8 @@ uses
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.ClassLayout,
   Editing.Internals.ExtractInterface,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Localization.Texts;
 
 const
   cGuid = '{11111111-2222-3333-4444-555555555555}';
@@ -483,6 +486,58 @@ begin
   Assert.IsTrue(TTestSource.Parses(mText), mText);
   Assert.IsTrue(mText.StartsWith('unit CustomerRepositoryIntf;'#13#10#13#10'interface'#13#10#13#10'uses'#13#10 +
     '  System.SysUtils;'#13#10#13#10'type'#13#10'  ICustomerRepository = interface'#13#10), mText);
+end;
+
+/// <summary>Kandidat AName aus AInfo; leer ohne Treffer.</summary>
+function CandidateOf(const AInfo: TExtractInterfaceInfo; const AName: string): TExtractCandidate;
+var
+  mItem: TExtractCandidate;
+begin
+  Result := Default(TExtractCandidate);
+  for mItem in AInfo.Candidates do
+  begin
+    if SameText(mItem.Name, AName) then
+    begin
+      Result := mItem;
+    end;
+  end;
+end;
+
+procedure TExtractInterfaceTests.CandidateTextsFollowLanguage;
+const
+  cSource =
+    'unit U;'#10'interface'#10'type'#10 +
+    '  TWert = class'#10 +                                      // 3
+    '  private'#10 +
+    '    class var FZahl: Integer;'#10 +
+    '    FOnEnde: TNotifyEvent;'#10 +
+    '  public'#10 +
+    '    class property Zahl: Integer read FZahl;'#10 +
+    '    property OnEnde: TNotifyEvent read FOnEnde write FOnEnde;'#10 +
+    '  end;'#10'implementation'#10'end.'#10;
+var
+  mTree: TSyntaxTree;
+  mInfo: TExtractInterfaceInfo;
+  mReason: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mTree := TPascalParser.Parse(cSource);
+    try
+      Assert.IsTrue(TExtractInterface.Prepare(TClassSource.Create(mTree, cSource, 3),
+        TExtractInterfaceLookups.Create(NoLookup(), nil,
+        function(const AType: string): Boolean
+        begin
+          Result := AType = 'TNotifyEvent';
+        end), mInfo, mReason), mReason);
+    finally
+      mTree.Free;
+    end;
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.AreEqual('class property', CandidateOf(mInfo, 'Zahl').Reason);
+  Assert.IsTrue(CandidateOf(mInfo, 'OnEnde').Display.EndsWith('  // event'), CandidateOf(mInfo, 'OnEnde').Display);
 end;
 
 initialization

@@ -134,6 +134,8 @@ begin
   Refused('LicenseRef-');
   Refused('LicenseRef-with space');
   Refused('LicenseRef-a_b');
+  Refused('DocumentRef-a_b!:LicenseRef-X');
+  Refused('DocumentRef-a:b:LicenseRef-X');
 end;
 
 procedure TSpdxExpressionTests.BrokenExpressionsAreRefused;

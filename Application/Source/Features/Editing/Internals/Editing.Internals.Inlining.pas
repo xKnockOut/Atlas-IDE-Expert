@@ -103,7 +103,8 @@ type
     IsUsedInANested, IsALoopVariable, IsUsedInAnAnonymous, IsChanged, IsAssignedMoreThanOnce, GetsNoValue,
     IsNeverRead, TheAssignmentIsNotIn, TheAssignmentIsInA, TheExpressionContains, TheExpressionHasSideEffects,
     AsmOrSyntaxErrorIn, AssignmentNotInTheFlow, ReadNotInTheFlow, AtOnePlaceADifferent, IsNotVisibleAtOne,
-    ChangesBeforeOnePlace, InBetweenTheValueOf, TheExpressionHasSideEffects2, OnlyLocalVariables, IsInAWithBody);
+    ChangesBeforeOnePlace, InBetweenTheValueOf, TheExpressionHasSideEffects2, OnlyLocalVariables, IsInAWithBody,
+    InlineVariable, ConstantText);
 
 const
   cTexts: array[TInliningText] of TAtlasText = (
@@ -135,7 +136,9 @@ const
     (De: 'der Ausdruck hat Seiteneffekte; die Reihenfolge änderte sich';
      En: 'the expression has side effects; the order would change'),
     (De: 'nur lokale Variablen'; En: 'only local variables'),
-    (De: ' steht in einem with-Rumpf'; En: ' is in a with body'));
+    (De: ' steht in einem with-Rumpf'; En: ' is in a with body'),
+    (De: 'Variable %s einbetten'; En: 'Inline variable %s'),
+    (De: 'Konstante'; En: 'constant'));
 
 {$SCOPEDENUMS OFF}
 
@@ -476,7 +479,7 @@ begin
     mEdits := mEdits + [TInlineSyntax.RemoveStatement(Source.Text, Tree, Local.Decl)];
   end;
   Result := Default(TCodeAction);
-  Result.Title := Format('Variable %s einbetten', [Name]);
+  Result.Title := cTexts[TInliningText.InlineVariable].Fmt([Name]);
   Result.Kind := cInlineKind;
   Result.Edits := mEdits;
 end;
@@ -554,7 +557,7 @@ begin
   end
   else if Local.Decl.Kind = TSyntaxKind.InlineConst then
   begin
-    Result := 'Konstante';
+    Result := cTexts[TInliningText.ConstantText].Text;
   end
   else if (Local.Kind = TLocalKind.InlineVariable) and (Pos(',', Local.Decl.Name) > 0) then
   begin

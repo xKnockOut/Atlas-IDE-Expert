@@ -130,6 +130,7 @@ var
   mBundled: TSbomBundledLibrary;
 begin
   Result := NewComponent(TSbomComponentKind.Installation, AGroup);
+  Result.Group := AGroup;
   Result.Version := AInputs.BdsVersion;
   Result.Supplier := TSbomComponents.cSupplierInstallation;
   Result.LicenseName := TSbomComponents.cLicenseInstallation;
@@ -193,14 +194,15 @@ begin
     end));
 end;
 
-/// <summary>Macht die Kennungen eindeutig: gleiche Namen bekommen -2, -3 …</summary>
+/// <summary>Macht die Kennungen eindeutig: gleiche Namen bekommen -2, -3 …, übersprungen wird, was schon ein anderer
+/// Name ergibt („Foo 2“).</summary>
 procedure AssignRefs(var AComponents: TArray<TSbomComponent>);
 var
-  mUsed: TDictionary<string, Integer>;
+  mUsed: TDictionary<string, Boolean>;
   mIndex, mCount: Integer;
-  mPrefix, mRef: string;
+  mPrefix, mBase, mRef: string;
 begin
-  mUsed := TDictionary<string, Integer>.Create;
+  mUsed := TDictionary<string, Boolean>.Create;
   try
     for mIndex := 0 to High(AComponents) do
     begin
@@ -212,17 +214,15 @@ begin
       else
         mPrefix := 'file';
       end;
-      mRef := TSbomComponents.RefOf(mPrefix, AComponents[mIndex].Name);
-      mCount := 0;
-      if mUsed.TryGetValue(mRef, mCount) then
+      mBase := TSbomComponents.RefOf(mPrefix, AComponents[mIndex].Name);
+      mRef := mBase;
+      mCount := 1;
+      while mUsed.ContainsKey(mRef) do
       begin
-        mUsed.AddOrSetValue(mRef, mCount + 1);
-        mRef := mRef + '-' + IntToStr(mCount + 1);
-      end
-      else
-      begin
-        mUsed.Add(mRef, 1);
+        Inc(mCount);
+        mRef := mBase + '-' + IntToStr(mCount);
       end;
+      mUsed.Add(mRef, True);
       AComponents[mIndex].Ref := mRef;
     end;
   finally
@@ -463,7 +463,7 @@ begin
       begin
         if ((mComponent.Kind = TSbomComponentKind.GroupPackage) and SameText(mComponent.Name, mRequired)) or
           ((mComponent.Kind = TSbomComponentKind.Installation) and (mGroup <> '') and
-          SameText(mComponent.Name, mGroup)) then
+          SameText(mComponent.Group, mGroup)) then
         begin
           mRefs.AddOrSetValue(mComponent.Ref, True);
         end;

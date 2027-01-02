@@ -123,6 +123,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Text.Uris,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.History.Internals.DiffReader;
 
 { TChangedLines }
@@ -532,7 +533,7 @@ end;
 function ChangesAll(const AChanged: string): Boolean;
 begin
   Result := MatchText(ExtractFileExt(AChanged), ['.dproj', '.dpk', '.dpr']) or
-    SameText(ExtractFileName(AChanged), 'atlas.json');
+    IsConfigurationFileName(ExtractFileName(AChanged));
 end;
 
 /// <summary>Betrifft die Änderung an AChanged ACandidate direkt: dieselbe Datei oder ihr Formular?</summary>

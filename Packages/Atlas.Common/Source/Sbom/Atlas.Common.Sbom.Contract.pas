@@ -171,6 +171,9 @@ type
     Ref: string;
     Kind: TSbomComponentKind;
     Name: string;
+    /// <summary>Gruppe der Installation (TSbomGroups), zu der Units und Packages gehören; Name kann über
+    /// sbom.components abweichen. '' bei anderen Arten.</summary>
+    Group: string;
     /// <summary>'' = unbekannt.</summary>
     Version: string;
     Supplier: string;

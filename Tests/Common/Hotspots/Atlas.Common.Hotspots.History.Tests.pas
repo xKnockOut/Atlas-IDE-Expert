@@ -35,6 +35,16 @@ type
     procedure CountsPatchLines;
     [Test]
     procedure BuildsArguments;
+    [Test]
+    procedure GitSummaryMarksNewFiles;
+    [Test]
+    procedure RenameTargetEndsHistoryOfFormerFile;
+    [Test]
+    procedure RenameAndNewFileInOneCommit;
+    [Test]
+    procedure SwappedNamesFollowTheirFiles;
+    [Test]
+    procedure RenameOnTwoBranchesKeepsOlderHistory;
   end;
 
 /// <summary>Ausgabe von git log mit THotspotHistory.GitLogArguments für einen Commit.</summary>
@@ -270,6 +280,77 @@ begin
   mArguments := THotspotHistory.SvnLogArguments(EncodeDate(2025, 10, 29), 'C:\Arbeit');
   Assert.AreEqual('HEAD:{2025-10-29T00:00:00Z}', mArguments[High(mArguments) - 1]);
   Assert.AreEqual('C:\Arbeit', mArguments[High(mArguments)]);
+end;
+
+procedure THotspotHistoryTests.GitSummaryMarksNewFiles;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  Assert.IsTrue(string.Join(' ', THotspotHistory.GitLogArguments(EncodeDate(2025, 10, 29))).Contains('--summary'));
+  mCommits := THotspotHistory.ParseGitLog(GitRecord('c2', 1761700000, 'Anna', 'Neu',
+    TArray<string>.Create('3'#9'1'#9'Src/A.pas', '5'#9'0'#9'Src/Neue Unit.pas', '1'#9'1'#9'{Alt => Neu}/B.pas',
+    ' create mode 100644 Src/Neue Unit.pas', ' rename {Alt => Neu}/B.pas (90%)',
+    ' mode change 100644 => 100755 Src/A.pas')));
+  Assert.AreEqual(3, Integer(Length(mCommits[0].Files)));
+  Assert.AreEqual<THotspotChangeKind>(THotspotChangeKind.Modified, mCommits[0].Files[0].Kind);
+  Assert.AreEqual<THotspotChangeKind>(THotspotChangeKind.Added, mCommits[0].Files[1].Kind);
+  Assert.AreEqual<THotspotChangeKind>(THotspotChangeKind.Renamed, mCommits[0].Files[2].Kind);
+end;
+
+procedure THotspotHistoryTests.RenameTargetEndsHistoryOfFormerFile;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  // c2 benennt A in B um; das B aus c1 war eine andere Datei.
+  mCommits := THotspotHistory.FollowRenames(TArray<THotspotCommit>.Create(
+    Commit('c2', [Change('B.pas', 'A.pas', THotspotChangeKind.Renamed)]),
+    Commit('c1', [Change('A.pas', '', THotspotChangeKind.Modified), Change('B.pas', '',
+    THotspotChangeKind.Modified)])));
+  Assert.AreEqual(1, Integer(Length(mCommits[1].Files)));
+  Assert.AreEqual('B.pas', mCommits[1].Files[0].Path);
+end;
+
+procedure THotspotHistoryTests.RenameAndNewFileInOneCommit;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  // c2 benennt A in B um und legt ein neues A an (aus A wird ein Ordner von Units); c1 gehört zu B.
+  mCommits := THotspotHistory.FollowRenames(TArray<THotspotCommit>.Create(
+    Commit('c2', [Change('B.pas', 'A.pas', THotspotChangeKind.Renamed), Change('A.pas', '',
+    THotspotChangeKind.Added)]),
+    Commit('c1', [Change('A.pas', '', THotspotChangeKind.Modified)])));
+  Assert.AreEqual(2, Integer(Length(mCommits)));
+  Assert.AreEqual('A.pas', mCommits[0].Files[1].Path, 'die neue Datei heißt A');
+  Assert.AreEqual('B.pas', mCommits[1].Files[0].Path);
+end;
+
+procedure THotspotHistoryTests.SwappedNamesFollowTheirFiles;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  mCommits := THotspotHistory.FollowRenames(TArray<THotspotCommit>.Create(
+    Commit('c2', [Change('B.pas', 'A.pas', THotspotChangeKind.Renamed), Change('A.pas', 'B.pas',
+    THotspotChangeKind.Renamed)]),
+    Commit('c1', [Change('A.pas', '', THotspotChangeKind.Modified), Change('B.pas', '',
+    THotspotChangeKind.Modified)])));
+  Assert.AreEqual('B.pas', mCommits[0].Files[0].Path);
+  Assert.AreEqual('A.pas', mCommits[0].Files[1].Path);
+  Assert.AreEqual('B.pas', mCommits[1].Files[0].Path);
+  Assert.AreEqual('A.pas', mCommits[1].Files[1].Path);
+end;
+
+procedure THotspotHistoryTests.RenameOnTwoBranchesKeepsOlderHistory;
+var
+  mCommits: TArray<THotspotCommit>;
+begin
+  // Dieselbe Umbenennung auf zwei Branches (cherry-pick); die Umbenennung der Schreibweise ebenso.
+  mCommits := THotspotHistory.FollowRenames(TArray<THotspotCommit>.Create(
+    Commit('c4', [Change('B.pas', 'b.pas', THotspotChangeKind.Renamed)]),
+    Commit('c3', [Change('b.pas', 'A.pas', THotspotChangeKind.Renamed)]),
+    Commit('c2', [Change('b.pas', 'A.pas', THotspotChangeKind.Renamed)]),
+    Commit('c1', [Change('A.pas', '', THotspotChangeKind.Modified)])));
+  Assert.AreEqual('c1', mCommits[High(mCommits)].Revision);
+  Assert.AreEqual('B.pas', mCommits[High(mCommits)].Files[0].Path);
 end;
 
 initialization

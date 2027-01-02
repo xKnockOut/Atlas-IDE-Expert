@@ -12,7 +12,7 @@ function ArchitectureMapHtmlEn: string;
 implementation
 
 const
-  cLines: array[0..605] of string = (
+  cLines: array[0..606] of string = (
     '<!doctype html>',
     '<html lang="en">',
     '<head>',
@@ -460,6 +460,7 @@ const
     '  function rowSum(r) { return 2 * r[1] + r[2]; }',
     '  function rivalOf(x) { for (var k = 0; k < x.assignment.length; k++) { var r = x.assignment[k]; if (r[0] !== x.subsystem && r[3] !== 0) return r; } return null; }',
     '  function ownOf(x) { for (var k = 0; k < x.assignment.length; k++) if (x.assignment[k][0] === x.subsystem) return x.assignment[k]; return null; }',
+    '  function mostOwn(x) { var rival = rivalOf(x), own = ownOf(x); return x.close !== 0 && !!own && (!rival || rowSum(own) > rowSum(rival)); }',
     '  function closeText(x) {',
     '    var rival = rivalOf(x), own = ownOf(x);',
     '    if (x.close === undefined || !rival || !own) return '''';',
@@ -470,7 +471,7 @@ const
     '    var x = U[u], head = el(''div'', { ''class'': ''muted'' }, ''Subsystem '');',
     '    var sw = el(''span'', { ''class'': ''sw'' }); sw.style.background = color(x.subsystem); head.appendChild(sw);',
     '    // If another subsystem already has more edges (close 0), Louvain decided over the whole subsystem.',
-    '    head.appendChild(document.createTextNode(S[x.subsystem].name + (x.close === 0 ? '', edges per subsystem'' : '', because most edges go there'') + '' (interface counts 2, implementation 1):''));',
+    '    head.appendChild(document.createTextNode(S[x.subsystem].name + (mostOwn(x) ? '', because most edges go there'' : '', edges per subsystem'') + '' (interface counts 2, implementation 1):''));',
     '    box.appendChild(head);',
     '    var t = el(''table'', { ''class'': ''assign'' });',
     '    x.assignment.forEach(function (r) {',
