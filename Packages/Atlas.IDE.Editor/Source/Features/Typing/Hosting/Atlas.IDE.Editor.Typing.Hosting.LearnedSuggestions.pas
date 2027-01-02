@@ -148,17 +148,18 @@ begin
   mPatterns := nil;
   mRules := FRules;
   FListRequest.Start(
-    procedure
-    var
-      mValue: TJSONValue;
-    begin
-      mValue := mSession.RunCommand(cAtlasLearnedListCommand, mArguments, cAtlasLearnedListTimeoutMs);
-      try
-        mPatterns := mRules.ReadList(mValue);
-      finally
-        mValue.Free;
-      end;
-    end,
+    mSession.Use.Guarded(
+      procedure
+      var
+        mValue: TJSONValue;
+      begin
+        mValue := mSession.RunCommand(cAtlasLearnedListCommand, mArguments, cAtlasLearnedListTimeoutMs);
+        try
+          mPatterns := mRules.ReadList(mValue);
+        finally
+          mValue.Free;
+        end;
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       if AOk then

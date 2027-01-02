@@ -281,6 +281,7 @@ contains
   Atlas.Plugin.Lsp.Contract in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Contract.pas',
   Atlas.Plugin.Lsp.ProblemJson in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ProblemJson.pas',
   Atlas.Plugin.Lsp.Session.Json in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Json.pas',
+  Atlas.Plugin.Lsp.SessionUse in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.SessionUse.pas',
   Atlas.Plugin.Lsp.Session.Base in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Base.pas',
   Atlas.Plugin.Lsp.IdeTypes in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeTypes.pas',
   Atlas.Plugin.Lsp.IdeMembers in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas',

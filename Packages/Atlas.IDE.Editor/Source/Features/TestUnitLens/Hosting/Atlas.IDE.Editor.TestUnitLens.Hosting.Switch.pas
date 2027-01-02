@@ -160,17 +160,18 @@ begin
   mInfo := Default(TAtlasTestUnitInfo);
   mEdit := Default(TLspWorkspaceEdit);
   FRequest.Start(
-    procedure
-    var
-      mAnswer: TJSONValue;
-    begin
-      mAnswer := mRunning.RunCommand(cTestUnitCommand, mArguments, cCommandTimeoutMs);
-      try
-        ReadTestUnit(mAnswer, mInfo, mEdit);
-      finally
-        mAnswer.Free;
-      end;
-    end,
+    mRunning.Use.Guarded(
+      procedure
+      var
+        mAnswer: TJSONValue;
+      begin
+        mAnswer := mRunning.RunCommand(cTestUnitCommand, mArguments, cCommandTimeoutMs);
+        try
+          ReadTestUnit(mAnswer, mInfo, mEdit);
+        finally
+          mAnswer.Free;
+        end;
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       if not AOk then

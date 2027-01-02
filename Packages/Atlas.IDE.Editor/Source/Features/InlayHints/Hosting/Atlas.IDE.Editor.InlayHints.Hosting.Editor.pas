@@ -468,10 +468,11 @@ begin
   mHints := nil;
   // Server beschäftigt oder weg (AOk = False): später noch einmal, ohne den Editor zu bremsen.
   FRequest.Start(
-    procedure
-    begin
-      mHints := mSession.InlayHints(mFileName, mFrom, mTill, mMinLines, cTimeoutMs);
-    end,
+    mSession.Use.Guarded(
+      procedure
+      begin
+        mHints := mSession.InlayHints(mFileName, mFrom, mTill, mMinLines, cTimeoutMs);
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       // Die Mindestlänge wurde inzwischen geändert: Der nächste Takt fragt mit der neuen.

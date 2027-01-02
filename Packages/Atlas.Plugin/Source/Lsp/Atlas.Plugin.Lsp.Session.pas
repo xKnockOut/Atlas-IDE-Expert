@@ -34,8 +34,9 @@
 /// </remarks>
 unit Atlas.Plugin.Lsp.Session;
 
-// Aufbau (Atlas-Metriken): TLspSessionJson (Atlas.Plugin.Lsp.Session.Json, JSON ohne Zustand) <- TLspSessionBase
-// (.Base, Zustand und Abgleich) <- TLspSessionRequests (.Requests, Anfragen) <- TLspSession (hier).
+// Aufbau (Atlas-Metriken): TLspSessionJson (Atlas.Plugin.Lsp.Session.Json, JSON ohne Zustand) <- TLspSharedSession
+// (Atlas.Plugin.Lsp.SessionUse, Nutzer im Hintergrund) <- TLspSessionBase (.Base, Zustand und Abgleich) <-
+// TLspSessionRequests (.Requests, Anfragen) <- TLspSession (hier).
 
 interface
 
@@ -45,6 +46,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Progress,
+  Atlas.Plugin.Lsp.SessionUse,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.Plugin.Lsp.UnitSummary,
@@ -67,6 +69,8 @@ type
   TLspApplyEditReply = Atlas.Plugin.Lsp.Session.Json.TLspApplyEditReply;
   TLspFormatOptions = Atlas.Plugin.Lsp.Session.Json.TLspFormatOptions;
   TLspInitializeOptions = Atlas.Plugin.Lsp.Session.Base.TLspInitializeOptions;
+  // Schutz für die Nutzung im Hintergrund (TLspSession.Use); steht in Atlas.Plugin.Lsp.SessionUse.
+  ILspSessionUse = Atlas.Plugin.Lsp.SessionUse.ILspSessionUse;
 
   /// <summary>LSP-Sitzung des Plugins: Zustand und Abgleich aus TLspSessionBase, Anfragen aus
   /// TLspSessionRequests, hier Hierarchien, Auswirkungen, betroffene Tests, Debug-Werte, Inlay Hints, Diagnosen,

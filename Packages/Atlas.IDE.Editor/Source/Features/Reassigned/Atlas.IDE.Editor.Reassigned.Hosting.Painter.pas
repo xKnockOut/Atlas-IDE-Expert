@@ -465,8 +465,10 @@ function TAtlasIdeReassigned.Asker(ASession: TLspSession; const AMarks: IAtlasRe
   ARequest: Integer; const AFileName, AText: string): TThread;
 var
   mAlive: IAtlasRequestAlive;
+  mUse: ILspSessionUse;
 begin
   mAlive := FAlive;
+  mUse := ASession.Use;
   Result := TThread.CreateAnonymousThread(
     procedure
     var
@@ -477,7 +479,12 @@ begin
       mFound := Default(TAtlasReassignedSet);
       mFailed := False;
       try
-        mAnswer := ASession.RunCommand(cCommand, AArguments, cTimeoutMs);
+        mUse.Enter;
+        try
+          mAnswer := ASession.RunCommand(cCommand, AArguments, cTimeoutMs);
+        finally
+          mUse.Leave;
+        end;
         try
           mFound := AMarks.ReadSet(mAnswer);
         finally

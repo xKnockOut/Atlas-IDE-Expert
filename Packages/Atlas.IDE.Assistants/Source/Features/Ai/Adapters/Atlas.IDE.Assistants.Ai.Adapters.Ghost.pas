@@ -107,6 +107,8 @@ type
   /// <summary>Alles, was die Arbeit im Hintergrund braucht; im Hauptthread gefüllt.</summary>
   TAiGhostJob = record
     Session: TLspSession;
+    /// <summary>Hält Session je Serverfrage fest; während der Anbieter antwortet, darf sie enden.</summary>
+    Use: ILspSessionUse;
     Provider: IAtlasAiProvider;
     Uri: string;
     Request: TAtlasAiGhostRequest;
@@ -148,8 +150,19 @@ end;
 
 { Arbeit im Hintergrund }
 
+/// <summary>Befehl ACommand an den Server; ELspClientError auch dann, wenn die Sitzung inzwischen endet.</summary>
+function Ask(const AJob: TAiGhostJob; const ACommand, AArguments: string): TJSONValue;
+begin
+  AJob.Use.Enter;
+  try
+    Result := AJob.Session.RunCommand(ACommand, AArguments, TAtlasIdeAiGhost.cServerTimeoutMs);
+  finally
+    AJob.Use.Leave;
+  end;
+end;
+
 /// <summary>Köpfe der Klasse an der Zeile; leer bei Zeitgrenze oder Fehler.</summary>
-function DeclarationsOf(ASession: TLspSession; const AUri: string; ALine: Integer): TArray<string>;
+function DeclarationsOf(const AJob: TAiGhostJob): TArray<string>;
 var
   mArguments: TJSONArray;
   mValue: TJSONValue;
@@ -157,10 +170,10 @@ begin
   Result := nil;
   mArguments := TJSONArray.Create;
   try
-    mArguments.AddElement(TJSONString.Create(AUri));
-    mArguments.AddElement(TJSONNumber.Create(ALine));
+    mArguments.AddElement(TJSONString.Create(AJob.Uri));
+    mArguments.AddElement(TJSONNumber.Create(AJob.Request.Line));
     try
-      mValue := ASession.RunCommand(cContextCommand, mArguments.ToJSON, TAtlasIdeAiGhost.cServerTimeoutMs);
+      mValue := Ask(AJob, cContextCommand, mArguments.ToJSON);
     except
       on ELspClientError do
         Exit;
@@ -178,8 +191,8 @@ begin
   end;
 end;
 
-/// <summary>Prüft ALines an ALine beim Server; False bei Zeitgrenze oder Fehler.</summary>
-function Checked(ASession: TLspSession; const AUri: string; ALine: Integer; const ALines: TArray<string>): Boolean;
+/// <summary>Prüft ALines an der Zeile von AJob beim Server; False bei Zeitgrenze oder Fehler.</summary>
+function Checked(const AJob: TAiGhostJob; const ALines: TArray<string>): Boolean;
 var
   mArguments: TJSONArray;
   mValue: TJSONValue;
@@ -187,11 +200,11 @@ begin
   Result := False;
   mArguments := TJSONArray.Create;
   try
-    mArguments.AddElement(TJSONString.Create(AUri));
-    mArguments.AddElement(TJSONNumber.Create(ALine));
+    mArguments.AddElement(TJSONString.Create(AJob.Uri));
+    mArguments.AddElement(TJSONNumber.Create(AJob.Request.Line));
     mArguments.AddElement(TJsonBuild.Strings(ALines));
     try
-      mValue := ASession.RunCommand(cCheckCommand, mArguments.ToJSON, TAtlasIdeAiGhost.cServerTimeoutMs);
+      mValue := Ask(AJob, cCheckCommand, mArguments.ToJSON);
     except
       on ELspClientError do
         Exit;
@@ -231,7 +244,7 @@ begin
       mLines: TArray<string>;
     begin
       AProposal := Default(TAtlasGhostProposal);
-      mJob.Request.Declarations := DeclarationsOf(mJob.Session, mJob.Uri, mJob.Request.Line);
+      mJob.Request.Declarations := DeclarationsOf(mJob);
       mAnswer := mJob.Provider.Complete(TAtlasAiGhost.Prompt(mJob.Request, mJob.TimeoutMs));
       if not mAnswer.Ok then
       begin
@@ -246,7 +259,7 @@ begin
       end;
       mLines := TAtlasAiGhost.LinesOf(mAnswer.Text, mJob.Request.Text, mJob.Request.Line, mJob.TabSize,
         mJob.InsertSpaces);
-      Result := (Length(mLines) > 0) and Checked(mJob.Session, mJob.Uri, mJob.Request.Line, mLines);
+      Result := (Length(mLines) > 0) and Checked(mJob, mLines);
       if Result then
       begin
         AProposal := ProposalOf(mJob, mLines);
@@ -375,6 +388,7 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mJob.Session.Sync(AContext.FileName, AContext.Text);
+  mJob.Use := mJob.Session.Use;
   mJob.Uri := TLspUris.FromPath(AContext.FileName);
   mJob.Request.FileName := AContext.FileName;
   mJob.Request.Line := AContext.Line;

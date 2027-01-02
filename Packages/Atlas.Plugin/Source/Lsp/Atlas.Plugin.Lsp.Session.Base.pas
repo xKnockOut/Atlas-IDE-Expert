@@ -15,6 +15,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Progress,
+  Atlas.Plugin.Lsp.SessionUse,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Session.Json;
@@ -40,7 +41,7 @@ type
 
   /// <summary>Zustand der LSP-Sitzung: Client, Dokumentabgleich, Projekte und initialize. Vorfahr der
   /// Anfragen (TLspSessionRequests) und von TLspSession.</summary>
-  TLspSessionBase = class(TLspSessionJson)
+  TLspSessionBase = class(TLspSharedSession)
   private type
     TDocumentState = record
       FileName: string;

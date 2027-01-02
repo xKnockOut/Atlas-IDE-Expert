@@ -302,10 +302,11 @@ begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   mFound := nil;
   FRequest.Start(
-    procedure
-    begin
-      mFound := mRunning.InvokedCodeActions(AFileName, ARange);
-    end,
+    mRunning.Use.Guarded(
+      procedure
+      begin
+        mFound := mRunning.InvokedCodeActions(AFileName, ARange);
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       if not AOk then
