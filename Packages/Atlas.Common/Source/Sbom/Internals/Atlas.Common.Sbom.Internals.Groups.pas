@@ -74,7 +74,7 @@ const
 
   // Laufzeit-Packages der Installation: erst die ganzen Namen, dann die Vorsilben (Namespace = Name bzw. Vorsilbe,
   // klein geschrieben).
-  cPackageNames: array[0..7] of TNamespaceGroup = (
+  cPackageNames: array[0..12] of TNamespaceGroup = (
     (Namespace: 'rtl'; Group: TSbomGroups.cRuntime),
     (Namespace: 'bindengine'; Group: TSbomGroups.cRuntime),
     (Namespace: 'bindcomp'; Group: TSbomGroups.cRuntime),
@@ -82,7 +82,12 @@ const
     (Namespace: 'dbxcds'; Group: TSbomGroups.cData),
     (Namespace: 'adortl'; Group: TSbomGroups.cData),
     (Namespace: 'xmlrtl'; Group: TSbomGroups.cXml),
-    (Namespace: 'soaprtl'; Group: TSbomGroups.cSoap));
+    (Namespace: 'soaprtl'; Group: TSbomGroups.cSoap),
+    (Namespace: 'ibxpress'; Group: TSbomGroups.cIbx),
+    (Namespace: 'ibxbindings'; Group: TSbomGroups.cIbx),
+    (Namespace: 'restcomponents'; Group: TSbomGroups.cRest),
+    (Namespace: 'restbackendcomponents'; Group: TSbomGroups.cRest),
+    (Namespace: 'bdertl'; Group: TSbomGroups.cBde));
 
   cPackagePrefixes: array[0..10] of TNamespaceGroup = (
     (Namespace: 'vcl'; Group: TSbomGroups.cVcl),
@@ -192,7 +197,19 @@ begin
   begin
     Result := cDataSnap;
   end
-  else if (Pos('\data\', mPath) > 0) or (Pos('\ibx\', mPath) > 0) then
+  else if Pos('\ibx\', mPath) > 0 then
+  begin
+    Result := cIbx;
+  end
+  else if Pos('\rest\', mPath) > 0 then
+  begin
+    Result := cRest;
+  end
+  else if Pos('\bde\', mPath) > 0 then
+  begin
+    Result := cBde;
+  end
+  else if Pos('\data\', mPath) > 0 then
   begin
     Result := cData;
   end

@@ -107,7 +107,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TIdeDebugText = (UnknownTool, LineMissing, ExpressionMissing, KindInvalid, ToLineNeedsPlace, IdOrAll,
-    NumberRange, NotTaken, TimedOut, NoResult, Unreadable, NoIde, StillBusy);
+    NumberRange, NotTaken, TimedOut, NoResult, Unreadable, NoIde, StillBusy, BreakpointNeedsPlace);
 
 const
   cTexts: array[TIdeDebugText] of TAtlasText = (
@@ -137,7 +137,8 @@ const
       'antwortet sie gar nicht mehr, wartet in der IDE vielleicht ein Dialog auf den Benutzer.';
      En: 'The IDE is still handling an earlier debug request (for example debug_continue waiting for the next stop, ' +
       'or a start that is still building) and takes no new one meanwhile. Wait and send again; if it no longer ' +
-      'answers at all, a dialog in the IDE may be waiting for the user.'));
+      'answers at all, a dialog in the IDE may be waiting for the user.'),
+    (De: 'set_breakpoint braucht "file" und "line".'; En: 'set_breakpoint needs "file" and "line".'));
 
 type
   /// <summary>Erlaubte ganze Zahlen eines Arguments und die Vorgabe ohne Angabe.</summary>
@@ -214,8 +215,9 @@ begin
   ARequest.AddPair('waitSeconds', TJSONNumber.Create(mWait));
 end;
 
-/// <summary>Stelle aus file und line; beide sind Pflicht.</summary>
-function AddPlace(ARequest, AArguments: TJSONObject; const AResolve: TMcpIdeDebugResolve;
+/// <summary>Stelle aus file und line; beide sind Pflicht. AMissing: Grund ohne file, er nennt das Werkzeug.
+/// </summary>
+function AddPlace(ARequest, AArguments: TJSONObject; const AResolve: TMcpIdeDebugResolve; AMissing: TIdeDebugText;
   out AReason: string): Boolean;
 var
   mLine: Integer;
@@ -229,7 +231,7 @@ begin
   end;
   if mFile = '' then
   begin
-    AReason := cTexts[TIdeDebugText.ToLineNeedsPlace].Text;
+    AReason := cTexts[AMissing].Text;
     Exit(False);
   end;
   ARequest.AddPair('file', AResolve(mFile));
@@ -252,7 +254,7 @@ function AddBreakpoint(ARequest, AArguments: TJSONObject; const AResolve: TMcpId
 var
   mPassCount: Integer;
 begin
-  Result := AddPlace(ARequest, AArguments, AResolve, AReason) and
+  Result := AddPlace(ARequest, AArguments, AResolve, TIdeDebugText.BreakpointNeedsPlace, AReason) and
     ArgumentInRange(AArguments, 'passCount', Range(0, MaxInt, 0), mPassCount, AReason);
   if Result then
   begin
@@ -296,7 +298,7 @@ begin
   if SameText(mKind, 'toLine') then
   begin
     ARequest.AddPair('kind', 'toLine');
-    if not AddPlace(ARequest, AArguments, AResolve, AReason) then
+    if not AddPlace(ARequest, AArguments, AResolve, TIdeDebugText.ToLineNeedsPlace, AReason) then
     begin
       Exit(False);
     end;

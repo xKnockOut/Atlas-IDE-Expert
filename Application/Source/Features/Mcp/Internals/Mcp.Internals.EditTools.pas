@@ -322,7 +322,7 @@ type
     OnlyTheLineEndingsDiffer, Line, FormattedTextPascal, AlreadyExists, NoCreating, NoDeleting, NewFile,
     DeletedFile, NotDeleted, CreatedAndDeleted, DiffLine, DiffFromLine, HeldInIde, HeldAudit, HeldBefore,
     AskInferred, AnswerRenameAll, AnswerRenameCertain, InferredRenamedToo, AskFixes, AnswerWrite, AnswerPreview,
-    FixesNotWritten);
+    FixesNotWritten, FixHeading, WrittenAudit);
 
 const
   cTexts: array[TEditToolsText] of TAtlasText = (
@@ -389,7 +389,9 @@ const
      En: 'fix_findings wants to write fixes in %d files. Write?'),
     (De: 'Schreiben'; En: 'Write'),
     (De: 'Nur Vorschau'; En: 'Preview only'),
-    (De: 'Auf Rückfrage nichts geschrieben (nur Vorschau).'; En: 'Nothing written after asking (preview only).'));
+    (De: 'Auf Rückfrage nichts geschrieben (nur Vorschau).'; En: 'Nothing written after asking (preview only).'),
+    (De: 'Korrektur: %s'; En: 'Fix: %s'),
+    (De: 'MCP %s hat geschrieben: %s'; En: 'MCP %s has written: %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -611,7 +613,7 @@ procedure TMcpFileWriter.AuditWritten(const ATool: string; const ANames: TArray<
 begin
   if Assigned(FAudit) and (ANames <> nil) then
   begin
-    FAudit(Format('MCP %s hat geschrieben: %s', [ATool, TLogMarks.Path(string.Join(', ', ANames))]));
+    FAudit(cTexts[TEditToolsText.WrittenAudit].Fmt([ATool, TLogMarks.Path(string.Join(', ', ANames))]));
   end;
 end;
 
@@ -1259,7 +1261,7 @@ begin
   begin
     mChanges.Edits := mChanges.Edits + [TMcpFileEdit.Create(AFileName, mEdit.Range, mEdit.NewText)];
   end;
-  Result := Format('Korrektur: %s', [mActions[mChosen].Title]) + sLineBreak +
+  Result := cTexts[TEditToolsText.FixHeading].Fmt([mActions[mChosen].Title]) + sLineBreak +
     ApplyChanges('apply_code_action', mChanges, ADryRun);
 end;
 

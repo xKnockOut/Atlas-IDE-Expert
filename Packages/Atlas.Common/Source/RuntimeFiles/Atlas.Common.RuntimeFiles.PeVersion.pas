@@ -75,6 +75,9 @@ type
     Data: TBytes;
     function Word16(AOffset: Integer): Integer;
     function Word32(AOffset: Integer): Int64;
+    /// <summary>AValue als Dateiposition; -1, wenn sie nicht in den Daten liegt (beschädigte Datei). Mit einer
+    /// Position in den Daten läuft auch die Summe mit einem Feldversatz nicht über.</summary>
+    function Position(AValue: Int64): Integer;
     /// <summary>UTF-16-Text bis zum Nullzeichen ab AOffset, höchstens bis ALimit; AEnd hinter dem Nullzeichen.
     /// </summary>
     function Utf16Text(AOffset, ALimit: Integer; out AEnd: Integer): string;
@@ -95,9 +98,8 @@ type
     function FileOffsetOf(ARva: Int64): Integer;
   end;
 
-/// <summary>AValue als Dateiposition; -1, wenn sie negativ ist oder nicht in Integer passt (beschädigte Datei).
-/// </summary>
-function ToOffset(AValue: Int64): Integer;
+/// <summary>AValue als Länge; -1, wenn sie negativ ist oder nicht in Integer passt (beschädigte Datei).</summary>
+function ToLength(AValue: Int64): Integer;
 begin
   Result := -1;
   if (AValue >= 0) and (AValue <= High(Integer)) then
@@ -106,10 +108,19 @@ begin
   end;
 end;
 
+function TPeBytes.Position(AValue: Int64): Integer;
+begin
+  Result := -1;
+  if (AValue >= 0) and (AValue < Length(Data)) then
+  begin
+    Result := Integer(AValue);
+  end;
+end;
+
 function TPeBytes.Word16(AOffset: Integer): Integer;
 begin
   Result := -1;
-  if (AOffset >= 0) and (AOffset + 2 <= Length(Data)) then
+  if (AOffset >= 0) and (AOffset <= Length(Data) - 2) then
   begin
     Result := Data[AOffset] or (Data[AOffset + 1] shl 8);
   end;
@@ -118,7 +129,7 @@ end;
 function TPeBytes.Word32(AOffset: Integer): Int64;
 begin
   Result := -1;
-  if (AOffset >= 0) and (AOffset + 4 <= Length(Data)) then
+  if (AOffset >= 0) and (AOffset <= Length(Data) - 4) then
   begin
     Result := Int64(Data[AOffset]) or (Int64(Data[AOffset + 1]) shl 8) or (Int64(Data[AOffset + 2]) shl 16) or
       (Int64(Data[AOffset + 3]) shl 24);
@@ -150,7 +161,7 @@ begin
   begin
     if (ARva >= mSection.Address) and (ARva < mSection.Address + mSection.Size) then
     begin
-      Exit(ToOffset(mSection.FileOffset + ARva - mSection.Address));
+      Exit(Bytes.Position(mSection.FileOffset + ARva - mSection.Address));
     end;
   end;
 end;
@@ -195,7 +206,7 @@ begin
   begin
     Exit;
   end;
-  mPe := ToOffset(AResources.Bytes.Word32(cLfanewOffset));
+  mPe := AResources.Bytes.Position(AResources.Bytes.Word32(cLfanewOffset));
   if AResources.Bytes.Word32(mPe) <> cPeSignature then
   begin
     Exit;
@@ -250,7 +261,7 @@ begin
   begin
     if ((AWantedId < 0) or (mId = AWantedId)) and ((mTarget and cSubdirectoryBit) <> 0) then
     begin
-      Exit(ToOffset(Int64(AResources.Base) + (mTarget and cOffsetMask)));
+      Exit(AResources.Bytes.Position(Int64(AResources.Base) + (mTarget and cOffsetMask)));
     end;
     Inc(mIndex);
   end;
@@ -273,14 +284,14 @@ begin
   end;
   if (mName >= 0) and ReadEntry(AResources, mName, 0, mId, mTarget) and ((mTarget and cSubdirectoryBit) = 0) then
   begin
-    mLanguage := ToOffset(Int64(AResources.Base) + mTarget);
+    mLanguage := AResources.Bytes.Position(Int64(AResources.Base) + mTarget);
   end;
   if mLanguage < 0 then
   begin
     Exit;
   end;
   mRva := AResources.Bytes.Word32(mLanguage);
-  ASize := ToOffset(AResources.Bytes.Word32(mLanguage + 4));
+  ASize := ToLength(AResources.Bytes.Word32(mLanguage + 4));
   AOffset := AResources.FileOffsetOf(mRva);
   Result := (AOffset >= 0) and (ASize > 0);
 end;

@@ -102,9 +102,9 @@ type
     function PastRoutines(const AVcs: IHotspotVcs; const APath: string; ADate: TDateTime;
       out ARoutines: TArray<TRoutineMetrics>): THotspotTextState;
     /// <summary>Setzt Trend und PastComplexity (-1 unbekannt) der ersten ACount Einträge durch Vergleich mit dem Stand
-    /// von ADate.</summary>
+    /// von ADate. AToday: heutige Routinen je Datei (TPathKeys.KeyOf), um überladene Methoden zuzuordnen.</summary>
     procedure ApplyTrends(const AVcs: IHotspotVcs; var AEntries: TArray<THotspotEntry>; ACount: Integer;
-      ADate: TDateTime);
+      ADate: TDateTime; AToday: TDictionary<string, TArray<TRoutineMetrics>>);
     /// <summary>Commits des Zeilenbereichs von AEntry, gemerkt in FLineLogs.</summary>
     function LineCommits(const AVcs: IHotspotVcs; const AEntry: THotspotEntry): TArray<THotspotLineCommit>;
     /// <summary>Methoden-Hotspots: die besten MethodCandidates Routinen der Units, je mit den Änderungen aus dem
@@ -524,24 +524,52 @@ begin
   Result := mPast.State;
 end;
 
-/// <summary>Kognitive Komplexität der Methode AMethod in ARoutines; -2, wenn es sie nicht gab.</summary>
-function MethodComplexity(const ARoutines: TArray<TRoutineMetrics>; const AMethod: string): Integer;
+/// <summary>Routinen namens AMethod aus ARoutines (überladene haben denselben Namen) in Quelltextreihenfolge.</summary>
+function RoutinesNamed(const ARoutines: TArray<TRoutineMetrics>; const AMethod: string): TArray<TRoutineMetrics>;
 var
   mRoutine: TRoutineMetrics;
 begin
+  Result := nil;
   for mRoutine in ARoutines do
   begin
     if SameText(mRoutine.Name, AMethod) then
     begin
-      Exit(mRoutine.Values[TMetricKind.Cognitive]);
+      Result := Result + [mRoutine];
     end;
   end;
-  Result := -2;
 end;
 
-/// <summary>Komplexität damals für THotspotAnalyzer.TrendOf: -2 gab es nicht, -1 unbekannt.</summary>
-function PastComplexity(AState: THotspotTextState; const ARoutines: TArray<TRoutineMetrics>;
-  const AMethod: string): Integer;
+/// <summary>Kognitive Komplexität der Methode AEntry in APast: bei überladenen die an derselben Stelle wie heute in
+/// AToday. -2, wenn es sie nicht gab; -1, wenn die Zahl der überladenen heute eine andere ist.</summary>
+function MethodComplexity(const AToday, APast: TArray<TRoutineMetrics>; const AEntry: THotspotEntry): Integer;
+var
+  mToday, mPast: TArray<TRoutineMetrics>;
+  mIndex: Integer;
+begin
+  mPast := RoutinesNamed(APast, AEntry.Method);
+  if mPast = nil then
+  begin
+    Exit(-2);
+  end;
+  Result := -1;
+  mToday := RoutinesNamed(AToday, AEntry.Method);
+  if Length(mToday) <> Length(mPast) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(mToday) do
+  begin
+    if mToday[mIndex].Range.StartPos.Line + 1 = AEntry.Line then
+    begin
+      Result := mPast[mIndex].Values[TMetricKind.Cognitive];
+    end;
+  end;
+end;
+
+/// <summary>Komplexität von AEntry damals für THotspotAnalyzer.TrendOf: -2 gab es nicht, -1 unbekannt. AToday,
+/// APast: Routinen der Datei heute und damals.</summary>
+function PastComplexity(AState: THotspotTextState; const AToday, APast: TArray<TRoutineMetrics>;
+  const AEntry: THotspotEntry): Integer;
 begin
   if AState = THotspotTextState.Missing then
   begin
@@ -551,27 +579,31 @@ begin
   begin
     Result := -1;
   end
-  else if AMethod = '' then
+  else if AEntry.Method = '' then
   begin
-    Result := HotspotComplexity(ARoutines);
+    Result := HotspotComplexity(APast);
   end
   else
   begin
-    Result := MethodComplexity(ARoutines, AMethod);
+    Result := MethodComplexity(AToday, APast, AEntry);
   end;
 end;
 
 procedure THotspotService.ApplyTrends(const AVcs: IHotspotVcs; var AEntries: TArray<THotspotEntry>; ACount: Integer;
-  ADate: TDateTime);
+  ADate: TDateTime; AToday: TDictionary<string, TArray<TRoutineMetrics>>);
 var
   mIndex, mPast: Integer;
-  mRoutines: TArray<TRoutineMetrics>;
+  mRoutines, mToday: TArray<TRoutineMetrics>;
   mState: THotspotTextState;
 begin
   for mIndex := 0 to Min(ACount, Length(AEntries)) - 1 do
   begin
     mState := PastRoutines(AVcs, AEntries[mIndex].Path, ADate, mRoutines);
-    mPast := PastComplexity(mState, mRoutines, AEntries[mIndex].Method);
+    if not AToday.TryGetValue(TPathKeys.KeyOf(AEntries[mIndex].Path), mToday) then
+    begin
+      mToday := nil;
+    end;
+    mPast := PastComplexity(mState, mToday, mRoutines, AEntries[mIndex]);
     AEntries[mIndex].Trend := THotspotAnalyzer.TrendOf(AEntries[mIndex].Complexity, mPast);
     AEntries[mIndex].PastComplexity := Max(mPast, -1);
   end;
@@ -764,13 +796,13 @@ begin
     end;
     Result.Units := THotspotAnalyzer.Rank(mEntries);
     mTrendDate := IncMonth(ANow, -ARequest.Options.TrendMonths);
-    ApplyTrends(AVcs, Result.Units, ARequest.Options.TrendCandidates, mTrendDate);
+    ApplyTrends(AVcs, Result.Units, ARequest.Options.TrendCandidates, mTrendDate, mAllRoutines);
     Result.Coupling := THotspotAnalyzer.Coupling(mUnits, FHistory, ARequest.Options,
       ConnectedOf(mEdges, Length(mUnits)));
     if ARequest.Level = THotspotLevel.Methods then
     begin
       Result.Methods := MethodEntries(AVcs, ARequest, Result.Units, mAllRoutines);
-      ApplyTrends(AVcs, Result.Methods, ARequest.Options.TrendCandidates, mTrendDate);
+      ApplyTrends(AVcs, Result.Methods, ARequest.Options.TrendCandidates, mTrendDate, mAllRoutines);
     end;
   finally
     mAllRoutines.Free;

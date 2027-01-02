@@ -42,6 +42,8 @@ type
     /// <summary>Verschiedene Feinheit γ (#1366): Hinweis in Text, Markdown und JSON.</summary>
     [Test]
     procedure NotesDifferentResolution;
+    [Test]
+    procedure EnglishMarkdownNamesEmptyListsInEnglish;
   end;
 
 implementation
@@ -56,7 +58,8 @@ uses
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Architecture.Comparison,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Common.Architecture.Snapshot.Tests;
+  Atlas.Common.Architecture.Snapshot.Tests,
+  Atlas.Common.Localization.Texts;
 
 function SnapshotOf(const AUnits: TArray<TUnitIndex>): TArchitectureSnapshot;
 begin
@@ -420,6 +423,21 @@ begin
   Assert.Contains(TArchitectureComparer.Markdown(mComparison), mComparison.GroupingNote, False);
   Assert.Contains(TArchitectureComparer.Json(mComparison, []), '"edges":0,"resolution":1}');
   Assert.Contains(TArchitectureComparer.Json(mComparison, []), ',"resolution":2');
+end;
+
+procedure TArchitectureComparisonTests.EnglishMarkdownNamesEmptyListsInEnglish;
+var
+  mText: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TArchitectureComparer.Markdown(TArchitectureComparer.Compare(SnapshotOf(ArchitectureSampleUnits),
+      SnapshotOf(Replaced('App.Core.Base', nil, ['App.Core.Log']))));
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.Contains(mText, 'None.');
+  Assert.IsFalse(mText.Contains('Keine.'), mText);
 end;
 
 initialization

@@ -40,6 +40,8 @@ type
     /// <summary>GetHashCode rechnet jeden Zeichenkettentyp über den Inhalt, nicht über den Zeiger (#4529).</summary>
     [Test]
     procedure HashOfAllStringTypesUsesContent;
+    [Test]
+    procedure OrderCommentFollowsLanguage;
   end;
 
 implementation
@@ -53,7 +55,8 @@ uses
   Editing.Internals.SlashCommands,
   Editing.Internals.RecordCommands,
   Editing.Internals.SlashCommands.TestSupport,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Localization.Texts;
 
 const
   cPunkt =
@@ -236,6 +239,19 @@ begin
     Assert.Contains(mText, 'THashBobJenkins.GetHashValue(string(FName), Result)', mType);
     Assert.DoesNotContain(mText, 'SizeOf(FName)', mType);
   end;
+end;
+
+procedure TRecordCommandsTests.OrderCommentFollowsLanguage;
+var
+  mText: string;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TSlashTest.ExpandOrEmpty(Format(cPunkt, ['/operator <']), 5);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.Contains(mText, '  Result := False; // TODO: define the order');
 end;
 
 initialization

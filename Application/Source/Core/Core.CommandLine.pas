@@ -1182,6 +1182,10 @@ begin
   begin
     Result := 'format-check';
   end
+  else if AOptions.FormatWrite then
+  begin
+    Result := 'format-write';
+  end
   else if AOptions.CheckDuplicates then
   begin
     Result := 'check-duplicates';
@@ -1189,10 +1193,6 @@ begin
   else if AOptions.CheckFileFormat then
   begin
     Result := 'check-file-format';
-  end
-  else if AOptions.FormatWrite then
-  begin
-    Result := 'format-write';
   end
   else if AOptions.Metrics then
   begin

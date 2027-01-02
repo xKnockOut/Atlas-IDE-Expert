@@ -82,6 +82,10 @@ type
     procedure FiveThousandCommitsThousandUnits;
     [Test]
     procedure RenameBeforeShortPeriodKeepsTheTrend;
+    [Test]
+    procedure TrendComparesTheSameOverload;
+    [Test]
+    procedure TrendIsUnknownWhenOverloadsChanged;
   end;
 
 /// <summary>Unit AName mit einer Prozedur Run aus AIfs if-Anweisungen (kognitiv AIfs).</summary>
@@ -275,6 +279,7 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure Put(const AName: string; AIfs: Integer);
+    procedure PutText(const AName, AText: string);
     function Read(const AFileName: string; out AText: string): Boolean;
   end;
 
@@ -294,7 +299,12 @@ end;
 
 procedure TTexts.Put(const AName: string; AIfs: Integer);
 begin
-  FTexts.AddOrSetValue(LowerCase(UsesUnit(AName, nil, nil).FileName), HotspotUnitText(AName, AIfs));
+  PutText(AName, HotspotUnitText(AName, AIfs));
+end;
+
+procedure TTexts.PutText(const AName, AText: string);
+begin
+  FTexts.AddOrSetValue(LowerCase(UsesUnit(AName, nil, nil).FileName), AText);
 end;
 
 function TTexts.Read(const AFileName: string; out AText: string): Boolean;
@@ -840,6 +850,84 @@ begin
     mService.Free;
     mTexts.Free;
   end;
+end;
+
+/// <summary>Unit A mit zwei Überladungen von Run aus AFirst bzw. ASecond if-Anweisungen; die zweite fehlt bei 0.
+/// </summary>
+function OverloadedText(AFirst, ASecond: Integer): string;
+var
+  mSecond: string;
+begin
+  Result := HotspotUnitText('A', AFirst);
+  if ASecond > 0 then
+  begin
+    mSecond := HotspotUnitText('A', ASecond);
+    mSecond := Copy(mSecond, mSecond.LastIndexOf('procedure Run') + 1, MaxInt);
+    Result := Result.Replace('end.'#10, '') + mSecond.Replace('A: Integer', 'A: Int64');
+  end;
+end;
+
+/// <summary>Trends der Methoden von Unit A in Reihenfolge der Zeilen: heute ANow, früher APast.</summary>
+function MethodTrends(const ANow, APast: string): TArray<THotspotTrend>;
+var
+  mIndex: ISymbolIndex;
+  mTexts: TTexts;
+  mService: THotspotService;
+  mVcs: THotspotFakeVcs;
+  mVcsRef: IHotspotVcs;
+  mRequest: THotspotRequest;
+  mEntry: THotspotEntry;
+  mLine: Integer;
+begin
+  Result := nil;
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UsesUnit('A', nil, nil));
+  mTexts := TTexts.Create;
+  mVcs := THotspotFakeVcs.Create(THotspotVcsKind.Git, 'C:\Projekt');
+  mVcsRef := mVcs;
+  mService := NewService(mIndex, mTexts);
+  try
+    mTexts.PutText('A', ANow);
+    mVcs.AddCommit('c1', 'anna', Day(1), ['A.pas']);
+    mVcs.SetPast('A.pas', APast);
+    mRequest := NewRequest;
+    mRequest.Level := THotspotLevel.Methods;
+    mLine := 0;
+    repeat
+      Inc(mLine);
+      for mEntry in mService.Analyze(mRequest, mVcsRef, HotspotNow).Methods do
+      begin
+        if mEntry.Line = mLine then
+        begin
+          Result := Result + [mEntry.Trend];
+        end;
+      end;
+    until mLine = 100;
+  finally
+    mService.Free;
+    mTexts.Free;
+  end;
+end;
+
+procedure THotspotServiceTests.TrendComparesTheSameOverload;
+var
+  mTrends: TArray<THotspotTrend>;
+begin
+  mTrends := MethodTrends(OverloadedText(8, 8), OverloadedText(8, 2));
+  Assert.AreEqual(2, Integer(Length(mTrends)));
+  Assert.AreEqual<THotspotTrend>(THotspotTrend.Steady, mTrends[0]);
+  Assert.AreEqual<THotspotTrend>(THotspotTrend.Rising, mTrends[1], 'mit der zweiten Überladung verglichen');
+end;
+
+procedure THotspotServiceTests.TrendIsUnknownWhenOverloadsChanged;
+var
+  mTrends: TArray<THotspotTrend>;
+begin
+  // Damals gab es nur eine: welche der beiden sie ist, steht nicht fest.
+  mTrends := MethodTrends(OverloadedText(8, 4), OverloadedText(4, 0));
+  Assert.AreEqual(2, Integer(Length(mTrends)));
+  Assert.AreEqual<THotspotTrend>(THotspotTrend.Unknown, mTrends[0]);
+  Assert.AreEqual<THotspotTrend>(THotspotTrend.Unknown, mTrends[1]);
 end;
 
 initialization

@@ -182,6 +182,8 @@ procedure TChangedFilesTests.ProjectFileSelectsAll;
 begin
   Assert.AreEqual(2, Integer(Length(TChangedFiles.Select([P('Projekt.dproj')], [P('A.pas'), P('B.pas')], nil))));
   Assert.AreEqual(2, Integer(Length(TChangedFiles.Select([P('atlas.json')], [P('A.pas'), P('B.pas')], nil))));
+  Assert.AreEqual(2, Integer(Length(TChangedFiles.Select([P('delphi-lsp.json')], [P('A.pas'), P('B.pas')], nil))),
+    'früherer Name der atlas.json');
   Assert.AreEqual(0, Integer(Length(TChangedFiles.Select([P('docs/X.md')], [P('A.pas'), P('B.pas')], nil))));
 end;
 

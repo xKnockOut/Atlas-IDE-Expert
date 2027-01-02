@@ -28,6 +28,10 @@ type
     procedure ParsesSections;
     [Test]
     procedure OptionsAndLimit;
+    [Test]
+    procedure EmptyMethodListNamesMethods;
+    [Test]
+    procedure EnglishReportsAreEnglish;
   end;
 
 /// <summary>Ergebnis mit drei Units (eine mit Methode und Trend) und einem Kopplungspaar.</summary>
@@ -43,7 +47,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Hotspots.Service,
-  Atlas.Common.Hotspots.Report;
+  Atlas.Common.Hotspots.Report,
+  Atlas.Common.Localization.Texts;
 
 function Entry(const AUnit, APath: string; AChanges, AComplexity: Integer; AScore: Double): THotspotEntry;
 var
@@ -248,6 +253,44 @@ begin
   mResult := THotspotReport.Limited(mResult, 3);
   Assert.AreEqual(3, Integer(Length(mResult.Units)));
   Assert.AreEqual(2, Integer(Length(mResult.Coupling)));
+end;
+
+procedure THotspotReportTests.EmptyMethodListNamesMethods;
+var
+  mResult: THotspotResult;
+  mText: string;
+begin
+  mResult := SampleHotspots;
+  mResult.Level := THotspotLevel.Methods;
+  mResult.Methods := nil;
+  mText := THotspotReport.Text(mResult, THotspotSection.Hotspots, 5);
+  Assert.IsTrue(mText.Contains('Keine geänderten Methoden im Zeitraum.'), mText);
+  Assert.IsFalse(mText.Contains('Keine geänderten Units'), mText);
+end;
+
+procedure THotspotReportTests.EnglishReportsAreEnglish;
+var
+  mResult: THotspotResult;
+  mText, mMarkdown, mHtml: string;
+begin
+  mResult := SampleHotspots;
+  mResult.Level := THotspotLevel.Methods;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := THotspotReport.Text(mResult, THotspotSection.Hotspots, 5);
+    mMarkdown := THotspotReport.Markdown(mResult);
+    mHtml := THotspotReport.Html(mResult);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.IsTrue(mText.Contains(' lines'), mText);
+  Assert.IsFalse(mText.Contains('Zeilen'), mText);
+  Assert.IsFalse(mText.Contains('Methoden'), mText);
+  Assert.IsTrue(mMarkdown.Contains('## Methods'), mMarkdown);
+  Assert.IsTrue(mMarkdown.Contains('| # | Method |'), mMarkdown);
+  Assert.IsFalse(mMarkdown.Contains('Methode'), mMarkdown);
+  Assert.IsTrue(mHtml.Contains('<th>Method</th>'), mHtml);
+  Assert.IsFalse(mHtml.Contains('Methode'), mHtml);
 end;
 
 initialization

@@ -49,6 +49,8 @@ type
     procedure InlineMethodRejects;
     [Test]
     procedure InlineMethodChecksMeaningAtCall;
+    [Test]
+    procedure VariableTextsFollowLanguage;
   end;
 
 implementation
@@ -62,7 +64,8 @@ uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.Inlining,
-  Atlas.Tests.SourceText;
+  Atlas.Tests.SourceText,
+  Atlas.Common.Localization.Texts;
 
 const
   /// <summary>Routine mit const-Parameter: Die Datenflussanalyse weiß, dass Log ihr Argument nicht ändert.</summary>
@@ -473,6 +476,32 @@ begin
     mCaller.Free;
     mCallee.Free;
   end;
+end;
+
+procedure TInlineTests.VariableTextsFollowLanguage;
+var
+  mText, mReason: string;
+  mPosition: TTextPosition;
+  mTree: TSyntaxTree;
+  mAction: TCodeAction;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := Unmark(Unit_(['procedure P;', 'begin', '  var |S := ''a'';', '  Writeln(S);', 'end;']), mPosition);
+    mTree := TPascalParser.Parse(mText);
+    try
+      Assert.IsTrue(TInlineRefactoring.InlineVariable(TInlineSource.Create('u.pas', mText, mTree), mPosition,
+        Options(True), mAction, mReason), mReason);
+    finally
+      mTree.Free;
+    end;
+    Assert.AreEqual('-', Variable(Unit_(['procedure P;', 'begin', '  const |C = 1;', '  Writeln(C);', 'end;']),
+      mReason));
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.AreEqual('Inline variable S', mAction.Title);
+  Assert.AreEqual('constant', mReason);
 end;
 
 initialization

@@ -76,12 +76,16 @@ begin
   end;
 end;
 
+/// <summary>AMilliseconds in Sekunden mit zwei Stellen, Dezimalzeichen nach der Sprache der Texte.</summary>
 function Seconds(AMilliseconds: Int64): string;
 var
   mSettings: TFormatSettings;
 begin
-  mSettings := TFormatSettings.Create;
-  mSettings.DecimalSeparator := ',';
+  mSettings := TFormatSettings.Invariant;
+  if TAtlasLocale.Language = TTextLanguage.German then
+  begin
+    mSettings.DecimalSeparator := ',';
+  end;
   Result := FormatFloat('0.00', AMilliseconds / 1000, mSettings) + ' s';
 end;
 

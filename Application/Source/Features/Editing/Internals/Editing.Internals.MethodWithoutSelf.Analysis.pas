@@ -785,7 +785,7 @@ begin
   Result := '';
   if AParameters = nil then
   begin
-    Result := 'ohne Parameter';
+    Result := cTexts[TEditingMethodWithoutSelfText.WithoutParameters].Text;
   end
   else if not MatchText(AParameters[0].Modifier, ['', 'const']) then
   begin

@@ -164,16 +164,21 @@ end;
 function NewSocket(APort: Integer; out AAddress: TSockAddrIn): TSocket;
 var
   mData: TWSAData;
+  mError: Integer;
 begin
-  if WSAStartup(cWinsockVersion, mData) <> 0 then
+  // WSAStartup meldet seinen Fehler selbst; WSAGetLastError gilt erst danach.
+  mError := WSAStartup(cWinsockVersion, mData);
+  if mError <> 0 then
   begin
-    raise EHttpListenError.CreateFmt('WSAStartup: %d', [WSAGetLastError]);
+    raise EHttpListenError.CreateFmt('WSAStartup: %d', [mError]);
   end;
   Result := socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if Result = INVALID_SOCKET then
   begin
+    // Vor dem Aufräumen lesen, es überschreibt den Code.
+    mError := WSAGetLastError;
     WSACleanup;
-    raise EHttpListenError.CreateFmt('socket: %d', [WSAGetLastError]);
+    raise EHttpListenError.CreateFmt('socket: %d', [mError]);
   end;
   FillChar(AAddress, SizeOf(AAddress), 0);
   AAddress.sin_family := AF_INET;
@@ -206,14 +211,17 @@ class function THttpLoopback.Connect(APort: Integer): IHttpConnection;
 var
   mSocket: TSocket;
   mAddress: TSockAddrIn;
+  mError: Integer;
 begin
   mSocket := NewSocket(APort, mAddress);
   if Winapi.Winsock2.connect(mSocket, {$IFDEF FPC}PSockAddr(@mAddress){$ELSE}PSockAddr(@mAddress)^{$ENDIF},
     SizeOf(mAddress)) = SOCKET_ERROR then
   begin
+    // Vor dem Aufräumen lesen, es überschreibt den Code.
+    mError := WSAGetLastError;
     closesocket(mSocket);
     WSACleanup;
-    raise EHttpListenError.CreateFmt('connect: %d', [WSAGetLastError]);
+    raise EHttpListenError.CreateFmt('connect: %d', [mError]);
   end;
   Result := TSocketConnection.Create(mSocket, True);
 end;

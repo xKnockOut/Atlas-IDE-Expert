@@ -81,6 +81,8 @@ type
     /// <summary>Text und JSON des Laufs nennen Pfad, Befund und Korrektur.</summary>
     [Test]
     procedure ScanOutputNamesFindings;
+    [Test]
+    procedure FileNamedTwiceIsCheckedOnce;
   end;
 
 implementation
@@ -460,6 +462,19 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TFileFormatCheckTests.FileNamedTwiceIsCheckedOnce;
+var
+  mOptions: TFileFormatScanOptions;
+  mReport: TFileFormatReport;
+begin
+  Put('A.pas', Bytes('unit A;'#10'end.'#10));
+  mOptions := Default(TFileFormatScanOptions);
+  mOptions.Root := FFolder;
+  mReport := TFileFormatScan.Run([FFolder, PathOf('A.pas'), PathOf('A.pas')], mOptions);
+  Assert.AreEqual(1, mReport.Files);
+  Assert.AreEqual(1, mReport.Remaining);
 end;
 
 initialization

@@ -24,6 +24,8 @@ type
     procedure ExitCodes;
     [Test]
     procedure SummaryCountsFiles;
+    [Test]
+    procedure DiffMarksMissingLineBreak;
   end;
 
 implementation
@@ -157,7 +159,7 @@ begin
   mText := TFormatOutput.Render([FileOf('a.pas', cClean), FileOf('Sub\b.pas', cIndented)], TFormatOutputKind.Diff,
     False);
   Assert.AreEqual('--- a/Sub/b.pas'#10'+++ b/Sub/b.pas'#10'@@ -1,4 +1,4 @@'#10' procedure P;'#10' begin'#10 +
-    '-   A := 1;'#10'+  A := 1;'#10' end;'#10, mText);
+    '-   A := 1;'#10'+  A := 1;'#10' end;'#10'\ No newline at end of file'#10, mText);
   // Ein Umbruch am Ende beider Texte ist keine eigene Zeile.
   mText := TFormatOutput.Render([FileOf('c.pas', cIndented + #10)], TFormatOutputKind.Diff, False);
   Assert.IsTrue(mText.EndsWith(' end;'#10), mText);
@@ -185,6 +187,19 @@ begin
     TFormatOutput.Summary([FileOf('a.pas', cClean), FileOf('b.pas', cIndented), FileOf('c.pas', cBroken)], False));
   Assert.AreEqual('Formatierung: 0 von 1 Dateien geschrieben',
     TFormatOutput.Summary([FileOf('b.pas', cIndented)], True));
+end;
+
+procedure TFormatOutputTests.DiffMarksMissingLineBreak;
+var
+  mOutcome: TFormatOutcome;
+begin
+  // Nur der Umbruch am Dateiende fehlt: eine geänderte Zeile mit Kennzeichen wie bei diff -u, keine Leerzeile.
+  mOutcome := Default(TFormatOutcome);
+  mOutcome.Original := 'begin'#10'end;';
+  mOutcome.Formatted := 'begin'#10'end;'#10;
+  Assert.AreEqual('--- a/a.pas'#10'+++ b/a.pas'#10'@@ -1,2 +1,2 @@'#10' begin'#10'-end;'#10 +
+    '\ No newline at end of file'#10'+end;'#10,
+    TFormatOutput.Render([TFormattedFile.Create('a.pas', mOutcome)], TFormatOutputKind.Diff, False));
 end;
 
 initialization

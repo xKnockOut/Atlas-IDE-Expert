@@ -49,6 +49,8 @@ type
     procedure AssignmentFoundationRowDoesNotCount;
     [Test]
     procedure ExplanationNamesActiveSettings;
+    [Test]
+    procedure EnglishMarkdownWithoutFindingsIsEnglish;
   end;
 
 implementation
@@ -521,6 +523,26 @@ begin
   mGrouping.MinCohesion := 0.5;
   Assert.Contains(TArchitectureReport.GroupingExplanation(mGrouping),
     '· nachteilen unter Zusammenhalt 0,5 (ab 30 Units) · Fundamente angehängt.');
+end;
+
+procedure TArchitectureReportTests.EnglishMarkdownWithoutFindingsIsEnglish;
+var
+  mOverview: TArchitectureOverview;
+  mText: string;
+begin
+  mOverview := Sample;
+  mOverview.Outliers := nil;
+  mOverview.Cycles := nil;
+  mOverview.CrossLinks := nil;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TArchitectureReport.Markdown(mOverview);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.Contains(mText, ' · index generation 7');
+  Assert.AreEqual(4, Integer(Length(mText.Split(['None.']))), 'Ausreißer, Zyklen und Querverbindungen');
+  Assert.IsFalse(mText.Contains('Keine.'), mText);
 end;
 
 initialization

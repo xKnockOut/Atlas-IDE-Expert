@@ -338,12 +338,33 @@ begin
   end;
 end;
 
+/// <summary>Zeilen von AText für den Diff: ohne die leere Zeile hinter dem letzten Umbruch; fehlt dieser Umbruch,
+/// trägt die letzte Zeile das Kennzeichen von diff -u.</summary>
+function DiffLines(const AText: string): TArray<string>;
+const
+  cNoLineBreak = #10'\ No newline at end of file';
+begin
+  Result := TTextLines.SplitLines(AText);
+  if Result = nil then
+  begin
+    Exit;
+  end;
+  if Result[High(Result)] = '' then
+  begin
+    SetLength(Result, Length(Result) - 1);
+  end
+  else
+  begin
+    // Als Teil der Zeile gilt sie damit auch dann als geändert, wenn nur der Umbruch dazukommt.
+    Result[High(Result)] := Result[High(Result)] + cNoLineBreak;
+  end;
+end;
+
 function RenderDiff(const AFiles: TArray<TFormattedFile>): string;
 var
   mBuilder: TStringBuilder;
   mFile: TFormattedFile;
   mLine, mPath: string;
-  mOld, mNew: TArray<string>;
 begin
   mBuilder := TStringBuilder.Create;
   try
@@ -354,15 +375,8 @@ begin
         Continue;
       end;
       mPath := SlashPath(mFile.Path);
-      mOld := TTextLines.SplitLines(mFile.Outcome.Original);
-      mNew := TTextLines.SplitLines(mFile.Outcome.Formatted);
-      // Enden beide mit einem Umbruch, ist die leere letzte Zeile keine Zeile (wie bei diff -u).
-      if (Length(mOld) > 1) and (Length(mNew) > 1) and (mOld[High(mOld)] = '') and (mNew[High(mNew)] = '') then
-      begin
-        SetLength(mOld, Length(mOld) - 1);
-        SetLength(mNew, Length(mNew) - 1);
-      end;
-      for mLine in TTextDiff.Unified('a/' + mPath, 'b/' + mPath, mOld, mNew, TFormatOutput.cDiffContext) do
+      for mLine in TTextDiff.Unified('a/' + mPath, 'b/' + mPath, DiffLines(mFile.Outcome.Original),
+        DiffLines(mFile.Outcome.Formatted), TFormatOutput.cDiffContext) do
       begin
         mBuilder.Append(mLine).Append(#10);
       end;

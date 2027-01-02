@@ -21,6 +21,8 @@ type
     procedure NoPathNamesLimitAndRestriction;
     [Test]
     procedure UnknownNameAndAbort;
+    [Test]
+    procedure DurationFollowsLanguage;
   end;
 
 implementation
@@ -30,7 +32,8 @@ uses
   System.StrUtils,
   Atlas.Common.Architecture.SymbolPath.Search,
   Atlas.Tests.SymbolPathSamples,
-  Mcp.Internals.SymbolPathText;
+  Mcp.Internals.SymbolPathText,
+  Atlas.Common.Localization.Texts;
 
 procedure TSymbolPathReportTests.FoundListsStepsAndTarget;
 var
@@ -108,6 +111,23 @@ begin
   mText := TSymbolPathReport.Text(mFound, '');
   Assert.IsTrue(StartsStr('Kein Weg gefunden in 2 Schritten (Suche nach 3 Knoten abgebrochen: Knotengrenze).', mText),
     mText);
+end;
+
+procedure TSymbolPathReportTests.DurationFollowsLanguage;
+var
+  mFound: TSymbolPathResult;
+  mText: string;
+begin
+  mFound := TSymbolPathSamples.Found;
+  mFound.ElapsedMs := 120;
+  Assert.IsTrue(ContainsStr(TSymbolPathReport.Text(mFound, ''), '0,12 s'), TSymbolPathReport.Text(mFound, ''));
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TSymbolPathReport.Text(mFound, '');
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.IsTrue(ContainsStr(mText, '0.12 s'), mText);
 end;
 
 end.

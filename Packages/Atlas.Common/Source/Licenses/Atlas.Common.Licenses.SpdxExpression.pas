@@ -121,27 +121,26 @@ begin
   Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '.', '-']);
 end;
 
+/// <summary>Ist AToken die Vorsilbe APrefix mit einem Namen aus gültigen Zeichen?</summary>
+function IsPrefixedName(const AToken, APrefix: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := StartsText(APrefix, AToken) and (Length(AToken) > Length(APrefix));
+  for mIndex := 1 to Length(AToken) do
+  begin
+    Result := Result and IsRefChar(AToken[mIndex]);
+  end;
+end;
+
 /// <summary>LicenseRef-Name bzw. DocumentRef-Name:LicenseRef-Name mit gültigen Zeichen?</summary>
 function IsLicenseRef(const AToken: string): Boolean;
 var
-  mName: string;
-  mColon, mIndex: Integer;
+  mColon: Integer;
 begin
-  mName := AToken;
-  mColon := Pos(':', mName);
-  if mColon > 0 then
-  begin
-    if not StartsText('DocumentRef-', mName) or (mColon = Length('DocumentRef-') + 1) then
-    begin
-      Exit(False);
-    end;
-    mName := Copy(mName, mColon + 1, MaxInt);
-  end;
-  Result := StartsText(cLicenseRef, mName) and (Length(mName) > Length(cLicenseRef));
-  for mIndex := 1 to Length(mName) do
-  begin
-    Result := Result and IsRefChar(mName[mIndex]);
-  end;
+  mColon := Pos(':', AToken);
+  Result := IsPrefixedName(Copy(AToken, mColon + 1, MaxInt), cLicenseRef) and
+    ((mColon = 0) or IsPrefixedName(Copy(AToken, 1, mColon - 1), 'DocumentRef-'));
 end;
 
 /// <summary>Sucht AId (klein geschrieben) in der sortierten Liste AList; Treffer in ACanonical.</summary>

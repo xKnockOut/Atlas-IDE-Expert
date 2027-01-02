@@ -70,6 +70,8 @@ type
     /// <summary>apply_code_action löst den Konflikt mit der Korrektur von merge-conflict-marker auf.</summary>
     [Test]
     procedure CodeActionResolvesConflict;
+    [Test]
+    procedure CodeActionHeadingFollowsLanguage;
   end;
 
 implementation
@@ -97,7 +99,8 @@ uses
   Mcp.Internals.EditTools,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Localization.Texts;
 
 type
   /// <summary>Meldet jeden Bezeichner "Alt" mit der Korrektur "Neu".</summary>
@@ -931,6 +934,26 @@ begin
     mEdit.Free;
     mFiles.Free;
   end;
+end;
+
+procedure TMcpEditToolsTests.CodeActionHeadingFollowsLanguage;
+var
+  mFiles: TMemoryFiles;
+  mEdit: TMcpEditTools;
+  mText: string;
+begin
+  mFiles := TMemoryFiles.Create;
+  mEdit := Tools(mFiles);
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mFiles.Files.Add('U.pas', 'unit U;'#10'interface'#10'var'#10'  Alt: Integer;'#10'implementation'#10'end.');
+    mText := mEdit.ApplyCodeAction(ScopeWith(TRenameRule.Create), 'U.pas', 4, 'test-alt', True);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+    mEdit.Free;
+    mFiles.Free;
+  end;
+  Assert.IsTrue(mText.StartsWith('Fix: '), mText);
 end;
 
 initialization

@@ -160,7 +160,7 @@ type
     DoesNotImplementIInterfaceLacks, WhetherImplementsIInterfaceIsNot, ThereIsNoClassAt, HasNoPublicOrPublished,
     TheClassHasChangedPlease, CannotGoIntoTheInterface, IsNotAValidIdentifier, NoMemberIsSelected,
     TheNameIsAlreadyTaken, GoesIntoTheInterfaceToo, TheUnitHasNoImplementation, PropertyWithoutTypeInherited,
-    ConstructorText, DestructorText, ClassMethod, MessageHandler);
+    ConstructorText, DestructorText, ClassMethod, MessageHandler, ClassProperty, OperatorText, EventComment);
 
 const
   cTexts: array[TEditingExtractInterfaceText] of TAtlasText = (
@@ -189,7 +189,10 @@ const
     (De: 'Konstruktor'; En: 'constructor'),
     (De: 'Destruktor'; En: 'destructor'),
     (De: 'Klassenmethode'; En: 'class method'),
-    (De: 'Botschaftsbehandlung'; En: 'message handler'));
+    (De: 'Botschaftsbehandlung'; En: 'message handler'),
+    (De: 'Klassen-Property'; En: 'class property'),
+    (De: 'Operator'; En: 'operator'),
+    (De: '  // Ereignis'; En: '  // event'));
 
 {$SCOPEDENUMS OFF}
 
@@ -303,7 +306,7 @@ begin
   Result := '';
   if AMember.IsClassMember then
   begin
-    Result := 'Klassen-Property';
+    Result := cTexts[TEditingExtractInterfaceText.ClassProperty].Text;
   end
   else if AMember.IsRedeclaration then
   begin
@@ -324,7 +327,7 @@ begin
     TClassMemberKind.Destructor_:
       Result := cTexts[TEditingExtractInterfaceText.DestructorText].Text;
     TClassMemberKind.Other:
-      Result := 'Operator';
+      Result := cTexts[TEditingExtractInterfaceText.OperatorText].Text;
   else
     Result := '';
     if AMember.IsClassMember then
@@ -371,7 +374,7 @@ begin
   if Result.Enabled and (Result.Kind = TExtractCandidateKind.Property_) and Assigned(AIsMethodPointer) and
     AIsMethodPointer(mMember.TypeName) then
   begin
-    Result.Display := Result.Display + '  // Ereignis';
+    Result.Display := Result.Display + cTexts[TEditingExtractInterfaceText.EventComment].Text;
   end;
 end;
 

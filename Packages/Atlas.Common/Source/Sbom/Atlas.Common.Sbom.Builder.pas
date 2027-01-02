@@ -45,7 +45,8 @@ uses
   Atlas.Common.Sbom.Internals.Components,
   Atlas.Common.Sbom.Hull,
   Atlas.Common.Sbom.Internals.MapUnits,
-  Atlas.Common.Sbom.Roots;
+  Atlas.Common.Sbom.Roots,
+  Atlas.Common.Updates.Ides;
 
 const
   cPackagesProperty = 'DCC_UsePackage';
@@ -335,7 +336,7 @@ begin
     end;
   end;
   mFiles := TRuntimeFileFinder.Find(AInputs.Files, mExeFolder, mHull.Libraries, RuntimePackagesOf(AInputs.Project),
-    PackageFoldersOf(AInputs));
+    PackageFoldersOf(AInputs), TUpdateIdes.PackageSuffixOfBds(AInputs.BdsVersion));
   Result.Components := TSbomComponents.FromUnits(mUnits, AInputs, mHull.Requires) +
     TSbomComponents.FromRuntimeFiles(mFiles);
   Result.Root := RootComponent(AInputs, mProgram, mExeFolder);

@@ -67,7 +67,6 @@
         {"unit": "Adapters.VersionControl.LinuxRunner", "reason": "Prozessläufer für git und svn nur im Linux-Bau; den Gegenpart je Plattform prüft Shell.Composition.Platform.Tests"},
         {"unit": "Core.Linter.Hotspots", "reason": "braucht eine Versionsverwaltung und läuft nur über die Befehle des Linters (Shell.Linter.Tests)"},
         {"unit": "Shell.Composition", "reason": "Zusammenbau des Servers (Composition Root); die Teile testen Shell.Composition.*.Tests"},
-        {"unit": "Atlas.Common.Sbom.Internals.Components", "reason": "läuft über Atlas.Common.Sbom.Root; Atlas.Common.Sbom.Tests (TSbomBuilderTests) prüft sie dort"},
         {"unit": "Atlas.Common.Sbom.Builder", "reason": "läuft über Atlas.Common.Sbom.Root; Atlas.Common.Sbom.Tests (TSbomBuilderTests) prüft sie dort"},
         {"unit": "Shell.Monitor", "reason": "Einstieg von AtlasMonitor.exe (eine Instanz, Fenster); Logik testen Monitor.Hosting.Commands, .Runs, .Results, .Settings und .Targets"},
         {"unit": "Atlas.Windows.Http.Adapters.Listener", "reason": "HTTP-Listener des Betriebssystems; den Zusammenbau je Plattform testet Shell.Composition.Platform.Tests"},

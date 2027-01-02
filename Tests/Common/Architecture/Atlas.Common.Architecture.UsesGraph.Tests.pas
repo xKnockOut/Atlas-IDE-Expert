@@ -63,6 +63,12 @@ type
     procedure LateCommonUnitsAreFast;
     [Test]
     procedure RemoveKeepsEdgeToOtherFileOfSameUnit;
+    [Test]
+    procedure NewUnitTakesOverTheNameFromTheOldTarget;
+    [Test]
+    procedure NewFileOfSameUnitTakesOverTheEdge;
+    [Test]
+    procedure AllCyclesShowsTheWayBetweenTwoInterfaceCycles;
   end;
 
 function UsesUnit(const AName: string; const AInterface, AImplementation: TArray<string>): TUnitIndex;
@@ -598,6 +604,74 @@ begin
     mGraph.Remove(mSecond.FileName);
     Assert.AreEqual(1, mGraph.EdgeCount, 'die andere Datei gibt es noch');
     Assert.AreEqual('A', Names(mGraph, mGraph.DirectDependents(mGraph.IndexOf('B'), cAllUsesSections)));
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TUsesGraphTests.NewUnitTakesOverTheNameFromTheOldTarget;
+var
+  mUnits: TArray<TUnitIndex>;
+  mFresh, mGraph: TUsesGraph;
+  mOptions: TUsesGraphOptions;
+  mUnit: TUnitIndex;
+begin
+  // Forms meint zuerst FMX.Forms, dann Vcl.Forms (früherer Namensraum), zuletzt die Unit Forms selbst.
+  mOptions := TUsesGraphOptions.Default;
+  mOptions.Namespaces := ['Vcl', 'FMX'];
+  mUnits := TArray<TUnitIndex>.Create(UsesUnit('Main', ['Forms'], ['FMX.Forms']), UsesUnit('FMX.Forms', nil, nil));
+  mGraph := TUsesGraph.Create(mUnits, mOptions);
+  try
+    for mUnit in TArray<TUnitIndex>.Create(UsesUnit('Vcl.Forms', nil, nil), UsesUnit('Forms', nil, nil)) do
+    begin
+      mGraph.Update(mUnit);
+      mUnits := mUnits + [mUnit];
+      mFresh := TUsesGraph.Create(mUnits, mOptions);
+      try
+        Assert.AreEqual(EdgeText(mFresh), EdgeText(mGraph), mUnit.UnitName);
+      finally
+        mFresh.Free;
+      end;
+    end;
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TUsesGraphTests.NewFileOfSameUnitTakesOverTheEdge;
+var
+  mGraph: TUsesGraph;
+  mCopy: TUnitIndex;
+begin
+  mGraph := NewGraph([UsesUnit('Main', ['Tools'], nil), UsesUnit('Tools', nil, nil)]);
+  try
+    mCopy := UsesUnit('Tools', nil, nil);
+    mCopy.FileName := 'C:\Projekt\Kopie\Tools.pas';
+    mGraph.Update(mCopy);
+    Assert.AreEqual(mGraph.IndexOfFile(mCopy.FileName), mGraph.Node(mGraph.IndexOf('Main')).Outgoing[0].Target);
+    Assert.AreEqual(1, mGraph.EdgeCount);
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TUsesGraphTests.AllCyclesShowsTheWayBetweenTwoInterfaceCycles;
+var
+  mGraph: TUsesGraph;
+  mCycles: TArray<TUsesCycle>;
+begin
+  // A ↔ B und C ↔ D nur interface; A → C und D → B im implementation verbinden beide zu einem weiteren Zyklus.
+  mGraph := NewGraph([UsesUnit('A', ['B'], ['C']), UsesUnit('B', ['A'], nil), UsesUnit('C', ['D'], nil),
+    UsesUnit('D', ['C'], ['B'])]);
+  try
+    mCycles := mGraph.AllCycles;
+    Assert.AreEqual(3, Integer(Length(mCycles)));
+    Assert.AreEqual('A → B → A', mGraph.Describe(mCycles[0].Edges));
+    Assert.AreEqual('C → D → C', mGraph.Describe(mCycles[1].Edges));
+    Assert.IsFalse(mCycles[2].InterfaceOnly, 'nicht noch einmal der interface-Zyklus');
+    Assert.AreEqual('A → C → D → B → A', mGraph.Describe(mCycles[2].Edges));
+    Assert.AreEqual('A,C,D,B', Names(mGraph, mCycles[2].Units));
+    Assert.AreEqual('A,B,C,D', Names(mGraph, mCycles[2].Component));
   finally
     mGraph.Free;
   end;

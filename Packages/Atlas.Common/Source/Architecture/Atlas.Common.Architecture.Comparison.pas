@@ -184,7 +184,7 @@ type
     ArchitectureComparisonWithTheState, ResultNoChangeCountsAs, ResultNoChangeOfThe, ComparisonSWithTheSavedState,
     NoChanges, NewCycles, RemovedCycles, NewCrossLinks, RemovedCrossLinks, NewUsesEdgesBetweenSubsystems,
     RemovedUsesEdgesBetweenSubsystems, GrownCentralUnits, NewUnits, RemovedUnits, ResultChangeFailOn,
-    UnknownDeviationAllowed, Rare, More, SubsystemChanges, GrowthLine);
+    UnknownDeviationAllowed, Rare, More, SubsystemChanges, GrowthLine, NoneText);
 
 const
   cTexts: array[TComparisonText] of TAtlasText = (
@@ -217,7 +217,8 @@ const
     (De: 'selten'; En: 'rare'),
     (De: '  … %s weitere'; En: '  … %s more'),
     (De: 'Teilsystemwechsel'; En: 'Subsystem changes'),
-    (De: '%s: gesamt abhängig %s → %s (+%s, +%s %%)'; En: '%s: total dependents %s → %s (+%s, +%s %%)'));
+    (De: '%s: gesamt abhängig %s → %s (+%s, +%s %%)'; En: '%s: total dependents %s → %s (+%s, +%s %%)'),
+    (De: 'Keine.'; En: 'None.'));
 
 const
   cLineBreak = #13#10;
@@ -811,7 +812,7 @@ begin
   Result := '### ' + ATitle + ' (' + IntToStr(Length(ALines)) + ')' + cLineBreak + cLineBreak;
   if Length(ALines) = 0 then
   begin
-    Exit(Result + 'Keine.' + cLineBreak + cLineBreak);
+    Exit(Result + cTexts[TComparisonText.NoneText].Text + cLineBreak + cLineBreak);
   end;
   for mLine in ALines do
   begin
