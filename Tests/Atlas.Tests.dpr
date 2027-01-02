@@ -7562,6 +7562,7 @@ uses
   Lsp.Internals.Hover.EventBindings in '..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.EventBindings.pas',
   Lsp.Internals.Hover.EventBindings.Tests in 'Application\Features\Lsp\Internals\Lsp.Internals.Hover.EventBindings.Tests.pas',
   Lsp.Internals.Hover.Info in '..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.Info.pas',
+  Lsp.Internals.Hover.Info.Tests in 'Application\Features\Lsp\Internals\Lsp.Internals.Hover.Info.Tests.pas',
   Lsp.Internals.Hover.Lookup in '..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.Lookup.pas',
   Lsp.Internals.Hover.MemberTable in '..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.MemberTable.pas',
   Lsp.Internals.Hover.MemberTable.Tests in 'Application\Features\Lsp\Internals\Lsp.Internals.Hover.MemberTable.Tests.pas',

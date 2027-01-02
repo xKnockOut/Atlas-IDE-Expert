@@ -7777,6 +7777,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.EventBindings.pas"/>
         <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.Hover.EventBindings.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.Info.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.Hover.Info.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.Lookup.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Hover.MemberTable.pas"/>
         <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.Hover.MemberTable.Tests.pas"/>
