@@ -39,12 +39,12 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.Unavailable,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests,
   Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
@@ -72,7 +72,7 @@ type
     FSession: TAtlasUnavailableSessionFunc;
     FMessage: TProc<string>;
     FListener: IAtlasDebugListener;
-    FWorkers: TAtlasWorkerSlot;
+    FRequests: TAtlasIdeDebugRequests;
     FRequest: Integer;
     // Letzte Erklärung: die Korrekturen brauchen ihre Tatsachen (Einfügungen, Schalter).
     FLastExpression: string;
@@ -96,9 +96,9 @@ type
     /// <summary>Ohne Server oder Quelltext: nur die Tatsachen des Plugins.</summary>
     function ExplainLocally(const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts): TAtlasDebugValue;
     /// <summary>Im Hintergrund nach dem ersten Bezeichner von AValue.Expression fragen; die Antwort geht über
-    /// Accept an ADone.</summary>
-    procedure StartFetch(ASession: TLspSession; const AFileName: string; ALine: Integer;
-      const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts; const ADone: TAtlasDebugValueEvent);
+    /// Accept an ADone. False, wenn kein Server läuft.</summary>
+    function StartFetch(const AFileName: string; ALine: Integer; const AValue: TAtlasDebugValue;
+      const AFacts: TAtlasUnavailableFacts; const ADone: TAtlasDebugValueEvent): Boolean;
     /// <summary>Startet das Programm mit Debug-Informationen neu.</summary>
     procedure RestartWithDebug;
     /// <summary>Schreibt AText in die Meldungsansicht.</summary>
@@ -117,9 +117,6 @@ type
     function StopLocation(out AFileName: string; out ALine: Integer): Boolean;
     /// <summary>Tatsachen zum Start: Konfiguration und Debug-Informationen.</summary>
     function LaunchFacts: TAtlasUnavailableLaunch;
-    /// <summary>Im Hintergrund-Thread: fragen und lesen.</summary>
-    procedure Fetch(ASession: TLspSession; const AFileName: string; ALine: Integer; const AName: string;
-      var AFacts: TAtlasUnavailableFacts);
     /// <summary>Texte der Erklärung in AValue.Note.</summary>
     function Describe(const AValue: TAtlasDebugValue; const AExplanation: TAtlasUnavailableExplanation;
       const AFacts: TAtlasUnavailableFacts): TAtlasDebugValue;
@@ -156,6 +153,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.IOUtils,
   System.JSON,
+  Atlas.Plugin.Lsp.DebugQueries,
   ToolsAPI,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Editor.Buffer,
@@ -226,7 +224,7 @@ begin
   inherited Create;
   FSession := ASession;
   FMessage := AMessage;
-  FWorkers := TAtlasWorkerSlot.Create(HInstance);
+  FRequests := TAtlasIdeDebugRequests.Create(FOwner.FDebug.Host.RunRequest);
   FListener := TListener.Create(FOwner);
   FOwner.FDebug.Session.AddListener(FListener);
 end;
@@ -238,12 +236,7 @@ begin
     FOwner.FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
-  // Laufende Anfragen halten die Sitzung als rohen Zeiger: abwarten.
-  if FWorkers <> nil then
-  begin
-    FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
-  end;
-  FreeAndNil(FWorkers);
+  FreeAndNil(FRequests);
   FLastFacts := Default(TAtlasUnavailableFacts);
   FLastExplanation := Default(TAtlasUnavailableExplanation);
   inherited Destroy;
@@ -285,7 +278,10 @@ begin
   mFileName := mBuffer.FileName;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(mFileName, TAtlasEditorBuffer.Text(mBuffer));
-  StartFetch(mSession, mFileName, mLine, AValue, mFacts, ADone);
+  if not StartFetch(mFileName, mLine, AValue, mFacts, ADone) then
+  begin
+    Result := ExplainLocally(AValue, mFacts);
+  end;
 end;
 
 procedure TAtlasIdeDebugUnavailableWorker.Accept(ARequest: Integer; const AValue: TAtlasDebugValue;
@@ -293,7 +289,6 @@ procedure TAtlasIdeDebugUnavailableWorker.Accept(ARequest: Integer; const AValue
 var
   mExplanation: TAtlasUnavailableExplanation;
 begin
-  FWorkers.Prune;
   // Nur die jüngste Anfrage; ein Halt danach macht die Erklärung wertlos (der Hover fragt neu).
   if (ARequest <> FRequest) or not TAtlasIdeDebugUnavailable.Enabled or (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
@@ -338,39 +333,26 @@ begin
   Result := FOwner.Describe(AValue, FLastExplanation, AFacts);
 end;
 
-procedure TAtlasIdeDebugUnavailableWorker.StartFetch(ASession: TLspSession; const AFileName: string; ALine: Integer;
-  const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts; const ADone: TAtlasDebugValueEvent);
+function TAtlasIdeDebugUnavailableWorker.StartFetch(const AFileName: string; ALine: Integer;
+  const AValue: TAtlasDebugValue; const AFacts: TAtlasUnavailableFacts; const ADone: TAtlasDebugValueEvent): Boolean;
 var
-  mOwner: TAtlasIdeDebugUnavailable;
-  mName: string;
   mRequest: Integer;
   mFacts: TAtlasUnavailableFacts;
   mValue: TAtlasDebugValue;
-  mWorker: TThread;
+  mDone: TAtlasDebugValueEvent;
 begin
-  mName := FOwner.FDebug.ValueLogic.Unavailable.RootName(AValue.Expression);
   mRequest := FRequest;
   mFacts := AFacts;
   mValue := AValue;
-  mOwner := FOwner;
-  mWorker := TThread.CreateAnonymousThread(
-    procedure
-    var
-      mAnswer: TAtlasUnavailableFacts;
+  mDone := ADone;
+  Result := FRequests.Ask(TAtlasDebugQueries.cUnavailable, TAtlasDebugQueries.UnavailableParams(AFileName, ALine,
+    FOwner.FDebug.ValueLogic.Unavailable.RootName(AValue.Expression)), cRequestTimeoutMs,
+    procedure(const AAnswer: TJSONValue)
     begin
-      mAnswer := mFacts;
-      mOwner.Fetch(ASession, AFileName, ALine, mName, mAnswer);
-      // Beim Entladen verworfen; der Besitzer gilt bis dahin.
-      mOwner.FDebug.Queue(
-        procedure
-        begin
-          if mOwner.FInstance <> nil then
-          begin
-            mOwner.FInstance.Accept(mRequest, mValue, mAnswer, ADone);
-          end;
-        end);
+      // Ohne Antwort bleiben die Tatsachen des Plugins.
+      FOwner.FDebug.ValueLogic.Unavailable.ReadServer(mFacts, AAnswer);
+      Accept(mRequest, mValue, mFacts, mDone);
     end);
-  FWorkers.Start(mWorker);
 end;
 
 procedure TAtlasIdeDebugUnavailableWorker.RestartWithDebug;
@@ -431,29 +413,6 @@ begin
   Result.LocalSymbols := FDebug.Session.Launch.Value(TAtlasUnavailableOptions.cLocalSymbolsOption);
   Result.Optimization := FDebug.Session.Launch.Value(TAtlasUnavailableOptions.cOptimizeOption);
   Result.DebugDcus := FDebug.Session.Launch.Value(cDebugDcusOption);
-end;
-
-procedure TAtlasIdeDebugUnavailable.Fetch(ASession: TLspSession; const AFileName: string; ALine: Integer;
-  const AName: string; var AFacts: TAtlasUnavailableFacts);
-var
-  mResponse: TJSONValue;
-begin
-  mResponse := nil;
-  try
-    try
-      mResponse := ASession.DebugUnavailable(AFileName, ALine, AName,
-        TAtlasIdeDebugUnavailableWorker.cRequestTimeoutMs);
-      FDebug.ValueLogic.Unavailable.ReadServer(AFacts, mResponse);
-    except
-      // Server langsam oder weg: nur die Tatsachen des Plugins.
-      on ELspClientError do
-      begin
-        AFacts.Server := False;
-      end;
-    end;
-  finally
-    mResponse.Free;
-  end;
 end;
 
 function TAtlasIdeDebugUnavailable.Describe(const AValue: TAtlasDebugValue;

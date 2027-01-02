@@ -65,13 +65,19 @@ var
   GScope: IAtlasModuleScope;
   GShell: TAtlasDebugShell;
 
+/// <summary>Scope des Moduls; nil vor dem Anmelden und danach.</summary>
+function ModuleScope: IAtlasModuleScope;
+begin
+  Result := GScope;
+end;
+
 { TAtlasDebugShell }
 
 constructor TAtlasDebugShell.Create;
 begin
   inherited Create;
   // Dienste von Base und Logik, die das Hosting nicht direkt nimmt (#3093).
-  FObjects := TAtlasDebugObjects.Create(NewDebugHost, NewDebugLogic);
+  FObjects := TAtlasDebugObjects.Create(NewDebugHost(ModuleScope), NewDebugLogic);
   FParts := TAtlasDebugPartsShell.Create(FObjects);
   FCommands := TAtlasDebugCommandsShell.Create(FObjects);
   FActivity := TAtlasDebugActivityShell.Create(FObjects);

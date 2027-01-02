@@ -48,7 +48,6 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
   Atlas.Plugin.Lsp.UnitSummary,
-  Atlas.Plugin.Lsp.AccessChains,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Plugin.Lsp.Session.Base,
@@ -84,33 +83,15 @@ type
     /// Include-Symbole hinter {$I} (#860) kommen als DefineHint mit den Symbolen aus data.includeDefines.</summary>
     function InlayHints(const AFileName: string; AFromLine, AToLine, AEndMarkerMinLines: Integer;
       ATimeoutMs: Cardinal): TArray<TAtlasInlayHint>; overload;
-    /// <summary>Bezeichner für Werte beim Debuggen (#508, textDocument/inlineValue) in den Zeilen
-    /// AFromLine..AToLine (0-basiert), Halt an AStoppedLine; ohne Abgleich: Sync vorher im Hauptthread.
-    /// Threadsicher wie Completion.</summary>
-    function InlineValues(const AFileName: string; AFromLine, AToLine, AStoppedLine: Integer;
-      ATimeoutMs: Cardinal): TAtlasInlineValueRefs;
     /// <summary>Wirksame Compiler-Schalter an ALine/ACharacter (0-basiert, #558, atlas/compilerSwitches); ohne
     /// Abgleich: Sync vorher im Hauptthread. Threadsicher wie Completion. Gehört dem Aufrufer; nil ohne Antwort.
     /// </summary>
     function CompilerSwitches(const AFileName: string; ALine, ACharacter: Integer; ATimeoutMs: Cardinal): TJSONValue;
-    /// <summary>atlas/debugUnavailable (#840): Schalter D, L, O, Routine, Lebensdauer von AName und Korrekturen
-    /// am Halt in ALine (0-basiert); gehört dem Aufrufer.</summary>
-    function DebugUnavailable(const AFileName: string; ALine: Integer; const AName: string;
-      ATimeoutMs: Cardinal): TJSONValue;
     /// <summary>atlas/expressionCompletion (#538): Vorschläge für AExpression im Gültigkeitsbereich der Zeile
     /// ALine (0-basiert) von AFileName, Schreibmarke ACharacter im Ausdruck. Ohne Abgleich; gehört dem Aufrufer.
     /// </summary>
     function ExpressionCompletion(const AFileName: string; ALine: Integer; const AExpression: string;
       ACharacter: Integer; ATimeoutMs: Cardinal): TJSONValue;
-    /// <summary>atlas/qualifyWithExpression (#3491): AExpression, deren erstes Zeichen an ALine, ACharacter (ab 0)
-    /// von AFileName steht, mit vorangestellter with-Variable; unverändert, wenn der Server nichts ergänzt. Ohne
-    /// Abgleich: Sync vorher im Hauptthread.</summary>
-    function QualifyWithExpression(const AFileName: string; ALine, ACharacter: Integer; const AExpression: string;
-      ATimeoutMs: Cardinal): string;
-    /// <summary>atlas/accessChains (#865): Zugriffsketten der Anweisungen in ALine (0-basiert) von AFileName für
-    /// einen Prozess mit APointerSize. Ohne Abgleich: Sync vorher im Hauptthread. Found = False ohne Antwort.
-    /// </summary>
-    function AccessChains(const AFileName: string; ALine, APointerSize: Integer; ATimeoutMs: Cardinal): TAtlasAvChains;
     /// <summary>Wurzeln einer Hierarchie am Fundort (prepareCallHierarchy bzw. prepareTypeHierarchy, #400).</summary>
     function PrepareHierarchy(ADirection: TAtlasHierarchyDirection; const AFileName: string; ALine,
       ACharacter: Integer): TArray<TAtlasHierarchyItem>;
@@ -172,6 +153,8 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.Lsp.DebugQueries;
 
 const
   /// <summary>Betroffene Tests (#1353, #1775): git bzw. svn und eine Auswirkungsanalyse je geänderter Routine
@@ -393,35 +376,6 @@ end;
 
 { TLspSession }
 
-function TLspSession.InlineValues(const AFileName: string; AFromLine, AToLine, AStoppedLine: Integer;
-  ATimeoutMs: Cardinal): TAtlasInlineValueRefs;
-var
-  mParams, mRange, mStopped: TJSONObject;
-  mResponse: TJSONValue;
-begin
-  mRange := TJSONObject.Create;
-  mRange.AddPair('start', TJSONObject.Create.AddPair('line', TJSONNumber.Create(AFromLine))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mRange.AddPair('end', TJSONObject.Create.AddPair('line', TJSONNumber.Create(AToLine + 1))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mStopped := TJSONObject.Create;
-  mStopped.AddPair('start', TJSONObject.Create.AddPair('line', TJSONNumber.Create(AStoppedLine))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mStopped.AddPair('end', TJSONObject.Create.AddPair('line', TJSONNumber.Create(AStoppedLine))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mParams := TJSONObject.Create;
-  mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
-  mParams.AddPair('range', mRange);
-  mParams.AddPair('context', TJSONObject.Create.AddPair('frameId', TJSONNumber.Create(0))
-    .AddPair('stoppedLocation', mStopped));
-  mResponse := FClient.Request('textDocument/inlineValue', mParams, ATimeoutMs);
-  try
-    Result := InlineValueRefsOf(mResponse);
-  finally
-    mResponse.Free;
-  end;
-end;
-
 function TLspSession.CompilerSwitches(const AFileName: string; ALine, ACharacter: Integer;
   ATimeoutMs: Cardinal): TJSONValue;
 var
@@ -434,67 +388,11 @@ begin
   Result := FClient.Request('atlas/compilerSwitches', mParams, ATimeoutMs);
 end;
 
-function TLspSession.DebugUnavailable(const AFileName: string; ALine: Integer; const AName: string;
-  ATimeoutMs: Cardinal): TJSONValue;
-var
-  mParams: TJSONObject;
-begin
-  mParams := TJSONObject.Create;
-  mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
-  mParams.AddPair('position', TJSONObject.Create.AddPair('line', TJSONNumber.Create(ALine))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mParams.AddPair('name', AName);
-  Result := FClient.Request('atlas/debugUnavailable', mParams, ATimeoutMs);
-end;
-
 function TLspSession.ExpressionCompletion(const AFileName: string; ALine: Integer; const AExpression: string;
   ACharacter: Integer; ATimeoutMs: Cardinal): TJSONValue;
-var
-  mParams: TJSONObject;
 begin
-  mParams := TJSONObject.Create;
-  mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
-  mParams.AddPair('position', TJSONObject.Create.AddPair('line', TJSONNumber.Create(ALine))
-    .AddPair('character', TJSONNumber.Create(0)));
-  mParams.AddPair('expression', AExpression);
-  mParams.AddPair('character', TJSONNumber.Create(ACharacter));
-  Result := FClient.Request('atlas/expressionCompletion', mParams, ATimeoutMs);
-end;
-
-function TLspSession.QualifyWithExpression(const AFileName: string; ALine, ACharacter: Integer;
-  const AExpression: string; ATimeoutMs: Cardinal): string;
-var
-  mParams: TJSONObject;
-  mResponse: TJSONValue;
-begin
-  mParams := TJSONObject.Create;
-  mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', PathToUri(AFileName))));
-  mParams.AddPair('position', TJSONObject.Create.AddPair('line', TJSONNumber.Create(ALine))
-    .AddPair('character', TJSONNumber.Create(ACharacter)));
-  mParams.AddPair('expression', AExpression);
-  mResponse := FClient.Request('atlas/qualifyWithExpression', mParams, ATimeoutMs);
-  try
-    if not ((mResponse is TJSONObject) and TJSONObject(mResponse).TryGetValue<string>('expression', Result) and
-      (Trim(Result) <> '')) then
-    begin
-      Result := AExpression;
-    end;
-  finally
-    mResponse.Free;
-  end;
-end;
-
-function TLspSession.AccessChains(const AFileName: string; ALine, APointerSize: Integer;
-  ATimeoutMs: Cardinal): TAtlasAvChains;
-var
-  mResponse: TJSONValue;
-begin
-  mResponse := FClient.Request(TAtlasAvJson.cMethod, TAtlasAvJson.Params(AFileName, ALine, APointerSize), ATimeoutMs);
-  try
-    Result := TAtlasAvJson.Parse(mResponse);
-  finally
-    mResponse.Free;
-  end;
+  Result := FClient.Request(TAtlasDebugQueries.cExpressionCompletion,
+    TAtlasDebugQueries.ExpressionCompletionParams(AFileName, ALine, AExpression, ACharacter), ATimeoutMs);
 end;
 
 function TLspSession.PrepareHierarchy(ADirection: TAtlasHierarchyDirection; const AFileName: string; ALine,

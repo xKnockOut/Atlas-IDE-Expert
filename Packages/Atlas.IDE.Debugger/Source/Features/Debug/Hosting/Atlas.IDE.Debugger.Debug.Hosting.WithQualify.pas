@@ -5,9 +5,9 @@
 /// debug.evaluateWindow.qualifyWith): Der Ausdruck unter dem Cursor geht mit
 /// seiner Stelle an atlas/qualifyWithExpression; der Server prüft über die
 /// Namensauflösung, ob sein erster Name zu einem with-Element gehört, und
-/// stellt es dann voran. Die Anfrage läuft im Hintergrund, die Antwort kommt
-/// über TAtlasMainThread (nach dem Abmelden des Moduls nichts mehr). Ohne
-/// Server, bei Zeitüberschreitung oder Fehler kommt der Ausdruck unverändert.
+/// stellt es dann voran. Die Anfrage läuft im Hintergrund über Base
+/// (TAtlasIdeDebugRequests), die Antwort kommt im Hauptthread. Ohne Server, bei Zeitüberschreitung oder Fehler
+/// kommt der Ausdruck unverändert.
 /// Den Text der Datei gleicht Start vorher im Hauptthread ab: Die Sitzung führt
 /// ihre Dokumentstände nicht threadsicher.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.WithQualify;
@@ -15,9 +15,9 @@ unit Atlas.IDE.Debugger.Debug.Hosting.WithQualify;
 interface
 
 uses
-  Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Hosting.CursorExpression,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests,
   Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
@@ -30,7 +30,7 @@ type
     cTimeoutMs = 1500;
   private
     FDebug: TAtlasDebugContext;
-    FRequests: TAtlasWorkerSlot;
+    FRequests: TAtlasIdeDebugRequests;
   public
     /// <summary>Noch ohne Anfragen.</summary>
     constructor Create(ADebug: TAtlasDebugContext);
@@ -40,10 +40,7 @@ type
     /// der Aufrufer den Ausdruck selbst.</summary>
     function Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
       const AArrived: TAtlasDebugExpressionArrived): Boolean;
-    /// <summary>Die Anfrage selbst (im Hintergrund); AExpression, wenn der Server langsam oder weg ist.</summary>
-    class function Query(ASession: TLspSession; const AFileName: string; ALine, ACharacter: Integer;
-      const AExpression: string): string; static;
-    /// <summary>Wartet laufende Anfragen ab und gibt sie frei.</summary>
+    /// <summary>Laufende Anfragen verfallen.</summary>
     procedure Release;
   end;
 
@@ -51,19 +48,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
+  System.JSON,
+  Atlas.Plugin.Lsp.DebugQueries,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
-
-/// <summary>AExpression im Hauptthread an AArrived.</summary>
-procedure Deliver(ADebug: TAtlasDebugContext; const AArrived: TAtlasDebugExpressionArrived; const AExpression: string);
-begin
-  ADebug.Queue(
-    procedure
-    begin
-      AArrived(AExpression);
-    end);
-end;
 
 { TAtlasIdeDebugWithQualify }
 
@@ -82,10 +70,8 @@ end;
 function TAtlasIdeDebugWithQualify.Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
   const AArrived: TAtlasDebugExpressionArrived): Boolean;
 var
-  mSource, mFileName, mExpression: string;
-  mLine, mCharacter: Integer;
+  mSource, mExpression: string;
   mArrived: TAtlasDebugExpressionArrived;
-  mWorker: TThread;
 begin
   Result := False;
   if not TAtlasDebuggerSettings.Current.DebugEvaluateQualifyWith or (ASession = nil) or (ACursor.Character < 0) then
@@ -99,46 +85,22 @@ begin
   end;
   // Im Hauptthread abgleichen: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   ASession.Sync(ACursor.FileName, mSource);
-  mFileName := ACursor.FileName;
   mExpression := ACursor.Expression;
-  mLine := ACursor.Line;
-  mCharacter := ACursor.Character;
   mArrived := AArrived;
   if FRequests = nil then
   begin
-    FRequests := TAtlasWorkerSlot.Create(HInstance);
+    FRequests := TAtlasIdeDebugRequests.Create(FDebug.Host.RunRequest);
   end;
-  FRequests.Prune;
-  mWorker := TThread.CreateAnonymousThread(
-    procedure
+  Result := FRequests.Ask(TAtlasDebugQueries.cQualifyWith,
+    TAtlasDebugQueries.QualifyWithParams(ACursor.FileName, ACursor.Line, ACursor.Character, mExpression), cTimeoutMs,
+    procedure(const AAnswer: TJSONValue)
     begin
-      Deliver(FDebug, mArrived, Query(ASession, mFileName, mLine, mCharacter, mExpression));
+      mArrived(TAtlasDebugQueries.QualifiedExpression(AAnswer, mExpression));
     end);
-  FRequests.Start(mWorker);
-  Result := True;
-end;
-
-class function TAtlasIdeDebugWithQualify.Query(ASession: TLspSession; const AFileName: string; ALine,
-  ACharacter: Integer; const AExpression: string): string;
-begin
-  try
-    Result := ASession.QualifyWithExpression(AFileName, ALine, ACharacter, AExpression, cTimeoutMs);
-  except
-    // Server langsam oder weg: der Ausdruck, wie er im Editor steht.
-    on ELspClientError do
-    begin
-      Result := AExpression;
-    end;
-  end;
 end;
 
 procedure TAtlasIdeDebugWithQualify.Release;
 begin
-  if FRequests = nil then
-  begin
-    Exit;
-  end;
-  FRequests.Stop(TAtlasWorkerSlot.cWaitForever);
   FreeAndNil(FRequests);
 end;
 

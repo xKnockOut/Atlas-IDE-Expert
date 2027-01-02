@@ -1228,6 +1228,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.IdeWindows.pas"/>
         <DCCReference Include="Source\Features\CodeTemplates\Atlas.IDE.Base.CodeTemplates.Hosting.Engine.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.CodeTemplates.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DebugQueries.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.UnitSummary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.DataFlow.pas"/>

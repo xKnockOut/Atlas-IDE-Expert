@@ -564,6 +564,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Host in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Host.pas',
   Atlas.IDE.Debugger.Debug.Hosting.LifeMark in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LifeMark.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ServerRequests.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Services in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Services.pas',
   Atlas.IDE.Debugger.Debug.Hosting.Context in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Context.pas',
   Atlas.IDE.Debugger.Shell.Host in 'Source\Shell\Atlas.IDE.Debugger.Shell.Host.pas',
