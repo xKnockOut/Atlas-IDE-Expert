@@ -85,6 +85,8 @@ type
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Klick auf die Lens: zwischen Unit und Testunit wechseln.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Wechsel nach dem Mausereignis einreihen und danach neu fragen; entfällt nach dem Abmelden.</summary>
+    procedure QueueSwitch;
     /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
@@ -339,7 +341,6 @@ procedure TAtlasEditorTestUnitLens.EditorMouseDown(const Editor: TWinControl; Bu
   Shift: TShiftState; X, Y: Integer);
 var
   mView: IOTAEditView;
-  mAlive: IAtlasRequestAlive;
 begin
   if (Button <> mbLeft) or (Shift * [ssShift, ssCtrl, ssAlt] <> []) or not FShowing or
     not PtInRect(FLensRect, Point(X, Y)) then
@@ -353,6 +354,13 @@ begin
   begin
     Exit;
   end;
+  QueueSwitch;
+end;
+
+procedure TAtlasEditorTestUnitLens.QueueSwitch;
+var
+  mAlive: IAtlasRequestAlive;
+begin
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor nach dem Wechsel.
   mAlive := Alive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.CodeLens,
