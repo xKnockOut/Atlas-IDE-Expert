@@ -8126,6 +8126,8 @@ uses
   Rules.Internals.Builtin.Flow.OutParamRead.Tests in 'Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.OutParamRead.Tests.pas',
   Rules.Internals.Builtin.Flow.Paths in '..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.pas',
   Rules.Internals.Builtin.Flow.Paths.Tests in 'Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.Tests.pas',
+  Rules.Internals.Builtin.Flow.RecordMethods in '..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.pas',
+  Rules.Internals.Builtin.Flow.RecordMethods.Tests in 'Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.Tests.pas',
   Rules.Internals.Builtin.Flow.Shared in '..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas',
   Rules.Internals.Builtin.Flow.Shared.Tests in 'Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.Tests.pas',
   Rules.Internals.Builtin.Flow.Tests in 'Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Tests.pas',

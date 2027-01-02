@@ -111,8 +111,9 @@ const
     'nd der then-Zweig von if TryEnter(X) then (ebenso TryAcquire und TMonitor.Enter(X, Zeitgrenze)); der Bereich reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally-Teil ei' +
     'nes folgenden try. Bei verschachtelten Sperren zählen alle gehaltenen: Das Feld ist geschützt, wenn eine davon die ist, unter der es sonst geschrieben wird. Konstruktoren, Destruktoren, Klassenmethode' +
     'n, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das Objekt), ebenso private und geschützte Methoden, die nur sie aufrufen. Eine private oder geschützte Met' +
-    'hode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt; Aufrufe aus Konstruktor und Destruktor und Aufrufe ihrer selbst ändern daran nichts. Ein Feld mit dem Kommentar // lock-fre' +
-    'e: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel.",',
+    'hode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt, außer eine öffentliche Property liest oder schreibt über sie; Aufrufe aus Konstruktor und Destruktor und Aufrufe ihrer selb' +
+    'st ändern daran nichts. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nic' +
+    'ht betrachtet. Sicherheit mittel.",',
     '      "options": [',
     '        {',
     '          "name": "lockPairs",',
@@ -209,8 +210,8 @@ const
     'nt den abgefragten Zustand und den Ersatz: TThread.WaitFor bei Finished, ITask.Wait bei Status, sonst TEvent.WaitFor bzw. TLightweightEvent.WaitFor mit Zeitgrenze. Still, wenn der Rumpf anderes tut, s' +
     'chon auf ein Ereignis wartet, bei Sleep(0) (Zeitscheibe abgeben im Spinlock), bei Bedingungen, die eine Aktion wiederholen (Aufruf mit Argumenten wie TryReplace(…)), für die Zeitgrenze selbst (Verglei' +
     'ch mit GetTickCount64 oder ElapsedMilliseconds), bei Schleifen in anonymen Methoden (für sich geprüft) und wo eine andere Regel die Schleife schon meldet: Methoden von Thread-Klassen ohne Terminated i' +
-    'n der Schleife (thread-loop-without-terminated) und Methoden, die im Hauptthread laufen, etwa Formulare, Frames und Ereignis-Handler (blocking-call-in-main-thread). Konfidenz mittel; keine Korrektur, ' +
-    'weil das Ereignis dort gesetzt werden muss, wo sich der Zustand ändert."',
+    'n der Schleife (thread-loop-without-terminated) und Methoden, die im Hauptthread laufen, etwa Formulare, Frames, Ereignis-Handler, Timer, Zeichenmethoden und Notifier (blocking-call-in-main-thread). K' +
+    'onfidenz mittel; keine Korrektur, weil das Ereignis dort gesetzt werden muss, wo sich der Zustand ändert."',
     '    },',
     '{',
     '      "id": "parallel-for-shared-write",',

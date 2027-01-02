@@ -137,14 +137,15 @@ const
     '      "group": "compiler",',
     '      "description": "The conditional expression X := if C then A else B exists only from Delphi 13 on; a project that must still compile with Delphi 12 or older fails here (like E2029). Reported is t' +
     'he outermost expression, not inside {$IF} branches that test CompilerVersion, RTLVersion, VERnnn or Declared. Silent without a known Delphi version. Quick fix (also for the whole unit): convert to an ' +
-    'if statement, the statement repeated per branch; not offered when the rest of the statement has side effects.",',
+    'if statement, the statement repeated per branch; not offered when the rest of the statement has side effects. The bulk fix converts only what is the whole value of an assignment, an Exit or an inline ' +
+    'variable; as an argument each branch could pick a different overload.",',
     '      "bad": "Caption := if Done then ''Ready'' else ''Busy'';",',
     '      "good": "if Done then\n  Caption := ''Ready''\nelse\n  Caption := ''Busy'';",',
     '      "level": "A",',
     '      "compilerCodes": [',
     '        "E2029"',
     '      ],',
-    '      "safeFix": false',
+    '      "safeFix": true',
     '    },',
     '{',
     '      "id": "comparison-as-statement",',

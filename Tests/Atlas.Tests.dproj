@@ -8341,6 +8341,8 @@
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.OutParamRead.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Paths.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.pas"/>
+        <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.RecordMethods.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Tests.pas"/>
