@@ -1,7 +1,7 @@
 ﻿unit Atlas.Tests.MarksIde;
 
 // IDE-Attrappe der Notizen und Lesezeichen (IAtlasMarksIde) für Tests ohne laufende IDE: Code-Rundgänge (#2551),
-// Notizen neu anheften und umziehen (#3334).
+// Notizen neu anheften und umziehen (#3334), Lesezeichen samt Seitenfenster (#4449).
 
 interface
 
@@ -37,6 +37,31 @@ type
     /// <summary>Läuft einmal, während Notizdialog bzw. Rückfrage offen ist, wie eine Antwort in deren
     /// Nachrichtenschleife.</summary>
     WhileOpen: TProc;
+    /// <summary>Spalte der Schreibmarke (0-basiert).</summary>
+    Column: Integer;
+    /// <summary>Eingabe für den Namen eines Lesezeichens; '' bricht ab.</summary>
+    GivenName: string;
+    /// <summary>Zuletzt vorgeschlagener Name.</summary>
+    SuggestedName: string;
+    /// <summary>Beantwortet Rückfragen mit Nein.</summary>
+    Refuse: Boolean;
+    /// <summary>Text der letzten Rückfrage.</summary>
+    Question: string;
+    /// <summary>Gesetzte IDE-Lesezeichen.</summary>
+    Marks: TArray<TAtlasIdeBookmarkPos>;
+    /// <summary>Nummern, die Atlas bei der IDE entfernt hat.</summary>
+    Removed: TArray<Integer>;
+    /// <summary>Das Seitenfenster ist angelegt und sichtbar.</summary>
+    WindowShown: Boolean;
+    /// <summary>ShowWindow scheitert.</summary>
+    WindowFails: Boolean;
+    /// <summary>Aufrufe an das Seitenfenster in ihrer Reihenfolge („prepare;show;focus;“).</summary>
+    WindowLog: string;
+    /// <summary>Letzte Füllung des Seitenfensters: Datei vorn, Lesezeichen, Fußzeile und Auswahl.</summary>
+    WindowFile: string;
+    WindowMarks: TArray<TAtlasBookmarkView>;
+    WindowPlace: string;
+    WindowSelected: string;
     /// <summary>Datei und Zeile (0-basiert) der aktiven Ansicht setzen.</summary>
     procedure Active(const AFileName: string; ALine: Integer);
     /// <summary>Eintrag AIndex der Palette wählen.</summary>
@@ -136,12 +161,17 @@ end;
 
 function TTestMarksIde.ActiveColumn: Integer;
 begin
-  Result := 0;
+  Result := Column;
 end;
 
 function TTestMarksIde.AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
 begin
-  Result := False;
+  SuggestedName := AName;
+  Result := GivenName <> '';
+  if Result then
+  begin
+    AName := GivenName;
+  end;
 end;
 
 function TTestMarksIde.AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
@@ -161,7 +191,8 @@ end;
 function TTestMarksIde.Confirm(const AQuestion: string): Boolean;
 begin
   RunWhileOpen;
-  Result := True;
+  Question := AQuestion;
+  Result := not Refuse;
 end;
 
 procedure TTestMarksIde.ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
@@ -176,38 +207,46 @@ end;
 
 function TTestMarksIde.IdeMarks: TArray<TAtlasIdeBookmarkPos>;
 begin
-  Result := nil;
+  Result := Marks;
 end;
 
 procedure TTestMarksIde.RemoveIdeMarks(const ANumbers: TArray<Integer>);
 begin
+  Removed := Removed + ANumbers;
 end;
 
 procedure TTestMarksIde.PrepareWindow;
 begin
+  WindowLog := WindowLog + 'prepare;';
 end;
 
 procedure TTestMarksIde.ReleaseWindow;
 begin
+  WindowLog := WindowLog + 'release;';
+  WindowShown := False;
 end;
 
 function TTestMarksIde.WindowVisible: Boolean;
 begin
-  Result := False;
+  Result := WindowShown;
 end;
 
 function TTestMarksIde.WindowOpen: Boolean;
 begin
-  Result := False;
+  Result := WindowShown;
 end;
 
 function TTestMarksIde.ShowWindow: Boolean;
 begin
-  Result := False;
+  WindowLog := WindowLog + 'show;';
+  WindowShown := not WindowFails;
+  Result := WindowShown;
 end;
 
 procedure TTestMarksIde.HideWindow;
 begin
+  WindowLog := WindowLog + 'hide;';
+  WindowShown := False;
 end;
 
 procedure TTestMarksIde.DockWindow(ASide: TAtlasActivitySide);
@@ -216,15 +255,21 @@ end;
 
 procedure TTestMarksIde.ThemeWindow;
 begin
+  WindowLog := WindowLog + 'theme;';
 end;
 
 procedure TTestMarksIde.FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
   const APlace, ASelectId: string);
 begin
+  WindowFile := ACurrentFile;
+  WindowMarks := AMarks;
+  WindowPlace := APlace;
+  WindowSelected := ASelectId;
 end;
 
 procedure TTestMarksIde.FocusWindow;
 begin
+  WindowLog := WindowLog + 'focus;';
 end;
 
 function TTestMarksIde.AskText(const ATitle: string; var AText: string): Boolean;

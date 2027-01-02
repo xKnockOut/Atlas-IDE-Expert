@@ -3236,6 +3236,12 @@ Atlas.IDE.Bookmarks.Marks.Internals.Store.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Lists.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.TourService.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Tours.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Access.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Groups.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.GroupService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.PlaceService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.QuickService.Tests
+Atlas.IDE.Bookmarks.Marks.Internals.Service.Tests
 Atlas.IDE.Build.StartProfiles.Providers.Coordinator.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Flow.Tests

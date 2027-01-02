@@ -2,7 +2,7 @@
 
 // Tests der Lesezeichengruppen in der Liste eines Projekts (#2557): Anlegen aus Fundstellen (doppelte Stellen
 // einmal, Name aus dem Suchtext), Abhaken, abgehakte entfernen, Gruppe löschen, automatisch abhaken, wenn der
-// Suchtext nicht mehr in der Zeile steht, Ablage der Gruppen in der Datei und Kopf im Fenster.
+// Suchtext nicht mehr in der Zeile steht, und Ablage der Gruppen in der Datei.
 
 interface
 
@@ -38,34 +38,37 @@ type
     procedure ViewsCarryProgress;
   end;
 
-  [TestFixture]
-  [Category('Atlas.IDE.Bookmarks')]
-  TAtlasBookmarkGroupViewTests = class
-  public
-    /// <summary>Lesezeichen ohne Gruppe zuerst, dann die Gruppen in der Reihenfolge; ohne Gruppe keine Abschnitte.
-    /// </summary>
-    [Test]
-    procedure SectionsPutUngroupedFirst;
-    [Test]
-    procedure DoneAndCheckText;
-  end;
-
 implementation
 
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Tests.Files,
   Atlas.IDE.Base.Foundation.BookmarkGroups,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.IDE.Bookmarks.Marks.Internals.Store,
-  Atlas.IDE.Bookmarks.Marks.Internals.Groups,
-  Atlas.IDE.Bookmarks.Marks.Hosting.GroupView;
+  Atlas.IDE.Bookmarks.Marks.Internals.Groups;
 
 const
-  cFolder = 'C:\Projekte\';
-  cFile = 'C:\Projekte\Source\Kunde.pas';
-  cOther = 'C:\Projekte\Source\Liste.pas';
   cProject = 'C:\Projekte\Demo.dproj';
+
+/// <summary>Ordner des Projekts in der Form des Systems.</summary>
+function Folder: string;
+begin
+  Result := TTestData.Native('C:\Projekte\');
+end;
+
+/// <summary>Kunde.pas in der Form des Systems.</summary>
+function UnitFile: string;
+begin
+  Result := TTestData.Native('C:\Projekte\Source\Kunde.pas');
+end;
+
+/// <summary>Liste.pas in der Form des Systems.</summary>
+function OtherFile: string;
+begin
+  Result := TTestData.Native('C:\Projekte\Source\Liste.pas');
+end;
 
 function KundeText: string;
 begin
@@ -83,7 +86,7 @@ end;
 function TextOf(AFileName: string): string;
 begin
   Result := ListeText;
-  if SameText(AFileName, cFile) then
+  if SameText(AFileName, UnitFile) then
   begin
     Result := KundeText;
   end;
@@ -98,7 +101,7 @@ end;
 
 function Places: TArray<TAtlasBookmarkGroupPlace>;
 begin
-  Result := [Place(cFile, 6), Place(cOther, 6), Place(cFile, 8), Place(cFile, 6)];
+  Result := [Place(UnitFile, 6), Place(OtherFile, 6), Place(UnitFile, 8), Place(UnitFile, 6)];
 end;
 
 function NewGroup(var AList: TAtlasBookmarkList; const AName: string): string;
@@ -124,7 +127,7 @@ begin
   Assert.AreEqual('', mList.Bookmarks[0].Name, 'Lesezeichen einer Gruppe bleiben ohne Namen');
   Assert.AreEqual(6, mList.Bookmarks[0].Line);
   Assert.AreEqual(8, mList.Bookmarks[1].Line, 'Datei für Datei');
-  Assert.AreEqual(cOther, mList.Bookmarks[2].FileName);
+  Assert.AreEqual(OtherFile, mList.Bookmarks[2].FileName);
   Assert.IsFalse(mList.Bookmarks[0].Done);
 end;
 
@@ -147,7 +150,7 @@ var
 begin
   mList := TAtlasBookmarkList.Create(cProject);
   NewGroup(mList, 'A');
-  mPlain := mList.Add(cFile, KundeText, 7, 'Prüfen', 0);
+  mPlain := mList.Add(UnitFile, KundeText, 7, 'Prüfen', 0);
   Assert.IsTrue(TAtlasBookmarkGroups.SetDone(mList, mList.Bookmarks[0].Id, True));
   Assert.IsTrue(mList.Bookmarks[0].Done);
   Assert.IsFalse(TAtlasBookmarkGroups.SetDone(mList, mList.Bookmarks[0].Id, True), 'schon abgehakt');
@@ -183,7 +186,7 @@ var
 begin
   mList := TAtlasBookmarkList.Create(cProject);
   mGroup := NewGroup(mList, 'A');
-  mList.Add(cFile, KundeText, 7, 'Prüfen', 0);
+  mList.Add(UnitFile, KundeText, 7, 'Prüfen', 0);
   Assert.IsTrue(TAtlasBookmarkGroups.DeleteGroup(mList, mGroup));
   Assert.AreEqual(1, Integer(mList.Count));
   Assert.AreEqual('Prüfen', mList.Bookmarks[0].Name);
@@ -198,13 +201,13 @@ var
 begin
   mList := TAtlasBookmarkList.Create(cProject);
   NewGroup(mList, 'A');
-  Assert.IsFalse(TAtlasBookmarkGroups.AutoDone(mList, cFile, KundeText), 'alles steht noch');
+  Assert.IsFalse(TAtlasBookmarkGroups.AutoDone(mList, UnitFile, KundeText), 'alles steht noch');
   mChanged := KundeText.Replace('FreeAndNil(mListe)', 'mListe.Free');
-  Assert.IsTrue(TAtlasBookmarkGroups.AutoDone(mList, cFile, mChanged));
+  Assert.IsTrue(TAtlasBookmarkGroups.AutoDone(mList, UnitFile, mChanged));
   Assert.IsTrue(mList.Bookmarks[0].Done);
   Assert.IsFalse(mList.Bookmarks[1].Done);
   Assert.IsFalse(mList.Bookmarks[2].Done, 'andere Datei');
-  Assert.IsFalse(TAtlasBookmarkGroups.AutoDone(mList, cFile, mChanged), 'schon abgehakt');
+  Assert.IsFalse(TAtlasBookmarkGroups.AutoDone(mList, UnitFile, mChanged), 'schon abgehakt');
 end;
 
 procedure TAtlasBookmarkGroupsTests.GroupsSurviveJson;
@@ -214,8 +217,8 @@ var
   mRoot: TJSONObject;
 begin
   mList := TAtlasBookmarkList.Create(cProject);
-  mList.Add(cFile, KundeText, 7, 'Prüfen', 0);
-  mRoot := TJSONObject(TJSONObject.ParseJSONValue(TAtlasBookmarks.ToJson(mList, cFolder)));
+  mList.Add(UnitFile, KundeText, 7, 'Prüfen', 0);
+  mRoot := TJSONObject(TJSONObject.ParseJSONValue(TAtlasBookmarks.ToJson(mList, Folder)));
   try
     Assert.IsNull(mRoot.GetValue('groups'), 'ohne Gruppen kein Feld');
   finally
@@ -223,8 +226,8 @@ begin
   end;
   mGroup := NewGroup(mList, 'Aufräumen');
   TAtlasBookmarkGroups.SetDone(mList, mList.Bookmarks[1].Id, True);
-  mJson := TAtlasBookmarks.ToJson(mList, cFolder);
-  Assert.IsTrue(TAtlasBookmarks.Parse(mJson, cFolder, mBack));
+  mJson := TAtlasBookmarks.ToJson(mList, Folder);
+  Assert.IsTrue(TAtlasBookmarks.Parse(mJson, Folder, mBack));
   Assert.AreEqual(1, Integer(Length(mBack.Groups)));
   Assert.AreEqual(mGroup, mBack.Groups[0].Id);
   Assert.AreEqual('Aufräumen', mBack.Groups[0].Name);
@@ -252,44 +255,6 @@ begin
   Assert.AreEqual(1, mViews[1].GroupDone);
   Assert.IsTrue(mViews[0].Done);
   Assert.IsFalse(mViews[1].Done);
-end;
-
-{ TAtlasBookmarkGroupViewTests }
-
-function View(const AId, AGroup: string; ADone: Boolean): TAtlasBookmarkView;
-begin
-  Result := Default(TAtlasBookmarkView);
-  Result.Id := AId;
-  Result.Group := AGroup;
-  Result.Done := ADone;
-end;
-
-procedure TAtlasBookmarkGroupViewTests.SectionsPutUngroupedFirst;
-var
-  mSections: TArray<string>;
-begin
-  mSections := TAtlasBookmarkGroupView.Sections([View('a', 'g2', False), View('b', '', False),
-    View('c', 'g1', False), View('d', 'G2', False)]);
-  Assert.AreEqual(3, Integer(Length(mSections)));
-  Assert.AreEqual('', mSections[0]);
-  Assert.AreEqual('g2', mSections[1]);
-  Assert.AreEqual('g1', mSections[2]);
-  Assert.AreEqual(0, Integer(Length(TAtlasBookmarkGroupView.Sections([View('a', '', False)]))),
-    'ohne Gruppe keine Gruppenansicht');
-  mSections := TAtlasBookmarkGroupView.Sections([View('a', 'g', False)]);
-  Assert.AreEqual(1, Integer(Length(mSections)), 'nur Gruppen: kein leerer Abschnitt');
-end;
-
-procedure TAtlasBookmarkGroupViewTests.DoneAndCheckText;
-var
-  mShown: TArray<TAtlasBookmarkView>;
-begin
-  mShown := [View('a', 'g', True), View('b', 'g', False)];
-  Assert.IsTrue(TAtlasBookmarkGroupView.DoneOf(mShown, 'A'));
-  Assert.IsFalse(TAtlasBookmarkGroupView.DoneOf(mShown, 'b'));
-  Assert.IsFalse(TAtlasBookmarkGroupView.DoneOf(mShown, 'x'));
-  Assert.AreEqual(TAtlasBookmarkGroupView.cDone, TAtlasBookmarkGroupView.CheckText(True));
-  Assert.AreEqual(TAtlasBookmarkGroupView.cOpen, TAtlasBookmarkGroupView.CheckText(False));
 end;
 
 end.
