@@ -65,8 +65,8 @@ type
     /// <summary>Nimmt der Puffer die Änderung nicht an, steht der Grund in der Meldungsansicht.</summary>
     [Test]
     procedure FailedRevertTellsWhy;
-    /// <summary>„Beiseitelegen“ übergibt Block und Umgebung bis zum nächsten Block (d); erst die Ablage setzt den Puffer
-    /// zurück.</summary>
+    /// <summary>„Beiseitelegen“ übergibt Block und Umgebung bis zum nächsten Block (d); erst die Ablage setzt den
+    /// Puffer zurück.</summary>
     [Test]
     procedure ShelveHandsOverTheBlock;
     /// <summary>Scheitert das Zurücksetzen, erfährt es die Ablage.</summary>
