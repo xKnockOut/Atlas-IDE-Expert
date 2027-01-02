@@ -135,7 +135,7 @@ const
     (Id: 'ota-notifier-not-removed'; Reason: 'bindet die Hilfs-Units nur zur Anmeldung ein'));
 
   /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
-  cNoBodies: array[0..58] of TScopeReason = (
+  cNoBodies: array[0..59] of TScopeReason = (
     (Id: 'license-not-allowed'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'license-review'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
@@ -170,6 +170,7 @@ const
     (Id: 'exports-invalid'; Reason: 'Kopf und Deklarationen der genannten Datei'),
     (Id: 'implicit-variants-unit'; Reason: 'Kopf und Deklarationen der genannten Datei'),
     (Id: 'compiler-hints'; Reason: 'Kopf und Deklarationen der genannten Datei'),
+    (Id: 'windows-hook-unsafe'; Reason: 'Deklaration des Vorfahren im interface-Abschnitt seiner Unit'),
     (Id: 'control-char'; Reason: 'die eigene Datei und ihre Ressourcen'),
     (Id: 'bidi-control'; Reason: 'die eigene Datei und ihre Ressourcen'),
     (Id: 'invisible-char'; Reason: 'die eigene Datei und ihre Ressourcen'),
