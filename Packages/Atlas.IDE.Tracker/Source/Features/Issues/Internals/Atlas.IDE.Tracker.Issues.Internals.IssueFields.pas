@@ -43,6 +43,9 @@ uses
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Grund, warum am Issue AKey niemand kommentieren darf, z. B. ein fehlendes Recht; '' = frei.</summary>
+  TAtlasIssueFieldsCommentLock = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+
   /// <summary>Fragt mit der Überschrift ACaption nach einem Kommentar; AText steht schon im Feld, danach die Eingabe.
   /// AAudience: Auswahl, wer ihn sieht; nil = keine. False = abgebrochen.</summary>
   TAtlasIssueFieldsAskComment = reference to function(const ACaption: string; const AAudience: IAtlasAudienceChoice;
@@ -60,6 +63,8 @@ type
     Now: TFunc<TDateTime>;
     /// <summary>Grund, warum sich ein Feld nicht ändern lässt, z. B. fehlende Rechte; nil = keine Sperre.</summary>
     LockReason: TAtlasIssueFieldsLock;
+    /// <summary>Grund, warum eine Änderung ohne Kommentar bleiben muss (#4334); nil = keine Sperre.</summary>
+    CommentLock: TAtlasIssueFieldsCommentLock;
     /// <summary>Eigener Anmeldename für „Ich“; nil = unbekannt.</summary>
     Me: TAtlasIssueFieldsMe;
     /// <summary>Eben beim Tracker erfragten Anmeldenamen merken; nil = nicht merken.</summary>
@@ -73,6 +78,8 @@ type
     /// <summary>Issue neu laden, nach einem Projektwechsel unter der neuen Kennung; nil = nur die Felder neu
     /// lesen.</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
+    /// <summary>Grund, warum am Issue AEntry niemand kommentieren darf; '' = frei.</summary>
+    function CommentReason(const AEntry: TAtlasIssueHistoryEntry): string;
   end;
 
   /// <summary>Steuerung der Feldleiste. Rückrufe des Fensters und des Hintergrunds halten sie am Leben: Der Besitzer
@@ -159,8 +166,10 @@ type
     /// <summary>Auswahl bzw. Eingabe beantwortet: nachfragen, wo nötig, dann schreiben.</summary>
     procedure Answered(const AAnswer: TAtlasIssueFieldAnswer);
     /// <summary>Darf AChange an das Issue AEntry? Nach Stop und an einem anderen als dem gezeigten nicht. Ist das Feld
-    /// gesperrt, steht der Grund darunter; den Kommentar merkt sich der Stand.</summary>
-    function Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange): Boolean;
+    /// gesperrt oder mit AWithComment das Kommentieren, steht der Grund darunter; den Kommentar merkt sich der
+    /// Stand.</summary>
+    function Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange;
+      AWithComment: Boolean): Boolean;
     /// <summary>AChange am gezeigten Issue im Hintergrund schreiben.</summary>
     procedure Send(const AChange: TAtlasIssueFieldChange);
     /// <summary>Ergebnis eines Schreibens, im Hauptthread.</summary>
@@ -439,6 +448,10 @@ begin
       mBar := mOwner.Bar;
       if mBar <> nil then
       begin
+        if mOwner.FHooks.CommentReason(mOwner.FState.Entry) <> '' then
+        begin
+          APrompt.CommentCaption := '';
+        end;
         mBar.ShowPrompt(APrompt);
       end;
     end;
@@ -820,8 +833,17 @@ begin
   FPrompts.Open(FState.Entry.Target, FState.Sheet, mField);
 end;
 
-function TAtlasIdeIssueFields.Allowed(const AEntry: TAtlasIssueHistoryEntry;
-  const AChange: TAtlasIssueFieldChange): Boolean;
+function TAtlasIssueFieldsHooks.CommentReason(const AEntry: TAtlasIssueHistoryEntry): string;
+begin
+  Result := '';
+  if Assigned(CommentLock) then
+  begin
+    Result := CommentLock(AEntry.Target, AEntry.Key);
+  end;
+end;
+
+function TAtlasIdeIssueFields.Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange;
+  AWithComment: Boolean): Boolean;
 var
   mReason: string;
 begin
@@ -830,6 +852,10 @@ begin
   begin
     FState.KeepComment(AChange.Field.Id, AChange.Comment);
     mReason := FState.Blocked(AChange.Field.Id, FHooks.LockReason);
+    if (mReason = '') and AWithComment then
+    begin
+      mReason := FHooks.CommentReason(AEntry);
+    end;
     if mReason <> '' then
     begin
       Result := False;
@@ -868,17 +894,19 @@ begin
   begin
     mChange.Comment := FState.KeptComment(AAnswer.FieldId);
   end;
-  mSend := Allowed(mEntry, mChange);
+  mSend := Allowed(mEntry, mChange, AAnswer.WithComment);
   if mSend and AAnswer.WithComment then
   begin
     mAudience := FState.KeptAudience;
-    mSend := CommentAsked(mHooks, mEntry, mAudience, mChange) and Allowed(mEntry, mChange);
+    mSend := CommentAsked(mHooks, mEntry, mAudience, mChange) and
+      Allowed(mEntry, mChange, mChange.Comment <> '');
     if not FStopped then
     begin
       FState.KeptAudience := mAudience;
     end;
   end;
-  if mSend and MoveConfirmed(mHooks.Confirm, mEntry.Key, mChange) and Allowed(mEntry, mChange) then
+  if mSend and MoveConfirmed(mHooks.Confirm, mEntry.Key, mChange) and
+    Allowed(mEntry, mChange, mChange.Comment <> '') then
   begin
     Send(mChange);
   end;
@@ -983,7 +1011,12 @@ begin
     mSource := Connect;
     if FEnabled and (mSource.Transport <> nil) then
     begin
-      Ask(mSource, True);
+      // Nur freie Felder lesen still nach: Gesperrte stünden nach einem Fehler sonst für immer auf „Wird geladen“.
+      Ask(mSource, FState.Reason = '');
+    end
+    else if FEnabled and (FState.Reason <> '') then
+    begin
+      Lock(TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NoToken));
     end;
   end;
 end;

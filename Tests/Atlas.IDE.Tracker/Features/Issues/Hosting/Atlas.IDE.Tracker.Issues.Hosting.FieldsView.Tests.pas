@@ -62,6 +62,9 @@ type
     procedure TearDown;
     [Test]
     procedure ShowsNameValueAndHint;
+    /// <summary>Ab „|“ schnitte die VCL den Tooltip ab (#4333).</summary>
+    [Test]
+    procedure HintKeepsTextBehindABar;
     /// <summary>Gesperrte und gerade geschriebene Felder öffnen nichts und zeigen keine Hand.</summary>
     [Test]
     procedure LockedAndBusyDoNotOpen;
@@ -340,6 +343,16 @@ end;
 procedure TAtlasIssueFieldsBarTests.Deliver;
 begin
   FBar.Perform(cWM_ATLAS_ISSUE_FIELD_CLOSED, 0, 0);
+end;
+
+procedure TAtlasIssueFieldsBarTests.HintKeepsTextBehindABar;
+var
+  mRows: TArray<TAtlasIssueFieldRow>;
+begin
+  mRows := SampleRows;
+  mRows[0].Hint := 'Kunde A | Kunde B';
+  FView.ShowRows(mRows);
+  Assert.AreEqual('Kunde A ¦ Kunde B', FBar.Cells[0].Hint);
 end;
 
 procedure TAtlasIssueFieldsBarTests.ShowsNameValueAndHint;

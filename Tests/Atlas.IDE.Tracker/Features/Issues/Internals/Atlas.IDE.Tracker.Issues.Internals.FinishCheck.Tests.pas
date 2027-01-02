@@ -59,6 +59,10 @@ type
     /// <summary>Befunde bis zum Zeitlimit zählen, mit dem Zusatz „nicht vollständig geprüft“.</summary>
     [Test]
     procedure PartialFindingsWarn;
+    /// <summary>Geänderte Include-Dateien prüft Atlas nicht für sich: Ohne Befunde ist der Abschnitt dann nicht grün
+    /// (#4307).</summary>
+    [Test]
+    procedure ChangedIncludesAreNamed;
     /// <summary>SVN: Tests und Befunde nennen, dass nur nicht Übertragenes verglichen wurde; „alles grün“ ist das
     /// nicht.</summary>
     [Test]
@@ -395,6 +399,24 @@ begin
   mResult := Check(mInput);
   Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(mResult.Checklist.State)));
   Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Warnings)), Integer(Ord(mResult.Verdict)));
+end;
+
+procedure TAtlasTrackerFinishCheckTests.ChangedIncludesAreNamed;
+var
+  mInput: TAtlasFinishInput;
+  mResult: TAtlasFinishResult;
+begin
+  mInput := GreenInput('- [x] Licht');
+  mInput.Findings.Includes := 2;
+  mResult := Check(mInput);
+  Assert.AreEqual('Include-Dateien nicht geprüft: 2 · keine neuen', mResult.Findings.Detail);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.NotChecked)), Integer(Ord(mResult.Findings.State)));
+  Assert.IsFalse(mResult.Complete, 'nicht „Alles grün“');
+  mInput.Findings.Items := TArray<TAtlasFinishFinding>.Create(TAtlasFinishFinding.Create('unused-uses', '',
+    '/src/Other.pas', 3));
+  mResult := Check(mInput);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Warning)), Integer(Ord(mResult.Findings.State)));
+  Assert.AreEqual('Include-Dateien nicht geprüft: 2 · 1 neu: unused-uses (Other.pas:3)', mResult.Findings.Detail);
 end;
 
 procedure TAtlasTrackerFinishCheckTests.PartialFindingsWarn;

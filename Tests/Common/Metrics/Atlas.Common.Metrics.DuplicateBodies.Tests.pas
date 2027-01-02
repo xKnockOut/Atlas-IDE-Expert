@@ -40,6 +40,10 @@ type
     procedure StructureFindsRenamedCopies;
     [Test]
     procedure StructureLeavesIdenticalCopiesToFind;
+    /// <summary>#4335: Wortgleiche Kopien unter der Mindestlänge in Zeilen meldet Find nicht, also der
+    /// Strukturlauf.</summary>
+    [Test]
+    procedure StructureReportsShortIdenticalCopies;
   end;
 
 implementation
@@ -243,6 +247,20 @@ begin
   Assert.AreEqual(1, Integer(Length(TDuplicateBodies.Find(mUnits, 6))));
   Assert.AreEqual(0, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 1))), 'schon wortgleich gemeldet');
   Assert.IsFalse(TDuplicateBodies.IsStructure(TDuplicateBodies.Find(mUnits, 6)[0].Hash));
+end;
+
+procedure TDuplicateBodiesTests.StructureReportsShortIdenticalCopies;
+var
+  mUnits: TArray<TDuplicateBodyUnit>;
+begin
+  mUnits := UnitsOf(['A.pas', 'B.pas', 'C.pas'], [UnitText('A', 'procedure P;'#10 + cBody),
+    UnitText('B', 'procedure Q;'#10 + cBody), UnitText('C', 'procedure R;'#10 + cBody.Replace(#10, ' '))], True);
+  Assert.AreEqual(0, Integer(Length(TDuplicateBodies.Find(mUnits, 8))));
+  Assert.AreEqual(1, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 1, 8))), 'zu kurz für Find');
+  // A und B meldet Find schon, C hat denselben Rumpf in einer Zeile.
+  Assert.AreEqual(0, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 1, 7))), 'schon wortgleich gemeldet');
+  mUnits[1] := mUnits[2];
+  Assert.AreEqual(1, Integer(Length(TDuplicateBodies.FindStructure(mUnits, 1, 7))), 'nur eine Fassung lang genug');
 end;
 
 end.

@@ -703,6 +703,18 @@ type
     Assignees: TArray<string>;
   end;
 
+/// <summary>AAnswer auf den PATCH-Inhalt ABody zu APatch; ASent False = nicht gesendet. Was GitHub still übergeht, gilt
+/// nicht als geschrieben (#4334).</summary>
+function PatchResult(ASent: Boolean; const ABody: string; const APatch: TGitHubPatch;
+  const AAnswer: TAtlasCiResponse): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasGitHubApi.WriteResult(ASent, AAnswer);
+  if Result.Succeeded then
+  begin
+    Result := TAtlasGitHubParse.AssignmentTaken(ABody, APatch.Labels, APatch.Assignees, AAnswer);
+  end;
+end;
+
 /// <summary>PATCH mit Labels, Zuständigen und Zustand; lehnt der Server „Duplikat“ ab (422, ältere
 /// GitHub-Enterprise-Server), schließt er als „nicht geplant“ und schreibt AChange.DuplicateNote als Kommentar
 /// (#2135, Ergebnis mit Fallback).</summary>
@@ -710,6 +722,7 @@ function SendPatch(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; con
   const AChange: TAtlasTrackerWrite; const APatch: TGitHubPatch): TAtlasTrackerWriteResult;
 var
   mBody, mUrl: string;
+  mSent: Boolean;
   mResponse: TAtlasCiResponse;
 begin
   Result := TAtlasTrackerWriteResult.Ok;
@@ -719,15 +732,15 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasGitHubApi.WriteResult(ASend.Send('PATCH', mUrl, mBody,
-    TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mResponse), mResponse);
+  mSent := ASend.Send('PATCH', mUrl, mBody, TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mResponse);
+  Result := PatchResult(mSent, mBody, APatch, mResponse);
   if (Result.Status <> cUnprocessable) or (AChange.Close <> TAtlasTrackerClose.Duplicate) then
   begin
     Exit;
   end;
-  Result := TAtlasGitHubApi.WriteResult(ASend.Send('PATCH', mUrl, TAtlasGitHubApi.PatchJson(APatch.Labels,
-    APatch.Assignees, AChange, APatch.Me, 0), TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mResponse),
-    mResponse);
+  mBody := TAtlasGitHubApi.PatchJson(APatch.Labels, APatch.Assignees, AChange, APatch.Me, 0);
+  mSent := ASend.Send('PATCH', mUrl, mBody, TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mResponse);
+  Result := PatchResult(mSent, mBody, APatch, mResponse);
   if Result.Succeeded and (Trim(AChange.DuplicateNote) <> '') then
   begin
     Result := TAtlasGitHubApi.PostComment(ACall.Target, ASend, APatch.Key,

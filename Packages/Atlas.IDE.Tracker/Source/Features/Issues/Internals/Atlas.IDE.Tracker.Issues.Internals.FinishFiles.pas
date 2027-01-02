@@ -48,8 +48,12 @@ type
     /// <summary>Mindestens eine Datei ließ sich nicht fragen.</summary>
     FRefused: Boolean;
     FFinished: Boolean;
+    /// <summary>Schreibzugriff nur intern; siehe Includes.</summary>
+    FIncludes: Integer;
     /// <summary>Quelltextdateien mit geänderten Zeilen aus AAnswer.</summary>
     class function SourcesOf(const AAnswer: TAtlasChangedAnswer): TArray<string>; static;
+    /// <summary>Zahl der Include-Dateien mit geänderten Zeilen aus AAnswer.</summary>
+    class function IncludesOf(const AAnswer: TAtlasChangedAnswer): Integer; static;
     /// <summary>Befunde der Datei AIndex verlangen; False = nicht gestellt.</summary>
     function AskFile(AIndex: Integer): Boolean;
     /// <summary>Befunde der Datei AIndex aus AJson übernehmen.</summary>
@@ -69,6 +73,9 @@ type
     function Items: TArray<TAtlasFinishFinding>;
     /// <summary>Hat jede Datei vollständig geantwortet?</summary>
     function Complete: Boolean;
+    /// <summary>Zahl der geänderten Include-Dateien. Für sie gibt es keine Befunde: Der Server prüft sie nur in den
+    /// Units, die sie einbinden.</summary>
+    property Includes: Integer read FIncludes;
   end;
 
 implementation
@@ -87,6 +94,7 @@ begin
   FHooks := AHooks;
   FLines := TAtlasNewCodeLines.Create(AAnswer);
   FFiles := SourcesOf(AAnswer);
+  FIncludes := IncludesOf(AAnswer);
   SetLength(FFound, Length(FFiles));
   FRetry := TList<Integer>.Create;
   FWaiting := TList<Integer>.Create;
@@ -120,6 +128,21 @@ begin
     Result := mFiles.ToArray;
   finally
     mFiles.Free;
+  end;
+end;
+
+class function TAtlasFinishFiles.IncludesOf(const AAnswer: TAtlasChangedAnswer): Integer;
+var
+  mFile: TAtlasChangedFile;
+begin
+  Result := 0;
+  for mFile in AAnswer.Files do
+  begin
+    if (mFile.Whole or (mFile.Spans <> nil)) and TAtlasSourceFiles.IsPascal(mFile.FileName) and
+      not TAtlasSourceFiles.IsCompiled(mFile.FileName) then
+    begin
+      Inc(Result);
+    end;
   end;
 end;
 

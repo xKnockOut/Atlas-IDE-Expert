@@ -459,7 +459,7 @@ begin
   Result.Shapes := -1;
   if AOptions.DuplicatesStructure then
   begin
-    mShapes := TDuplicateBodies.FindStructure(mUnits, Result.MinTokens);
+    mShapes := TDuplicateBodies.FindStructure(mUnits, Result.MinTokens, Result.MinLines);
     Result.Shapes := Length(mShapes);
     Result.Groups := Result.Groups + mShapes;
   end;

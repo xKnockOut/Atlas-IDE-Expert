@@ -2,7 +2,8 @@
 /// <remarks>
 /// Bilder und Anhänge im Fenster „Atlas-Issue“ (#1264):
 /// - Bilder: nur vom Server des Tokens (TAtlasIssuePreview.MayLoad), im
-///   Hintergrund über IAtlasCiDownload, höchstens cMaxImages je Issue.
+///   Hintergrund über IAtlasCiDownload, höchstens cMaxImages je Anforderung. Was nicht kam oder unlesbar
+///   ist, fragt erst „Aktualisieren“ bzw. ein erneutes Öffnen wieder ab.
 /// - Anhänge: Doppelklick lädt nach %TEMP%\Atlas\issues\&lt;Kennung&gt;\ und öffnet
 ///   mit dem zugeordneten Programm; ausführbare Dateien zeigt Atlas nur im
 ///   Explorer. Dateien anderer Server (GitHub) öffnen im Browser.</remarks>
@@ -25,6 +26,10 @@ type
     FContext: TAtlasIdeIssueContext;
     FThread: TThread;
     FCancel: IAtlasCiCancel;
+    /// <summary>Adressen, deren Bild zum Stand FFailedAt fehlt oder unlesbar ist.</summary>
+    FFailed: TArray<string>;
+    /// <summary>Generation des Kontexts, zu der FFailed gehört.</summary>
+    FFailedAt: Integer;
   public
     /// <summary>Bilder und Anhänge über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext);
@@ -59,8 +64,9 @@ const
   /// <summary>Anhänge laden länger als eine Abfrage: das Zeitlimit der Vorschau mal diesen Faktor.</summary>
   cDownloadTimeoutFactor = 3;
 
-/// <summary>Höchstens cMaxImages Adressen vom Server des Tokens, ohne Doppelte.</summary>
-function LoadableUrls(const AUrls: TArray<string>; const AServer: string): TArray<string>;
+/// <summary>Höchstens cMaxImages Adressen vom Server des Tokens, ohne Doppelte und ohne AFailed.</summary>
+function LoadableUrls(const AUrls: TArray<string>; const AServer: string;
+  const AFailed: TArray<string>): TArray<string>;
 var
   mUrl: string;
 begin
@@ -68,25 +74,28 @@ begin
   for mUrl in AUrls do
   begin
     if TAtlasIssuePreview.MayLoad(mUrl, AServer) and (Length(Result) < TAtlasIdeIssueMedia.cMaxImages) and
-      (IndexText(mUrl, Result) < 0) then
+      (IndexText(mUrl, Result) < 0) and (IndexStr(mUrl, AFailed) < 0) then
     begin
       Result := Result + [mUrl];
     end;
   end;
 end;
 
+/// <summary>Bild ABytes zu AUrl zeigen; ohne Inhalt oder unlesbar als gescheitert merken.</summary>
 procedure ImageLoaded(AOwner: TAtlasIdeIssueMedia; AGeneration: Integer; const AUrl: string; const ABytes: TBytes);
 var
   mView: IAtlasIssueView;
 begin
   mView := AOwner.FContext.View;
-  if not AOwner.FContext.Started or (AGeneration <> AOwner.FContext.Generation) or (Length(ABytes) = 0) or
-    (mView = nil) then
+  if not AOwner.FContext.Started or (AGeneration <> AOwner.FContext.Generation) or (mView = nil) then
   begin
     Exit;
   end;
   // Unlesbares bleibt ein Link (die Ansicht liest PNG, JPEG, GIF, BMP und TIFF).
-  mView.SetImage(AUrl, ABytes);
+  if (Length(ABytes) = 0) or not mView.SetImage(AUrl, ABytes) then
+  begin
+    AOwner.FFailed := AOwner.FFailed + [AUrl];
+  end;
 end;
 
 /// <summary>Ein Bild laden; False = abgebrochen (keine weiteren).</summary>
@@ -117,7 +126,7 @@ begin
   end;
 end;
 
-/// <summary>Geladenes Bild im Hauptthread an den Frame; eigene Routine je Bild.</summary>
+/// <summary>Geladenes Bild (ohne Inhalt: gescheitert) im Hauptthread an den Frame; eigene Routine je Bild.</summary>
 procedure QueueImage(AOwner: TAtlasIdeIssueMedia; const AKeep: IInterface; AGeneration: Integer; const AUrl: string;
   const ABytes: TBytes);
 var
@@ -155,10 +164,7 @@ begin
         begin
           Exit;
         end;
-        if mBytes <> nil then
-        begin
-          QueueImage(AOwner, mKeep, mGeneration, mUrl, mBytes);
-        end;
+        QueueImage(AOwner, mKeep, mGeneration, mUrl, mBytes);
       end;
       mDownload := nil;
     end);
@@ -266,8 +272,13 @@ begin
   begin
     Exit;
   end;
+  if FFailedAt <> FContext.Generation then
+  begin
+    FFailedAt := FContext.Generation;
+    FFailed := nil;
+  end;
   // Nur Bilder vom Server, an den das Token geht; alles andere bleibt ein Link.
-  mUrls := LoadableUrls(AUrls, mProvider.ApiServer(FContext.Current.Target));
+  mUrls := LoadableUrls(AUrls, mProvider.ApiServer(FContext.Current.Target), FFailed);
   if Length(mUrls) = 0 then
   begin
     Exit;

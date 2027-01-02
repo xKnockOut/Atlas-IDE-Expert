@@ -520,6 +520,7 @@ begin
   mReactions := TAtlasTrackerIssuesSettings.Current.IssuesReactions;
   Result := TAtlasMyIssuesPlan.InOrder(ViewOf(FContext.Selection.CurrentProject),
     TAtlasMyIssuesPlan.OrderOf(FContext.Selection.Order, mReactions), FContext.Selection.Filter);
+  Result.Together.OrderBefore := FContext.Selection.OrderBefore;
   if FContext.Selection.TogetherMode then
   begin
     Result := TogetherView(Self, Result);

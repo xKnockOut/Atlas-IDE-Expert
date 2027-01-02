@@ -21,6 +21,8 @@ type
   TAtlasTestResultsFetch = record
     Job: TAtlasCiJob;
     Projects: TArray<string>;
+    /// <summary>Bekannter Stand des Jobs; Empty ohne.</summary>
+    Known: TAtlasCiBuild;
   end;
 
   TAtlasTestFetchPlan = class
@@ -110,17 +112,24 @@ class procedure TAtlasTestFetchPlan.AddFetch(var AList: TArray<TAtlasTestResults
 var
   mIndex: Integer;
   mNext: TAtlasTestResultsFetch;
+  mKnown: TAtlasCiBuild;
 begin
+  mKnown := TAtlasTestResults.CiFor(AItem.Summary, AItem.Job).Build;
   for mIndex := 0 to High(AList) do
   begin
     if AList[mIndex].Job.Key = AItem.Job.Key then
     begin
       AList[mIndex].Projects := AList[mIndex].Projects + [AItem.Project];
+      if mKnown.TestsKnown and not AList[mIndex].Known.TestsKnown then
+      begin
+        AList[mIndex].Known := mKnown;
+      end;
       Exit;
     end;
   end;
   mNext.Job := AItem.Job;
   mNext.Projects := [AItem.Project];
+  mNext.Known := mKnown;
   AList := AList + [mNext];
 end;
 

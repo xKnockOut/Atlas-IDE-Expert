@@ -166,6 +166,11 @@ type
     /// </summary>
     [Test]
     procedure UncertainWriteWithoutAnswer;
+    /// <summary>Scheitert nach der Rückkehr zum Issue auch das Nachlesen, nennt die Sperre den Grund, statt für immer
+    /// „Wird geladen“ zu zeigen (#4333).</summary>
+    [TestCase('Kein Netz', 'True')]
+    [TestCase('Kein Token', 'False')]
+    procedure UncertainWriteAfterReturningShowsTheReason(AHasToken: Boolean);
     /// <summary>Nach einem Übergang ist das Neuladen abgebrochen: Der Zustand bleibt gesperrt, nennt aber, dass nichts
     /// mehr lädt.</summary>
     [Test]
@@ -340,6 +345,13 @@ type
     /// </summary>
     [Test]
     procedure RightLostDuringTheDialog;
+    /// <summary>Ohne das Recht zu kommentieren bietet die Auswahl keinen Kommentar an, und eine Antwort mit Kommentar
+    /// fragt nicht erst danach (#4334).</summary>
+    [Test]
+    procedure WithoutCommentRightNoDialog;
+    /// <summary>Das Recht zu kommentieren fiel im Dialog weg: nichts senden, den Grund nennen.</summary>
+    [Test]
+    procedure CommentRightLostDuringTheDialog;
     /// <summary>Ohne Fenster und nach Stop geschieht nichts.</summary>
     [Test]
     procedure NothingToFollow;
@@ -1052,6 +1064,32 @@ begin
   Assert.IsFalse(FBench.Row(cPrio).Locked);
 end;
 
+procedure TAtlasIssueFieldsWriteTests.UncertainWriteAfterReturningShowsTheReason(AHasToken: Boolean);
+begin
+  FBench.Tracker.WriteResult := NoNetwork;
+  FBench.Tracker.ReadResult := NoNetwork;
+  Pick(cPrio, 'N');
+  FBench.Select(cOtherIssue);
+  FBench.Select(cIssue);
+  FBench.Fields.Load;
+
+  Assert.AreEqual(cLoading, FBench.Row(cPrio).Hint, 'aus dem Zwischenspeicher');
+
+  FBench.WithToken := AHasToken;
+  FBench.RunAt(0);
+  FBench.RunAll;
+
+  if AHasToken then
+  begin
+    Assert.AreEqual(ReadProblem(TAtlasCiFetchError.Network), FBench.Row(cPrio).Hint);
+  end
+  else
+  begin
+    Assert.AreEqual(TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NoToken), FBench.Row(cPrio).Hint);
+  end;
+  Assert.IsTrue(FBench.Row(cPrio).Locked);
+end;
+
 procedure TAtlasIssueFieldsWriteTests.CancelledReloadAfterTransition;
 begin
   Pick(cState, 'fertig');
@@ -1671,6 +1709,38 @@ begin
   FBench.Submit(cPoints, '13');
 
   Assert.AreEqual(1, FBench.Pending);
+end;
+
+procedure TAtlasIssueFieldsLockTests.WithoutCommentRightNoDialog;
+begin
+  FBench.Comment := 'Eilt';
+  FBench.CommentLocked := True;
+  FBench.Click(cPrio);
+  Assert.AreEqual('', FBench.View.Prompt.CommentCaption);
+  FBench.ChooseWithComment(cPrio, 'N');
+
+  Assert.AreEqual(0, FBench.Pending);
+  Assert.AreEqual('', FBench.Dialogs, 'kein Text, der dann nicht hinausgeht');
+  Assert.Contains(FBench.Row(cPrio).Problem, 'Kein Kommentar an ATL-1');
+
+  FBench.Click(cPrio);
+  FBench.Choose(cPrio, 'N');
+  Assert.AreEqual(1, FBench.Pending, 'ohne Kommentar geht die Änderung hinaus');
+end;
+
+procedure TAtlasIssueFieldsLockTests.CommentRightLostDuringTheDialog;
+begin
+  FBench.Comment := 'Eilt';
+  FBench.DuringDialog :=
+    procedure
+    begin
+      FBench.CommentLocked := True;
+    end;
+  FBench.Click(cPrio);
+  FBench.ChooseWithComment(cPrio, 'N');
+
+  Assert.AreEqual(0, FBench.Pending);
+  Assert.Contains(FBench.Row(cPrio).Problem, 'Kein Kommentar an ATL-1');
 end;
 
 procedure TAtlasIssueFieldsLockTests.RightLostDuringTheDialog;

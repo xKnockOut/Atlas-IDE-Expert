@@ -10,6 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Internals.IssueContext,
@@ -45,6 +46,8 @@ type
     function LinkedText(const ADescription: string): string;
     /// <summary>Lädt die Zustände zu ADescription und einem Kommentar AComment.</summary>
     procedure Load(const ADescription, AComment: string);
+    /// <summary>Gezeigtes Issue #812 mit ADescription und einem Kommentar AComment.</summary>
+    function DetailsWith(const ADescription, AComment: string): TAtlasTrackerDetails;
     /// <summary>Hat Atlas das Issue APath („Repository/issues/Nummer“) abgefragt?</summary>
     function Asked(const APath: string): Boolean;
     /// <summary>Wartet laufende Abfragen ab und stellt ihre Antworten zu, bis keine mehr folgt.</summary>
@@ -71,6 +74,14 @@ type
     /// <summary>Nach Cancel, dem nächsten Select und Stop setzt eine späte Antwort nichts neu.</summary>
     [Test]
     procedure LateAnswerDoesNotRebuild;
+    /// <summary>Wurde das Fenster mitten im Nachladen verborgen, holt das erneute Zeigen es nach, am nächsten Issue
+    /// nicht mehr (#4307).</summary>
+    [Test]
+    procedure HiddenWindowIsCaughtUp;
+    /// <summary>Wurde das Fenster verborgen, während das Issue selbst noch lud, fragt das erneute Zeigen die Zustände zum
+    /// Stand aus dem Zwischenspeicher ab (#4307).</summary>
+    [Test]
+    procedure HiddenBeforeTheFirstLoadIsCaughtUp;
     /// <summary>Klick auf einen Link im Text: Vorschau mit Token, sonst Browser; fremde Adressen selbst; nichts ohne
     /// passenden Tracker und nach dem Abmelden.</summary>
     [Test]
@@ -94,7 +105,6 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
@@ -223,16 +233,18 @@ begin
   end;
 end;
 
-procedure TAtlasIdeIssueTextLinksTests.Load(const ADescription, AComment: string);
-var
-  mDetails: TAtlasTrackerDetails;
+function TAtlasIdeIssueTextLinksTests.DetailsWith(const ADescription, AComment: string): TAtlasTrackerDetails;
 begin
-  mDetails := TAtlasTrackerDetails.Empty;
-  mDetails.Key := '#812';
-  mDetails.Description := ADescription;
-  SetLength(mDetails.Comments, 1);
-  mDetails.Comments[0].Text := AComment;
-  FLinks.Load(mDetails);
+  Result := TAtlasTrackerDetails.Empty;
+  Result.Key := '#812';
+  Result.Description := ADescription;
+  SetLength(Result.Comments, 1);
+  Result.Comments[0].Text := AComment;
+end;
+
+procedure TAtlasIdeIssueTextLinksTests.Load(const ADescription, AComment: string);
+begin
+  FLinks.Load(DetailsWith(ADescription, AComment));
 end;
 
 function TAtlasIdeIssueTextLinksTests.Asked(const APath: string): Boolean;
@@ -325,6 +337,49 @@ begin
   FTargetReads := 0;
   FLinks.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, '#812'));
   Assert.AreEqual(0, FTargetReads, 'die Einstellungen fragt danach niemand mehr');
+end;
+
+procedure TAtlasIdeIssueTextLinksTests.HiddenWindowIsCaughtUp;
+begin
+  Load('Siehe #42.', 'Auch #43.');
+  FLinks.Cancel;
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/43'), 'abgebrochen');
+  FLinks.CatchUp(DetailsWith('Siehe #42.', 'Auch #43.'));
+  Settle;
+  Assert.IsTrue(Asked('beispiel/atlas/issues/43'), 'nachgeholt');
+  Assert.AreEqual(1, FRebuilds);
+  FLinks.CatchUp(DetailsWith('Siehe #44.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/44'), 'nur nach einem Abbruch');
+  Load('Siehe #44.', '');
+  FLinks.Select(TAtlasIssueHistoryEntry.Create(Repository(cOther), '#812'));
+  Settle;
+  FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
+  Settle;
+  Assert.IsFalse(Asked(cOther + '/issues/42'), 'anderes Issue');
+end;
+
+procedure TAtlasIdeIssueTextLinksTests.HiddenBeforeTheFirstLoadIsCaughtUp;
+begin
+  FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/42'), 'das Issue lädt noch');
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
+  Settle;
+  Assert.IsTrue(Asked('beispiel/atlas/issues/42'), 'nachgeholt');
+  Assert.AreEqual(1, FRebuilds);
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #43.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/43'), 'nur einmal');
+  FLinks.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, '#812'));
+  Load('', '');
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #43.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/43'), 'geladen war schon');
 end;
 
 procedure TAtlasIdeIssueTextLinksTests.OpensPreviewPageOrNothing;

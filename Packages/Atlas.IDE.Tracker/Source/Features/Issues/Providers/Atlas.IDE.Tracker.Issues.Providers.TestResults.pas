@@ -77,7 +77,8 @@ type
     Keep: IInterface;
     Owner: TAtlasIdeTestResults;
     /// <summary>Ein Job; Ausnahmen gelten als Netzfehler (kein Dialog, kein Fehler an die IDE).</summary>
-    function FetchOne(const AJob: TAtlasCiJob; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    function FetchOne(const AFetch: TAtlasTestResultsFetch; out ABuild: TAtlasCiBuild;
+      out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Builds der Aufträge im Hintergrund abfragen; bricht beim Entladen ab.</summary>
     procedure Execute;
     /// <summary>Ergebnis eines Jobs an den Hauptthread; eigene Prozedur, damit jede Rückgabe ihre eigenen Werte
@@ -204,25 +205,37 @@ end;
 
 { TAtlasTestResultsFetchJob }
 
-function TAtlasTestResultsFetchJob.FetchOne(const AJob: TAtlasCiJob; out ABuild: TAtlasCiBuild;
-  out AError: TAtlasCiFetchError): Boolean;
+function TAtlasTestResultsFetchJob.FetchOne(const AFetch: TAtlasTestResultsFetch;
+  out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
 var
   mProvider: IAtlasCiProvider;
+  mRefresh: IAtlasCiRefresh;
+  mTransport: IAtlasCiTransport;
 begin
   ABuild := TAtlasCiBuild.Empty;
   AError := TAtlasCiFetchError.UnknownProvider;
   Result := False;
   try
-    mProvider := Access.Provider(AJob.Provider);
+    mProvider := Access.Provider(AFetch.Job.Provider);
     if mProvider <> nil then
     begin
       // Liest den Zugang aus dem Anmeldespeicher von Windows (ohne Dialog).
-      Result := mProvider.Fetch(AJob, Access.Transport(AJob), TAtlasTestResults.cFetchTimeoutMs, ABuild, AError);
+      mTransport := Access.Transport(AFetch.Job);
+      if Supports(mProvider, IAtlasCiRefresh, mRefresh) then
+      begin
+        ABuild := AFetch.Known;
+        Result := mRefresh.Refresh(AFetch.Job, mTransport, TAtlasTestResults.cFetchTimeoutMs, ABuild, AError);
+      end
+      else
+      begin
+        Result := mProvider.Fetch(AFetch.Job, mTransport, TAtlasTestResults.cFetchTimeoutMs, ABuild, AError);
+      end;
     end;
   except
     on E: Exception do
     begin
       Result := False;
+      ABuild := TAtlasCiBuild.Empty;
       AError := TAtlasCiFetchError.Network;
       TAtlasGuard.Log(Format(cLogAborted, [E.ClassName], TFormatSettings.Invariant));
     end;
@@ -242,7 +255,7 @@ begin
     begin
       Exit;
     end;
-    mOk := FetchOne(mFetch.Job, mBuild, mError);
+    mOk := FetchOne(mFetch, mBuild, mError);
     if TAtlasShutdown.Signalled then
     begin
       Exit;

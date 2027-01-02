@@ -520,6 +520,7 @@ begin
   if FFiles <> nil then
   begin
     FInput.Findings.Items := FFiles.Items;
+    FInput.Findings.Includes := FFiles.Includes;
     if FFiles.Complete then
     begin
       FInput.Findings.Progress := TAtlasFinishProgress.Done;

@@ -83,6 +83,8 @@ var
   mInput: string;
 begin
   mDetails := DetailsOf(2, 5);
+  mDetails.Comments[1].Visibility.Limited := True;
+  mDetails.Comments[1].Visibility.Users := ['Anna Berger'];
   mLink := Default(TAtlasTrackerLink);
   mLink.Key := 'ATL-3';
   mLink.Title := 'Speichern langsam';
@@ -95,7 +97,9 @@ begin
   Assert.IsTrue(mInput.Contains('State: In Arbeit; Assignee: M. Muster; Labels: bug, ui'), 'Felder');
   Assert.IsTrue(mInput.Contains('Beim Speichern stürzt die IDE ab.'), 'Beschreibung');
   Assert.IsTrue(mInput.Contains('Comments (2, oldest first):'), 'Kommentare gezählt');
-  Assert.IsTrue(mInput.Contains('--- Autor0, 2026-11-01'), 'Autor und Datum');
+  Assert.IsTrue(mInput.Contains('--- Autor0, 2026-11-01' + sLineBreak), 'Autor und Datum');
+  Assert.IsTrue(mInput.Contains('--- Autor1, 2026-11-02 (only visible to: Anna Berger)' + sLineBreak),
+    'beschränkter Kommentar (#4334)');
   Assert.IsTrue(mInput.Contains('- ATL-3 Speichern langsam (relates to) [Offen]'), 'Verknüpfung');
   Assert.IsFalse(mInput.Contains('omitted'), 'nichts ausgelassen');
 end;

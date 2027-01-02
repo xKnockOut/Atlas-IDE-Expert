@@ -72,7 +72,8 @@ type
     class function IsBug(const AIssueType: string; const AForm: TAtlasIssueForm): Boolean; static;
     /// <summary>Der Typ für Fehler aus ATypes; '' ohne.</summary>
     class function BugTypeOf(const ATypes: TArray<string>): string; static;
-    /// <summary>Index der Vorlage, die ganz so heißt wie ein Fehler (Typ, Label oder Name); -1 ohne.</summary>
+    /// <summary>Index der Vorlage, die ganz so heißt wie ein Fehler (Typ, Label oder Name), sonst der einzigen mit dem
+    /// Wort im Namen („Bug report“); -1 ohne oder wenn es mehrere sind.</summary>
     class function BugFormOf(const AForms: TArray<TAtlasIssueForm>): Integer; static;
     /// <summary>Suchtext für ähnliche Issues: Klasse bzw. Leck und oberste eigene Routine; ohne Routine Klasse und
     /// Wörter der Meldung; '' wenn die Suche zu viel träfe.</summary>
@@ -283,16 +284,27 @@ end;
 
 class function TAtlasBugDrafts.BugFormOf(const AForms: TArray<TAtlasIssueForm>): Integer;
 var
-  mIndex: Integer;
+  mIndex, mByWord, mCount: Integer;
 begin
-  Result := -1;
-  // Nicht IsBug: Die Vorwahl ersetzt den Text im Dialog, dafür muss die Vorlage eindeutig sein.
+  mByWord := -1;
+  mCount := 0;
   for mIndex := 0 to High(AForms) do
   begin
     if IsBugForm(AForms[mIndex]) then
     begin
       Exit(mIndex);
     end;
+    if IsBug('', AForms[mIndex]) then
+    begin
+      mByWord := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  // Die Vorwahl ersetzt den Text im Dialog, dafür muss die Vorlage eindeutig sein.
+  Result := -1;
+  if mCount = 1 then
+  begin
+    Result := mByWord;
   end;
 end;
 

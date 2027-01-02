@@ -104,10 +104,10 @@ type
       const AClicks: TAtlasIssueTextClicks); reintroduce;
     destructor Destroy; override;
     /// <summary>Bisherigen Inhalt freigeben und zu AState neu bauen (ohne Details leer). Liegt der Anker bei den
-    /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded). Ergebnis: Adressen der Bilder, die
-    /// geladen werden sollen. AKeepImages: Geladene Bilder bleiben stehen, und ohne neues Bild ist nichts zu laden.
-    /// </summary>
-    function Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags; AKeepImages: Boolean): TArray<string>;
+    /// eingeklappten Kommentaren, klappen sie auf (AState.CommentsExpanded). Geladene Bilder bleiben stehen. Ergebnis:
+    /// Adressen der Bilder, die geladen werden sollen. AInPlace: Das Laden der übrigen läuft noch, ohne neues Bild ist
+    /// also nichts zu laden.</summary>
+    function Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags; AInPlace: Boolean): TArray<string>;
     /// <summary>Sperren ALocks (#2437) und ChecklistReadOnly aus AFlags zeigen, ohne neu zu bauen.</summary>
     procedure SetLocks(const ALocks: TAtlasIssueLocks; AFlags: TAtlasIssueFlags);
     /// <summary>Bild zu AUrl ist geladen (übernimmt AGraphic); nil = bleibt als Link.</summary>
@@ -835,31 +835,21 @@ begin
   end;
 end;
 
-/// <summary>Adressen der Flächen AImages, die noch zu laden sind. Leer, solange keine neu gegenüber AKept ist: Was
-/// dort ohne Bild steht, ist schon angefordert, und eine neue Anforderung bräche das laufende Laden ab.</summary>
-function UrlsToLoad(AImages: TList<TAtlasIssueImageBox>; AKept: TObjectDictionary<string, TGraphic>): TArray<string>;
+/// <summary>Ist eine der Adressen AUrls neu gegenüber AKept? Was dort ohne Bild steht, ist schon angefordert, und eine
+/// neue Anforderung bräche das laufende Laden ab.</summary>
+function HasNewUrl(const AUrls: TArray<string>; AKept: TObjectDictionary<string, TGraphic>): Boolean;
 var
-  mImage: TAtlasIssueImageBox;
-  mNew: Boolean;
+  mUrl: string;
 begin
-  Result := nil;
-  mNew := False;
-  for mImage in AImages do
+  Result := False;
+  for mUrl in AUrls do
   begin
-    if (mImage.Url <> '') and (mImage.Graphic = nil) then
-    begin
-      Result := Result + [mImage.Url];
-      mNew := mNew or not AKept.ContainsKey(mImage.Url);
-    end;
-  end;
-  if not mNew then
-  begin
-    Result := nil;
+    Result := Result or not AKept.ContainsKey(mUrl);
   end;
 end;
 
 function TAtlasIssueSections.Build(var AState: TAtlasIssueViewState; AFlags: TAtlasIssueFlags;
-  AKeepImages: Boolean): TArray<string>;
+  AInPlace: Boolean): TArray<string>;
 var
   mKept: TObjectDictionary<string, TGraphic>;
 begin
@@ -869,10 +859,7 @@ begin
   // Einmal ablegen, wenn alles steht, statt nach jedem Teil.
   FLayout.BeginUpdate;
   try
-    if AKeepImages then
-    begin
-      KeepImages(FContent.Images, mKept);
-    end;
+    KeepImages(FContent.Images, mKept);
     ClearContent;
     if FState.HasDetails and (FRules <> nil) then
     begin
@@ -880,7 +867,11 @@ begin
       ApplyLocks(Self, FState.Locks, FFlags);
     end;
     RestoreImages(Self, mKept);
-    Result := UrlsToLoad(FContent.Images, mKept);
+    Result := FContent.MissingImages;
+    if AInPlace and not HasNewUrl(Result, mKept) then
+    begin
+      Result := nil;
+    end;
   finally
     FLayout.EndUpdate;
     mKept.Free;

@@ -38,7 +38,7 @@ uses
 
 type
   TCurrentIssueText = (Started, Fetched, NotFetched, ChecklistHead, CodeRefsHead, DescriptionHead,
-    DescriptionLength, NoDescription, CommentsHead, NoComments, CommentHead, Minutes, Hours, Days, JustNow);
+    DescriptionLength, NoDescription, CommentsHead, NoComments, CommentHead, VisibleTo, Minutes, Hours, Days, JustNow);
 
 {$SCOPEDENUMS OFF}
 
@@ -55,7 +55,8 @@ const
     (De: 'keine'; En: 'none'),
     (De: 'Kommentare (die letzten %d von %d)'; En: 'Comments (the last %d of %d)'),
     (De: 'keine Kommentare geladen'; En: 'no comments loaded'),
-    (De: '%s, %s:'; En: '%s, %s:'),
+    (De: '%s, %s%s:'; En: '%s, %s%s:'),
+    (De: ' (nur sichtbar für %s)'; En: ' (only visible to %s)'),
     (De: 'vor %d Min.'; En: '%d min ago'),
     (De: 'vor %d Std.'; En: '%d h ago'),
     (De: 'vor %d Tagen'; En: '%d days ago'),
@@ -225,6 +226,7 @@ end;
 function CommentsText(const AIssue: TAtlasCurrentIssue; ANow: TDateTime): string;
 var
   mComment: TAtlasCurrentIssueComment;
+  mVisible: string;
 begin
   if AIssue.CommentCount < 0 then
   begin
@@ -233,8 +235,13 @@ begin
   Result := cLf + cTexts[TCurrentIssueText.CommentsHead].Fmt([Length(AIssue.Comments), AIssue.CommentCount]) + cLf;
   for mComment in AIssue.Comments do
   begin
+    mVisible := '';
+    if mComment.VisibleTo <> '' then
+    begin
+      mVisible := cTexts[TCurrentIssueText.VisibleTo].Fmt([mComment.VisibleTo]);
+    end;
     Result := Result + cIndent + cTexts[TCurrentIssueText.CommentHead].Fmt([mComment.Author,
-      TMcpCurrentIssueText.Ago(mComment.Created, ANow)]) + cLf;
+      TMcpCurrentIssueText.Ago(mComment.Created, ANow), mVisible]) + cLf;
     Result := Result + Indented(cIndent + TrimRight(mComment.Text).Replace(cLf, cLf + cIndent));
   end;
 end;

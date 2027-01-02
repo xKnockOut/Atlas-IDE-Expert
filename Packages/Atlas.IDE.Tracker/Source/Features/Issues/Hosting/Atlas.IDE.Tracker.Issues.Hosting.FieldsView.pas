@@ -197,6 +197,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 const
@@ -281,7 +282,7 @@ begin
   // Der Wert steht in einer Zeile; den vollen zeigt der Tooltip.
   FRow.Text := ARow.Text.Replace(#13#10, ' ').Replace(#10, ' ');
   Caption := FRow.Caption + ': ' + FRow.Text;
-  Hint := FRow.Hint;
+  Hint := TAtlasIssueHintText.Whole(FRow.Hint);
   if FRow.Busy then
   begin
     Hint := TAtlasFieldsBarStrings.Text(TAtlasFieldsBarTextId.Saving);

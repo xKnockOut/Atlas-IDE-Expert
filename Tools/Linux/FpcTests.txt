@@ -2210,6 +2210,8 @@ Atlas.IDE.Tracker.Issues.Internals.IssueLocks.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueChecklists.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueLinkWrites.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueTextLinks.Tests
+Atlas.IDE.Tracker.Issues.Internals.IssueMedia.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiAddresses.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
