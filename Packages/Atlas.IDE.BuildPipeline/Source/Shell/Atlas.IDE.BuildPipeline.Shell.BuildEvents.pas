@@ -29,11 +29,13 @@ uses
   ToolsAPI,
   Atlas.Text.BuildEvents,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Build.Events,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
@@ -134,6 +136,7 @@ var
   mRow: TAtlasBuildEventRow;
   mLine: string;
   mPage: IAtlasBuildEventsPage;
+  mRules: IAtlasBuildEventRules;
 begin
   mProject := GetActiveProject;
   if mProject = nil then
@@ -144,6 +147,8 @@ begin
   end;
   mInput := OptionEvents(mProject);
   mInput.IdeEvents := IdeEvents(mProject, mInput);
+  mRules := TAtlasBuildEventRules.Create(TAtlasIdeHost.RunningSession);
+  mInput.Rule := mRules.RuleOf(mInput.Project, mInput.Events + mInput.IdeEvents);
   mPage := TAtlasBuildEventsPage.Create;
   mRows := mPage.Rows(mInput);
   TAtlasIdeMessages.Add(TAtlasBuildEventsTexts.Headline(mInput, mPage.FindingCount(mRows)));

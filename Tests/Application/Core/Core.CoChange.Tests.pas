@@ -25,6 +25,13 @@ type
     /// <summary>Ist der Partner mitgeändert, gibt es keinen Befund.</summary>
     [Test]
     procedure ChangedPartnerIsQuiet;
+    /// <summary>Ein im Editor geänderter, noch nicht gespeicherter Partner zählt als mitgeändert (#4320).</summary>
+    [Test]
+    procedure UnsavedPartnerIsQuiet;
+    /// <summary>Ist dieselbe Datei geändert und ungespeichert, auch anders geschrieben, gibt es einen Befund, nicht
+    /// zwei (#4320).</summary>
+    [Test]
+    procedure UnsavedAndChangedFileCountsOnce;
     /// <summary>Ohne Regeln und mit co-change-missing = off wird die Versionsverwaltung nicht gefragt.</summary>
     [Test]
     procedure NothingToCheckAsksNoVersionControl;
@@ -86,8 +93,9 @@ begin
   Result.Rules := [mSetting];
 end;
 
-/// <summary>Befunde zu den geänderten Dateien ANames unter Root.</summary>
-function FindingsOf(const ANames: TArray<string>): TArray<TCheckedFile>;
+/// <summary>Befunde zu den geänderten Dateien ANames unter Root und den ungespeicherten AUnsaved (volle
+/// Pfade).</summary>
+function FindingsOf(const ANames: TArray<string>; const AUnsaved: TArray<string> = nil): TArray<TCheckedFile>;
 var
   mStub: TVcsChangesFake;
   mFiles: TArray<string>;
@@ -101,7 +109,7 @@ begin
   mStub := TVcsChangesFake.Create(False);
   try
     mStub.SetChanges(Root, mFiles, nil);
-    Result := TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Error), Root);
+    Result := TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Error), Root, AUnsaved);
   finally
     mStub.Free;
   end;
@@ -115,7 +123,7 @@ var
 begin
   mStub := TVcsChangesFake.Create(False);
   try
-    TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Warning), Root);
+    TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Warning), Root, nil);
     Assert.AreEqual('HEAD', mStub.LoadedRef);
     Assert.IsFalse(mStub.LoadedMergeBase, 'keine Abzweigung');
     Assert.IsFalse(mStub.LoadedDefaultBase);
@@ -132,7 +140,7 @@ var
 begin
   mStub := TVcsChangesFake.Create(True);
   try
-    TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Warning), Root);
+    TCoreCoChange.Uncommitted(mStub, ReadmeSettings(TRuleSeverity.Warning), Root, nil);
     Assert.AreEqual('BASE', mStub.LoadedRef);
     Assert.IsTrue(mStub.LoadedDefaultBase);
   finally
@@ -156,6 +164,23 @@ begin
   Assert.AreEqual(0, Integer(Length(FindingsOf(['README.md', 'README_DE.md']))));
 end;
 
+procedure TCoreCoChangeTests.UnsavedPartnerIsQuiet;
+begin
+  Assert.AreEqual(0, Integer(Length(FindingsOf(['README.md'], [InRoot('README_DE.md')]))), 'Partner ungespeichert');
+  Assert.AreEqual(1, Integer(Length(FindingsOf(nil, [InRoot('README.md')]))), 'nur A im Editor geändert');
+  Assert.AreEqual(0, Integer(Length(FindingsOf(nil, [TPath.Combine(TPath.GetTempPath, 'README.md')]))),
+    'außerhalb des Projekts');
+end;
+
+procedure TCoreCoChangeTests.UnsavedAndChangedFileCountsOnce;
+var
+  mFiles: TArray<TCheckedFile>;
+begin
+  mFiles := FindingsOf(['README.md'], [InRoot('README.md'), InRoot('readme.MD')]);
+  Assert.AreEqual(1, Integer(Length(mFiles)));
+  Assert.AreEqual(1, Integer(Length(mFiles[0].Findings)));
+end;
+
 procedure TCoreCoChangeTests.NothingToCheckAsksNoVersionControl;
 var
   mAccess: TCoreVcsAccess;
@@ -164,10 +189,10 @@ var
 begin
   // Der leere Zugang ließe jede Frage an die Versionsverwaltung scheitern.
   mAccess := Default(TCoreVcsAccess);
-  Assert.IsTrue(TCoreCoChange.Run(mAccess, TServerSettings.Default, Root, mFiles, mError), 'ohne Regeln');
+  Assert.IsTrue(TCoreCoChange.Run(mAccess, TServerSettings.Default, Root, nil, mFiles, mError), 'ohne Regeln');
   Assert.AreEqual('', mError);
   Assert.AreEqual(0, Integer(Length(mFiles)));
-  Assert.IsTrue(TCoreCoChange.Run(mAccess, ReadmeSettings(TRuleSeverity.Off), Root, mFiles, mError), 'Regel aus');
+  Assert.IsTrue(TCoreCoChange.Run(mAccess, ReadmeSettings(TRuleSeverity.Off), Root, nil, mFiles, mError), 'Regel aus');
   Assert.AreEqual('', mError);
 end;
 
@@ -181,7 +206,7 @@ begin
   mAccess := Default(TCoreVcsAccess);
   mSettings := ReadmeSettings(TRuleSeverity.Warning);
   mSettings.VcsProvider := 'off';
-  Assert.IsFalse(TCoreCoChange.Run(mAccess, mSettings, Root, mFiles, mError));
+  Assert.IsFalse(TCoreCoChange.Run(mAccess, mSettings, Root, nil, mFiles, mError));
   Assert.AreNotEqual('', mError);
   Assert.AreEqual(0, Integer(Length(mFiles)));
 end;

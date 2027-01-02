@@ -63,6 +63,9 @@ type
     FTicket: TAtlasGateOverrideTicket;
     /// <summary>Prüfung der Begleitänderungen (#3921), im Besitz; nil = keine.</summary>
     FCoChange: TAtlasGateCoChange;
+    /// <summary>Läuft ein Gruppenlauf, und wie viele ms gingen darin schon an die Begleitänderungen (#4320)?</summary>
+    FInGroup: Boolean;
+    FCoChangeSpent: Int64;
     /// <summary>Jetzt in Millisekunden nach der Uhr des Teilnehmers (in Tests ersetzbar).</summary>
     function Now_: Int64;
     /// <summary>Index des vorgemerkten Stands zum Projekt AFileName; -1 ohne.</summary>
@@ -75,8 +78,8 @@ type
     /// TimedOut.</summary>
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
-    /// <summary>Fehlende Begleitänderungen in der Restzeit des Zeitlimits dazunehmen (#3921); nach überschrittenem
-    /// Zeitlimit nicht.</summary>
+    /// <summary>Fehlende Begleitänderungen dazunehmen (#3921), mit dem, was von ihrem eigenen Zeitlimit für diesen Lauf
+    /// übrig ist, mindestens der Restzeit der Prüfung (#4320); nach überschrittenem Zeitlimit nicht.</summary>
     procedure RunCoChange(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       var ARun: TGateRun);
     function BlockOutcome(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
@@ -93,6 +96,10 @@ type
     constructor Create(const ASettings: TAtlasGateConfigFunc; const AUnits: TAtlasGateUnitsFunc;
       const ACheck: TAtlasGateCheckFunc; const AReport: TAtlasGateReportFunc; const AClock: TAtlasClockFunc);
     destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure GroupStarted(AKind: TAtlasCompileKind); override;
+    /// <inheritdoc/>
+    procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64); override;
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; override;
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
@@ -141,6 +148,17 @@ begin
   FPending.Free;
   FRemembered.Free;
   inherited;
+end;
+
+procedure TAtlasBuildGateParticipant.GroupStarted(AKind: TAtlasCompileKind);
+begin
+  FInGroup := True;
+  FCoChangeSpent := 0;
+end;
+
+procedure TAtlasBuildGateParticipant.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
+begin
+  FInGroup := False;
 end;
 
 procedure TAtlasBuildGateParticipant.UseCoChange(const AQuery: TAtlasGateCoChangeFunc;
@@ -397,12 +415,22 @@ end;
 
 procedure TAtlasBuildGateParticipant.RunCoChange(const AProject: TAtlasCompileProject;
   const ASettings: TAtlasGateSettings; var ARun: TGateRun);
+var
+  mStarted: Int64;
 begin
-  if (FCoChange <> nil) and ASettings.CoChange and not ARun.TimedOut then
+  if (FCoChange = nil) or not ASettings.CoChange or ARun.TimedOut then
   begin
-    ARun.Findings := ARun.Findings + FCoChange.Check(AProject,
-      Integer(ASettings.TimeoutMs - (Now_ - ARun.StartedAt)), ARun.CoChange);
+    Exit;
   end;
+  if not FInGroup then
+  begin
+    FCoChangeSpent := 0;
+  end;
+  mStarted := Now_;
+  ARun.Findings := ARun.Findings + FCoChange.Check(AProject,
+    Integer(ASettings.TimeoutMs - (mStarted - ARun.StartedAt)),
+    Integer(TAtlasBuildGateCheck.cCoChangeTimeoutMs - FCoChangeSpent), ARun.CoChange);
+  Inc(FCoChangeSpent, Now_ - mStarted);
 end;
 
 /// <summary>Ausgang bei block: Eine Erlaubnis lässt den Build durch (#2639); sonst bricht er ab. Ohne

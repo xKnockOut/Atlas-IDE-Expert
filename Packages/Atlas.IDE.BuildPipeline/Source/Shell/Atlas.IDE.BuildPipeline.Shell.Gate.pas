@@ -4,7 +4,7 @@
 /// (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Gate), dem Hosting (….Pipeline.Hosting.Gate) und der Abfrage der
 /// Begleitänderungen (….Pipeline.Providers.CoChangeServer) zusammen und reicht hinein, was nur Base kennt: laufende
 /// Sitzung, Projekte der IDE, Einstellungen. Fehlende Begleitänderungen (#3921) fragt dieselbe Prüfung über denselben
-/// Server mit der Restzeit ihres Zeitlimits ab. An- und abgemeldet wird der Teilnehmer in
+/// Server ab und nennt ihm die ungespeicherten Dateien der IDE (#4320). An- und abgemeldet wird der Teilnehmer in
 /// Atlas.IDE.BuildPipeline.Shell.Checks. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Gate;
 
@@ -32,6 +32,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.Base.Core.Host,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Plan,
@@ -144,7 +145,7 @@ begin
   Result :=
     function(const AProject: TAtlasCompileProject; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean
     begin
-      Result := mServer.Query(AProject.FileName, ATimeoutMs, AAnswer);
+      Result := mServer.Query(AProject.FileName, TAtlasDirtyExport.ModifiedFiles, ATimeoutMs, AAnswer);
     end;
 end;
 

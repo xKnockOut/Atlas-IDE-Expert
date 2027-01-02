@@ -150,6 +150,7 @@
         <DCCReference Include="Source\Features\Pipeline\Internals\Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.pas"/>
         <DCCReference Include="Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer.pas"/>
         <DCCReference Include="Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.pas"/>
+        <DCCReference Include="Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules.pas"/>
         <DCCReference Include="Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.pas"/>
         <DCCReference Include="Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery.pas"/>
         <DCCReference Include="Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas"/>

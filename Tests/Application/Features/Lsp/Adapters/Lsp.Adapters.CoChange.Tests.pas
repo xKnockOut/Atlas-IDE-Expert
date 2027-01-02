@@ -27,6 +27,13 @@ type
     /// <summary>Ohne Arbeitskopie: leere Liste und der Grund.</summary>
     [Test]
     procedure ReasonInsteadOfFindings;
+    /// <summary>Ungespeicherte Dateien ("unsaved", #4320) gehen an den Dienst; ohne das Feld (älteres Plugin) keine.
+    /// </summary>
+    [Test]
+    procedure UnsavedFilesReachTheService;
+    /// <summary>Ob das Projekt Regeln hat, steht in der Antwort (#4320).</summary>
+    [Test]
+    procedure AnswerSaysWhetherRulesExist;
     /// <summary>Ohne Projektdatei fragt der Befehl nichts.</summary>
     [Test]
     procedure MissingProjectIsAnError;
@@ -100,15 +107,15 @@ var
   mCommand: TLspCoChange;
 begin
   mCommand := TLspCoChange.Create(
-    function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string): Boolean
+    function(const AProjectFile: string; const AUnsaved: TArray<string>): TLspCoChangeAnswer
     begin
-      FAsked := FAsked + AProjectFile + ';';
-      AReason := AError;
-      Result := AReason = '';
-      AFiles := nil;
-      if Result then
+      FAsked := FAsked + AProjectFile + ';' + string.Join('|', AUnsaved);
+      Result := Default(TLspCoChangeAnswer);
+      Result.HasRules := True;
+      Result.Reason := AError;
+      if AError = '' then
       begin
-        AFiles := ReadmeFinding;
+        Result.Files := ReadmeFinding;
       end;
     end);
   try
@@ -134,8 +141,31 @@ end;
 
 procedure TLspCoChangeTests.ReasonInsteadOfFindings;
 begin
-  Assert.AreEqual('{"files":[],"note":"keine Arbeitskopie"}',
+  Assert.AreEqual('{"files":[],"rules":true,"note":"keine Arbeitskopie"}',
     Run('[{"project":"C:\\P\\Kasse.dproj"}]', 'keine Arbeitskopie'));
+end;
+
+procedure TLspCoChangeTests.UnsavedFilesReachTheService;
+begin
+  Run('[{"project":"K.dproj","unsaved":["C:\\P\\A.pas","C:\\P\\B.md"]}]', '');
+  Assert.AreEqual('K.dproj;C:\P\A.pas|C:\P\B.md', FAsked);
+end;
+
+procedure TLspCoChangeTests.AnswerSaysWhetherRulesExist;
+var
+  mCommand: TLspCoChange;
+begin
+  Assert.Contains(Run('[{"project":"K.dproj"}]', ''), '"rules":true');
+  mCommand := TLspCoChange.Create(
+    function(const AProjectFile: string; const AUnsaved: TArray<string>): TLspCoChangeAnswer
+    begin
+      Result := Default(TLspCoChangeAnswer);
+    end);
+  try
+    Assert.AreEqual('{"files":[]}', Execute(mCommand, '[{"project":"K.dproj"}]'), 'ohne Regeln');
+  finally
+    mCommand.Free;
+  end;
 end;
 
 procedure TLspCoChangeTests.MissingProjectIsAnError;
@@ -162,7 +192,7 @@ var
   mCommand: TLspCoChange;
 begin
   mCommand := TLspCoChange.Create(
-    function(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string): Boolean
+    function(const AProjectFile: string; const AUnsaved: TArray<string>): TLspCoChangeAnswer
     begin
       raise EInvalidOpException.Create('Dienst kaputt');
     end);

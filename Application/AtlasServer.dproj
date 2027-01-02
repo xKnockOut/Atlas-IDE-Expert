@@ -1181,6 +1181,7 @@
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.LoadedLibraries.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.VersionCompare.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.CoChange.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.RuleOptions.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.MeaningSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.OutputSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Architecture.pas"/>
