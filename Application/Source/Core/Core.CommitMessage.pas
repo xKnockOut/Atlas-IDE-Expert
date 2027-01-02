@@ -181,7 +181,7 @@ begin
     // Wie die Tests beim Speichern (#1775): gegenüber dem letzten Commit, nicht Übertragenes und neue Dateien
     // eingeschlossen; die geänderten Zeilen bestimmen die Aufrufer aus beiden Ständen.
     mBase := Result.WorkingRef;
-    Result.Load(mBase, mBase <> TGitChanges.cEmptyTree, True, True, False);
+    Result.Load(mBase, not TGitChanges.IsEmptyTree(mBase), True, True, False);
   except
     Result.Free;
     raise;
