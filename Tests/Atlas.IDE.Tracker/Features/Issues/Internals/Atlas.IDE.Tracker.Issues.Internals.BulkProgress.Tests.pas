@@ -96,7 +96,7 @@ end;
 procedure TAtlasBulkProgressTests.ResultsCount;
 begin
   FProgress.Next;
-  FProgress.Take(0, TAtlasBulkItem.Unsent('A-1', TAtlasTrackerWriteResult.Ok));
+  FProgress.Take(0, TAtlasBulkItem.Sent('A-1', TAtlasTrackerWriteResult.Ok));
   FProgress.Next;
   Assert.AreEqual('A-1=1,A-2=3,A-3=0', Outcomes);
 end;
@@ -104,7 +104,7 @@ end;
 procedure TAtlasBulkProgressTests.HaltStopsTheNext;
 begin
   FProgress.Next;
-  FProgress.Take(0, TAtlasBulkItem.Unsent('A-1', TAtlasTrackerWriteResult.Ok));
+  FProgress.Take(0, TAtlasBulkItem.Sent('A-1', TAtlasTrackerWriteResult.Ok));
   FProgress.Halt;
   Assert.IsFalse(FProgress.Next);
   Assert.AreEqual('A-1=1,A-2=0,A-3=0', Outcomes);
