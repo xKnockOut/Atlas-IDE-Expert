@@ -109,6 +109,8 @@ type
     FView: IAtlasIssueView;
     /// <summary>Meldung des Inhalts aus Prepare; nil ohne und nach dem ersten Zeigen.</summary>
     FOnView: TProc<IAtlasIssueView>;
+    /// <summary>Geschlossen, der Inhalt besteht weiter.</summary>
+    FClosed: Boolean;
   public
     /// <summary>Fenster mit dem Inhalt AView.</summary>
     constructor Create(const AView: IAtlasIssueView);
@@ -120,6 +122,10 @@ type
     function Show: IAtlasIssueView;
     /// <inheritdoc/>
     function Existing: IAtlasIssueView;
+    /// <inheritdoc/>
+    function IsOpen: Boolean;
+    /// <summary>Wie das Schließen durch den Benutzer: Der Inhalt bleibt.</summary>
+    property Closed: Boolean read FClosed write FClosed;
   end;
 
 /// <summary>Öffnet das Fenster „Atlas-Issue“ mit dem Inhalt AView; TTrackerTestEnvironment.Use mit leeren
@@ -354,6 +360,11 @@ end;
 function TFakeIssueWindow.Existing: IAtlasIssueView;
 begin
   Result := FView;
+end;
+
+function TFakeIssueWindow.IsOpen: Boolean;
+begin
+  Result := (FView <> nil) and not FClosed;
 end;
 
 end.

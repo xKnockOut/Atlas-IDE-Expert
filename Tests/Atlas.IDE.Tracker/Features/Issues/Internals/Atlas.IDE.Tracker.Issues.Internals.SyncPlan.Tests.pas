@@ -27,6 +27,10 @@ type
     procedure EndValuesWithoutFieldsOrTime;
     [Test]
     procedure ReviewValuesWithoutUsers;
+    /// <summary>Steht der Zustand im GitHub-Projekt, stehen dessen Optionen zur Wahl, geschrieben wird dort; ohne
+    /// lesbares Projekt und sonst die Labels (#4334).</summary>
+    [Test]
+    procedure StatesComeFromWhereTheyAreWritten;
     [Test]
     procedure StartNoteFailedSyncedAndBlocked;
     [Test]
@@ -96,6 +100,8 @@ type
   public
     Calls: TArray<string>;
     RulesFail: Boolean;
+    /// <summary>Das GitHub-Projekt hat keine Optionen (fehlt oder ist nicht lesbar).</summary>
+    NoProject: Boolean;
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -130,6 +136,10 @@ function TFakeIssueAccess.Values(const ATarget: TAtlasTrackerTarget; const ATran
 begin
   Calls := Calls + ['values ' + IntToStr(Ord(AKind)) + ' ' + AField];
   AValues := TArray<string>.Create('v' + IntToStr(Ord(AKind)));
+  if NoProject and (AKind = TAtlasTrackerValueKind.ProjectStates) then
+  begin
+    AValues := nil;
+  end;
   Result := TAtlasTrackerWriteResult.Ok;
 end;
 
@@ -326,6 +336,36 @@ begin
   Assert.AreEqual('Open', mValues.Rules.Current);
   Assert.AreEqual('values ' + IntToStr(Ord(TAtlasTrackerValueKind.States)) + ' State|rules ATL-7 State',
     string.Join('|', mAccess.Calls));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.StatesComeFromWhereTheyAreWritten;
+var
+  mAccess: TFakeIssueAccess;
+  mCall: TAtlasTrackerIssueCall;
+  mOptions: TAtlasTrackerSyncOptions;
+  mStates: TArray<string>;
+  mAsLabel: Boolean;
+begin
+  mAccess := TFakeIssueAccess.Create;
+  mCall := Default(TAtlasTrackerIssueCall);
+  mCall.Writer := mAccess;
+  mCall.Target := GitHubTarget;
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', '').WithGitHub(
+    TAtlasTrackerSyncOptions.cStateTargetProject, ' beispiel/3 ', False);
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.AreEqual('v5', string.Join(' ', mStates), 'Optionen des Projekts');
+  Assert.IsFalse(mAsLabel);
+  Assert.AreEqual('values 5 beispiel/3', string.Join('|', mAccess.Calls));
+  mAccess.NoProject := True;
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.AreEqual('v0', string.Join(' ', mStates), 'ohne Projekt die Labels');
+  Assert.IsTrue(mAsLabel);
+  mAccess.Calls := nil;
+  mCall.Target := YouTrackTarget;
+  mCall.Field := 'State';
+  Assert.IsTrue(TAtlasTrackerSyncPlan.ReadStates(mCall, mOptions, mStates, mAsLabel));
+  Assert.IsFalse(mAsLabel);
+  Assert.AreEqual('values 0 State', string.Join('|', mAccess.Calls), 'YouTrack kennt kein Projekt');
 end;
 
 procedure TAtlasTrackerSyncPlanTests.StartNoteFailedSyncedAndBlocked;

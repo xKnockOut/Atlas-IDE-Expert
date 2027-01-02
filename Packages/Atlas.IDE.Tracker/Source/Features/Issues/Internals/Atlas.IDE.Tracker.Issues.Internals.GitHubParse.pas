@@ -938,6 +938,26 @@ begin
   AUntouched := AUntouched and (ComparedText(ABefore) = ComparedText(AAfter));
 end;
 
+/// <summary>Schickte ASent einen Zustand (offen, geschlossen), den die Antwort AAnswer zeigt?</summary>
+function StateTaken(ASent: TJSONObject; const AAnswer: string): Boolean;
+var
+  mSent: string;
+  mValue: TJSONValue;
+begin
+  Result := False;
+  mSent := TJsonRead.Text(ASent, 'state');
+  if mSent = '' then
+  begin
+    Exit;
+  end;
+  mValue := TJSONObject.ParseJSONValue(AAnswer);
+  try
+    Result := (mValue is TJSONObject) and SameText(TJsonRead.Text(TJSONObject(mValue), 'state'), mSent);
+  finally
+    mValue.Free;
+  end;
+end;
+
 class function TAtlasGitHubParse.AssignmentTaken(const ASent: string; const ALabels, AAssignees: TArray<string>;
   const AAnswer: TAtlasCiResponse): TAtlasTrackerWriteResult;
 var
@@ -955,6 +975,7 @@ begin
     mUntouched := True;
     mTaken := ListTaken(TJSONObject(mSent), 'labels', ALabels, mLabels, mUntouched);
     mTaken := ListTaken(TJSONObject(mSent), 'assignees', AAssignees, mAssignees, mUntouched) and mTaken;
+    mUntouched := mUntouched and not StateTaken(TJSONObject(mSent), AAnswer.Text);
     if mTaken then
     begin
       Result := TAtlasTrackerWriteResult.Ok;

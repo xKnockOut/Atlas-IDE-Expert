@@ -6,3 +6,4 @@
 - Feldleiste: Tooltips mit „|“ werden nicht mehr abgeschnitten
 - Verlauf: Während Atlas für „nur Felder“ in älteren Einträgen sucht, bleibt der Filter bedienbar
 - Reaktionen: Der Tooltip nennt nach dem Zurücknehmen nicht mehr den eigenen Namen und beim Hinzufügen nicht zusätzlich den Anmeldenamen
+- Issue-Fenster: Bilder, die nicht geladen werden können, fragt Atlas erst bei „Aktualisieren“ erneut ab

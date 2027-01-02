@@ -31,8 +31,8 @@ type
   TAtlasFinishProgress = (Done, Running, Missed);
   /// <summary>Texte der Prüfung.</summary>
   TAtlasFinishText = (Caption, ChecklistTitle, ChecklistNone, ChecklistDone, ChecklistOpen, TestsTitle, TestsNone,
-    TestsCount, TestsAll, TestsOutdated, TestsOutside, FindingsTitle, FindingsNone, FindingsCount, OnlyUncommitted,
-    OtherCopies, Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking,
+    TestsCount, TestsAll, TestsOutdated, TestsOutside, FindingsTitle, FindingsNone, FindingsCount, FindingsIncludes,
+    OnlyUncommitted, OtherCopies, Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking,
     GuessCount, GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
 {$SCOPEDENUMS OFF}
 
@@ -96,6 +96,8 @@ type
     Progress: TAtlasFinishProgress;
     /// <summary>Die neuen Befunde, nach Datei und Zeile.</summary>
     Items: TArray<TAtlasFinishFinding>;
+    /// <summary>Zahl der geänderten Include-Dateien; für sie gibt es keine Befunde.</summary>
+    Includes: Integer;
     /// <summary>Geprüfte Befunde AItems.</summary>
     class function Create(const AItems: TArray<TAtlasFinishFinding>): TAtlasFinishFindings; static;
     /// <summary>Noch kein Ergebnis: AProgress Running oder Missed.</summary>
@@ -225,6 +227,7 @@ const
     (De: 'Atlas-Befunde in geänderten Zeilen'; En: 'Atlas findings in changed lines'),
     (De: 'keine neuen'; En: 'none new'),
     (De: '%d neu'; En: '%d new'),
+    (De: 'Include-Dateien nicht geprüft: %d'; En: 'include files not checked: %d'),
     (De: 'nur nicht Übertragenes'; En: 'uncommitted changes only'),
     (De: 'weitere Arbeitskopien nicht geprüft: %s'; En: 'other working copies not checked: %s'),
     (De: 'Dateien nicht gespeichert: %d'; En: 'files not saved: %d'),
@@ -558,6 +561,14 @@ begin
   if AFindings.Progress = TAtlasFinishProgress.Missed then
   begin
     Result.Brief := Result.Brief + cSeparator + Text(TAtlasFinishText.Partly);
+  end;
+  if AFindings.Includes > 0 then
+  begin
+    Result.Brief := Format(Text(TAtlasFinishText.FindingsIncludes), [AFindings.Includes]) + cSeparator + Result.Brief;
+    if Result.State = TAtlasFinishState.Ok then
+    begin
+      Result.State := TAtlasFinishState.NotChecked;
+    end;
   end;
   SetLength(Result.Lines, Length(AFindings.Items));
   for mIndex := 0 to High(AFindings.Items) do

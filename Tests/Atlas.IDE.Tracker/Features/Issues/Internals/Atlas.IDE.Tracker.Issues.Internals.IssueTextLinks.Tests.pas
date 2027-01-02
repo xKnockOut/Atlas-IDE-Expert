@@ -78,6 +78,10 @@ type
     /// nicht mehr (#4307).</summary>
     [Test]
     procedure HiddenWindowIsCaughtUp;
+    /// <summary>Wurde das Fenster verborgen, während das Issue selbst noch lud, fragt das erneute Zeigen die Zustände zum
+    /// Stand aus dem Zwischenspeicher ab (#4307).</summary>
+    [Test]
+    procedure HiddenBeforeTheFirstLoadIsCaughtUp;
     /// <summary>Klick auf einen Link im Text: Vorschau mit Token, sonst Browser; fremde Adressen selbst; nichts ohne
     /// passenden Tracker und nach dem Abmelden.</summary>
     [Test]
@@ -354,6 +358,28 @@ begin
   FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
   Settle;
   Assert.IsFalse(Asked(cOther + '/issues/42'), 'anderes Issue');
+end;
+
+procedure TAtlasIdeIssueTextLinksTests.HiddenBeforeTheFirstLoadIsCaughtUp;
+begin
+  FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/42'), 'das Issue lädt noch');
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #42.', ''));
+  Settle;
+  Assert.IsTrue(Asked('beispiel/atlas/issues/42'), 'nachgeholt');
+  Assert.AreEqual(1, FRebuilds);
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #43.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/43'), 'nur einmal');
+  FLinks.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, '#812'));
+  Load('', '');
+  FLinks.Cancel;
+  FLinks.CatchUp(DetailsWith('Siehe #43.', ''));
+  Settle;
+  Assert.IsFalse(Asked('beispiel/atlas/issues/43'), 'geladen war schon');
 end;
 
 procedure TAtlasIdeIssueTextLinksTests.OpensPreviewPageOrNothing;

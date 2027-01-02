@@ -33,6 +33,8 @@ type
     FView: TFakeIssueView;
     /// <summary>Hält FView.</summary>
     FViewRef: IAtlasIssueView;
+    /// <summary>Das Fenster; der Kontext hält es.</summary>
+    FWindow: TFakeIssueWindow;
     FShown: TArray<TAtlasChecklistTestsShown>;
     FSettings: TAtlasSettingsSource;
     FLanguage: TAtlasLanguage;
@@ -65,6 +67,10 @@ type
     /// lädt vorher ein Issue, nicht.</summary>
     [Test]
     procedure RefusedAutoCheckIsMadeUp;
+    /// <summary>Ist das Fenster geschlossen, hakt ein Testlauf am zuletzt gezeigten Issue nichts ab; niemand sähe es
+    /// (#4307).</summary>
+    [Test]
+    procedure ClosedWindowChecksNothing;
     /// <summary>Die Hinweise beim Beenden kommen aus dem zuletzt geladenen Stand.</summary>
     [Test]
     procedure EndNotesUseTheCachedIssue;
@@ -298,7 +304,8 @@ begin
   FView := TFakeView.Create(Self);
   FViewRef := FView;
   mWindows := Default(TAtlasTrackerWindows);
-  mWindows.Issue := TFakeIssueWindow.Create(FViewRef);
+  FWindow := TFakeIssueWindow.Create(FViewRef);
+  mWindows.Issue := FWindow;
   TTrackerTestEnvironment.Use(mWindows);
   FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
@@ -318,6 +325,7 @@ begin
   FCatalog := nil;
   FLinks := nil;
   FShown := nil;
+  FWindow := nil;
   FView := nil;
   FViewRef := nil;
 end;
@@ -392,6 +400,18 @@ begin
   ShowIssue('#813');
   FChecklists.OnWriteEnded(True);
   Assert.AreEqual(1, Integer(Length(FView.Notices)), 'anderes Issue');
+end;
+
+procedure TAtlasIdeIssueTestsTests.ClosedWindowChecksNothing;
+begin
+  ShowIssue('#812');
+  FWindow.Closed := True;
+  FTests.TestsFinished;
+  // Ohne Transport endet jedes Schreiben sofort als Ablehnung des Trackers: Der Hinweis hieße, es kam an.
+  Assert.AreEqual(0, Integer(Length(FView.Notices)), 'geschlossen');
+  FWindow.Closed := False;
+  FTests.TestsFinished;
+  Assert.AreEqual(1, Integer(Length(FView.Notices)), 'offen');
 end;
 
 procedure TAtlasIdeIssueTestsTests.EndNotesUseTheCachedIssue;

@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.StatusState,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Internals.TimeTracking,
@@ -71,6 +72,8 @@ type
     Succeeded: Boolean;
     Rules: TAtlasTrackerStateRules;
     States: TArray<string>;
+    /// <summary>Das GitHub-Projekt war nicht lesbar: States sind Labels, und so wird auch geschrieben.</summary>
+    AsLabel: Boolean;
   end;
 
   TAtlasIdeIssueState = class
@@ -110,6 +113,8 @@ type
     procedure Clicked(const APoint: TPoint);
     /// <summary>Menü an APoint zeigen (Übergänge, Kommentar, Beenden).</summary>
     procedure ShowMenu(const APoint: TPoint);
+    /// <summary>Einstellungen zum Schreiben nach ATarget; der Zustand geht dorthin, woher die Einträge kommen.</summary>
+    function WriteOptions(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
     /// <summary>Was am Issue mangels Recht gesperrt ist (#2437).</summary>
     function Locks: TAtlasIssueStateLocks;
     /// <summary>Menüeinträge der Übergänge bzw. Hinweis; was gesperrt ist, grau mit Grund (Locks).</summary>
@@ -154,6 +159,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Internals.SyncPlan,
   Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
@@ -254,13 +260,19 @@ begin
   Result := (AProvider <> nil) and (FSync <> nil) and FSync.Enabled(AProvider, ATarget);
 end;
 
+function TAtlasIdeIssueState.WriteOptions(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
+begin
+  Result := TAtlasIdeTrackerSync.Options(ATarget);
+  Result.GitHub.ToProject := Result.GitHub.ToProject and not FRead.AsLabel;
+end;
+
 function TAtlasIdeIssueState.Locks: TAtlasIssueStateLocks;
 var
   mTarget: TAtlasTrackerTarget;
 begin
   mTarget := TAtlasTrackerTarget.Create(FIssue.Provider, FIssue.Url, FIssue.Project, '');
   Result := TAtlasIssueStateLocks.Create(FHooks.Rights, TAtlasTrackerRightAsk.ForIssue(mTarget, FIssue.Key, FAuthor),
-    TAtlasIdeTrackerSync.Options(mTarget));
+    WriteOptions(mTarget));
 end;
 
 procedure TAtlasIdeIssueState.Readed(const ARead: TAtlasIssueStateRead);
@@ -325,26 +337,29 @@ begin
   end;
 end;
 
-/// <summary>Im Hintergrund: Regeln und Werte des Zustandsfeldes von AKey; ohne Regeln (GitHub) nur die Werte.
+/// <summary>Im Hintergrund: Regeln und Werte des Zustandsfeldes nach AOptions; ohne Regeln (GitHub) nur die Werte.
 /// </summary>
 procedure ReadState(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-  const ATransport: IAtlasCiTransport; const AField: string; var ARead: TAtlasIssueStateRead);
+  const ATransport: IAtlasCiTransport; const AOptions: TAtlasTrackerSyncOptions; var ARead: TAtlasIssueStateRead);
 var
-  mRules: IAtlasTrackerStateRules;
-  mWriter: IAtlasTrackerWriter;
+  mCall: TAtlasTrackerIssueCall;
 begin
-  mWriter := TAtlasIdeTrackerSync.WriterOf(AProvider);
-  mRules := TAtlasIdeTrackerSync.RulesOf(AProvider);
-  if (ATransport = nil) or (mWriter = nil) then
+  mCall := Default(TAtlasTrackerIssueCall);
+  mCall.Writer := TAtlasIdeTrackerSync.WriterOf(AProvider);
+  mCall.Rules := TAtlasIdeTrackerSync.RulesOf(AProvider);
+  mCall.Target := ATarget;
+  mCall.Transport := ATransport;
+  mCall.Key := ARead.Key;
+  mCall.Field := AOptions.StateField;
+  if (ATransport = nil) or (mCall.Writer = nil) then
   begin
     Exit;
   end;
-  ARead.Succeeded := mWriter.Values(ATarget, ATransport, TAtlasTrackerValueKind.States, AField,
-    TAtlasTrackerWorkflow.cWriteTimeoutMs, ARead.States).Succeeded;
-  if mRules <> nil then
+  ARead.Succeeded := TAtlasTrackerSyncPlan.ReadStates(mCall, AOptions, ARead.States, ARead.AsLabel);
+  if mCall.Rules <> nil then
   begin
-    ARead.Succeeded := mRules.StateRules(ATarget, ATransport, ARead.Key, AField, TAtlasTrackerWorkflow.cWriteTimeoutMs,
-      ARead.Rules).Succeeded;
+    ARead.Succeeded := mCall.Rules.StateRules(ATarget, ATransport, mCall.Key, mCall.Field,
+      TAtlasTrackerWorkflow.cWriteTimeoutMs, ARead.Rules).Succeeded;
   end;
 end;
 
@@ -354,7 +369,7 @@ var
   mProvider: IAtlasTrackerProvider;
   mTarget: TAtlasTrackerTarget;
   mTransports: TAtlasTrackerTransportHook;
-  mField: string;
+  mOptions: TAtlasTrackerSyncOptions;
   mRead: TAtlasIssueStateRead;
   mDone: TProc;
 begin
@@ -374,12 +389,12 @@ begin
   end;
   // Rechte gleich mit anfragen: Bis das Menü erscheint, sind sie meist da.
   Locks;
-  mField := TAtlasIdeTrackerSync.Options(mTarget).StateField;
+  mOptions := TAtlasIdeTrackerSync.Options(mTarget);
   if not FWorker.Run(
     procedure
     begin
       try
-        ReadState(mProvider, mTarget, mTransports(mProvider, mTarget), mField, mRead);
+        ReadState(mProvider, mTarget, mTransports(mProvider, mTarget), mOptions, mRead);
       except
         on E: Exception do
         begin
@@ -420,7 +435,7 @@ begin
     Refused(mReason);
     Exit;
   end;
-  mChange := TAtlasIssueStatus.Change(AEntry, TAtlasIdeTrackerSync.Options(mTarget), FRead.Rules.FieldId, AComment);
+  mChange := TAtlasIssueStatus.Change(AEntry, WriteOptions(mTarget), FRead.Rules.FieldId, AComment);
   if not mChange.HasWork then
   begin
     Exit;

@@ -95,6 +95,10 @@ type
     /// geschrieben (#4334).</summary>
     [Test]
     procedure GitHubSilentlyIgnoredIsNoSuccess;
+    /// <summary>Hat GitHub den Zustand übernommen und nur Labels und Zuständige übergangen, fehlt kein Recht zum
+    /// Schreiben: unvollständig statt 403.</summary>
+    [Test]
+    procedure GitHubTakenStateIsNoMissingRight;
   end;
 
 implementation
@@ -114,6 +118,7 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
@@ -981,6 +986,25 @@ begin
   Assert.AreEqual('Duplikat von #418.', JsonText(mTransport.Bodies[2], 'body'));
   mTransport.Calls := nil;
   mTransport.Bodies := nil;
+end;
+
+procedure TAtlasTrackerWriterTests.GitHubTakenStateIsNoMissingRight;
+var
+  mAnswer: TAtlasCiResponse;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mAnswer := Default(TAtlasCiResponse);
+  mAnswer.Status := 200;
+  mAnswer.Text := '{"state":"closed","labels":[{"name":"bug"}],"assignees":[]}';
+  mResult := TAtlasGitHubParse.AssignmentTaken('{"labels":["bug","fertig"],"state":"closed"}',
+    TArray<string>.Create('bug'), nil, mAnswer);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mResult.Error, 'geschlossen, Label fehlt');
+  mResult := TAtlasGitHubParse.AssignmentTaken('{"labels":["bug","fertig"],"state":"open"}',
+    TArray<string>.Create('bug'), nil, mAnswer);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mResult.Error, 'nichts übernommen');
+  mResult := TAtlasGitHubParse.AssignmentTaken('{"labels":["bug"],"state":"closed"}',
+    TArray<string>.Create('bug'), nil, mAnswer);
+  Assert.IsTrue(mResult.Succeeded, 'alles übernommen');
 end;
 
 procedure TAtlasTrackerWriterTests.GitHubSilentlyIgnoredIsNoSuccess;

@@ -32,6 +32,10 @@ type
     FScope: TAtlasIssueTextScope;
     /// <summary>issues.preview.issueLinks beim letzten Select.</summary>
     FEnabled: Boolean;
+    /// <summary>Seit Select kam noch kein Load: Das Issue selbst lädt noch.</summary>
+    FAwaited: Boolean;
+    /// <summary>Cancel traf, solange das Issue selbst noch lud; CatchUp fragt die Zustände ab.</summary>
+    FMissed: Boolean;
     /// <summary>Kennungen in Beschreibung und Kommentaren von ADetails.</summary>
     function LinksOf(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueTextLink>;
   public
@@ -47,8 +51,8 @@ type
     function Linked(const ASegments: TArray<TAtlasMarkdownSegment>): TArray<TAtlasMarkdownSegment>;
     /// <summary>Fehlende Zustände zu Beschreibung und Kommentaren von ADetails im Hintergrund nachladen.</summary>
     procedure Load(const ADetails: TAtlasTrackerDetails);
-    /// <summary>Fenster wieder zu sehen: das mit Cancel abgebrochene Nachladen zu ADetails nachholen; sonst nichts.
-    /// </summary>
+    /// <summary>Fenster wieder zu sehen: das mit Cancel abgebrochene Nachladen zu ADetails nachholen, auch wenn Cancel
+    /// schon das Laden des Issues traf; sonst nichts.</summary>
     procedure CatchUp(const ADetails: TAtlasTrackerDetails);
     /// <summary>Tracker und Kennung zum Ziel AUrl eines Links; False bei anderen Adressen.</summary>
     function Resolve(const AUrl: string; out ALink: TAtlasIssueTextLink): Boolean;
@@ -113,6 +117,8 @@ var
   mTargets: TArray<TAtlasTrackerTarget>;
 begin
   FStates.Reset;
+  FAwaited := True;
+  FMissed := False;
   FEnabled := TAtlasTrackerIssuesSettings.Current.IssuesPreviewIssueLinks;
   mTargets := nil;
   if FEnabled and Assigned(FTargets) then
@@ -151,6 +157,8 @@ end;
 
 procedure TAtlasIdeIssueTextLinks.Load(const ADetails: TAtlasTrackerDetails);
 begin
+  FAwaited := False;
+  FMissed := False;
   if FEnabled then
   begin
     FStates.Load(LinksOf(ADetails));
@@ -159,7 +167,11 @@ end;
 
 procedure TAtlasIdeIssueTextLinks.CatchUp(const ADetails: TAtlasTrackerDetails);
 begin
-  if FStates.Missed then
+  if FMissed then
+  begin
+    Load(ADetails);
+  end
+  else if FStates.Missed then
   begin
     FStates.CatchUp(LinksOf(ADetails));
   end;
@@ -203,6 +215,7 @@ end;
 
 procedure TAtlasIdeIssueTextLinks.Cancel;
 begin
+  FMissed := FMissed or FAwaited;
   FStates.Cancel;
 end;
 
