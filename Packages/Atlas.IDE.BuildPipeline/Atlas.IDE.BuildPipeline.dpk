@@ -95,6 +95,7 @@ contains
   Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject in 'Source\Features\Pipeline\Internals\Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer in 'Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer in 'Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules in 'Source\Features\Pipeline\Providers\Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts in 'Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery in 'Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard in 'Source\Features\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard.pas',

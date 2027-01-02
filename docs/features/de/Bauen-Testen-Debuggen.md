@@ -121,7 +121,7 @@ Einstellungen: `refactoring.missingUnit`
 ### Vor und beim Bauen
 
 - **Prüfung vor dem Kompilieren:** prüft vor jedem Build die seit dem letzten erfolgreichen Compile geänderten Units auf Syntaxfehler und Regelfehler; melden oder Build abbrechen (`build.gate`)
-- **Begleitänderungen vor dem Kompilieren:** dieselbe Prüfung meldet, was laut `coChange` in der `atlas.json` mitgeändert werden muss und in den nicht eingecheckten Änderungen fehlt, etwa README ohne Übersetzung (`build.gateCoChange`, Vorgabe an)
+- **Begleitänderungen vor dem Kompilieren:** dieselbe Prüfung meldet, was laut `coChange` in der `atlas.json` mitgeändert werden muss und in den nicht eingecheckten Änderungen und den ungespeicherten Dateien fehlt, etwa README ohne Übersetzung (`build.gateCoChange`, Vorgabe an)
   - gemeldet wird in der Atlas-Gruppe des Meldungsfensters, erneut erst, wenn sich etwas ändert; der Ablauf des Builds nennt die Zahl jedes Mal
   - eine Warnung (Vorgabe) hält keinen Build auf; mit `co-change-missing` als Fehler gilt `build.gate`
 - **Strenge je Branch:** `build.gateByBranch` ordnet Branch-Mustern eine Stufe zu, etwa `main=block; release/*=block; claude/*=off`.

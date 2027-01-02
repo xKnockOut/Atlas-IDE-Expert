@@ -52,8 +52,12 @@ type
     /// <summary>#2302: Ohne geänderte Unit lief die Prüfung nicht; sie meldet es als Schritt.</summary>
     [Test]
     procedure StepWithoutChangesDidNotRun;
+    /// <summary>#4320: Das eigene Zeitlimit der Begleitänderungen gilt für einen Gruppenlauf insgesamt; danach
+    /// bekommen weitere Projekte nur die Restzeit. Der nächste Lauf beginnt neu.</summary>
+    [Test]
+    procedure CoChangeTimeIsSharedByTheGroup;
     /// <summary>#3921: Fehlende Begleitänderungen als Warnung meldet die Prüfung, bricht aber auch bei block nicht
-    /// ab; gefragt wird nur mit der Restzeit.</summary>
+    /// ab; gefragt wird mit dem eigenen Zeitlimit (#4320).</summary>
     [Test]
     procedure CoChangeWarningNeverBlocks;
     /// <summary>#3921: Mit Schweregrad Fehler zählen sie wie jeder Fehler, auch ohne geänderte Unit.</summary>
@@ -166,6 +170,8 @@ type
     CoChange: Boolean;
     CoChangeAnswer: TAtlasGateCoChangeAnswer;
     CoChangeAsked: string;
+    /// <summary>#4320: So lange braucht der Server für die Begleitänderungen (ms).</summary>
+    CoChangeMs: Integer;
     /// <summary>#3921: offene Begleitänderungen, die der Schritt bekommt.</summary>
     StepCoChange: Integer;
     constructor Create;
@@ -310,7 +316,9 @@ begin
     function(const AProject: TAtlasCompileProject; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean
     begin
       CoChangeAsked := CoChangeAsked + IntToStr(ATimeoutMs) + ' ';
+      Inc(Clock, CoChangeMs);
       AAnswer := CoChangeAnswer;
+      AAnswer.HasRules := True;
       Result := True;
     end,
     procedure(const AProject: TAtlasCompileProject; const AAnswer: TAtlasGateCoChangeAnswer)
@@ -705,10 +713,42 @@ begin
       Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'block, aber nur Warnung');
       mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
       mEvents.ProjectFinished(cProjectFile, True);
-      Assert.AreEqual('200 ', mRun.CoChangeAsked, 'nur die Restzeit des gemeinsamen Zeitlimits');
+      Assert.AreEqual('3000 ', mRun.CoChangeAsked, 'eigenes Zeitlimit, nicht die Restzeit von 200 ms');
       Assert.AreEqual('offen:1 ', mRun.Reported);
       Assert.AreEqual('True/0/passed', mRun.StepInfo);
       Assert.AreEqual(1, mRun.StepCoChange, 'der Schritt nennt sie');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateParticipantTests.CoChangeTimeIsSharedByTheGroup;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.CoChange := True;
+    mRun.CoChangeMs := 2000;
+    mEvents := mRun.Make;
+    try
+      mEvents.GroupStarted(TAtlasCompileKind.Make);
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      mEvents.GroupFinished(True);
+      Assert.AreEqual('3000 1000 300 ', mRun.CoChangeAsked, 'ein Lauf');
+      mRun.CoChangeAsked := '';
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      mEvents.GroupStarted(TAtlasCompileKind.Make);
+      mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason);
+      Assert.AreEqual('3000 3000 3000 ', mRun.CoChangeAsked, 'einzeln und neuer Lauf');
     finally
       mEvents.Free;
     end;
@@ -899,7 +939,7 @@ begin
       mRun.Reported := '';
       Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'einmal trotzdem');
       Assert.AreEqual('overridden:Main.pas/syntax, ', mRun.Reported, 'der Befund wird trotzdem gemeldet');
-      Assert.AreEqual(1, Integer(Length(mRun.Asked.Split(['|']))) - 1, 'der übersteuerte Build fragt nicht noch einmal');
+      Assert.AreEqual(1, Integer(Length(mRun.Asked.Split(['|']))) - 1, 'der übersteuerte Build fragt nicht erneut');
       mEvents.ProjectStarted(Project(TAtlasCompileKind.Make));
       mEvents.ProjectFinished(cProjectFile, True);
       Assert.IsFalse(mRun.Grants.Active(cProjectFile), 'nach dem Build erloschen');

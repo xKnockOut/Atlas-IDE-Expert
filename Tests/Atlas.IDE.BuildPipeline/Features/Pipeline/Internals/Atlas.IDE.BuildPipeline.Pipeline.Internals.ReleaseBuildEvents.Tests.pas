@@ -35,6 +35,17 @@ type
     procedure ConfigurationComparisonNeedsDebug;
     [Test]
     procedure GuardRunsCheckUntilSwitchedOff;
+    /// <summary>In atlas.json ausgenommene Ereignisse meldet auch der Wächter nicht (#4320): nach Namen oder nach
+    /// Konfiguration|Plattform|Ereignis, auch beim Vergleich der Konfigurationen.</summary>
+    [Test]
+    procedure IgnoredEventsStaySilent;
+    /// <summary>cases der Prüfregel wählt die Fälle, eine leere Liste keinen (#4320).</summary>
+    [Test]
+    procedure CasesSelectTheChecks;
+    /// <summary>configurations der Prüfregel: verglichen wird nur, wenn beide Konfigurationen darin stehen
+    /// (#4320).</summary>
+    [Test]
+    procedure ConfigurationsLimitTheComparison;
   end;
 
 implementation
@@ -77,7 +88,68 @@ begin
   end;
 end;
 
+/// <summary>Befunde zu einem PostBuildEvent nur in Release mit absolutem Pfad und ungeprüftem Befehl, ausgewertet mit
+/// den Optionen ARule der Prüfregel.</summary>
+function WithRule(const ARule: TAtlasBuildEventRule): string;
+var
+  mOptions: TAtlasReleaseOptions;
+begin
+  mOptions := Options([TAtlasReleaseBuildEvent.New(cPostBuild, 'copy x C:\T\' + cLf + 'echo fertig', '')]);
+  mOptions.BuildEventRule := ARule;
+  Result := Text(TAtlasReleaseBuildEvents.Findings(mOptions));
+end;
+
 { TAtlasReleaseBuildEventsTests }
+
+procedure TAtlasReleaseBuildEventsTests.IgnoredEventsStaySilent;
+const
+  cAll = 'path:PostBuildEvent:C:\T\::0;unchecked:PostBuildEvent:copy::1;configuration:PostBuildEvent:Release:Debug:0;';
+var
+  mRule: TAtlasBuildEventRule;
+  mOptions: TAtlasReleaseOptions;
+begin
+  mRule := Default(TAtlasBuildEventRule);
+  Assert.AreEqual(cAll, WithRule(mRule), 'ohne Optionen');
+  mRule.Ignore := TArray<string>.Create('PreBuildEvent', 'postbuild*');
+  Assert.AreEqual('', WithRule(mRule), 'nach Namen');
+  mRule.Ignore := TArray<string>.Create('Release|*|PostBuildEvent');
+  Assert.AreEqual('', WithRule(mRule), 'nach Konfiguration');
+  mRule.Ignore := TArray<string>.Create('Debug|*|PostBuildEvent', 'Release|Win32|*');
+  Assert.AreEqual(cAll, WithRule(mRule), 'andere Konfiguration und Plattform');
+  // Nur in Debug vorhanden und dort ausgenommen: kein Vergleich.
+  mOptions := Options([TAtlasReleaseBuildEvent.New(cPostBuild, '', 'echo lokal')]);
+  mOptions.BuildEventRule := mRule;
+  Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(mOptions)));
+end;
+
+procedure TAtlasReleaseBuildEventsTests.CasesSelectTheChecks;
+var
+  mRule: TAtlasBuildEventRule;
+begin
+  mRule := Default(TAtlasBuildEventRule);
+  mRule.HasCases := True;
+  Assert.AreEqual('', WithRule(mRule), 'leere Liste');
+  mRule.Cases := TArray<string>.Create('absolute-path');
+  Assert.AreEqual('path:PostBuildEvent:C:\T\::0;', WithRule(mRule));
+  mRule.Cases := TArray<string>.Create('unchecked-command');
+  Assert.AreEqual('unchecked:PostBuildEvent:copy::1;', WithRule(mRule));
+  mRule.Cases := TArray<string>.Create('single-configuration');
+  Assert.AreEqual('configuration:PostBuildEvent:Release:Debug:0;', WithRule(mRule));
+end;
+
+procedure TAtlasReleaseBuildEventsTests.ConfigurationsLimitTheComparison;
+var
+  mRule: TAtlasBuildEventRule;
+begin
+  mRule := Default(TAtlasBuildEventRule);
+  mRule.HasCases := True;
+  mRule.Cases := TArray<string>.Create('single-configuration');
+  mRule.HasConfigurations := True;
+  mRule.Configurations := TArray<string>.Create('Release', 'Store');
+  Assert.AreEqual('', WithRule(mRule), 'Debug steht nicht in der Liste');
+  mRule.Configurations := TArray<string>.Create('release', 'debug');
+  Assert.AreEqual('configuration:PostBuildEvent:Release:Debug:0;', WithRule(mRule));
+end;
 
 procedure TAtlasReleaseBuildEventsTests.AbsolutePathOutsideTheProject;
 var

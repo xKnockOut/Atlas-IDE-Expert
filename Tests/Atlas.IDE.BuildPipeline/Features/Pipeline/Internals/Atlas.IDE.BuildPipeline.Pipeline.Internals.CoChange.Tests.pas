@@ -21,9 +21,9 @@ type
     FAsked: string;
     FReported: string;
     FCheck: TAtlasGateCoChange;
-    /// <summary>Fragt für das Projekt AProject mit ATimeoutMs; Ergebnis „Fehler/offen“, mit „?“ dahinter, wenn nicht
-    /// geprüft wurde.</summary>
-    function Ask(const AProject: string; ATimeoutMs: Integer): string;
+    /// <summary>Fragt für das Projekt AProject mit der Restzeit ATimeoutMs und dem eigenen Zeitlimit AOwnMs; Ergebnis
+    /// „Fehler/offen“, mit „?“ dahinter, wenn nicht geprüft wurde.</summary>
+    function Ask(const AProject: string; ATimeoutMs: Integer; AOwnMs: Integer = 0): string;
     /// <summary>Legt fest, was die nächste Frage ergibt: eine Warnung je Name in AWarnings, ein Fehler je Name in
     /// AErrors.</summary>
     procedure Answer(const AErrors, AWarnings: TArray<string>);
@@ -55,6 +55,14 @@ type
     /// <summary>Ohne Antwort des Servers: keine Befunde, ein Hinweis je Sitzung, der alte Stand bleibt.</summary>
     [Test]
     procedure NoAnswerIsNoFinding;
+    /// <summary>Hat das Projekt noch nie mit Regeln geantwortet, bleibt eine ausgefallene Prüfung still, im
+    /// Meldungsfenster und im Schritt (#4320).</summary>
+    [Test]
+    procedure NoAnswerStaysSilentWithoutKnownRules;
+    /// <summary>Die Frage bekommt das eigene Zeitlimit, wenn die Prüfung davor weniger übrig lässt; ein Projekt ohne
+    /// Regeln nur die Restzeit (#4320).</summary>
+    [Test]
+    procedure OwnTimeLimitUnlessWithoutRules;
     /// <summary>Ohne verbleibende Zeit fragt die Prüfung nicht mehr.</summary>
     [Test]
     procedure NoTimeLeftAsksNothing;
@@ -120,7 +128,7 @@ begin
   FReported := '';
 end;
 
-function TAtlasGateCoChangeTests.Ask(const AProject: string; ATimeoutMs: Integer): string;
+function TAtlasGateCoChangeTests.Ask(const AProject: string; ATimeoutMs, AOwnMs: Integer): string;
 var
   mProject: TAtlasCompileProject;
   mErrors: TAtlasGateFindings;
@@ -128,7 +136,7 @@ var
 begin
   mProject := Default(TAtlasCompileProject);
   mProject.FileName := AProject;
-  mErrors := FCheck.Check(mProject, ATimeoutMs, mInfo);
+  mErrors := FCheck.Check(mProject, ATimeoutMs, AOwnMs, mInfo);
   Result := Format('%d/%d', [Length(mErrors), mInfo.Open]);
   if mInfo.Skipped then
   begin
@@ -141,6 +149,7 @@ var
   mName: string;
 begin
   FAnswer := Default(TAtlasGateCoChangeAnswer);
+  FAnswer.HasRules := True;
   for mName in AErrors do
   begin
     FAnswer.Findings := FAnswer.Findings + [Finding(mName, TAtlasProblemSeverity.Error)];
@@ -221,17 +230,49 @@ begin
   Ask(cProject, cTime);
   FAnswered := False;
   Assert.AreEqual('0/0?', Ask(cProject, cTime));
-  Assert.AreEqual('0/0?', Ask(cOtherProject, cTime));
+  Assert.AreEqual('0/0?', Ask(UpperCase(cProject), cTime));
   FAnswered := True;
   Ask(cProject, cTime);
   Assert.AreEqual('README.md,;?;', FReported);
 end;
 
+procedure TAtlasGateCoChangeTests.NoAnswerStaysSilentWithoutKnownRules;
+begin
+  FAnswered := False;
+  Assert.AreEqual('0/0', Ask(cProject, cTime), 'noch nie geantwortet');
+  FAnswered := True;
+  Ask(cProject, cTime);
+  FAnswered := False;
+  Assert.AreEqual('0/0', Ask(cProject, cTime), 'ohne Regeln geantwortet');
+  Assert.AreEqual('0/0', Ask(cProject, 0), 'keine Zeit');
+  Assert.AreEqual('', FReported);
+  FAnswered := True;
+  Answer(nil, nil);
+  Ask(cProject, cTime);
+  FAnswered := False;
+  Assert.AreEqual('0/0', Ask(cOtherProject, cTime), 'anderes Projekt');
+  Assert.AreEqual('0/0?', Ask(cProject, cTime), 'mit Regeln geantwortet');
+  Assert.AreEqual('?;', FReported);
+end;
+
+procedure TAtlasGateCoChangeTests.OwnTimeLimitUnlessWithoutRules;
+begin
+  Ask(cProject, 20, 3000);
+  Ask(cProject, 20, 3000);
+  Answer(nil, nil);
+  Ask(cProject, 20, 3000);
+  Ask(cProject, 0, 3000);
+  Ask(cProject, 5000, 3000);
+  Assert.AreEqual('Kasse.dproj/3000 Kasse.dproj/20 Kasse.dproj/20 Kasse.dproj/3000 Kasse.dproj/5000 ', FAsked);
+end;
+
 procedure TAtlasGateCoChangeTests.NoTimeLeftAsksNothing;
 begin
   Answer(['A.pas'], ['README.md']);
+  Ask(cProject, cTime);
+  FAsked := '';
   Assert.AreEqual('0/0?', Ask(cProject, 0));
-  Assert.AreEqual('0/0?', Ask(cProject, -5));
+  Assert.AreEqual('0/0?', Ask(cProject, -5, -1));
   Assert.AreEqual('', FAsked);
 end;
 

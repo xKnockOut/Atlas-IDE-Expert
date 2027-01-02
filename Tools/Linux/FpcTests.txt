@@ -2957,6 +2957,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventsPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
@@ -3457,6 +3458,7 @@ Lsp.Adapters.TextDocumentSync.Tests
 Lsp.Adapters.Todos.Tests
 Lsp.Adapters.VersionCompare.Tests
 Lsp.Adapters.CoChange.Tests
+Lsp.Adapters.RuleOptions.Tests
 Lsp.Adapters.CommitMessage.Tests
 Lsp.Adapters.WorkspaceFolders.Tests
 Lsp.Providers.Profiler.Tests

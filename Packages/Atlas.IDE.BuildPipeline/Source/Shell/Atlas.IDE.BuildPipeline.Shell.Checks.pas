@@ -51,11 +51,13 @@ uses
   Atlas.Plugin.Build.GateBranches,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context,
+  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.BuildEventRules,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.StepOverview,
@@ -139,6 +141,20 @@ begin
     end;
 end;
 
+/// <summary>Trägt die Optionen der Prüfregel release-build-events aus der atlas.json des Projekts ein (#4320), wenn die
+/// Prüfung buildEvents an ist.</summary>
+procedure ApplyBuildEventRule(var AOptions: TAtlasReleaseOptions);
+var
+  mRules: IAtlasBuildEventRules;
+begin
+  if TAtlasReleaseChecks.Parse(TAtlasPipelineShellSettings.Current.ReleaseChecks)
+    .Items[TAtlasReleaseCheck.BuildEvents].Enabled then
+  begin
+    mRules := TAtlasBuildEventRules.Create(TAtlasIdeHost.RunningSession);
+    AOptions.BuildEventRule := mRules.RuleOf(AOptions.Project, AOptions.BuildEvents);
+  end;
+end;
+
 /// <summary>Optionen von AProject samt Version des letzten Release-Builds; False, wenn nicht lesbar.</summary>
 function ReadRelease(const AFolder: string; const AProject: IOTAProject; const AConfiguration, APlatform: string;
   out AOptions: TAtlasReleaseOptions): Boolean;
@@ -151,6 +167,7 @@ begin
       APlatform);
     TAtlasPipelineReleaseVersion.Apply(AProject.FileName, AOptions);
     TAtlasPipelineSbom.Apply(AOptions);
+    ApplyBuildEventRule(AOptions);
   end;
 end;
 

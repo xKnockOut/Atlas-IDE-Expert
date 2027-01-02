@@ -62,6 +62,31 @@ type
     class function New(const AName, ACommand, AOtherCommand: string): TAtlasReleaseBuildEvent; static;
   end;
 
+  /// <summary>Optionen der Prüfregel release-build-events aus der atlas.json des Projekts (#4320); Default =
+  /// keine gesetzt, dann prüft Atlas alle Fälle und vergleicht die gebaute Konfiguration mit Debug.</summary>
+  TAtlasBuildEventRule = record
+    /// <summary>ignore: Muster (*) für Konfiguration|Plattform|Ereignis oder den Namen des Ereignisses.
+    /// </summary>
+    Ignore: TArray<string>;
+    /// <summary>cases ist gesetzt; dann gelten nur die Fälle aus Cases, auch eine leere Liste.</summary>
+    HasCases: Boolean;
+    /// <summary>cases: absolute-path, single-configuration, unchecked-command.</summary>
+    Cases: TArray<string>;
+    /// <summary>configurations ist gesetzt; dann vergleicht Atlas nur Konfigurationen aus Configurations.</summary>
+    HasConfigurations: Boolean;
+    /// <summary>configurations: Konfigurationen, die dieselben Ereignisse haben sollen.</summary>
+    Configurations: TArray<string>;
+  end;
+
+  /// <summary>Optionen der Prüfregel release-build-events beim laufenden Server (#4320).</summary>
+  IAtlasBuildEventRules = interface
+    ['{2C9B1B0E-7E0B-4B53-9B8B-6D1E5A3F4C27}']
+    /// <summary>Optionen für das Projekt AProjectFile; die Vorgabe ohne Sitzung, ohne rechtzeitige Antwort und ohne
+    /// Befehl in AEvents (dann fragt Atlas nicht).</summary>
+    function RuleOf(const AProjectFile: string;
+      const AEvents: TArray<TAtlasReleaseBuildEvent>): TAtlasBuildEventRule;
+  end;
+
   /// <summary>Projektoptionen, wie die IDE sie für den Build verwendet (Rohwerte mit Erbe; '' = nicht gesetzt).
   /// </summary>
   TAtlasReleaseOptions = record
@@ -127,6 +152,8 @@ type
     SbomProblems: TArray<TAtlasReleaseSbomProblem>;
     /// <summary>Pre-Build-, Pre-Link- und Post-Build-Ereignis mit geerbten Werten (#3950).</summary>
     BuildEvents: TArray<TAtlasReleaseBuildEvent>;
+    /// <summary>Optionen der Prüfregel release-build-events für BuildEvents (#4320).</summary>
+    BuildEventRule: TAtlasBuildEventRule;
     /// <summary>Gibt es die Konfiguration Debug? Nur dann gilt DebugOutputFolder.</summary>
     HasDebugConfiguration: Boolean;
     /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>

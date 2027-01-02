@@ -43,6 +43,8 @@ type
   TAtlasGateCoChangeAnswer = record
     /// <summary>Befunde an den geänderten Dateien; der Schweregrad kommt aus der atlas.json.</summary>
     Findings: TAtlasGateFindings;
+    /// <summary>Das Projekt hat Regeln (coChange) und co-change-missing ist an (#4320).</summary>
+    HasRules: Boolean;
     /// <summary>Warum nichts geprüft wurde (z. B. keine Arbeitskopie); '' wenn geprüft.</summary>
     Note: string;
     /// <summary>Der Server hat nicht oder nicht rechtzeitig geantwortet; dann ohne Befunde.</summary>
@@ -53,7 +55,8 @@ type
   TAtlasGateCoChangeInfo = record
     /// <summary>Fehlende Begleitänderungen, die nur gemeldet werden.</summary>
     Open: Integer;
-    /// <summary>Nicht geprüft: keine Antwort, keine Zeit mehr oder keine Arbeitskopie.</summary>
+    /// <summary>Nicht geprüft: keine Antwort, keine Zeit mehr oder keine Arbeitskopie. Ohne Antwort und ohne Zeit nur
+    /// bei einem Projekt, das in dieser Sitzung schon mit Regeln geantwortet hat (#4320).</summary>
     Skipped: Boolean;
   end;
 
@@ -116,9 +119,11 @@ type
   /// <summary>Frage nach fehlenden Begleitänderungen an den laufenden Server.</summary>
   IAtlasCoChangeServer = interface
     ['{80F17CDE-16D1-4BF4-950D-A57107EA5DC3}']
-    /// <summary>Fragt nach dem Projekt AProjectFile, höchstens ATimeoutMs lang; False ohne Sitzung, bei Zeitlimit,
-    /// Fehler oder unlesbarer Antwort.</summary>
-    function Query(const AProjectFile: string; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
+    /// <summary>Fragt nach dem Projekt AProjectFile, höchstens ATimeoutMs lang; AUnsaved sind im Editor geänderte,
+    /// nicht gespeicherte Dateien, sie zählen als geändert (#4320). False ohne Sitzung, bei Zeitlimit, Fehler oder
+    /// unlesbarer Antwort.</summary>
+    function Query(const AProjectFile: string; const AUnsaved: TArray<string>; ATimeoutMs: Integer;
+      out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
   end;
 
 implementation
