@@ -222,9 +222,13 @@ type
     /// <summary>Wurzel der Arbeitskopie zu ATopLevel aus "rev-parse --show-toplevel", geschrieben wie die gefundene,
     /// wenn beide derselbe Ordner sind.</summary>
     function RootOf(const ATopLevel: string): string;
+    /// <summary>Hash des leeren Baums im Hashformat des Repositorys; git kennt ihn nur unter diesem.</summary>
+    function EmptyTree: string;
   public const
-    /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
+    /// <summary>Der leere Baum von Git (SHA-1): wer damit vergleicht, sieht jede Zeile als neu.</summary>
     cEmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+    /// <summary>Derselbe in Repositorys mit SHA-256.</summary>
+    cEmptyTreeSha256 = '6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321';
   public
     /// <summary>AWorkingCopy: gefundene Git-Arbeitskopie; AGit: vollständiger Pfad von git, '' = git aus PATH;
     /// ATimeoutMs: Zeitlimit je Aufruf.</summary>
@@ -239,6 +243,8 @@ type
     function BaseIsHead: Boolean; override;
     /// <inheritdoc/>
     function WorkingRef: string; override;
+    /// <summary>Ist ARef der leere Baum, gleich in welchem Hashformat?</summary>
+    class function IsEmptyTree(const ARef: string): Boolean; static;
     /// <inheritdoc/>
     function ExistingBranch(const ANames: TArray<string>): string; override;
   end;
@@ -752,8 +758,26 @@ begin
   Result := HeadRef;
   if not HasCommit then
   begin
-    Result := cEmptyTree;
+    Result := EmptyTree;
   end;
+end;
+
+function TGitChanges.EmptyTree: string;
+var
+  mLines: TArray<string>;
+begin
+  Result := cEmptyTree;
+  // Ältere git ohne diese Abfrage kennen auch kein SHA-256.
+  mLines := Call(['rev-parse', '--show-object-format']).Lines;
+  if (Length(mLines) > 0) and SameText(Trim(mLines[0]), 'sha256') then
+  begin
+    Result := cEmptyTreeSha256;
+  end;
+end;
+
+class function TGitChanges.IsEmptyTree(const ARef: string): Boolean;
+begin
+  Result := (ARef = cEmptyTree) or (ARef = cEmptyTreeSha256);
 end;
 
 function TGitChanges.HasMergeBase: Boolean;
@@ -831,7 +855,7 @@ begin
     TFormatSettings.Invariant), 'HEAD']);
   if Result = '' then
   begin
-    Result := cEmptyTree;
+    Result := EmptyTree;
   end;
 end;
 

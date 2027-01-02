@@ -91,6 +91,9 @@ type
     procedure GitRefBeforeNamesTheCommitOfThatDay;
     [Test]
     procedure GitRefBeforeFallsBackToTheEmptyTree;
+    /// <summary>In einem Repository mit SHA-256 kennt git den leeren Baum nur unter seinem SHA-256-Hash.</summary>
+    [Test]
+    procedure EmptyTreeFollowsTheHashFormat;
     [Test]
     procedure SvnRefBeforeIsADateRevision;
     /// <summary>Alle Änderungen mit vollem Pfad und Art, auch gelöschte, umbenannte mit altem Pfad (#2585).</summary>
@@ -1006,6 +1009,28 @@ begin
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.RefBefore(7, EncodeDate(2026, 12, 8)));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.EmptyTreeFollowsTheHashFormat;
+var
+  mProcess: TFakeProcess;
+  mKeep: IProcessRunner;
+  mChanges: TGitChanges;
+  mRef: string;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer('rev-parse --show-object-format', ['sha256']);
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
+  try
+    mRef := mChanges.RefBefore(7, EncodeDate(2026, 12, 8));
+    Assert.AreEqual(TGitChanges.cEmptyTreeSha256, mRef);
+    Assert.IsTrue(TGitChanges.IsEmptyTree(mRef), 'SHA-256');
+    Assert.IsTrue(TGitChanges.IsEmptyTree(TGitChanges.cEmptyTree), 'SHA-1');
+    Assert.IsFalse(TGitChanges.IsEmptyTree('HEAD'), 'HEAD');
   finally
     mChanges.Free;
   end;
