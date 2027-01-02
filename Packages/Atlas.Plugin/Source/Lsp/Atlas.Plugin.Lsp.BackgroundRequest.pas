@@ -52,6 +52,8 @@ type
     /// <summary>Wartet die laufende Anfrage ab und verwirft ihren Abschluss; danach ist wieder Platz für eine.
     /// </summary>
     procedure Cancel;
+    /// <summary>Ist AError aus dem Abschluss ein stiller Abbruch (EAbort), den keine Meldung zeigen soll?</summary>
+    class function Aborted(const AError: string): Boolean; static;
   end;
 
   TAtlasBackgroundQueue = class
@@ -90,6 +92,10 @@ implementation
 uses
   Atlas.Plugin.Lsp.Client;
 
+const
+  /// <summary>Meldung an ADone bei EAbort.</summary>
+  cAborted = 'EAbort';
+
 { TAtlasBackgroundRequest }
 
 constructor TAtlasBackgroundRequest.Create(AFeature: TAtlasFeature);
@@ -123,6 +129,11 @@ begin
   // Die nächste Anfrage bekommt eine eigene Marke; der verworfene Abschluss hält die alte.
   FAlive := TAtlasRequestAlive.Create;
   FBusy := False;
+end;
+
+class function TAtlasBackgroundRequest.Aborted(const AError: string): Boolean;
+begin
+  Result := AError = cAborted;
 end;
 
 /// <summary>Abschluss im Hauptthread: Busy zurücksetzen und ADone, solange die Instanz lebt.</summary>
@@ -191,7 +202,7 @@ begin
         on EAbort do
         begin
           // Wie TAtlasMainThread: stiller Abbruch, keine Meldung.
-          mError := 'EAbort';
+          mError := cAborted;
         end;
         on Exception do
         begin

@@ -41,12 +41,17 @@ type
     procedure FormatsUnits;
     [Test]
     procedure HistoryLineNamesFiles;
+    [Test]
+    procedure HistoryLineNamesStopWithoutSource;
   end;
 
 implementation
 
 uses
   System.SysUtils;
+
+const
+  cNoSource = 'ohne Quelltext';
 
 { TAtlasElapsedTests }
 
@@ -161,13 +166,30 @@ begin
   mEntry.FromLine := 116;
   mEntry.ToFile := 'C:\P\Unit1.pas';
   mEntry.ToLine := 122;
-  Assert.AreEqual('+124 ms  Unit1.pas 117 → 123', TAtlasElapsed.HistoryLine(mEntry));
+  Assert.AreEqual('+124 ms  Unit1.pas 117 → 123', TAtlasElapsed.HistoryLine(mEntry, cNoSource));
   mEntry.ToFile := 'C:\P\Unit2.pas';
   mEntry.ToLine := 39;
-  Assert.AreEqual('+124 ms  Unit1.pas 117 → Unit2.pas 40', TAtlasElapsed.HistoryLine(mEntry));
+  Assert.AreEqual('+124 ms  Unit1.pas 117 → Unit2.pas 40', TAtlasElapsed.HistoryLine(mEntry, cNoSource));
   mEntry.FromFile := '';
-  Assert.AreEqual('+124 ms  → Unit2.pas 40', TAtlasElapsed.HistoryLine(mEntry));
+  Assert.AreEqual('+124 ms  → Unit2.pas 40', TAtlasElapsed.HistoryLine(mEntry, cNoSource));
   mEntry := Default(TAtlasElapsedEntry);
+end;
+
+procedure TAtlasElapsedTests.HistoryLineNamesStopWithoutSource;
+var
+  mEntries: TArray<TAtlasElapsedEntry>;
+begin
+  FElapsed.Add(5000, '', -1, False);
+  FElapsed.Add(3000, '', -1, False);
+  FElapsed.Add(2000, 'C:\P\Unit1.pas', 9, True);
+  FElapsed.Add(1000, '', -1, False);
+  mEntries := FElapsed.Entries;
+  Assert.AreEqual('+1 ms  Unit1.pas 10 → ohne Quelltext', TAtlasElapsed.HistoryLine(mEntries[0], cNoSource));
+  // Nach einem Halt ohne Quelltext ist die Messung keine seit dem Programmstart.
+  Assert.AreEqual('+2 ms  ohne Quelltext → Unit1.pas 10', TAtlasElapsed.HistoryLine(mEntries[1], cNoSource));
+  Assert.AreEqual('+3 ms  ohne Quelltext → ohne Quelltext', TAtlasElapsed.HistoryLine(mEntries[2], cNoSource));
+  Assert.AreEqual('+5 ms  → ohne Quelltext', TAtlasElapsed.HistoryLine(mEntries[3], cNoSource));
+  mEntries := nil;
 end;
 
 end.

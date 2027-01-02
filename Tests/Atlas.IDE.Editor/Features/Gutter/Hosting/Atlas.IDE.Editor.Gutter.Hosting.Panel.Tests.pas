@@ -114,10 +114,12 @@ end;
 
 procedure TAtlasGutterPanelTests.CodeStartSkipsBlanks;
 begin
-  Assert.AreEqual(1, TAtlasGutterPanel.CodeStart('begin'));
-  Assert.AreEqual(4, TAtlasGutterPanel.CodeStart(' '#9' x := 1;'));
-  Assert.AreEqual(3, TAtlasGutterPanel.CodeStart('  '));
-  Assert.AreEqual(1, TAtlasGutterPanel.CodeStart(''));
+  Assert.AreEqual(1, TAtlasGutterPanel.CodeStart('begin', 4));
+  // Spalte des Editors, der Tabulator springt zur nächsten Tabstelle (#4609).
+  Assert.AreEqual(6, TAtlasGutterPanel.CodeStart(' '#9' x := 1;', 4));
+  Assert.AreEqual(9, TAtlasGutterPanel.CodeStart(#9'x := 1;', 8));
+  Assert.AreEqual(3, TAtlasGutterPanel.CodeStart('  ', 4));
+  Assert.AreEqual(1, TAtlasGutterPanel.CodeStart('', 4));
 end;
 
 procedure TAtlasGutterPanelTests.SymbolColorFollowsTheKind;

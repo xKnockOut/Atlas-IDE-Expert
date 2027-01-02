@@ -732,6 +732,7 @@ function TExpressionEvaluator.ParsePrimary: TEvalValue;
 var
   mToken: TPascalToken;
   mNumber: Double;
+  mDigits: string;
 begin
   mToken := Peek;
   if mToken.IsSymbol('(') then
@@ -743,9 +744,11 @@ begin
   else if mToken.Kind = TPascalTokenKind.Number then
   begin
     Inc(FIndex);
-    if not TryStrToFloat(mToken.Text, mNumber, TFormatSettings.Invariant) then
+    // Zifferngruppen (1_000) ab Delphi 11.
+    mDigits := StringReplace(mToken.Text, '_', '', [rfReplaceAll]);
+    if not TryStrToFloat(mDigits, mNumber, TFormatSettings.Invariant) then
     begin
-      mNumber := StrToIntDef(mToken.Text, 0);
+      mNumber := StrToInt64Def(mDigits, 0);
     end;
     Result := TEvalValue.Make(mNumber);
   end

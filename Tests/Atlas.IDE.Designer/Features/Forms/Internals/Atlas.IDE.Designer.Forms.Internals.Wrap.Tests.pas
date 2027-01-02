@@ -186,6 +186,8 @@ procedure TAtlasContainerWrapTests.SheetNameFromContainer;
 begin
   Assert.AreEqual('tshDaten', WrapOrderLogic.SheetName('pgcDaten', 'TPageControl'));
   Assert.AreEqual('tsh', WrapOrderLogic.SheetName('pgc', 'TPageControl'));
+  // Ohne Präfix im Namen geht nichts verloren (#4607).
+  Assert.AreEqual('tshDaten', WrapOrderLogic.SheetName('Daten', 'TPageControl'));
 end;
 
 procedure TAtlasContainerWrapTests.ClassNamesWithoutDuplicates;

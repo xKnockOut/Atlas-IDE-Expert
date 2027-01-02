@@ -30,6 +30,9 @@ type
     /// <summary>#3127: Einträge einer Liste samt Trenner entfernen, den ersten doppelten behalten.</summary>
     [Test]
     procedure RemovesListItems;
+    /// <summary>#4619: Das Semikolon einer XML-Entität trennt keine Einträge.</summary>
+    [Test]
+    procedure RemovesListItemsWithEntities;
   end;
 
 implementation
@@ -185,6 +188,26 @@ begin
   Assert.AreEqual('<P>'#10'  <DCC_UnitSearchPath>..\Common;..\common\;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>'#10 +
     '  <DCC_UnitSearchPath>..\Common</DCC_UnitSearchPath>'#10'</P>', TTestEdits.Apply(cText, mEdits));
   Assert.AreEqual(0, Integer(Length(TDprojEditor.ListItemEdits(cText, 'DCC_IncludePath', mIsAlt, False))));
+end;
+
+procedure TDprojEditorTests.RemovesListItemsWithEntities;
+const
+  cText = '  <DCC_UnitSearchPath>..\R&amp;D;Alt&#38;Neu;Rest</DCC_UnitSearchPath>';
+var
+  mIs: TFunc<string, Boolean>;
+  mSeen: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  mSeen := '';
+  mIs :=
+    function(AItem: string): Boolean
+    begin
+      mSeen := mSeen + AItem + '|';
+      Result := AItem = '..\R&D';
+    end;
+  mEdits := TDprojEditor.ListItemEdits(cText, 'DCC_UnitSearchPath', mIs, False);
+  Assert.AreEqual('..\R&D|Alt&#38;Neu|Rest|', mSeen, 'Zahlen-Entitäten bleiben stehen.');
+  Assert.AreEqual('  <DCC_UnitSearchPath>Alt&#38;Neu;Rest</DCC_UnitSearchPath>', TTestEdits.Apply(cText, mEdits));
 end;
 
 initialization

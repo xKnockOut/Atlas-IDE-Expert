@@ -34,10 +34,10 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.ControlFlow,
-  Atlas.Common.Index.Contract,
   Rules.Internals.Derived,
   Rules.Internals.Related,
   Rules.Internals.Builtin.Flow.Paths,
+  Rules.Internals.Builtin.Flow.RecordMethods,
   Rules.Internals.Builtin.Flow.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -150,6 +150,7 @@ type
     FName: string;
     FTypeName: string;
     FParam: TSyntaxNode;
+    FRecords: TFlowRecordMethods;
     function Collapsed(ANode: TSyntaxNode): string;
     function ParamOutToken(AParam: TSyntaxNode; out AToken: TPascalToken): Boolean;
     function OutToken(AParams: TSyntaxNode; out AToken: TPascalToken): Boolean;
@@ -161,13 +162,13 @@ type
     function PathTo(ANode: TSyntaxNode): TArray<TRuleStep>;
     procedure ReportRead(ANode: TSyntaxNode);
     procedure CheckName(ABlock: TSyntaxNode);
-    function IsRecordMethod(const AMember: string): Boolean;
     function CallsRecordMethod(ABlock: TSyntaxNode): Boolean;
     function GraphComplete: Boolean;
     procedure CheckParam(AParam, ABlock: TSyntaxNode);
     procedure CheckRoutine(ARoutine: TSyntaxNode);
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    destructor Destroy; override;
     procedure Run;
   end;
 
@@ -178,6 +179,13 @@ begin
   inherited Create;
   FContext := AContext;
   FReport := AReport;
+  FRecords := TFlowRecordMethods.Create(AContext);
+end;
+
+destructor TOutParamCheck.Destroy;
+begin
+  FRecords.Free;
+  inherited;
 end;
 
 /// <summary>Quelltext von ANode ohne Leerzeichen und Zeilenumbrüche, klein geschrieben.</summary>
@@ -361,63 +369,11 @@ begin
   end;
 end;
 
-/// <summary>Ist AMember eine Methode des Records oder object-Typs FTypeName (in der Unit oder im Index)?</summary>
-function TOutParamCheck.IsRecordMethod(const AMember: string): Boolean;
-var
-  mShort: string;
-  mSymbol: TIndexSymbol;
-  mLocation: TSymbolLocation;
-  mMethod, mRecord: Boolean;
-begin
-  mShort := FTypeName.Substring(FTypeName.LastIndexOf('.') + 1);
-  mMethod := False;
-  mRecord := False;
-  for mSymbol in TRuleDerived.UnitIndex(FCache, FContext).Symbols do
-  begin
-    mMethod := mMethod or (SameText(mSymbol.Name, AMember) and SameText(mSymbol.Container, mShort) and
-      (mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]));
-    mRecord := mRecord or (SameText(mSymbol.Name, mShort) and (mSymbol.Container = '') and
-      (mSymbol.Kind in [TIndexSymbolKind.RecordType, TIndexSymbolKind.ObjectType]));
-  end;
-  if (FContext.Index <> nil) and not (mMethod and mRecord) then
-  begin
-    for mLocation in FContext.Index.FindSymbols(AMember) do
-    begin
-      mMethod := mMethod or (SameText(mLocation.Symbol.Container, mShort) and
-        (mLocation.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_]));
-    end;
-    for mLocation in FContext.Index.FindSymbols(mShort) do
-    begin
-      mRecord := mRecord or ((mLocation.Symbol.Container = '') and
-        (mLocation.Symbol.Kind in [TIndexSymbolKind.RecordType, TIndexSymbolKind.ObjectType]));
-    end;
-  end;
-  Result := mMethod and mRecord;
-end;
-
 /// <summary>Ruft der Rumpf eine Methode des Records auf dem Parameter auf (Result.InitFast, Dest.Init(…))? Die
 /// Methode bekommt den Record als var-Self und kann ihn anlegen; das sieht der Graph nicht.</summary>
 function TOutParamCheck.CallsRecordMethod(ABlock: TSyntaxNode): Boolean;
 begin
-  if (FTypeName = '') or IsManagedParamType(FTypeName) then
-  begin
-    Exit(False);
-  end;
-  // Iterativ (tiefe Bäume sprengen den Stapel nicht).
-  Result := ABlock.Search(
-    function(AVisited: TSyntaxNode): TSyntaxSearchStep
-    begin
-      Result := TSyntaxSearchStep.Descend;
-      if IsRoutineBody(AVisited) then
-      begin
-        Result := TSyntaxSearchStep.Skip;
-      end
-      else if (AVisited.Kind = TSyntaxKind.MemberAccess) and (AVisited.ChildCount = 1) and
-        IsName(AVisited[0], FName) and IsRecordMethod(AVisited.Name) then
-      begin
-        Result := TSyntaxSearchStep.Found;
-      end;
-    end) <> nil;
+  Result := (FTypeName <> '') and not IsManagedParamType(FTypeName) and FRecords.Calls(ABlock, FName, FTypeName);
 end;
 
 /// <summary>Legt den Graphen beim ersten Bedarf an; False, wenn er unvollständig ist.</summary>

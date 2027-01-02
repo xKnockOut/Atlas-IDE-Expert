@@ -26,28 +26,61 @@ uses
 
 { TQueryMessages }
 
+/// <summary>Wert des Platzhalters AName (Spalte, query oder path) in AValue; False, wenn es ihn nicht gibt.</summary>
+function ValueOf(const AResult: TQueryResult; const ARow: TQueryRow; const AName: string; out AValue: string): Boolean;
+var
+  mColumn: Integer;
+begin
+  Result := True;
+  AValue := '';
+  mColumn := AResult.ColumnOf(AName);
+  if mColumn >= 0 then
+  begin
+    AValue := TQueryResult.CellText(ARow, mColumn);
+  end
+  else if SameText(AName, 'query') then
+  begin
+    AValue := AResult.Query;
+  end
+  else if SameText(AName, 'path') then
+  begin
+    AValue := ARow.Path;
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
 class function TQueryMessages.Message(const AResult: TQueryResult; const ATemplate: string;
   const ARow: TQueryRow): string;
 var
-  mName: string;
-  mColumn: Integer;
+  mBuilder: TStringBuilder;
+  mFrom, mStart, mStop: Integer;
+  mValue: string;
 begin
-  Result := ATemplate;
-  for mName in Placeholders(Result) do
-  begin
-    mColumn := AResult.ColumnOf(mName);
-    if mColumn >= 0 then
+  // Einmal von links nach rechts: Ein eingesetzter Wert, der selbst „{path}“ enthält, bleibt, wie er ist.
+  mBuilder := TStringBuilder.Create;
+  try
+    mFrom := 1;
+    mStart := Pos('{', ATemplate);
+    while mStart > 0 do
     begin
-      Result := StringReplace(Result, '{' + mName + '}', TQueryResult.CellText(ARow, mColumn), [rfReplaceAll]);
-    end
-    else if SameText(mName, 'query') then
-    begin
-      Result := StringReplace(Result, '{' + mName + '}', AResult.Query, [rfReplaceAll]);
-    end
-    else if SameText(mName, 'path') then
-    begin
-      Result := StringReplace(Result, '{' + mName + '}', ARow.Path, [rfReplaceAll]);
+      mBuilder.Append(Copy(ATemplate, mFrom, mStart - mFrom));
+      mFrom := mStart;
+      mStop := Pos('}', ATemplate, mStart);
+      if (mStop > 0) and ValueOf(AResult, ARow, Copy(ATemplate, mStart + 1, mStop - mStart - 1), mValue) then
+      begin
+        mBuilder.Append(mValue);
+        mFrom := mStop + 1;
+        mStart := mStop;
+      end;
+      mStart := Pos('{', ATemplate, mStart + 1);
     end;
+    mBuilder.Append(Copy(ATemplate, mFrom, MaxInt));
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
   end;
 end;
 

@@ -47,6 +47,8 @@ type
     procedure RecordAndExistingHelper;
     [Test]
     procedure CandidatesAndNames;
+    [Test]
+    procedure HelperReasonWithoutParametersFollowsLanguage;
   end;
 
 implementation
@@ -718,6 +720,41 @@ begin
   Assert.AreEqual('TIntegerHelper', TMethodWithoutSelf.HelperNameFor('Integer'));
   Assert.IsTrue(TMethodWithoutSelf.IsSimpleType('Integer'));
   Assert.IsFalse(TMethodWithoutSelf.IsSimpleType('TKunde'));
+end;
+
+procedure TMethodWithoutSelfTests.HelperReasonWithoutParametersFollowsLanguage;
+const
+  cSource =
+    'unit U;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TA = class'#10 +
+    '    function Drei: Integer;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'function TA.Drei: Integer;'#10 +                       // 7
+    'begin'#10 +
+    '  Result := 3;'#10 +
+    'end;'#10 +
+    'end.'#10;
+var
+  mTarget: TMethodTarget;
+  mReason: string;
+  mTree: TSyntaxTree;
+begin
+  mTree := TPascalParser.Parse(cSource);
+  try
+    TAtlasLocale.Use(TTextLanguage.English);
+    try
+      Assert.IsTrue(TMethodWithoutSelf.Target(cSource, mTree, TTextPosition.Create(7, 13),
+        TMethodLookup.FromTree(mTree), mTarget, mReason), mReason);
+    finally
+      TAtlasLocale.Use(TTextLanguage.German);
+    end;
+    Assert.AreEqual('without parameters', mTarget.HelperReason);
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization

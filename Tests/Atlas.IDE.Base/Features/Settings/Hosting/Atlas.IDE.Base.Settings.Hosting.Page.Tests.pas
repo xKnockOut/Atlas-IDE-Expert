@@ -67,6 +67,12 @@ type
     /// <summary>Treffer der Suche bzw. „Einstellungen dazu …“ trotz Filter: Er geht zurück auf „Alle“.</summary>
     [Test]
     procedure RevealResetsTheFilter;
+    /// <summary>#4613: Zurückgesetzte Farben verlieren den Punkt „geändert“ sofort.</summary>
+    [Test]
+    procedure ColorResetUpdatesTheMark;
+    /// <summary>#4613: Ein geändertes Verhalten einer Quelle bekommt den Punkt „geändert“ sofort.</summary>
+    [Test]
+    procedure NotificationModeUpdatesTheMark;
   end;
 
 implementation
@@ -78,6 +84,8 @@ uses
   System.UITypes,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Notifications.Contract,
+  Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Settings.TeamFile.Reader,
@@ -902,6 +910,62 @@ begin
     mOwner.Free;
   end;
 end;
+procedure TAtlasSettingsPageTests.ColorResetUpdatesTheMark;
+var
+  mSettings: TAtlasPluginSettings;
+  mPage: TAtlasSettingsPage;
+  mControl: TControl;
+  mIndex: Integer;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.PairColorsLight := '#0071E3,#007C8A,#C000E0,#008700,#4040FF';
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(mSettings);
+    mControl := mPage.Marks.ControlOfName('PairColorsLight');
+    Assert.IsTrue(mPage.Marks.IsMarked(mControl), 'eigene Farben');
+    for mIndex := 0 to mPage.ComponentCount - 1 do
+    begin
+      if (mPage.Components[mIndex] is TButton) and (TButton(mPage.Components[mIndex]).Caption =
+        TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsPairColorsReset)) then
+      begin
+        TButton(mPage.Components[mIndex]).Click;
+      end;
+    end;
+    Assert.IsFalse(mPage.Marks.IsMarked(mControl), 'zurückgesetzt');
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAtlasSettingsPageTests.NotificationModeUpdatesTheMark;
+var
+  mPage: TAtlasSettingsPage;
+  mSource, mMode: TAtlasChoiceBox;
+  mIndex: Integer;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    mSource := ChoiceOf(mPage, 'NotificationsSources');
+    Assert.IsFalse(mPage.Marks.IsMarked(mSource), 'Vorgabe');
+    mMode := nil;
+    for mIndex := 0 to mSource.Parent.ControlCount - 1 do
+    begin
+      if (mSource.Parent.Controls[mIndex] is TAtlasChoiceBox) and (mSource.Parent.Controls[mIndex] <> mSource) then
+      begin
+        mMode := TAtlasChoiceBox(mSource.Parent.Controls[mIndex]);
+      end;
+    end;
+    Assert.IsNotNull(mMode);
+    mMode.Choice := Ord(TAtlasNotificationMode.Off);
+    mMode.OnChange(mMode);
+    Assert.IsTrue(mPage.Marks.IsMarked(mSource), 'aus');
+  finally
+    mPage.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasSettingsPageTests);
 

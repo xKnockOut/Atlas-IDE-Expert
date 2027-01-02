@@ -53,6 +53,12 @@ type
     procedure MarkdownListsRolesAndWarnings;
     [Test]
     procedure JsonCarriesRoleNameAndWarnings;
+    /// <summary>Wird eine Contract-Gruppe zur Root-Gruppe, gilt das auch für die, die sie benutzt (#4623).</summary>
+    [Test]
+    procedure ContractDemotionReachesItsUsers;
+    /// <summary>Die Warnung nennt auch die Rolle Root beim Namen (#4623).</summary>
+    [Test]
+    procedure WarningNamesRoot;
   end;
 
 implementation
@@ -279,6 +285,40 @@ begin
   finally
     mItems.Free;
   end;
+end;
+
+procedure TUnitSplitRolesTests.ContractDemotionReachesItsUsers;
+var
+  mAnswer: TArray<TUnitSplitRoleSuggestion>;
+begin
+  AddPart('IOuter', TDeclarationShape.InterfaceType, nil, 5);
+  AddPart('IInner', TDeclarationShape.InterfaceType, nil, 5);
+  AddPart('TBox', TDeclarationShape.ClassType, nil, 10);
+  AddGroup('Atlas.Demo.Feature.Big', ['IOuter']);
+  AddGroup('Atlas.Demo.Feature.Big.Inner', ['IInner']);
+  AddGroup('Atlas.Demo.Feature.Big.Internals', ['TBox']);
+  FProposal.Groups[2].Shared := True;
+  AddUse(0, 1);
+  AddUse(1, 2);
+  mAnswer := Suggest;
+  Assert.AreEqual(Ord(TUnitSplitRole.Root), Ord(mAnswer[1].Role));
+  Assert.AreEqual(Ord(TUnitSplitRole.Root), Ord(mAnswer[0].Role));
+  Assert.AreEqual(0, Integer(Length(mAnswer[0].Warnings)));
+end;
+
+procedure TUnitSplitRolesTests.WarningNamesRoot;
+var
+  mAnswer: TArray<TUnitSplitRoleSuggestion>;
+begin
+  AddPart('TBox', TDeclarationShape.ClassType, nil, 10);
+  AddPart('TLauf', TDeclarationShape.ClassType, nil, 10);
+  AddGroup('Atlas.Demo.Feature.Big.Internals', ['TBox']);
+  AddGroup('Atlas.Demo.Feature.Big', ['TLauf']);
+  FProposal.Groups[0].Shared := True;
+  AddUse(0, 1);
+  mAnswer := Suggest;
+  Assert.AreEqual(1, Integer(Length(mAnswer[0].Warnings)));
+  Assert.IsTrue(mAnswer[0].Warnings[0].Contains('(Root)'), mAnswer[0].Warnings[0]);
 end;
 
 initialization

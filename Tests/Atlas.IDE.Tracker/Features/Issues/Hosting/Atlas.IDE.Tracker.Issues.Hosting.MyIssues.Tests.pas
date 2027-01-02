@@ -153,6 +153,9 @@ type
     /// </summary>
     [Test]
     procedure ChoosingNamesTheLock;
+    /// <summary>#4629: „&“ im Namen eines Projekts steht im Menü und in der Beschriftung.</summary>
+    [Test]
+    procedure AmpersandInProjectNames;
   end;
 
   /// <summary>Zuständiger mit Bild (#2455) und Stimmen (#2457) in der Chip-Zeile.</summary>
@@ -2581,6 +2584,33 @@ begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   Assert.AreEqual('#612 Parser für Generics' + sLineBreak + 'Assignee: Anna Berger, Marco' + sLineBreak +
     'Votes: 7', TAtlasTrackerIssuesText.HintAt(nil, mView, mHit));
+end;
+
+procedure TAtlasTrackerIssuesViewTests.AmpersandInProjectNames;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mSource: IAtlasIssuesSource;
+  mFrame: TAtlasTrackerIssuesView;
+  mView: TAtlasIssuesView;
+begin
+  mFake := TFakeIssues.Create;
+  mSource := mFake;
+  mHost := TForm.CreateNew(nil);
+  try
+    mView := ChoicesView;
+    mView.ProjectChoices[0].Project := 'Soll & Haben';
+    mView.ProjectKey := mView.ProjectChoices[0].Key;
+    mFake.FView := mView;
+    mFrame := TAtlasTrackerIssuesView.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.Width := 600;
+    mFrame.Source := mSource;
+    mFrame.Queries.Projects.Fill;
+    Assert.AreEqual('Firma · Soll && Haben', mFrame.Queries.Projects.Menu.Items[1].Caption);
+  finally
+    mHost.Free;
+  end;
 end;
 
 initialization

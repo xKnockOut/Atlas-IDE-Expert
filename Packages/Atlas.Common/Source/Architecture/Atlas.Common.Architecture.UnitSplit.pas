@@ -169,6 +169,8 @@ type
     FMemberPair: TArray<Integer>;
     /// <summary>Je Knoten: steht nach dem Schnitt im interface (RefreshExported).</summary>
     FExported: TArray<Boolean>;
+    /// <summary>Knoten des Besitzers AOwner aus AOwners; legt ihn beim ersten Mal an.</summary>
+    function OwnerNode(AOwners: TDictionary<string, Integer>; const AOwner: string): Integer;
     procedure BuildNodes;
     procedure AddEdge(ASource, ATarget: Integer; AWeight: Double; ADeclaration: Boolean);
     procedure ScanTokens;
@@ -248,38 +250,50 @@ begin
   inherited Destroy;
 end;
 
+function TSplitRun.OwnerNode(AOwners: TDictionary<string, Integer>; const AOwner: string): Integer;
+begin
+  if not AOwners.TryGetValue(LowerCase(AOwner), Result) then
+  begin
+    Result := Length(FNodes);
+    SetLength(FNodes, Result + 1);
+    FNodes[Result] := Default(TSplitNode);
+    FNodes[Result].Name := AOwner;
+    AOwners.Add(LowerCase(AOwner), Result);
+    FNames.AddOrSetValue(LowerCase(AOwner), Result);
+  end;
+end;
+
 procedure TSplitRun.BuildNodes;
 var
   mIndex, mNode: Integer;
-  mOwner, mName: string;
+  mName: string;
   mPart: TDeclarationPart;
+  mOwners: TDictionary<string, Integer>;
 begin
   SetLength(FPartNode, Length(FParts));
-  for mIndex := 0 to High(FParts) do
-  begin
-    mPart := FParts[mIndex];
-    mOwner := LowerCase(mPart.Owner);
-    if not FNames.TryGetValue(mOwner, mNode) then
+  // Eigene Liste der Besitzer: Ein gleichnamiger Aufzählungswert eines anderen Typs steht auch in FNames.
+  mOwners := TDictionary<string, Integer>.Create;
+  try
+    for mIndex := 0 to High(FParts) do
     begin
-      mNode := Length(FNodes);
-      SetLength(FNodes, mNode + 1);
-      FNodes[mNode] := Default(TSplitNode);
-      FNodes[mNode].Name := mPart.Owner;
-      FNames.Add(mOwner, mNode);
+      mPart := FParts[mIndex];
+      mNode := OwnerNode(mOwners, mPart.Owner);
+      FPartNode[mIndex] := mNode;
+      Inc(FNodes[mNode].Lines, mPart.CodeLines);
+      FNodes[mNode].InInterface := FNodes[mNode].InInterface or mPart.InInterface;
+      if mPart.Kind = TDeclarationPartKind.TypeDecl then
+      begin
+        FNodes[mNode].IsType := True;
+        FNodes[mNode].Members := FNodes[mNode].Members + mPart.Members;
+        FNodes[mNode].UnitVisible := FNodes[mNode].UnitVisible + mPart.UnitVisibleMembers;
+      end;
+      for mName in mPart.Names do
+      begin
+        FNames.TryAdd(LowerCase(mName), mNode);
+      end;
     end;
-    FPartNode[mIndex] := mNode;
-    Inc(FNodes[mNode].Lines, mPart.CodeLines);
-    FNodes[mNode].InInterface := FNodes[mNode].InInterface or mPart.InInterface;
-    if mPart.Kind = TDeclarationPartKind.TypeDecl then
-    begin
-      FNodes[mNode].IsType := True;
-      FNodes[mNode].Members := FNodes[mNode].Members + mPart.Members;
-      FNodes[mNode].UnitVisible := FNodes[mNode].UnitVisible + mPart.UnitVisibleMembers;
-    end;
-    for mName in mPart.Names do
-    begin
-      FNames.TryAdd(LowerCase(mName), mNode);
-    end;
+  finally
+    mOwners.Free;
   end;
 end;
 

@@ -42,7 +42,7 @@ type
   TRecordCommandsText = (ExpectedIsRecordTNameX, OnlyAppliesInTheDeclaration, ExpectedIsOperatorImplicit, NoFieldIn,
     HasNoFields, EqualsOnlyAppliesInA, CloneOnlyAppliesInA, CreateARecordWithConstructor, CreateAClassOperatorFor,
     CreateEqualsAndGetHashCodeOr, CreateCloneWithFreeingOn, TODOCopyResultFrom, UnknownOperator,
-    RecordTPointXYInteger);
+    RecordTPointXYInteger, TODODefineTheOrder);
 
 const
   cTexts: array[TRecordCommandsText] of TAtlasText = (
@@ -61,7 +61,8 @@ const
     (De: 'Clone mit Freigabe bei Fehlern anlegen'; En: 'Create Clone with freeing on errors'),
     (De: '    // TODO: Result.%s aus %s kopieren'; En: '    // TODO: copy Result.%s from %s'),
     (De: 'Unbekannter Operator '; En: 'Unknown operator '),
-    (De: '/record TPunkt X, Y: Integer'; En: '/record TPoint X, Y: Integer'));
+    (De: '/record TPunkt X, Y: Integer'; En: '/record TPoint X, Y: Integer'),
+    (De: '  Result := False; // TODO: Reihenfolge festlegen'; En: '  Result := False; // TODO: define the order'));
 
 {$SCOPEDENUMS OFF}
 
@@ -351,7 +352,7 @@ begin
   end
   else
   begin
-    Result := TArray<string>.Create('  Result := False; // TODO: Reihenfolge festlegen');
+    Result := TArray<string>.Create(cTexts[TRecordCommandsText.TODODefineTheOrder].Text);
   end;
 end;
 

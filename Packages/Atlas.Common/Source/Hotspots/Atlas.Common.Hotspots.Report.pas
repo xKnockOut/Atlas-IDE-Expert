@@ -97,7 +97,8 @@ type
     ScoreNormalizedChangesNormalizedCognitive, NoChangedMethodsInThe, ChangeCoupling, PairsWithoutUsesEdgeThat,
     TextXYClassLabel, TextX14YClass, CircleCxCyRFill, ThThScoreThTh, ScoreNormalizedChangesNormalizedCognitive2,
     H2ChangeCouplingH2, PClassNotePairsWithout, PNoPairsP, Rising, Same, Falling, New, MonthsSinceCommits,
-    SharedCommitsAnd, BubbleChart, HtmlLanguage, LevelIsUnitOrMethod, MonthsIsAWholeNumber);
+    SharedCommitsAnd, BubbleChart, HtmlLanguage, LevelIsUnitOrMethod, MonthsIsAWholeNumber,
+    LineCount, Methods, MethodColumn);
 
 const
   cTexts: array[THotspotsReportText] of TAtlasText = (
@@ -150,7 +151,10 @@ const
     (De: 'Blasendiagramm'; En: 'Bubble chart'),
     (De: 'de'; En: 'en'),
     (De: '"level" ist unit oder method'; En: '"level" is unit or method'),
-    (De: '"months" ist eine ganze Zahl von 1 bis 60'; En: '"months" is a whole number from 1 to 60'));
+    (De: '"months" ist eine ganze Zahl von 1 bis 60'; En: '"months" is a whole number from 1 to 60'),
+    (De: '%s Zeilen'; En: '%s lines'),
+    (De: 'Methoden'; En: 'Methods'),
+    (De: 'Methode'; En: 'Method'));
 
 {$SCOPEDENUMS OFF}
 
@@ -469,7 +473,7 @@ begin
   mChurn := ChurnText(AEntry.Changes);
   if mChurn <> '' then
   begin
-    mChurn := ' · ' + mChurn + ' Zeilen';
+    mChurn := ' · ' + cTexts[THotspotsReportText.LineCount].Fmt([mChurn]);
   end;
   Result := cTexts[THotspotsReportText.ScoreChangesAuthorsCognitiveLines].Fmt([AIndex + 1,
     THotspotReport.EntryName(AEntry), ScoreText(AEntry.Score), AEntry.Changes.Changes,
@@ -482,13 +486,15 @@ procedure AppendEntriesText(ABuilder: TStringBuilder; const AResult: THotspotRes
 var
   mEntries: TArray<THotspotEntry>;
   mIndex: Integer;
-  mLevel: string;
+  mLevel, mNone: string;
 begin
   mEntries := THotspotReport.Entries(AResult);
   mLevel := 'Units';
+  mNone := cTexts[THotspotsReportText.NoChangedUnitsInThe].Text;
   if AResult.Level = THotspotLevel.Methods then
   begin
-    mLevel := 'Methoden';
+    mLevel := cTexts[THotspotsReportText.Methods].Text;
+    mNone := cTexts[THotspotsReportText.NoChangedMethodsInThe].Text;
   end;
   ABuilder.Append(cTexts[THotspotsReportText.HotspotsOfScoreNormalizedChanges].Fmt([THotspotReport.RangeText(AResult),
     mLevel, Min(ALimit, Length(mEntries)), Length(mEntries)]))
@@ -499,7 +505,7 @@ begin
   end;
   if Length(mEntries) = 0 then
   begin
-    ABuilder.Append(cTexts[THotspotsReportText.NoChangedUnitsInThe].Text).Append(cLineBreak);
+    ABuilder.Append(mNone).Append(cLineBreak);
   end;
 end;
 
@@ -538,7 +544,7 @@ begin
   ABuilder.Append('| # | ');
   if AMethods then
   begin
-    ABuilder.Append('Methode');
+    ABuilder.Append(cTexts[THotspotsReportText.MethodColumn].Text);
   end
   else
   begin
@@ -586,7 +592,8 @@ begin
     end;
     if AResult.Level = THotspotLevel.Methods then
     begin
-      mBuilder.Append(cLineBreak).Append('## Methoden').Append(cLineBreak).Append(cLineBreak);
+      mBuilder.Append(cLineBreak).Append('## ')
+        .Append(cTexts[THotspotsReportText.Methods].Text).Append(cLineBreak).Append(cLineBreak);
       if Length(AResult.Methods) = 0 then
       begin
         mBuilder.Append(cTexts[THotspotsReportText.NoChangedMethodsInThe].Text).Append(cLineBreak);
@@ -689,7 +696,7 @@ begin
   ABuilder.Append('<table><thead><tr><th>#</th><th>');
   if AMethods then
   begin
-    ABuilder.Append('Methode');
+    ABuilder.Append(cTexts[THotspotsReportText.MethodColumn].Text);
   end
   else
   begin
@@ -785,7 +792,8 @@ begin
     HtmlSection(mBuilder, 'Units', cTexts[THotspotsReportText.NoChangedUnitsInThe].Text, AResult.Units, False);
     if AResult.Level = THotspotLevel.Methods then
     begin
-      HtmlSection(mBuilder, 'Methoden', cTexts[THotspotsReportText.NoChangedMethodsInThe].Text, AResult.Methods, True);
+      HtmlSection(mBuilder, cTexts[THotspotsReportText.Methods].Text,
+        cTexts[THotspotsReportText.NoChangedMethodsInThe].Text, AResult.Methods, True);
     end;
     HtmlCoupling(mBuilder, AResult.Coupling);
     mBuilder.Append('</body></html>').Append(cLineBreak);

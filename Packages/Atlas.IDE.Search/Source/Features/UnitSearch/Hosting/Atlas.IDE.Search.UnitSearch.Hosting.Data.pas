@@ -225,9 +225,9 @@ type
     procedure EnsureVisible;
     /// <summary>Bildlauf um ADelta Pixel.</summary>
     procedure ScrollBy(ADelta: Integer);
-    /// <summary>Gruppe der Zeile ARow ein- oder ausklappen und auf ihrem Kopf bleiben; False ohne Gruppen.</summary>
+    /// <summary>Gruppe der Zeile ARow ein- oder ausklappen und auf ihrem Kopf bleiben; False ohne Gruppe.</summary>
     function ToggleGroup(ARow: Integer; ACollapse: Boolean): Boolean;
-    /// <summary>Gruppe der gewählten Zeile klappen; False ohne Auswahl.</summary>
+    /// <summary>Gruppe der gewählten Zeile klappen; False ohne Auswahl oder Gruppe.</summary>
     function ToggleSelectedGroup(ACollapse: Boolean): Boolean;
     /// <summary>Schaltet die Markierung der Zeile ARow um; False ohne Mehrfachauswahl oder auf einem
     /// Gruppenkopf.</summary>
@@ -744,6 +744,13 @@ begin
   FList.Scroll := EnsureRange(FList.Scroll + ADelta, 0, MaxScroll(FList));
 end;
 
+/// <summary>Gehört die Zeile ARow von AList zu einer Gruppe? Ohne Gruppierung nur die Zeilen von „Zuletzt“.</summary>
+function HasGroup(const AList: TAtlasUnitSearchList; ARow: Integer): Boolean;
+begin
+  Result := (ARow >= 0) and (ARow <= High(AList.Rows)) and
+    ((AList.Grouping <> TAtlasUnitGrouping.None) or AList.Rows[ARow].Recent);
+end;
+
 /// <summary>AItems ohne AKey, mit AAdd am Ende wieder dabei.</summary>
 function WithoutKey(const AItems: TArray<string>; const AKey: string; AAdd: Boolean): TArray<string>;
 var
@@ -768,7 +775,7 @@ var
   mKey: string;
   mIndex: Integer;
 begin
-  Result := (ARow >= 0) and (ARow <= High(FList.Rows)) and (FList.Grouping <> TAtlasUnitGrouping.None);
+  Result := HasGroup(FList, ARow);
   if not Result then
   begin
     Exit;
@@ -792,7 +799,7 @@ function TAtlasUnitSearchData.ToggleSelectedGroup(ACollapse: Boolean): Boolean;
 var
   mIndex: Integer;
 begin
-  Result := (FList.Selected >= 0) and (FList.Selected <= High(FList.Rows));
+  Result := HasGroup(FList, FList.Selected);
   if not Result then
   begin
     Exit;

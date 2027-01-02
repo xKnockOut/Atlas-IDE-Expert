@@ -213,7 +213,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TCursorText = (IncompleteString, CloseString, CloseCommentInLine, Missing, Add, OperatorOrMissing,
     ExpectedButEndOfFile, ExpectedButFound, NestedTooDeeplyMoreThan, UnexpectedEndOfFileIn,
-    SyntaxErrorInFloatingPoint, Identifier, Like, Statement, IdentifierExpected);
+    SyntaxErrorInFloatingPoint, Identifier, Like, Statement, IdentifierExpected, Declaration);
 
 const
   cTexts: array[TCursorText] of TAtlasText = (
@@ -232,7 +232,8 @@ const
     (De: 'Bezeichner'; En: 'identifier'),
     (De: ' (wie %s).'; En: ' (like %s).'),
     (De: 'Anweisung'; En: 'statement'),
-    (De: 'Bezeichner erwartet'; En: 'Identifier expected'));
+    (De: 'Bezeichner erwartet'; En: 'Identifier expected'),
+    (De: 'Deklaration'; En: 'declaration'));
 
 {$SCOPEDENUMS OFF}
 
@@ -873,7 +874,7 @@ begin
   mNode := StartNode(TSyntaxKind.Error);
   case ARecovery of
     TRecovery.Declarations:
-      DiagnoseUnexpected('Deklaration');
+      DiagnoseUnexpected(cTexts[TCursorText.Declaration].Text);
     TRecovery.Members:
       DiagnoseUnexpected('"end"');
   else

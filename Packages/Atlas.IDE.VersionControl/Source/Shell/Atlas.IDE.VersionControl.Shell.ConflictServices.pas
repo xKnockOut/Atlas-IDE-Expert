@@ -19,6 +19,7 @@ implementation
 
 uses
   Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -50,7 +51,7 @@ begin
   Result.WatchFiles :=
     function(const AOpened, AClosing: TProc<string>): TProc
     begin
-      Result := TAtlasHostIdeAccess.WatchFiles(AOpened, AClosing);
+      Result := TAtlasHostIdeAccess.WatchFiles(TAtlasFeature.Conflicts, AOpened, AClosing);
     end;
   Result.CompileEvents :=
     function: TAtlasCompileEvents

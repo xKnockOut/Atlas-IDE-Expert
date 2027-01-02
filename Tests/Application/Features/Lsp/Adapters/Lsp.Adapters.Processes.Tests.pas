@@ -22,6 +22,9 @@ type
     procedure WithoutWorkspaces;
     [Test]
     procedure MarkedMarkdownMarksNames;
+    /// <summary>Zeitangaben der Prozessliste in der Sprache von Atlas (#4633).</summary>
+    [Test]
+    procedure AgeInEnglish;
   end;
 
 implementation
@@ -33,7 +36,8 @@ uses
   System.DateUtils,
   Atlas.Common.Index.Processes,
   Lsp.Adapters.Processes,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Atlas.Common.Localization.Texts;
 
 function Sample(ANow: TDateTime): TLspProcessWorkspace;
 var
@@ -140,6 +144,24 @@ begin
   mText := TLspProcesses.MarkedMarkdown([Sample(mNow_)], 5000, mNow_);
   Assert.IsTrue(TLogMarks.HasMarks(mText));
   Assert.AreEqual(TLspProcesses.ToMarkdown([Sample(mNow_)], 5000, mNow_), TLogMarks.Plain(mText));
+end;
+
+procedure TLspProcessesTests.AgeInEnglish;
+var
+  mNow_: TDateTime;
+  mLanguage: TTextLanguage;
+begin
+  mNow_ := EncodeDateTime(2026, 10, 21, 10, 41, 31, 0);
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('12 s ago', TLspProcesses.Age(IncSecond(mNow_, -12), mNow_));
+    Assert.AreEqual('3 min ago', TLspProcesses.Age(IncMinute(mNow_, -3), mNow_));
+    Assert.AreEqual('2 h ago', TLspProcesses.Age(IncHour(mNow_, -2), mNow_));
+    Assert.AreEqual('on 2026-10-19 10:41', TLspProcesses.Age(IncDay(mNow_, -2), mNow_));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 initialization

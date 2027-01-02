@@ -21,6 +21,10 @@ type
     /// Meldungen des Builds davor.</summary>
     [Test]
     procedure KeepsStepsAndCancelledBuild;
+    /// <summary>#4600: Ein Gruppenlauf ohne Projekt behält nicht den Auslöser des Builds davor; gehört ein Projekt zum Lauf,
+    /// gilt dessen Auslöser.</summary>
+    [Test]
+    procedure GroupRunWithoutProjectDropsTheRequester;
   end;
 
 implementation
@@ -187,6 +191,31 @@ begin
     TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod, '{"project":"c:\\p\\a.dproj","background":true}');
     Assert.IsFalse(mBuild.Compiling);
     Assert.AreEqual('+-+-', mEvents);
+  finally
+    mDispatcher.Free;
+    mBuild.Free;
+  end;
+end;
+
+procedure TIdeBuildTrackerTests.GroupRunWithoutProjectDropsTheRequester;
+var
+  mBuild: TIdeBuildTracker;
+  mDispatcher: TJsonRpcDispatcher;
+begin
+  mBuild := nil;
+  mDispatcher := nil;
+  try
+    mBuild := TIdeBuildTracker.Create;
+    mDispatcher := TJsonRpcDispatcher.Create;
+    mBuild.Attach(mDispatcher);
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cStartedMethod, '{"group":true}');
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod,
+      '{"project":"C:\\P\\A.dproj","requestedBy":"mcp","success":true}');
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod, '{"group":true,"success":true}');
+    Assert.AreEqual('mcp', mBuild.LastBuild.RequestedBy, 'Das Projekt gehört zu diesem Gruppenlauf.');
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cStartedMethod, '{"group":true}');
+    TJsonRpcTestSupport.Notify(mDispatcher, TIdeBuildTracker.cFinishedMethod, '{"group":true,"success":true}');
+    Assert.AreEqual('', mBuild.LastBuild.RequestedBy);
   finally
     mDispatcher.Free;
     mBuild.Free;

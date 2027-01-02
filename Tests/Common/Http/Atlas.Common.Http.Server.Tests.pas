@@ -52,6 +52,8 @@ type
     /// <summary>Server nimmt im Thread Verbindungen an und beantwortet sie; Freigeben hält ihn an.</summary>
     [Test]
     procedure AcceptsUntilFreed;
+    [Test]
+    procedure RefusedHeadHasNoBody;
   end;
 
 implementation
@@ -354,6 +356,15 @@ begin
     mServer.Free;
   end;
   Assert.IsTrue(mConnection.Sent.EndsWith('Pfad /a'), mConnection.Sent);
+end;
+
+procedure THttpServerTests.RefusedHeadHasNoBody;
+var
+  mSent: string;
+begin
+  mSent := Serve(TArray<string>.Create('HEAD / HTTP/1.1'#13#10'Host: angreifer.example:4711'#13#10#13#10));
+  Assert.IsTrue(mSent.StartsWith('HTTP/1.1 403 '), mSent);
+  Assert.IsTrue(mSent.EndsWith(#13#10#13#10), mSent);
 end;
 
 initialization

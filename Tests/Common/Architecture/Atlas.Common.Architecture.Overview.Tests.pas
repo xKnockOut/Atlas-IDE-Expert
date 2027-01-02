@@ -80,6 +80,8 @@ type
     procedure AssignmentsAreCheap;
     [Test]
     procedure RoleKeysAndSubsystemNames;
+    [Test]
+    procedure ResolutionTextFollowsLanguage;
   end;
 
 /// <summary>Testgraph der Zuordnung (#1368): Z.Own.Mid mit Summe 8 im eigenen und 6 im anderen Teilsystem.
@@ -103,7 +105,8 @@ uses
   Atlas.Common.Architecture.Layout,
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Tests.RecordText,
-  Atlas.Common.Architecture.Contract;
+  Atlas.Common.Architecture.Contract,
+  Atlas.Common.Localization.Texts;
 
 /// <summary>Drei Namensräume Core, Data, Ui mit je vier eng verbundenen Units; Data.Db → Core.Base und
 /// Ui.Main → Data.Model sind die einzigen Kanten zwischen den Teilsystemen.</summary>
@@ -1092,6 +1095,20 @@ begin
   Assert.AreEqual('', TArchitectureAnalyzer.SubsystemName(mOverview, 1));
   Assert.AreEqual('', TArchitectureAnalyzer.SubsystemName(mOverview, -1));
   mOverview := Default(TArchitectureOverview);
+end;
+
+procedure TOverviewTests.ResolutionTextFollowsLanguage;
+var
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('1.5', TArchitectureGrouping.ResolutionText(1.5));
+    Assert.AreEqual('2.0', TArchitectureGrouping.ResolutionText(2));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 initialization

@@ -18,6 +18,8 @@
 ///   Cursorbewegung weitere volle Läufe parallel (Speicher, CPU, Zeitlimit).
 ///   Wartende schlafen auf der Sperre (TMonitor.Wait); das Ende eines Laufs weckt
 ///   sie sofort (PulseAll), den Abbruch prüfen sie im Takt cWaitSliceMs.
+///   Endet ein Lauf nach einem später begonnenen, bleiben dessen Treffer: Ein langsamer Lauf am alten Text verdrängt
+///   den neuen Stand nicht.
 /// - Await: nur abgelegte Treffer oder die eines laufenden Laufs am selben Text, nie ein eigener Lauf. Die
 ///   Glühbirne fragt so (ein eigener Lauf aller Regeln dauert in einer Unit mit 27.000
 ///   Zeilen rund 9 s); den Lauf übernimmt die Diagnose, die bei jeder Änderung ohnehin prüft.
@@ -58,6 +60,8 @@ type
       Open: Boolean;
       /// <summary>FEpoch zu Beginn des Laufs, der die Treffer gerechnet hat.</summary>
       Epoch: Integer;
+      /// <summary>FClock zu Beginn des Laufs; Keep behält den später begonnenen.</summary>
+      Started: Int64;
     end;
   private
     FLock: TObject;
@@ -78,10 +82,11 @@ type
     function OldestKey(AOpen: Boolean): string;
     /// <summary>True, wenn der Eintrag zu AKey aus der Zeit vor dem letzten Expire stammt; nur unter FLock.</summary>
     function IsExpired(const AKey: string): Boolean;
-    /// <summary>FEpoch unter der Sperre gelesen.</summary>
-    function CurrentEpoch: Integer;
-    /// <summary>Legt AFindings für AFileName und AText ab, gerechnet zum Stand AEpoch.</summary>
-    procedure Keep(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>; AEpoch: Integer);
+    /// <summary>Stand für einen Lauf, der jetzt beginnt: Epoch und Started.</summary>
+    function Beginning: TEntry;
+    /// <summary>Legt AFindings für AFileName und AText ab; ARun (aus Beginning) sagt, wann der Lauf begann. Ein Eintrag
+    /// eines später begonnenen Laufs bleibt.</summary>
+    procedure Keep(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>; const ARun: TEntry);
     /// <summary>Abgelegte Treffer zu AKey und AText; nur unter FLock.</summary>
     function Lookup(const AKey, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
     /// <summary>True: Der Aufrufer rechnet AKey/AText jetzt selbst. False mit ACached: abgelegte, noch gültige
@@ -188,11 +193,14 @@ begin
   end;
 end;
 
-function TRuleFindingsMemo.CurrentEpoch: Integer;
+function TRuleFindingsMemo.Beginning: TEntry;
 begin
+  Result := Default(TEntry);
   System.TMonitor.Enter(FLock);
   try
-    Result := FEpoch;
+    Inc(FClock);
+    Result.Started := FClock;
+    Result.Epoch := FEpoch;
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -251,23 +259,27 @@ end;
 
 procedure TRuleFindingsMemo.Put(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>);
 begin
-  Keep(AFileName, AText, AFindings, CurrentEpoch);
+  Keep(AFileName, AText, AFindings, Beginning);
 end;
 
 procedure TRuleFindingsMemo.Keep(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>;
-  AEpoch: Integer);
+  const ARun: TEntry);
 var
   mKey: string;
-  mEntry: TEntry;
+  mEntry, mOther: TEntry;
 begin
   mKey := TPathKeys.KeyOf(AFileName);
+  mEntry := ARun;
   mEntry.Text := AText;
   mEntry.Findings := Copy(AFindings);
-  mEntry.Epoch := AEpoch;
   // Außerhalb der Sperre fragen: AIsOpen darf die Sperre des Dokumentspeichers nehmen.
   mEntry.Open := Assigned(FIsOpen) and FIsOpen(AFileName);
   System.TMonitor.Enter(FLock);
   try
+    if FEntries.TryGetValue(mKey, mOther) and (mOther.Started > mEntry.Started) then
+    begin
+      Exit;
+    end;
     Inc(FClock);
     mEntry.Used := FClock;
     if not FEntries.ContainsKey(mKey) and (FEntries.Count >= cMaxEntries) then
@@ -294,14 +306,14 @@ function TRuleFindingsMemo.Obtain(const AFileName, AText: string; const ARun: TR
   const ACancelled: TRuleCancelled): TArray<TRuleFinding>;
 var
   mKey: string;
-  mEpoch: Integer;
+  mRun: TEntry;
   mCached, mClaimed: Boolean;
 begin
   mKey := TPathKeys.KeyOf(AFileName);
   repeat
     System.TMonitor.Enter(FLock);
     try
-      mEpoch := FEpoch;
+      mRun := Beginning;
       mClaimed := Claim(mKey, AText, Result, mCached);
       if not mClaimed and not mCached then
       begin
@@ -324,7 +336,7 @@ begin
   until mClaimed;
   try
     Result := ARun();
-    Keep(AFileName, AText, Result, mEpoch);
+    Keep(AFileName, AText, Result, mRun);
   finally
     Release(mKey, AText);
   end;

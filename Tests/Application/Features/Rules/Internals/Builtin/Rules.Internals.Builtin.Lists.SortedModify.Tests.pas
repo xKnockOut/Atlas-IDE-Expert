@@ -32,6 +32,9 @@ type
     procedure BranchesKeepTheState;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>#4622: Values[Name] := … schreibt wie Strings[I] := …, der leere Wert löscht nur.</summary>
+    [Test]
+    procedure WritingValuesIsReported;
   end;
 
 implementation
@@ -227,6 +230,23 @@ begin
   end;
   Assert.IsTrue(mFound);
   Assert.IsTrue(TRuleAssert.IsBuiltin(cSortedListModifyRuleId));
+end;
+
+procedure TSortedListModifyTests.WritingValuesIsReported;
+const
+  cSorted = '  mUnits := TStringList.Create;'#10'  mUnits.Sorted := True;'#10;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := Findings(ListUnit(cSorted + '  mUnits.Values[''a''] := ''1'';'#10));
+  Assert.AreEqual(1, Integer(Length(mFound)), Messages(mFound));
+  Assert.IsTrue(Pos('mUnits ist sortiert (Zeile 26); Values[Name] := löst EStringListError aus', mFound[0].Message) = 1,
+    mFound[0].Message);
+  Assert.AreEqual(0, Integer(Length(mFound[0].Fixes)));
+  // Lesen und Löschen sind erlaubt; danach bleibt die Liste sortiert.
+  Assert.AreEqual(0, Count(ListUnit(cSorted + '  AName := mUnits.Values[''a''];'#10)));
+  Assert.AreEqual(0, Count(ListUnit(cSorted + '  mUnits.Values[''a''] := '''';'#10)));
+  mFound := nil;
 end;
 
 initialization

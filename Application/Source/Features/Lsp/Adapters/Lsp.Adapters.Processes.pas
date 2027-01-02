@@ -56,7 +56,8 @@ type
     constructor Create(const AWorkspaces: TLspProcessWorkspacesFunc; AOwnPid: Cardinal; const ALogger: ILogger);
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
-    /// <summary>"vor 12 s", "vor 3 min", "vor 2 h" bzw. Datum; ANow ist die Bezugszeit.</summary>
+    /// <summary>"vor 12 s", "vor 3 min", "vor 2 h" bzw. Datum in der Sprache von Atlas; ANow ist die
+    /// Bezugszeit.</summary>
     class function Age(ASaved, ANow: TDateTime): string; static;
     /// <summary>"LSP · Atlas IDE Expert (pid 4711)".</summary>
     class function ProcessText(const AProcess: TIndexProcessInfo): string; static;
@@ -88,7 +89,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TProcessesText = (NotSavedYet, NoIndexCacheNoProject, UnsavedStatesStaySeparatePer, ProcessesOnTheProject,
     StateSavedFormatUnits, IndexBuiltOnlyOnceProcesses, UnknownClient, Lock, Writes, LockFree, ThisProcess,
-    StateBuilding, StateReading, StateReady);
+    StateBuilding, StateReading, StateReady, AgeSeconds, AgeMinutes, AgeHours, AgeDate, DateFormat);
 
 const
   cTexts: array[TProcessesText] of TAtlasText = (
@@ -107,7 +108,12 @@ const
     (De: ' (dieser Prozess)'; En: ' (this process)'),
     (De: 'baut Index'; En: 'building the index'),
     (De: 'liest Cache'; En: 'reading the cache'),
-    (De: 'bereit'; En: 'ready'));
+    (De: 'bereit'; En: 'ready'),
+    (De: 'vor %d s'; En: '%d s ago'),
+    (De: 'vor %d min'; En: '%d min ago'),
+    (De: 'vor %d h'; En: '%d h ago'),
+    (De: 'am %s'; En: 'on %s'),
+    (De: 'dd.mm.yyyy hh":"nn'; En: 'yyyy"-"mm"-"dd hh":"nn'));
 
 {$SCOPEDENUMS OFF}
 
@@ -190,19 +196,20 @@ begin
   mSeconds := SecondsBetween(ANow, ASaved);
   if mSeconds < 60 then
   begin
-    Result := Format('vor %d s', [mSeconds]);
+    Result := cTexts[TProcessesText.AgeSeconds].Fmt([mSeconds]);
   end
   else if mSeconds < 3600 then
   begin
-    Result := Format('vor %d min', [mSeconds div 60]);
+    Result := cTexts[TProcessesText.AgeMinutes].Fmt([mSeconds div 60]);
   end
   else if mSeconds < 86400 then
   begin
-    Result := Format('vor %d h', [mSeconds div 3600]);
+    Result := cTexts[TProcessesText.AgeHours].Fmt([mSeconds div 3600]);
   end
   else
   begin
-    Result := 'am ' + FormatDateTime('dd.mm.yyyy hh":"nn', ASaved);
+    Result := cTexts[TProcessesText.AgeDate].Fmt([FormatDateTime(cTexts[TProcessesText.DateFormat].Text, ASaved,
+      TFormatSettings.Invariant)]);
   end;
 end;
 

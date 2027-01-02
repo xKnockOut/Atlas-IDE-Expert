@@ -72,6 +72,9 @@ type
     /// <summary>Eine Hilfsroutine der Datei, die immer auslöst, zählt wie raise.</summary>
     [Test]
     procedure CatchAllRaisingHelperIsHandled;
+    /// <summary>#4621: Ohne inherited im Destruktor nennt die Meldung keins.</summary>
+    [Test]
+    procedure ExceptionInDestructorWithoutInherited;
   end;
 
   [TestFixture]
@@ -967,6 +970,16 @@ begin
     Format(cSource, ['raise EDruck.Create(E.Message);']), cCatchAllOn))));
   Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TCatchAllWithoutRaiseRule.Create,
     Format(cSource, ['FText := E.Message;']), cCatchAllOn))));
+end;
+
+procedure TExceptionRulesTests.ExceptionInDestructorWithoutInherited;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TExceptionInDestructorRule.Create, Sitzung('  raise ESitzung.Create(''x'');'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('raise im Destruktor: die Ausnahme verlässt Destroy, der Aufrufer erwartet eine Freigabe ohne ' +
+    'Ausnahme.', mFindings[0].Message);
 end;
 
 initialization

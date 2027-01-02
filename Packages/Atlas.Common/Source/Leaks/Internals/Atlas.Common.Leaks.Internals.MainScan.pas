@@ -23,6 +23,7 @@ type
     // Je offener Bedingung: 1 = Debug, -1 = nicht Debug, 0 = neutral.
     FGuards: TArray<Integer>;
     FDepth: Integer;
+    /// <summary>Index des letzten begin auf oberster Ebene; -1 = keines.</summary>
     FCandidate: Integer;
     /// <summary>True, wenn eine offene Bedingung nur unter DEBUG gilt.</summary>
     function Guarded: Boolean;
@@ -37,6 +38,8 @@ type
     /// <summary>Liest einen uses-Eintrag mit Punkten; merkt Stelle des ersten Eintrags, FastMM4/FastMM5 (samt nur unter
     /// DEBUG), DUnitX.TestFramework und den ersten Leckmonitor von DUnitX.</summary>
     procedure ReadEntry;
+    /// <summary>Das begin ATokenIndex eröffnet den Hauptblock: merkt Zeile und Spalte für Einfügungen.</summary>
+    procedure FoundMain(ATokenIndex: Integer);
     /// <summary>Zählt die Schachtelung über begin, case, try, asm und end; das begin auf oberster Ebene, dessen end mit
     /// Punkt schließt, wird MainBegin.</summary>
     procedure ReadStatementWord;
@@ -65,6 +68,9 @@ type
     LeakMonitor: string;
     /// <summary>Zeile (0-basiert) des begin des Hauptblocks; -1 = keiner.</summary>
     MainBegin: Integer;
+    /// <summary>Spalte (0-basiert) direkt hinter diesem begin, wenn in seiner Zeile noch Code oder eine Direktive folgt;
+    /// -1 = begin steht dort zuletzt (ein Kommentar zählt nicht).</summary>
+    CodeBehindBegin: Integer;
     /// <summary>Zeile (ab 1) der ersten Zuweisung an ReportMemoryLeaksOnShutdown; 0 = keine.</summary>
     ReportLine: Integer;
     ReportDebugOnly: Boolean;
@@ -240,6 +246,19 @@ begin
   Inc(EntryCount);
 end;
 
+procedure TLeakMainScan.FoundMain(ATokenIndex: Integer);
+var
+  mNext: Integer;
+begin
+  MainBegin := FTokens[ATokenIndex].StartPos.Line;
+  CodeBehindBegin := -1;
+  mNext := NextUncommented(FTokens, ATokenIndex + 1);
+  if (mNext < Length(FTokens)) and (FTokens[mNext].StartPos.Line = MainBegin) then
+  begin
+    CodeBehindBegin := FTokens[ATokenIndex].StartPos.Character + Length(FTokens[ATokenIndex].Text);
+  end;
+end;
+
 /// <summary>Blöcke zählen; das begin auf Tiefe 0, dessen end ein Punkt folgt, ist der Hauptblock.</summary>
 procedure TLeakMainScan.ReadStatementWord;
 var
@@ -249,7 +268,7 @@ begin
   begin
     if (FDepth = 0) and IsWord(Current, 'begin') then
     begin
-      FCandidate := Current.StartPos.Line;
+      FCandidate := FIndex;
     end;
     Inc(FDepth);
   end
@@ -259,7 +278,7 @@ begin
     mNext := NextCode(FTokens, FIndex + 1);
     if (FDepth = 0) and (mNext < Length(FTokens)) and FTokens[mNext].IsSymbol('.') then
     begin
-      MainBegin := FCandidate;
+      FoundMain(FCandidate);
     end;
   end;
 end;
@@ -323,6 +342,7 @@ begin
   Result.FTokens := TPascalLexer.Tokenize(AText);
   Result.ManagerIndex := -1;
   Result.MainBegin := -1;
+  Result.CodeBehindBegin := -1;
   Result.FCandidate := -1;
   while Result.FIndex < Length(Result.FTokens) do
   begin

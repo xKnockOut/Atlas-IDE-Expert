@@ -89,8 +89,8 @@ type
     /// <summary>{"total","documented","percent","units":[{"name","file","total","documented","percent"}]}.
     /// </summary>
     function Tree: TJSONObject;
-    /// <summary>Anteil dokumentierter Deklarationen in Prozent mit einer Nachkommastelle; 100 ohne Deklaration.
-    /// </summary>
+    /// <summary>Anteil dokumentierter Deklarationen in Prozent mit einer Nachkommastelle, abgerundet: 100 erst,
+    /// wenn nichts mehr fehlt; 100 ohne Deklaration.</summary>
     class function Percent(ADocumented, ATotal: Integer): TJSONNumber; static;
     /// <summary>Seite der Unit AUnitName (Groß-/Kleinschreibung egal); nil, wenn es sie nicht gibt.</summary>
     function UnitPage(const AUnitName: string): TJSONObject;
@@ -133,7 +133,7 @@ begin
   end
   else
   begin
-    Result := TJSONNumber.Create(Round(ADocumented * 1000 / ATotal) / 10);
+    Result := TJSONNumber.Create((Int64(ADocumented) * 1000 div ATotal) / 10);
   end;
 end;
 

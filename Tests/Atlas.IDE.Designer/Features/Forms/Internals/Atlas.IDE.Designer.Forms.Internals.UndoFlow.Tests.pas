@@ -119,6 +119,10 @@ type
     procedure FlowUndoesForHosting;
     [Test]
     procedure HistoryKeepsSteps;
+    /// <summary>Nur die Reihenfolge (Z-Reihenfolge) geändert: kein leerer Schritt, der nächste Schritt geht vom neuen
+    /// Stand aus (#4607).</summary>
+    [Test]
+    procedure OrderAloneIsNoStep;
   end;
 
 
@@ -633,6 +637,32 @@ begin
   mHistory.Clear;
   Assert.AreEqual(0, mHistory.Count);
   Assert.IsFalse(mHistory.CanUndo);
+end;
+
+procedure TAtlasDesignerUndoFlowTests.OrderAloneIsNoStep;
+var
+  mHistory: IAtlasFormUndoHistory;
+  mWidget: TAtlasUndoWidget;
+begin
+  FFake.CreateComponent(TAtlasUndoWidget, nil);
+  OpenWithWidget;
+  SetCaption('AtlasUndoWidget1', 'Zwei');
+  AfterEvent;
+  Undo;
+  mWidget := Widget('AtlasUndoWidget2');
+  FFake.Change(
+    procedure
+    begin
+      mWidget.ComponentIndex := 0;
+    end);
+  AfterEvent;
+  Assert.IsTrue(FFlow.Active(FSurface, mHistory));
+  Assert.AreEqual(2, Integer(mHistory.Count), 'kein weiterer Schritt');
+  Assert.IsTrue(FFlow.CanRedo(FSurface), 'Wiederherstellen bleibt');
+  Assert.IsTrue(Pos('AtlasUndoWidget2', mHistory.State(0).Text) < Pos('AtlasUndoWidget1', mHistory.State(0).Text),
+    'Stand nachgeführt');
+  Redo;
+  Assert.AreEqual('Zwei', Widget('AtlasUndoWidget1').Caption);
 end;
 
 initialization

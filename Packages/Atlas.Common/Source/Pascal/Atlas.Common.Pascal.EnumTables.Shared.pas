@@ -38,6 +38,8 @@ type
     Removed: TArray<string>;
     /// <summary>Die Stelle ist geschätzt: Einträge ohne Hinweis auf ihr Element.</summary>
     Uncertain: Boolean;
+    /// <summary>Indextyp der Tabelle für den Titel.</summary>
+    IndexType: string;
     /// <summary>Titel der Code-Aktion.</summary>
     function Title: string;
   end;
@@ -154,7 +156,7 @@ function TEnumTableRepair.Title: string;
 begin
   if (Added <> nil) and (Removed <> nil) then
   begin
-    Result := Format(TEnumTableNames.AdjustTitle, [string.Join(', ', Added)]);
+    Result := Format(TEnumTableNames.AdjustTitle, [IndexType]);
   end
   else if Length(Added) = 1 then
   begin

@@ -63,8 +63,6 @@ type
     procedure FormDeactivate(Sender: TObject);
     /// <summary>Beendet die Eingabe einmal mit AEnd.</summary>
     procedure Finish(AEnd: TAtlasCaptionEnd);
-    /// <summary>Passt die Größe des Felds an den Text an.</summary>
-    procedure Grow;
     /// <summary>Bearbeitungstaste AKey mit Strg (alles markieren, …).</summary>
     procedure EditKey(AKey: Word);
   protected
@@ -73,6 +71,8 @@ type
     procedure ColorsChanged; override;
     /// <summary>Schrift der Komponente (AFont, darf nil sein) in der Textfarbe des Themas.</summary>
     procedure UseFont(AFont: TFont);
+    /// <summary>Passt die Größe des Felds an den Text an.</summary>
+    procedure Grow;
   public
     /// <summary>AOwnerWindow: Hauptfenster der IDE.</summary>
     constructor CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors;
@@ -248,22 +248,23 @@ end;
 procedure TAtlasCaptionEditor.Grow;
 var
   mBitmap: TBitmap;
-  mLine: string;
+  mLine, mText: string;
   mWidest, mLines: Integer;
 begin
   mBitmap := TBitmap.Create;
   try
     mBitmap.Canvas.Font.Assign(FMemo.Font);
     mWidest := 0;
-    mLines := 0;
     for mLine in FMemo.Lines do
     begin
       mWidest := Max(mWidest, mBitmap.Canvas.TextWidth(mLine));
-      Inc(mLines);
     end;
+    // Lines lässt die leere Zeile nach einem Umbruch am Ende weg, dort steht aber die Einfügemarke.
+    mText := FMemo.Text;
+    mLines := 1 + mText.CountChar(#10);
     ClientWidth := FLogic.Tool.InlineCaption.EditorWidth(FMinWidth, mWidest, MulDiv(cPadding, CurrentPPI, 96) +
       ScaleValue(2 * cBorder));
-    ClientHeight := Max(FMinHeight, Max(1, mLines) * mBitmap.Canvas.TextHeight('Ag') +
+    ClientHeight := Max(FMinHeight, mLines * mBitmap.Canvas.TextHeight('Ag') +
       ScaleValue(2 * cBorder + 2));
   finally
     mBitmap.Free;

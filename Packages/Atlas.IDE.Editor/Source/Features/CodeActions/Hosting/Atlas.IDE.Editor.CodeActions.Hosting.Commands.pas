@@ -302,16 +302,17 @@ begin
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   mFound := nil;
   FRequest.Start(
-    procedure
-    begin
-      mFound := mRunning.InvokedCodeActions(AFileName, ARange);
-    end,
+    mRunning.Use.Guarded(
+      procedure
+      begin
+        mFound := mRunning.InvokedCodeActions(AFileName, ARange);
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       if not AOk then
       begin
         // EAbort ist ein stiller Abbruch (Sitzung beendet), keine Meldung.
-        if AError <> 'EAbort' then
+        if not TAtlasBackgroundRequest.Aborted(AError) then
         begin
           FView.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [AError]));
         end;

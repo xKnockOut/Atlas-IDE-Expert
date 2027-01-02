@@ -418,6 +418,9 @@ procedure TAtlasExpressionTypeTests.CommentAvoidsClosingBrace;
 begin
   Assert.AreEqual('{ = 69 }', TAtlasExpressionType.ValueComment('69'));
   Assert.AreEqual('(* = ''a}'' *)', TAtlasExpressionType.ValueComment('''a}'''));
+  // Beide Endezeichen im Wert (#4609): Der Kommentar endet erst hinter dem Wert.
+  Assert.AreEqual('(* = ''a}* )b'' *)', TAtlasExpressionType.ValueComment('''a}*)b'''));
+  Assert.AreEqual('{ = ''*)'' }', TAtlasExpressionType.ValueComment('''*)'''));
 end;
 
 initialization

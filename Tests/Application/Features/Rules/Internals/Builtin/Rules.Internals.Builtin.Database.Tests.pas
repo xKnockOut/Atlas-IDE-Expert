@@ -51,6 +51,10 @@ type
     procedure SelectStarOptions;
     [Test]
     procedure RuleIsRegistered;
+    /// <summary>SQL in einem Kollektionseintrag (SQLScripts) wird auch geprüft und in der Meldung als item
+    /// benannt (#4605).</summary>
+    [Test]
+    procedure SqlWriteFormFileCollectionItem;
   end;
 
 implementation
@@ -470,6 +474,20 @@ begin
   end;
   Assert.IsTrue(mFound);
   Assert.IsTrue(mFoundStar);
+end;
+
+procedure TDatabaseRulesTests.SqlWriteFormFileCollectionItem;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.FormFindings(TSqlWriteWithoutWhereRule.Create,
+    'unit Daten;'#10'interface'#10'type'#10'  TdmDaten = class(TDataModule)'#10'    scrLeeren: TFDScript;'#10 +
+    '  end;'#10'implementation'#10'end.',
+    'object dmDaten: TdmDaten'#10'  object scrLeeren: TFDScript'#10'    SQLScripts = <'#10'      item'#10 +
+    '        SQL.Strings = ('#10'          ''DELETE FROM Warenkorb'')'#10'      end>'#10'  end'#10'end');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('DELETE ohne WHERE löscht alle Zeilen von Warenkorb (item.SQL in der Formulardatei).',
+    mFindings[0].Message);
 end;
 
 initialization

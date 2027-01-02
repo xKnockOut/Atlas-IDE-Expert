@@ -36,6 +36,10 @@ type
     procedure ReasonIsTakenFromTheComment;
     [Test]
     procedure AreaIsTheFirstTwoFolders;
+    /// <summary>#4620: Der erste Aufruf der Zeile zählt, eine Zahl hinter seinen Klammern gehört nicht zu
+    /// ihm.</summary>
+    [Test]
+    procedure FirstCallOwnsOnlyItsArguments;
   end;
 
   [TestFixture]
@@ -81,6 +85,12 @@ type
     procedure JsonReportHasTheSameGroups;
     [Test]
     procedure GermanTextsDifferFromEnglish;
+    /// <summary>#4620: Eine Zahl neben dem Aufruf bildet die Gruppe „Zahl“, nicht „Zahl im Aufruf“.</summary>
+    [Test]
+    procedure NumberOutsideTheCallGroupsByNumber;
+    /// <summary>#4620: Alter und neuer Name einer Regel zählen zusammen.</summary>
+    [Test]
+    procedure RenamedRuleIsOneRule;
   end;
 
 implementation
@@ -641,6 +651,69 @@ begin
     Assert.AreNotEqual(mEnglish, mGerman);
     Assert.IsTrue(Pos('Muster in Unterdrückungen', mGerman) > 0, mGerman);
     Assert.IsTrue(Pos('Handler mit Vorgabewert (Result := …) beim Lesen einer Datei', mGerman) > 0, mGerman);
+  finally
+    mPatterns.Free;
+  end;
+end;
+
+procedure TSuppressionFeatureTests.FirstCallOwnsOnlyItsArguments;
+
+  function CallIn(const AStatement: string): string;
+  var
+    mFeatures: TSuppressionFeatures;
+  begin
+    mFeatures := FeaturesOf(TTestSource.Lines(['unit U;', 'interface', 'implementation', 'procedure Run;', 'begin',
+      '  ' + AStatement, 'end;', 'end.']), 5);
+    Result := mFeatures.Call + ' ' + mFeatures.Value;
+  end;
+
+begin
+  Assert.AreEqual('Foo 5', CallIn('X := Foo(A) + 5;'));
+  Assert.AreEqual('Foo ', CallIn('X := Foo(A) + Bar(B);'));
+  Assert.AreEqual('Foo 7', CallIn('X := Foo(A) + Bar(B, 7);'));
+  Assert.AreEqual('Foo#1 7', CallIn('X := Foo(A, Bar(7)) + Baz(8);'));
+end;
+
+procedure TSuppressionPatternsTests.NumberOutsideTheCallGroupsByNumber;
+var
+  mPatterns: TSuppressionPatterns;
+  mText: string;
+  I: Integer;
+begin
+  mText := TTestSource.Lines(['unit U;', 'interface', 'implementation', 'procedure Run;', 'begin',
+    '  X := Foo(A) + 640; // lsp-ignore: magic-number', 'end;', 'end.']);
+  mPatterns := TSuppressionPatterns.Create(10);
+  try
+    for I := 0 to 10 do
+    begin
+      mPatterns.AddSuppressions(Format('Source/Forms/Form%d.pas', [I]), mText);
+    end;
+    Assert.AreEqual('number 640', mPatterns.Report(AnyOption)[0].Groups[0].Title);
+  finally
+    mPatterns.Free;
+  end;
+end;
+
+procedure TSuppressionPatternsTests.RenamedRuleIsOneRule;
+var
+  mPatterns: TSuppressionPatterns;
+  mReport: TArray<TRulePatterns>;
+  mNames: array[Boolean] of string;
+  I: Integer;
+begin
+  mNames[False] := 'setter-recursion';
+  mNames[True] := 'recursive-property-accessor';
+  mPatterns := TSuppressionPatterns.Create(10);
+  try
+    for I := 0 to 11 do
+    begin
+      mPatterns.AddSuppressions(Format('Source/Forms/Form%d.pas', [I]), TTestSource.Lines(['unit U;', 'interface',
+        'implementation', 'procedure Run;', 'begin', '  Work; // lsp-ignore: ' + mNames[Odd(I)], 'end;', 'end.']));
+    end;
+    mReport := mPatterns.Report(NoOption);
+    Assert.AreEqual(1, Integer(Length(mReport)));
+    Assert.AreEqual('setter-recursion', mReport[0].Rule);
+    Assert.AreEqual(12, mReport[0].Total);
   finally
     mPatterns.Free;
   end;

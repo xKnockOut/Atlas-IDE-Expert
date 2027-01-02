@@ -39,6 +39,9 @@ type
     /// <summary>Unvollständige Werte enden ohne Fehler.</summary>
     [Test]
     procedure SurvivesBrokenValues;
+    /// <summary>Zeichencode und Zeichen, Fortsetzung und ein Literal sind derselbe Text (#4605).</summary>
+    [Test]
+    procedure ComparesTextsByContent;
   end;
 
 implementation
@@ -126,6 +129,18 @@ begin
   Assert.AreEqual('''a''', TDfmFormValue.DisplayText('''a'' +'));
   Assert.AreEqual('''?''', TDfmFormValue.DisplayText('#'));
   Assert.IsFalse(TDfmFormValue.Same('-', '-.'));
+end;
+
+procedure TDfmFormValueTests.ComparesTextsByContent;
+begin
+  Assert.IsTrue(TDfmFormValue.Same('''L''#246''schen''', '''L' + #$00F6 + 'schen'''));
+  Assert.IsTrue(TDfmFormValue.Same('''L''#246''schen''', '''L''#$F6''schen'''));
+  Assert.IsTrue(TDfmFormValue.Same('''Kai''#39''s''', '''Kai''''s'''));
+  Assert.IsTrue(TDfmFormValue.Same('''erster '' +'#13#10'  ''zweiter''', '''erster zweiter'''));
+  Assert.IsTrue(TDfmFormValue.Same('('#13#10'  #228'#13#10'  ''b'')', '( ''' + #$00E4 + ''' ''b'')'), 'Liste');
+  Assert.IsFalse(TDfmFormValue.Same('''a'' ''b''', '''ab'''), 'zwei Einträge');
+  Assert.IsFalse(TDfmFormValue.Same('''L''#246''schen''', '''Loeschen'''));
+  Assert.IsFalse(TDfmFormValue.Same('''#246''', '#246'), 'Text mit dem Zeichencode');
 end;
 
 initialization

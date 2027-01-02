@@ -21,14 +21,30 @@ type
     procedure SurvivesRestart;
     [Test]
     procedure BrokenFileStartsEmpty;
+    /// <summary>#4619: Ändern mehrere Threads die Auswahl, steht am Ende der letzte Stand in der Datei.</summary>
+    [Test]
+    procedure ParallelChangesAreAllSaved;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.Common.Projects.Selection;
+
+/// <summary>Angehaltener Thread, der in ASelection die Konfiguration von AProject setzt; der Aufrufer gibt ihn frei.
+/// </summary>
+function SetterThread(ASelection: TProjectSelection; const AProject: string): TThread;
+begin
+  Result := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      ASelection.SetBuild(AProject, 'Debug', 'Win32');
+    end);
+  Result.FreeOnTerminate := False;
+end;
 
 { TProjectSelectionTests }
 
@@ -115,6 +131,42 @@ begin
     Assert.AreEqual('', mSelection.Project('Gruppe'));
   finally
     mSelection.Free;
+  end;
+end;
+
+procedure TProjectSelectionTests.ParallelChangesAreAllSaved;
+const
+  cRounds = 40;
+  cThreads = 4;
+var
+  mSelection: TProjectSelection;
+  mThreads: array[0..cThreads - 1] of TThread;
+  mFile: string;
+  mRound, mIndex: Integer;
+begin
+  mFile := TPath.Combine(TPath.GetTempPath, 'atlas-auswahl-' + TGUID.NewGuid.ToString + '.json');
+  mSelection := TProjectSelection.Create(mFile);
+  try
+    for mRound := 1 to cRounds do
+    begin
+      for mIndex := 0 to cThreads - 1 do
+      begin
+        mThreads[mIndex] := SetterThread(mSelection, Format('C:\P\%d-%d.dproj', [mRound, mIndex]));
+      end;
+      for mIndex := 0 to cThreads - 1 do
+      begin
+        mThreads[mIndex].Start;
+      end;
+      for mIndex := 0 to cThreads - 1 do
+      begin
+        mThreads[mIndex].WaitFor;
+        FreeAndNil(mThreads[mIndex]);
+      end;
+      Assert.AreEqual(mSelection.ToText, TFile.ReadAllText(mFile, TEncoding.UTF8), Format('Runde %d', [mRound]));
+    end;
+  finally
+    mSelection.Free;
+    TFile.Delete(mFile);
   end;
 end;
 

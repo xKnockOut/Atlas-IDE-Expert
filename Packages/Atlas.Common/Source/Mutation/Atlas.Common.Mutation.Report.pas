@@ -256,9 +256,11 @@ var
   mBuilder: TStringBuilder;
   mMutant: TMutant;
   mOld, mDiff: TArray<string>;
-  mLine, mPath: string;
+  mLine, mPath, mLineBreak: string;
 begin
   mPath := StringReplace(APath, '\', '/', [rfReplaceAll]);
+  // Die Zeilenenden der Datei: git apply lehnt einen Patch mit anderen ab.
+  mLineBreak := TTextLines.LineBreakOf(AText);
   mOld := TTextLines.SplitLines(AText);
   mBuilder := TStringBuilder.Create;
   try
@@ -267,10 +269,10 @@ begin
       mDiff := TTextDiff.Unified('a/' + mPath, 'b/' + mPath, mOld,
         TTextLines.SplitLines(TMutation.Apply(AText, mMutant)), cContextLines);
       mBuilder.Append('# Mutant ').Append(mMutant.Id).Append(' (').Append(TMutation.OperatorId(mMutant.Operator))
-        .Append(', ').Append(mMutant.Routine).Append('): ').Append(Describe(mMutant)).Append(cLineBreak);
+        .Append(', ').Append(mMutant.Routine).Append('): ').Append(Describe(mMutant)).Append(mLineBreak);
       for mLine in mDiff do
       begin
-        mBuilder.Append(mLine).Append(cLineBreak);
+        mBuilder.Append(mLine).Append(mLineBreak);
       end;
     end;
     Result := mBuilder.ToString;

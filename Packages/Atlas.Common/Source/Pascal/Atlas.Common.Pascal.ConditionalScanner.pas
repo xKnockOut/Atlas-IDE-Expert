@@ -104,6 +104,10 @@ type
     function Run(const AText, AFileName: string): TConditionalScan;
   end;
 
+const
+  /// <summary>Zwischenraum in einer Direktive; sie darf über mehrere Zeilen gehen.</summary>
+  cBlanks = [' ', #9, #10, #13];
+
 /// <summary>Name in "Defined(Name)" zum Wort Defined bei AKeyword: Anfang AStart, Ende AEnd (dahinter). AEnd bleibt
 /// AKeyword, wenn keine Klammer folgt; False ohne Namen.</summary>
 function DefinedArgument(const AText: string; AKeyword: Integer; out AStart, AEnd: Integer): Boolean;
@@ -112,13 +116,13 @@ var
 begin
   AStart := 0;
   AEnd := AKeyword;
-  mOpen := TTextChars.RunEnd(AText, AKeyword + Length(cDefinedWord), [' ']);
+  mOpen := TTextChars.RunEnd(AText, AKeyword + Length(cDefinedWord), cBlanks);
   if (mOpen > Length(AText)) or (AText[mOpen] <> '(') or
     ((AKeyword > 1) and TTextChars.IsIdentChar(AText[AKeyword - 1])) then
   begin
     Exit(False);
   end;
-  AStart := TTextChars.RunEnd(AText, mOpen + 1, [' ']);
+  AStart := TTextChars.RunEnd(AText, mOpen + 1, cBlanks);
   AEnd := AStart;
   while (AEnd <= Length(AText)) and TTextChars.IsIdentChar(AText[AEnd]) do
   begin
@@ -207,7 +211,7 @@ begin
   AName := UpperCase(Copy(mBody, 1, mIndex - 1));
   if MatchStr(AName, cOpeners) then
   begin
-    mIndex := TTextChars.RunEnd(mBody, mIndex, [' ']);
+    mIndex := TTextChars.RunEnd(mBody, mIndex, cBlanks);
     mStart := mIndex;
     while (mIndex <= Length(mBody)) and TTextChars.IsIdentChar(mBody[mIndex]) do
     begin

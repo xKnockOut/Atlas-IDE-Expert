@@ -67,9 +67,11 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.SysUtils,
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Common.Pascal.SyntaxNodes;
 
 const
   cStatementKinds = [TSyntaxKind.AssignStatement, TSyntaxKind.CallStatement, TSyntaxKind.IfStatement,
@@ -82,6 +84,8 @@ const
     TSyntaxKind.FinallyBlock, TSyntaxKind.ExceptBlock, TSyntaxKind.ExceptionHandler];
   /// <summary>Aufrufe, hinter denen nichts mehr läuft (der Ablauf springt oder bricht ab).</summary>
   cJumpNames: array[0..5] of string = ('exit', 'break', 'continue', 'halt', 'abort', 'runerror');
+  /// <summary>Units der Sprünge, wie sie vor dem Namen stehen dürfen; die längste zuerst.</summary>
+  cJumpUnits: array[0..2] of string = ('System.SysUtils.', 'SysUtils.', 'System.');
 
 type
   TBranchCollector = class
@@ -132,41 +136,46 @@ begin
   end;
 end;
 
-/// <summary>Name des Aufrufs einer CallStatement-Anweisung: Exit bei Exit; und Exit(1);.</summary>
-function CalleeName(ANode: TSyntaxNode): string;
+/// <summary>Beendet der Aufruf ANode (CallStatement) den Zweig: Exit, Exit(1), System.Halt? Eine Methode gleichen
+/// Namens (Worker.Abort) tut es nicht.</summary>
+function IsJumpCall(ANode: TSyntaxNode): Boolean;
 var
   mTarget: TSyntaxNode;
+  mName, mUnit: string;
 begin
-  Result := ANode.Name;
-  if (Result = '') and (ANode.ChildCount > 0) then
+  Result := False;
+  if ANode.ChildCount = 0 then
   begin
-    mTarget := ANode[0];
-    Result := mTarget.Name;
-    if (Result = '') and (mTarget.ChildCount > 0) then
+    Exit;
+  end;
+  mTarget := ANode[0];
+  if (mTarget.Kind = TSyntaxKind.Call) and (mTarget.ChildCount > 0) then
+  begin
+    mTarget := mTarget[0];
+  end;
+  mName := TSyntaxNodes.DottedName(mTarget);
+  for mUnit in cJumpUnits do
+  begin
+    if StartsText(mUnit, mName) then
     begin
-      Result := mTarget[0].Name;
+      mName := Copy(mName, Length(mUnit) + 1, MaxInt);
+      Break;
     end;
   end;
+  Result := MatchText(mName, cJumpNames);
 end;
 
 /// <summary>Endet die Anweisung immer mit einem Sprung (Exit, Break, Continue, Halt, Abort, raise)?</summary>
 function EndsInJump(ANode: TSyntaxNode): Boolean;
 var
   mIndex: Integer;
-  mName: string;
 begin
   Result := False;
   case ANode.Kind of
     TSyntaxKind.RaiseStatement:
       Result := True;
     TSyntaxKind.CallStatement:
-      begin
-        mName := LowerCase(CalleeName(ANode));
-        for mIndex := Low(cJumpNames) to High(cJumpNames) do
-        begin
-          Result := Result or (cJumpNames[mIndex] = mName);
-        end;
-      end;
+      Result := IsJumpCall(ANode);
     TSyntaxKind.Block:
       begin
         // Die letzte Anweisung entscheidet; leere Anweisungen zählen nicht.

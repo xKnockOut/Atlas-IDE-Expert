@@ -129,6 +129,10 @@ type
     /// dessen Projekt.</summary>
     [Test]
     procedure LinkOpensInTheShownProject;
+    /// <summary>#4630: Scheitert das Neuladen nach dem Anlegen einer Unteraufgabe, erscheint die Meldung
+    /// nicht über dem nächsten Issue.</summary>
+    [Test]
+    procedure SubtaskNoticeStaysAtItsIssue;
   end;
 
 implementation
@@ -140,6 +144,7 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
@@ -154,7 +159,8 @@ type
   TIssueAnswer = reference to function(const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
 
   /// <summary>YouTrack mit einem festen Issue; Stimmen und Reaktionen gehen an einen Ersatz.</summary>
-  TOneIssueTracker = class(TAtlasYouTrackTracker, IAtlasTrackerProvider, IAtlasTrackerReactions)
+  TOneIssueTracker = class(TAtlasYouTrackTracker, IAtlasTrackerProvider, IAtlasTrackerReactions,
+    IAtlasTrackerLinkWriter)
   private
     /// <summary>Liefert das Issue.</summary>
     FAnswer: TIssueAnswer;
@@ -173,6 +179,24 @@ type
     /// <inheritdoc/>
     function React(const ACall: TAtlasTrackerCall; const AKey: string; const AComment: TAtlasTrackerComment;
       const AReaction: TAtlasTrackerReaction; AOn: Boolean): TAtlasTrackerWriteResult;
+    /// <summary>Gelingt immer; die Unteraufgabe heißt ATL-99.</summary>
+    function CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle, ADescription: string;
+      out AKey: string; out AError: TAtlasCiFetchError): Boolean;
+  end;
+
+  /// <summary>Dialoge zu Verknüpfungen: nur „Unteraufgabe anlegen“ bestätigt.</summary>
+  TSubtaskDialogs = class(TInterfacedObject, IAtlasLinkDialogs)
+  public
+    /// <inheritdoc/>
+    function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+    /// <inheritdoc/>
+    function LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm; out AKind: TAtlasTrackerLinkKind;
+      out AOtherKey: string): Boolean;
+    /// <inheritdoc/>
+    function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+    /// <inheritdoc/>
+    function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+      out ADontAsk: Boolean): TAtlasSprintAnswer;
   end;
 
   /// <summary>Reiter „Entwicklung“, der nichts zeigt.</summary>
@@ -287,6 +311,43 @@ function TOneIssueTracker.React(const ACall: TAtlasTrackerCall; const AKey: stri
   const AComment: TAtlasTrackerComment; const AReaction: TAtlasTrackerReaction; AOn: Boolean): TAtlasTrackerWriteResult;
 begin
   Result := FWriter.React(ACall, AKey, AComment, AReaction, AOn);
+end;
+
+function TOneIssueTracker.CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle,
+  ADescription: string; out AKey: string; out AError: TAtlasCiFetchError): Boolean;
+begin
+  AKey := 'ATL-99';
+  AError := TAtlasCiFetchError.None;
+  Result := True;
+end;
+
+{ TSubtaskDialogs }
+
+function TSubtaskDialogs.Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+begin
+  ATitle := 'Teil';
+  ADescription := '';
+  Result := True;
+end;
+
+function TSubtaskDialogs.LinkIssue(const AKey: string; const AForm: TAtlasLinkKeyForm;
+  out AKind: TAtlasTrackerLinkKind; out AOtherKey: string): Boolean;
+begin
+  AKind := Default(TAtlasTrackerLinkKind);
+  AOtherKey := '';
+  Result := False;
+end;
+
+function TSubtaskDialogs.AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+begin
+  Result := Default(TAtlasBlockedChoice);
+end;
+
+function TSubtaskDialogs.AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
+  out ADontAsk: Boolean): TAtlasSprintAnswer;
+begin
+  ADontAsk := False;
+  Result := Default(TAtlasSprintAnswer);
 end;
 
 { TNoDevelopmentView }
@@ -417,6 +478,7 @@ begin
   mView.UseParts(mParts);
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TWiredIssueWindow.Create(FView);
+  mWindows.Links := TSubtaskDialogs.Create;
   TTrackerTestEnvironment.Use(mWindows);
 end;
 
@@ -649,6 +711,25 @@ begin
   FGate.SetEvent;
   WaitForIssue('ATL-5');
   Assert.AreEqual(YouTrackTarget.Project, FPreview.Parts.Context.Current.Target.Project);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.SubtaskNoticeStaysAtItsIssue;
+var
+  mEvents: TAtlasIssueViewEvents;
+begin
+  ShowLoaded;
+  FOnline := False;
+  mEvents := FView.GetEvents;
+  mEvents.CreateSubtask();
+  WaitFor(
+    function: Boolean
+    begin
+      Result := FView.State.Stale.Contains(TAtlasIssueMessages.FetchError(TAtlasCiFetchError.Network, 'ATL-12'));
+    end, 'Neuladen gescheitert');
+  FOnline := True;
+  FPreview.Show(YouTrackTarget, 'ATL-13');
+  WaitForIssue('ATL-13');
+  Assert.AreEqual('', FView.State.Stale);
 end;
 
 initialization

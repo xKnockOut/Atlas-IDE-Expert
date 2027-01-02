@@ -260,6 +260,43 @@ begin
   end;
 end;
 
+/// <summary>Erster Eintrag nach AIndex mit einer gemeinsamen Kennung; -1 ohne.</summary>
+function NextSame(const AVulns: TArray<TSbomVulnerability>; AIndex: Integer): Integer;
+var
+  mOther: Integer;
+begin
+  for mOther := AIndex + 1 to High(AVulns) do
+  begin
+    if IsSame(AVulns[AIndex], AVulns[mOther]) then
+    begin
+      Exit(mOther);
+    end;
+  end;
+  Result := -1;
+end;
+
+/// <summary>Führt Einträge zusammen, die erst ein späterer Treffer mit seinen Kennungen verbunden hat.</summary>
+procedure JoinLinked(var AVulns: TArray<TSbomVulnerability>);
+var
+  mIndex, mOther: Integer;
+begin
+  mIndex := 0;
+  while mIndex <= High(AVulns) do
+  begin
+    mOther := NextSame(AVulns, mIndex);
+    if mOther < 0 then
+    begin
+      Inc(mIndex);
+      Continue;
+    end;
+    Merge(AVulns[mIndex], AVulns[mOther]);
+    AVulns[mIndex] := WithCveId(AVulns[mIndex]);
+    Delete(AVulns, mOther, 1);
+    // Die neuen Kennungen können auch einen früheren Eintrag treffen.
+    mIndex := 0;
+  end;
+end;
+
 /// <summary>Kennungen, Kurzbeschreibung und Schweregrad des Treffers AItem.</summary>
 function VulnerabilityOf(AItem: TJSONObject): TSbomVulnerability;
 begin
@@ -332,6 +369,7 @@ begin
   Result := nil;
   MergeInto(Result, AVulns, True);
   MergeInto(Result, AVulns, False);
+  JoinLinked(Result);
 end;
 
 class function TSbomOsv.UnlistedCount(const AUnlisted: TArray<string>;

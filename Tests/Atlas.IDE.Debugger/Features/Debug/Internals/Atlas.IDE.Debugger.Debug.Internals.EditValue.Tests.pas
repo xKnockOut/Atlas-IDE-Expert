@@ -38,6 +38,8 @@ type
     procedure ToggleAndReadOnly;
     [Test]
     procedure ChangesKeepFirstOldValue;
+    [Test]
+    procedure UnsignedRangeBeyondInt64;
   end;
 
 implementation
@@ -209,6 +211,22 @@ begin
   finally
     mChanges := nil;
   end;
+end;
+
+procedure TAtlasEditValueTests.UnsignedRangeBeyondInt64;
+var
+  mInfo: TAtlasEditInfo;
+begin
+  mInfo := Info(TAtlasEditKind.Integer_);
+  mInfo.High := '18446744073709551615';
+  Assert.AreEqual('9223372036854775808', TAtlasEditValue.Check(mInfo, '9223372036854775808').Value);
+  Assert.AreEqual(mInfo.High, TAtlasEditValue.Check(mInfo, mInfo.High).Value);
+  Assert.AreEqual(mInfo.High, TAtlasEditValue.Check(mInfo, '$FFFFFFFFFFFFFFFF').Value);
+  Assert.AreEqual('7', TAtlasEditValue.Check(mInfo, '7').Value);
+  Assert.AreEqual(Ord(TAtlasEditProblem.OutOfRange), Ord(TAtlasEditValue.Check(mInfo, '-1').Problem));
+  Assert.AreEqual(Ord(TAtlasEditProblem.NotInteger),
+    Ord(TAtlasEditValue.Check(mInfo, '18446744073709551616').Problem));
+  Assert.AreEqual(Ord(TAtlasEditProblem.NotInteger), Ord(TAtlasEditValue.Check(mInfo, 'abc').Problem));
 end;
 
 end.

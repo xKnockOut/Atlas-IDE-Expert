@@ -105,7 +105,8 @@ type
     // 43: Units nur in inaktiven {$IFDEF}-Zweigen der uses-Liste und Zeile des ersten Parserfehlers (#2993).
     // 44: Defines-Schlüssel je Unit im Kopf (#3983): Eine Fassung mit anderen Defines taugt nicht.
     // 45: Besitz-Zusammenfassung zählt nach einer Neubelegung des Parameters nichts mehr (#4587).
-    const cFormatVersion = 45;
+    // 46: Spalten und Namenslisten in inaktiven Zweigen (#4631); Felder Contains/Requires sind keine Units (#4632).
+    const cFormatVersion = 46;
     /// <summary>Schreibt die Units im Binärformat cFormatVersion samt Zeichenkettentabelle und Prüfsumme; zwei Läufe,
     /// damit der Puffer genau passt.</summary>
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;

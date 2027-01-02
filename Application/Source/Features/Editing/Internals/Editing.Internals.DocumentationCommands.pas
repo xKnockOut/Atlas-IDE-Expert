@@ -34,6 +34,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Editing.Internals.CommandSource,
+  Editing.Internals.GitUser,
+  Editing.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor;
 
@@ -83,19 +85,25 @@ end;
 
 { /header }
 
-/// <summary>Vorlage mit ersetzten Platzhaltern, Zeilenenden wie ALineBreak.</summary>
-function ExpandHeader(const ATemplate, AUnitName, ALineBreak: string): string;
+/// <summary>Name für {autor} wie bei /todo: git config user.name, dann der Anmeldename.</summary>
+function AuthorOf(const AContext: TSlashContext): string;
 var
-  mAuthor: string;
+  mHost: ISlashHost;
 begin
-  mAuthor := GetEnvironmentVariable('USERNAME');
-  if mAuthor = '' then
-  begin
-    mAuthor := GetEnvironmentVariable('USER');
-  end;
+  mHost := AContext.Host;
+  Result := TGitUser.NameForDocument(AContext.Uri,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := (mHost <> nil) and mHost.ReadFile(AFileName, AText);
+    end);
+end;
+
+/// <summary>Vorlage mit ersetzten Platzhaltern, Zeilenenden wie ALineBreak.</summary>
+function ExpandHeader(const ATemplate, AUnitName, AAuthor, ALineBreak: string): string;
+begin
   Result := StringReplace(ATemplate, '{unit}', AUnitName, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(Result, '{jahr}', IntToStr(CurrentYear), [rfReplaceAll, rfIgnoreCase]);
-  Result := StringReplace(Result, '{autor}', mAuthor, [rfReplaceAll, rfIgnoreCase]);
+  Result := StringReplace(Result, '{autor}', AAuthor, [rfReplaceAll, rfIgnoreCase]);
   Result := StringReplace(StringReplace(Result, #13#10, #10, [rfReplaceAll]), #10, ALineBreak, [rfReplaceAll]);
 end;
 
@@ -157,11 +165,34 @@ begin
   end;
 end;
 
+/// <summary>Ist die Jahreszahl ab AYearPos das Ende eines Bereichs: direkt hinter einem Bindestrich (2019-2025) oder
+/// mit Leerzeichen hinter einer anderen Jahreszahl (2019 - 2025)?</summary>
+function EndsYearRange(const AText: string; AYearPos: Integer): Boolean;
+var
+  mDash, mYearEnd: Integer;
+begin
+  mDash := AYearPos - 1;
+  while (mDash >= 1) and (AText[mDash] = ' ') do
+  begin
+    Dec(mDash);
+  end;
+  if (mDash < 1) or (AText[mDash] <> '-') then
+  begin
+    Exit(False);
+  end;
+  mYearEnd := mDash - 1;
+  while (mYearEnd >= 1) and (AText[mYearEnd] = ' ') do
+  begin
+    Dec(mYearEnd);
+  end;
+  Result := (mDash = AYearPos - 1) or ((mYearEnd >= 4) and IsYearAt(AText, mYearEnd - 3));
+end;
+
 /// <summary>AText mit dem laufenden Jahr an der Jahreszahl ab AYearPos: 2019 wird 2019-2026, 2019-2025 wird
 /// 2019-2026.</summary>
 function WithCurrentYear(const AText: string; AYearPos: Integer): string;
 begin
-  if (AYearPos > 1) and (AText[AYearPos - 1] = '-') then
+  if EndsYearRange(AText, AYearPos) then
   begin
     Result := Copy(AText, 1, AYearPos - 1) + IntToStr(CurrentYear) + Copy(AText, AYearPos + 4, MaxInt);
   end
@@ -212,7 +243,8 @@ begin
   begin
     mTemplate := cDefaultHeaderTemplate;
   end;
-  mHeader := ExpandHeader(mTemplate, ASource.Tree.Root.Name, ASource.LineBreak) + ASource.LineBreak;
+  mHeader := ExpandHeader(mTemplate, ASource.Tree.Root.Name, AuthorOf(AContext), ASource.LineBreak) +
+    ASource.LineBreak;
   if ASource.Line = 0 then
   begin
     Result := [TTextEdit.Create(TTextRange.Create(0, 0, 1, 0), mHeader)];

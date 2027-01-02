@@ -135,6 +135,8 @@ type
     /// Löst ELspClientError bei Fehlerantwort, Zeitüberschreitung oder beendeter Verbindung aus.
     /// </summary>
     function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal): TJSONValue; overload;
+    /// <summary>Ausnahme für eine beendete Verbindung, zum Auslösen.</summary>
+    class function ClosedError: ELspClientError; static;
     /// <summary>Wie oben, abbrechbar (#1351): Meldet ACancelled True, schickt der Client $/cancelRequest und löst
     /// ELspClientError aus, ohne auf die Antwort zu warten.</summary>
     function RequestCancellable(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
@@ -402,7 +404,7 @@ begin
     if FClient.FClosed then
     begin
       AParams.Free;
-      raise ELspClientError.Create(cTexts[TClientText.ConnectionToTheServerHas].Text);
+      raise TLspClient.ClosedError;
     end;
     Inc(FClient.FNextId);
     FId := FClient.FNextId;
@@ -501,7 +503,8 @@ begin
   finally
     Unregister;
   end;
-  if FPending.Error <> '' then
+  // Eine Fehlerantwort darf ohne Meldung kommen; sie ist trotzdem kein Ergebnis.
+  if FPending.Answered or (FPending.Error <> '') then
   begin
     RaiseError;
   end;
@@ -548,6 +551,11 @@ begin
 end;
 
 { TLspClient }
+
+class function TLspClient.ClosedError: ELspClientError;
+begin
+  Result := ELspClientError.Create(cTexts[TClientText.ConnectionToTheServerHas].Text);
+end;
 
 constructor TLspClient.Create(const ASend: TLspSendProc);
 begin

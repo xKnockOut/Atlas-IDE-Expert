@@ -191,11 +191,20 @@ type
     /// <summary>#4594: Meilensteine und Vorlagen des vorigen Projekts gehen nie an das neue.</summary>
     [Test]
     procedure OtherProjectReloadsFields;
+    /// <summary>#4629: Während des Sendens sind Tracker und Projekt gesperrt; die Meldung nennt das
+    /// angesprochene Projekt.</summary>
+    [Test]
+    procedure SendingLocksTheTarget;
+    /// <summary>#4629: „&“ in einer Option der Vorlage ist zu sehen; leere Pflichtoptionen findet der
+    /// Dialog weiterhin.</summary>
+    [Test]
+    procedure AmpersandInFormOptions;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm,
   Winapi.Windows,
   Winapi.Messages,
   System.StrUtils,
@@ -2187,6 +2196,54 @@ begin
   end;
   mFields := TAtlasNewIssueFields.Empty;
   mLoads := nil;
+end;
+
+procedure TAtlasNewIssueDialogTests.SendingLocksTheTarget;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mResult: TAtlasNewIssueResult;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, NoSend());
+  try
+    mDialog.Parts.Buttons.CreateButton.Click;
+    Assert.IsTrue(mDialog.Sending);
+    Assert.IsFalse(mDialog.Parts.ProjectEdit.Enabled, 'Projekt gesperrt');
+    Assert.IsFalse(mDialog.Parts.TrackerBox.Enabled, 'Tracker gesperrt');
+    mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Rejected);
+    mResult.HttpStatus := 404;
+    mDialog.ShowResult(mResult);
+    Assert.AreEqual(TAtlasNewIssueRules.ResultTextOf(mResult, 'acme/kasse', 'https://github.com'),
+      mDialog.Parts.StatusLabel.Caption);
+    Assert.IsTrue(mDialog.Parts.ProjectEdit.Enabled and mDialog.Parts.TrackerBox.Enabled, 'wieder frei');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.AmpersandInFormOptions;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mFields: TAtlasNewIssueFields;
+  mInput: TAtlasNewIssueFormInput;
+  mColor: TColor;
+  mBlank: Boolean;
+begin
+  mFields := TAtlasNewIssueFields.Empty;
+  mFields.GitHub.Forms := TAtlasIssueForms.ReadAll([TAtlasIssueFormFile.Create('1-fehler.yml', TTestSource.Lines([
+    'name: Fehler', 'body:', '  - type: checkboxes', '    attributes:', '      label: Bereiche', '      options:',
+    '        - label: Drag & Drop', '        - label: Suche']))], mBlank);
+  mFields.GitHub.BlankAllowed := False;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, GitHubSetup, nil, nil);
+  try
+    mDialog.ShowFields(mFields, True);
+    mInput := mDialog.Parts.Content.FormPanel.Inputs[0];
+    Assert.AreEqual('Drag && Drop', string(mInput.Checks[0].Caption));
+    mColor := mInput.Caption.Font.Color;
+    mDialog.Parts.Content.FormPanel.MarkEmpty(['Drag & Drop']);
+    Assert.AreNotEqual(Integer(mColor), Integer(mInput.Caption.Font.Color), 'als leer gezeigt');
+  finally
+    mDialog.Free;
+  end;
 end;
 
 initialization

@@ -9,6 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools;
 
@@ -18,7 +19,7 @@ type
   private
     FFolder: string;
     /// <summary>Echter Fund von git und svn vor dem Test; TearDown stellt ihn nach Preset wieder her.</summary>
-    FFound: array[TAtlasVcsKind] of TAtlasVcsToolLocation;
+    FTools: TKeptVcsTools;
   public
     [Setup]
     procedure Setup;
@@ -91,6 +92,9 @@ type
     procedure GitRefBeforeNamesTheCommitOfThatDay;
     [Test]
     procedure GitRefBeforeFallsBackToTheEmptyTree;
+    /// <summary>In einem Repository mit SHA-256 kennt git den leeren Baum nur unter seinem SHA-256-Hash.</summary>
+    [Test]
+    procedure EmptyTreeFollowsTheHashFormat;
     [Test]
     procedure SvnRefBeforeIsADateRevision;
     /// <summary>Alle Änderungen mit vollem Pfad und Art, auch gelöschte, umbenannte mit altem Pfad (#2585).</summary>
@@ -432,27 +436,15 @@ end;
 { TCoreVcsChangesTests }
 
 procedure TCoreVcsChangesTests.Setup;
-var
-  mKind: TAtlasVcsKind;
 begin
-  for mKind := Low(TAtlasVcsKind) to High(TAtlasVcsKind) do
-  begin
-    FFound[mKind] := TAtlasVcsTools.Where(mKind);
-  end;
+  FTools.Keep;
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-ShellVcs-' + IntToStr(Random(MaxInt)));
   ForceDirectories(TPath.Combine(FFolder, 'Sub'));
 end;
 
 procedure TCoreVcsChangesTests.TearDown;
-var
-  mKind: TAtlasVcsKind;
 begin
-  // Den echten Fund zurück statt Forget: Sonst legte ihn der nächste Test, der git oder svn sucht, neu an.
-  for mKind := Low(TAtlasVcsKind) to High(TAtlasVcsKind) do
-  begin
-    TAtlasVcsTools.Remember(mKind, FFound[mKind]);
-    FFound[mKind] := TAtlasVcsToolLocation.Empty;
-  end;
+  FTools.Restore;
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -1006,6 +998,28 @@ begin
   mChanges := GitChanges(mKeep, FFolder, FFolder);
   try
     Assert.AreEqual(TGitChanges.cEmptyTree, mChanges.RefBefore(7, EncodeDate(2026, 12, 8)));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.EmptyTreeFollowsTheHashFormat;
+var
+  mProcess: TFakeProcess;
+  mKeep: IProcessRunner;
+  mChanges: TGitChanges;
+  mRef: string;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer('rev-parse --show-object-format', ['sha256']);
+  mChanges := GitChanges(mKeep, FFolder, FFolder);
+  try
+    mRef := mChanges.RefBefore(7, EncodeDate(2026, 12, 8));
+    Assert.AreEqual(TGitChanges.cEmptyTreeSha256, mRef);
+    Assert.IsTrue(TGitChanges.IsEmptyTree(mRef), 'SHA-256');
+    Assert.IsTrue(TGitChanges.IsEmptyTree(TGitChanges.cEmptyTree), 'SHA-1');
+    Assert.IsFalse(TGitChanges.IsEmptyTree('HEAD'), 'HEAD');
   finally
     mChanges.Free;
   end;

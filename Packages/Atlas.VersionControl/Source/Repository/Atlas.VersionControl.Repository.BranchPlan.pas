@@ -219,6 +219,8 @@ const
   cStashPrefix = 'Atlas: vor ';
   /// <summary>Trenner der Hinweise je Definition (", Ordner -r 12, …").</summary>
   cNoteSeparator = ', ';
+  /// <summary>Zeichen, die Windows in Dateinamen ablehnt.</summary>
+  cNotInFileNames = '/\:*?"<>|';
 
 { TAtlasVcsBranchPlan }
 
@@ -951,6 +953,7 @@ class procedure TAtlasVcsBranchPlan.ApplyExternals(var ARequest: TAtlasVcsBranch
 var
   mIndex: Integer;
   mPath, mFolder: string;
+  mChar: Char;
 begin
   if ARequest.Kind <> TAtlasVcsKind.Svn then
   begin
@@ -976,8 +979,13 @@ begin
       ARequest.ExternalLocations[mIndex] := mPath;
     end;
   end;
-  // Arbeitsordner je Branch-Name: ein Rest eines abgebrochenen Laufs wird vor dem Ausführen gelöscht.
-  mFolder := StringReplace(StringReplace(ARequest.Name, '/', '-', [rfReplaceAll]), '\', '-', [rfReplaceAll]);
+  // Arbeitsordner je Branch-Name: ein Rest eines abgebrochenen Laufs wird vor dem Ausführen gelöscht. Der Name ist
+  // noch ungeprüft; TPath.Combine bräche bei „?“ und „*“ ab.
+  mFolder := ARequest.Name;
+  for mChar in cNotInFileNames do
+  begin
+    mFolder := mFolder.Replace(mChar, '-');
+  end;
   ARequest.WorkFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Branch-' + mFolder);
 end;
 

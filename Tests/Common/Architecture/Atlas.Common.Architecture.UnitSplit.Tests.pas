@@ -50,6 +50,9 @@ type
     /// ändern weder die Gesamtgröße noch die Größe der Deklarationen.</summary>
     [Test]
     procedure SizesCountOnlyCode;
+    /// <summary>Eine Routine mit dem Namen eines Aufzählungswerts ist ein eigenes Mitglied (#4623).</summary>
+    [Test]
+    procedure RoutineNamedLikeEnumValueIsOwnMember;
   end;
 
   /// <summary>Zuordnung des Benutzers durchrechnen (Fenster „Unit aufteilen …“, #2154 Stufe 2).</summary>
@@ -393,6 +396,16 @@ begin
   FProposal := TUnitSplitter.Propose(nil, 'Probe', 100);
   Assert.AreEqual(0, Integer(Length(FProposal.Groups)));
   Assert.AreEqual(0, FProposal.NodeCount);
+end;
+
+procedure TUnitSplitTests.RoutineNamedLikeEnumValueIsOwnMember;
+begin
+  Propose(UnitText('  TTeil = (Kopf, Rumpf);' + sLineBreak + sLineBreak + 'function Kopf: Integer;' + sLineBreak,
+    'function Kopf: Integer;' + sLineBreak + 'begin' + sLineBreak + '  Result := 1;' + sLineBreak + 'end;' +
+    sLineBreak + sLineBreak), 500);
+  Assert.AreEqual(2, FProposal.NodeCount);
+  Assert.AreEqual(0, GroupOf('Kopf'));
+  Assert.AreEqual(0, GroupOf('TTeil'));
 end;
 
 function PlanGroup(const AUnitName: string; const AMembers: TArray<string>): TUnitSplitPlanGroup;

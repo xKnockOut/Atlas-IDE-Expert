@@ -128,9 +128,9 @@ begin
   if mStage.Phase <> TUpdatePhase.Ready then
   begin
     mSystem.Log(cTexts[TUpdateRunsText.NotReady].Text);
-    Exit(Refuse(mSystem, mStage, TUpdateErrors.cUnexpected, TUpdateLayout.cStateFile));
-  end;
-  if not mSystem.Files.CanWrite(FArgs.Target) then
+    Result := Refuse(mSystem, mStage, TUpdateErrors.cUnexpected, TUpdateLayout.cStateFile);
+  end
+  else if not mSystem.Files.CanWrite(FArgs.Target) then
   begin
     mSystem.Log(cTexts[TUpdateRunsText.NotWritable].Fmt([FArgs.Target]));
     Result := Refuse(mSystem, mStage, TUpdateErrors.cElevation, FArgs.Target);

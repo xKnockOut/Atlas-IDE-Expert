@@ -239,6 +239,13 @@ begin
   Assert.AreEqual('https://b.de/i.png', mRuns[1].Target);
   Assert.AreEqual('3', TAtlasMarkdownInline.HtmlAttribute('<td colspan=3>', 'colspan'));
   Assert.AreEqual('', TAtlasMarkdownInline.HtmlAttribute('<td>', 'colspan'));
+  // #4630: Ohne Anführungszeichen endet der Wert an Leerraum und am Ende des Tags, nicht an einem Schrägstrich.
+  Assert.AreEqual('https://h.de/a.png', TAtlasMarkdownInline.HtmlAttribute('<img src=https://h.de/a.png>', 'src'));
+  Assert.AreEqual('https://h.de/a.png', TAtlasMarkdownInline.HtmlAttribute('<img src=https://h.de/a.png'#9'alt=A>',
+    'src'));
+  Assert.AreEqual('a.png', TAtlasMarkdownInline.HtmlAttribute('<img src=a.png/>', 'src'), 'leeres Element');
+  mRuns := TAtlasMarkdownInline.Runs('x <img src=https://b.de/i.png/>', False, False);
+  Assert.AreEqual('https://b.de/i.png', mRuns[1].Target, 'leeres Element im Fließtext');
 end;
 
 procedure TAtlasMarkdownTests.DocRunsAndCodeLanguage;

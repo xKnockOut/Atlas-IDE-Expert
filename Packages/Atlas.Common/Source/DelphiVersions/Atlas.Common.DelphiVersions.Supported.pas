@@ -56,6 +56,8 @@ const
   cVersionPrefix = 'VER';
   cNameSeparator = '|';
   cUnicodeSince = 20.0;
+  cDelphi2006 = 18.0;
+  cDelphi2007 = 18.5;
   cExpressionsSince = 14.0;
   cScale = 10;
   /// <summary>BDS-Versionen der Registry: bis 12 (XE5) liegt die Compilerversion 14 darüber, von 14 (XE6) bis 23
@@ -250,7 +252,9 @@ begin
   else if (Length(ASymbol) > Length(cVersionPrefix)) and ASymbol.StartsWith(cVersionPrefix) and
     TryStrToInt(Copy(ASymbol, Length(cVersionPrefix) + 1, MaxInt), mDigits) then
   begin
-    AValue := ASymbol = VersionSymbol(ACompilerVersion);
+    // Delphi 2007 setzt neben VER185 auch das VER180 von Delphi 2006.
+    AValue := (ASymbol = VersionSymbol(ACompilerVersion)) or (SameValue(ACompilerVersion, cDelphi2007) and
+      (ASymbol = VersionSymbol(cDelphi2006)));
   end
   else
   begin

@@ -19,6 +19,10 @@ type
     procedure IgnoresOtherFilesAndFolders;
     [Test]
     procedure RootsPreferGitWorkingTree;
+    /// <summary>Der Ordner eines Laufwerks behält seinen Backslash ("D:" wäre dessen aktueller Ordner), andere
+    /// verlieren ihn (#4611).</summary>
+    [Test]
+    procedure FolderKeepsDriveRoot;
   end;
 
 implementation
@@ -120,6 +124,14 @@ begin
   Assert.AreEqual(TTestData.Native('C:\Repo'), mRoots[0]);
   Assert.AreEqual(TTestData.Native('C:\Other\Sub'), mRoots[1]);
   Assert.AreEqual(TTestData.Native('C:\Solo'), mRoots[2]);
+end;
+
+procedure TAtlasWatchedChangesTests.FolderKeepsDriveRoot;
+begin
+  Assert.AreEqual('D:\', TAtlasWatchedChanges.FolderOf('D:'));
+  Assert.AreEqual('D:\', TAtlasWatchedChanges.FolderOf('D:\'));
+  Assert.AreEqual(TTestData.Native('C:\Repo'), TAtlasWatchedChanges.FolderOf(TTestData.Native('C:\Repo\')));
+  Assert.AreEqual(TTestData.Native('C:\Repo'), TAtlasWatchedChanges.FolderOf(TTestData.Native('C:\Repo')));
 end;
 
 initialization

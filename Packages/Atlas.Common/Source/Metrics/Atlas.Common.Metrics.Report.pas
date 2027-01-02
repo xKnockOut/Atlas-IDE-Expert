@@ -116,7 +116,7 @@ type
     FileMethodsLengthMaxCyclomatic, MethodsOfThese, MostComplexMethods, UnitsInUses, CodeMetrics, Depth, Cyclomatic,
     Cognitive, Operands, Exits, InheritanceDepth, InheritanceDepthAtLeast, Files, FilesHeading, CaptionLength,
     CaptionDepth, CaptionCyclomatic, CaptionCognitive, CaptionParameters, CaptionOperands, CaptionLocals,
-    CaptionExits, UnitRoutinesPart);
+    CaptionExits, UnitRoutinesPart, MoreMethods, Lines, Parameters, Locals, Members);
 
 const
   cTexts: array[TMetricsReportText] of TAtlasText = (
@@ -155,7 +155,12 @@ const
     (De: 'Operanden'; En: 'operands'),
     (De: 'lokale Variablen'; En: 'local variables'),
     (De: 'Ausstiege'; En: 'exits'),
-    (De: ', davon %d freie Routinen der Unit'; En: ', %d of them free routines of the unit'));
+    (De: ', davon %d freie Routinen der Unit'; En: ', %d of them free routines of the unit'),
+    (De: ' weitere.'; En: ' more.'),
+    (De: ' Zeilen'; En: ' lines'),
+    (De: ' Parameter'; En: ' parameters'),
+    (De: ' lokale'; En: ' locals'),
+    (De: ' Member'; En: ' members'));
 
 {$SCOPEDENUMS OFF}
 
@@ -512,7 +517,7 @@ begin
   begin
     ABuilder.Append(cLineBreak).Append(cTexts[TMetricsReportText.AndText].Text)
       .Append(IntToStr(AOver.Count - TMetricsReport.cMaxRows))
-      .Append(' weitere.').Append(cLineBreak);
+      .Append(cTexts[TMetricsReportText.MoreMethods].Text).Append(cLineBreak);
   end;
 end;
 
@@ -600,17 +605,20 @@ class function TMetricsReport.LensTitle(const AValues: TMetricValues; const ALim
   end;
 
 begin
-  Result := Part(TMetricKind.MethodLength, IntToStr(AValues[TMetricKind.MethodLength]) + ' Zeilen') + ' · ' +
+  Result := Part(TMetricKind.MethodLength, IntToStr(AValues[TMetricKind.MethodLength]) +
+      cTexts[TMetricsReportText.Lines].Text) + ' · ' +
     Part(TMetricKind.NestingDepth, cTexts[TMetricsReportText.Depth].Text +
       IntToStr(AValues[TMetricKind.NestingDepth])) + ' · ' +
     Part(TMetricKind.Cyclomatic, cTexts[TMetricsReportText.Cyclomatic].Text +
       IntToStr(AValues[TMetricKind.Cyclomatic])) + ' · ' +
     Part(TMetricKind.Cognitive, cTexts[TMetricsReportText.Cognitive].Text + IntToStr(AValues[TMetricKind.Cognitive])) +
       ' · ' +
-    Part(TMetricKind.ParameterCount, IntToStr(AValues[TMetricKind.ParameterCount]) + ' Parameter') + ' · ' +
+    Part(TMetricKind.ParameterCount, IntToStr(AValues[TMetricKind.ParameterCount]) +
+      cTexts[TMetricsReportText.Parameters].Text) + ' · ' +
     Part(TMetricKind.BooleanOperands, cTexts[TMetricsReportText.Operands].Text +
       IntToStr(AValues[TMetricKind.BooleanOperands])) + ' · ' +
-    Part(TMetricKind.LocalCount, IntToStr(AValues[TMetricKind.LocalCount]) + ' lokale') + ' · ' +
+    Part(TMetricKind.LocalCount, IntToStr(AValues[TMetricKind.LocalCount]) +
+      cTexts[TMetricsReportText.Locals].Text) + ' · ' +
     Part(TMetricKind.ExitPoints, IntToStr(AValues[TMetricKind.ExitPoints]) + cTexts[TMetricsReportText.Exits].Text);
 end;
 
@@ -664,9 +672,9 @@ class function TMetricsReport.StructureLensPart(AKind: TStructureKind; AValue: I
 begin
   case AKind of
     TStructureKind.ClassSize:
-      Result := IntToStr(AValue) + ' Member';
+      Result := IntToStr(AValue) + cTexts[TMetricsReportText.Members].Text;
     TStructureKind.UnitLength:
-      Result := IntToStr(AValue) + ' Zeilen';
+      Result := IntToStr(AValue) + cTexts[TMetricsReportText.Lines].Text;
     TStructureKind.UsesCount:
       Result := IntToStr(AValue) + cTexts[TMetricsReportText.UnitsInUses].Text;
   else
@@ -679,11 +687,14 @@ begin
 end;
 
 class function TMetricsReport.StructureLensPart(const AItem: TStructureMetrics; const ALimits: TMetricLimits): string;
+var
+  mMembers: string;
 begin
   Result := StructureLensPart(AItem.Kind, AItem.Value, ALimits);
   if (AItem.Kind = TStructureKind.ClassSize) and (AItem.UnitRoutines > 0) then
   begin
-    Result := StringReplace(Result, ' Member', ' Member' + cTexts[TMetricsReportText.UnitRoutinesPart].Fmt(
+    mMembers := cTexts[TMetricsReportText.Members].Text;
+    Result := StringReplace(Result, mMembers, mMembers + cTexts[TMetricsReportText.UnitRoutinesPart].Fmt(
       [AItem.UnitRoutines]), []);
   end;
   if AItem.AtLeast and (AItem.Kind = TStructureKind.InheritanceDepth) then

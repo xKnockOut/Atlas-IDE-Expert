@@ -36,6 +36,10 @@ type
     /// <summary>Zeilenangaben mit und ohne Anzahl; andere Zeilen sind kein Abschnitt.</summary>
     [Test]
     procedure ParsesHunkHeader;
+    /// <summary>Ein Name in der Codepage des Systems (kein gültiges UTF-8) wird als ANSI gelesen statt
+    /// abzubrechen.</summary>
+    [Test]
+    procedure UnquoteReadsAnsiNames;
   end;
 
 implementation
@@ -172,6 +176,16 @@ begin
   Assert.IsFalse(TDiffHunk.TryParse('@@ -x +1 @@', mHunk));
   Assert.IsFalse(TDiffHunk.TryParse('@@ -1 +1', mHunk));
   Assert.IsFalse(TDiffHunk.TryParse('', mHunk));
+end;
+
+procedure TDiffReaderTests.UnquoteReadsAnsiNames;
+var
+  mExpected: string;
+begin
+  // $FC ist „ü“ in Windows-1252 und allein kein gültiges UTF-8.
+  mExpected := TEncoding.ANSI.GetString(TBytes.Create($41, $FC, $2E, $70, $61, $73));
+  Assert.AreEqual(mExpected, TDiffReader.UnquotePath('"A\374.pas"'));
+  Assert.AreEqual('ü.pas', TDiffReader.UnquotePath('"\303\274.pas"'));
 end;
 
 initialization

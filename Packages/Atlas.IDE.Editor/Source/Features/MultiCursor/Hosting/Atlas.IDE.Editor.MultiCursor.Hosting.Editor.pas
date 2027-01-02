@@ -670,12 +670,9 @@ end;
 function TAtlasIdeMultiCursor.TryNext: Boolean;
 begin
   Result := Enabled;
-  // Platzhalter-Modus oder SyncEdit-ähnliche Zustände: Strg+D wirkungslos (die Taste bleibt bei Atlas).
-  if Result and IsBusy then
-  begin
-    Result := FSession.Active;
-  end
-  else if Result then
+  // Platzhalter-Modus oder SyncEdit-ähnliche Zustände: Die Taste ist wirkungslos und bleibt bei Atlas, auch ohne
+  // Zusatzmarken; sonst führte die IDE ihren eigenen Befehl darauf aus.
+  if Result and not IsBusy then
   begin
     Result := FSession.Next(ActiveSurface(FSurfaceOf));
   end;

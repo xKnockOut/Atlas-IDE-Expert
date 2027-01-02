@@ -143,7 +143,7 @@ const
      Switch: 'C'; LongSwitch: 'ASSERTIONS'; FromBds: 0; ToBds: 0),
     (Name: 'DCC_Alignment'; Page: TProjectOptionPage.Compiling; Kind: TProjectOptionKind.Choice;
      Switch: 'A'; LongSwitch: 'ALIGN'; FromBds: 0; ToBds: 0),
-    (Name: 'DCC_MinEnumSize'; Page: TProjectOptionPage.Compiling; Kind: TProjectOptionKind.Choice;
+    (Name: 'DCC_MinimumEnumSize'; Page: TProjectOptionPage.Compiling; Kind: TProjectOptionKind.Choice;
      Switch: 'Z'; LongSwitch: 'MINENUMSIZE'; FromBds: 0; ToBds: 0),
     (Name: 'DCC_WriteableConstants'; Page: TProjectOptionPage.Compiling; Kind: TProjectOptionKind.Flag;
      Switch: 'J'; LongSwitch: 'WRITEABLECONST'; FromBds: 0; ToBds: 0),

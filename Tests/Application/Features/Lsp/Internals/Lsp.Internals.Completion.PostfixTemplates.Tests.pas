@@ -29,6 +29,9 @@ type
     procedure SuggestsNames;
     [Test]
     procedure ListsThirteenTemplates;
+    /// <summary>$expr auch in der Vorgabe eines Platzhalters (#4633).</summary>
+    [Test]
+    procedure CustomTextReplacesExpressionInDefaults;
   end;
 
 implementation
@@ -220,6 +223,13 @@ begin
     Assert.AreNotEqual('', mTemplate.Description);
   end;
   Assert.AreEqual('for forin tryf ifa notnil nil not if fmt free try var exit ', mKeys);
+end;
+
+procedure TPostfixTemplatesTests.CustomTextReplacesExpressionInDefaults;
+begin
+  Assert.AreEqual('Log(${1:Wert});', TPostfixTemplates.CustomText('Log(${1:$expr});', 'Wert', '', #10, True));
+  Assert.AreEqual('Log(Wert);', TPostfixTemplates.CustomText('Log(${1:$expr});', 'Wert', '', #10, False));
+  Assert.AreEqual('${2:T(A\}B)}', TPostfixTemplates.CustomText('${2:T($expr)}', 'A}B', '', #10, True), 'maskiert');
 end;
 
 initialization

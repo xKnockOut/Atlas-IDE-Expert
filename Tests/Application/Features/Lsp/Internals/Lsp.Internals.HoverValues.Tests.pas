@@ -49,12 +49,16 @@ type
     /// unten zu lesen.</summary>
     [Test]
     procedure IgnoresClosingBracketOpenedBefore;
+    /// <summary>#4616: Die Zahl der Elemente folgt auch bei einem Element der Sprache.</summary>
+    [Test]
+    procedure SingleElementFollowsTheLanguage;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Localization.Texts;
 
 { TLspHoverValuesTests }
 
@@ -300,6 +304,20 @@ begin
   Assert.IsFalse(THoverValues.SpannedDeclaration(mLines, 0, 2, mResult));
   Assert.IsFalse(THoverValues.SpannedDeclaration(mLines, 5, 0, mResult));
   Assert.IsFalse(THoverValues.SpannedDeclaration(nil, 0, 0, mResult));
+end;
+
+procedure TLspHoverValuesTests.SingleElementFollowsTheLanguage;
+var
+  mLanguage: TTextLanguage;
+begin
+  Assert.AreEqual('[fsBold] · 1 Element', THoverValues.ConstantValue('Fett = [fsBold];'));
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('[fsBold] · 1 element', THoverValues.ConstantValue('Fett = [fsBold];'));
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
 end;
 
 initialization

@@ -121,9 +121,9 @@ type
   end;
 
   /// <summary>Öffnen und Schließen von Projektdateien in der IDE beobachten: AOpened bzw. AClosing bekommen den
-  /// Dateinamen (jede Datei, die die IDE meldet; filtern muss der Aufrufer). Liefert die Prozedur, die die
-  /// Beobachtung beendet.</summary>
-  TAtlasHostFileWatch = reference to function(const AOpened, AClosing: TProc<string>): TProc;
+  /// Dateinamen (jede Datei, die die IDE meldet; filtern muss der Aufrufer) und laufen unter der Absturzsicherung von
+  /// AFeature. Liefert die Prozedur, die die Beobachtung beendet.</summary>
+  TAtlasHostFileWatch = reference to function(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>): TProc;
 
   /// <summary>Zugang zur IDE, den die Kompositionswurzel ab der Unit-Initialisierung setzt; jedes Feld darf fehlen.
   /// </summary>
@@ -151,9 +151,9 @@ type
     /// <summary>Offene Projektgruppe: erst die Gruppendatei, dann ihre Projekte; leer ohne Gruppe oder ohne IDE.
     /// </summary>
     class function ProjectGroup: TArray<string>; static;
-    /// <summary>Öffnen und Schließen von Dateien in der IDE beobachten (TAtlasHostFileWatch); nil ohne Zugang zur
-    /// IDE, sonst die Prozedur, die die Beobachtung beendet.</summary>
-    class function WatchFiles(const AOpened, AClosing: TProc<string>): TProc; static;
+    /// <summary>Öffnen und Schließen von Dateien in der IDE beobachten (TAtlasHostFileWatch) unter der Sicherung von
+    /// AFeature; nil ohne Zugang zur IDE, sonst die Prozedur, die die Beobachtung beendet.</summary>
+    class function WatchFiles(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>): TProc; static;
   end;
 
   TAtlasIdeHost = class
@@ -294,12 +294,12 @@ begin
   end;
 end;
 
-class function TAtlasHostIdeAccess.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
+class function TAtlasHostIdeAccess.WatchFiles(AFeature: TAtlasFeature; const AOpened, AClosing: TProc<string>): TProc;
 begin
   Result := nil;
   if Assigned(FIde.WatchFiles) then
   begin
-    Result := FIde.WatchFiles(AOpened, AClosing);
+    Result := FIde.WatchFiles(AFeature, AOpened, AClosing);
   end;
 end;
 

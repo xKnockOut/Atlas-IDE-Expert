@@ -18,6 +18,9 @@ type
     procedure ClassOfClassMethodAndConstructor;
     [Test]
     procedure NestedRoutineUsesOuterMethod;
+    /// <summary>Eine mit Tabulator eingerückte Routine ist ebenso verschachtelt (#4612).</summary>
+    [Test]
+    procedure TabIndentedRoutineUsesOuterMethod;
     [Test]
     procedure NothingForPlainRoutineOrInterface;
     [Test]
@@ -149,6 +152,12 @@ begin
   Assert.IsTrue(Pos('FAlter', string.Join(' | ', mLines)) > 0, string.Join(' | ', mLines));
   Assert.AreEqual(0, Integer(Length(TSuggestionContext.Declarations(mIndex, 'C:\P\A.pas', cBody, 4))));
   Assert.AreEqual(0, Integer(Length(TSuggestionContext.Declarations(nil, 'C:\P\A.pas', cBody, 11))), 'ohne Index');
+end;
+
+procedure TSuggestionContextTests.TabIndentedRoutineUsesOuterMethod;
+begin
+  Assert.AreEqual('TKunde', TSuggestionContext.ClassAt(StringReplace(cBody, '  procedure Innen', #9'procedure Innen',
+    []), 8));
 end;
 
 initialization

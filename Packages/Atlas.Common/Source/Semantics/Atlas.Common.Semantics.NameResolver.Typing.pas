@@ -650,7 +650,7 @@ begin
   begin
     Exit;
   end;
-  Result := FLookup.ResolveTypeText(mName, mUnit, SeesImplementation(AType, mUnit), ATarget) and
+  Result := ResolveDeclared(AType, mName, mUnit, SeesImplementation(AType, mUnit), ATarget) and
     not ATarget.Builtin and (ATarget.SymbolKind = TIndexSymbolKind.ClassType) and
     not SameText(ATarget.QualifiedName, AType.QualifiedName);
   if not Result then

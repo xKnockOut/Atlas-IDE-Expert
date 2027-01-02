@@ -1,7 +1,7 @@
 ﻿/// <summary>Verlauf für die Hotspots (#1354): Aufrufe von git und svn, Zerlegen ihrer Ausgaben und Verfolgen von
 /// Umbenennungen.</summary>
 /// <remarks>Git:
-///   git log --no-merges --numstat -M --format=&lt;Kopf&gt; --since=&lt;ISO&gt;
+///   git log --no-merges --numstat --summary -M --format=&lt;Kopf&gt; --since=&lt;ISO&gt;
 ///   Kopf je Commit: #1E Hash #1F Zeitpunkt (Unix) #1F Autor #1F Betreff; danach je Datei
 ///   "hinzugefügt&lt;TAB&gt;gelöscht&lt;TAB&gt;Pfad" ("-" bei Binärdateien). Umbenennungen
 ///   stehen als "alt =&gt; neu" oder "a/{alt =&gt; neu}/b". Merges zählen nicht:
@@ -19,8 +19,8 @@
 /// (neueste zuerst durchlaufen: eine Umbenennung alt → neu leitet ältere
 /// Änderungen an alt auf den heutigen Namen von neu). Wird eine Datei in
 /// einem Commit neu angelegt, gehören ältere Änderungen unter demselben Pfad
-/// zu einer früheren, gelöschten Datei und fallen weg. Neu angelegte Dateien meldet nur
-/// das Log von SVN; bei Git gibt es nur geänderte und umbenannte.</remarks>
+/// zu einer früheren, gelöschten Datei und fallen weg; ebenso unter dem neuen Pfad
+/// einer Umbenennung. Neu angelegte Dateien nennt bei Git --summary.</remarks>
 unit Atlas.Common.Hotspots.History;
 
 interface
@@ -73,7 +73,7 @@ uses
 
 class function THotspotHistory.GitLogArguments(ASince: TDateTime): TArray<string>;
 begin
-  Result := TArray<string>.Create('log', '--no-merges', '--numstat', '-M', '--no-color',
+  Result := TArray<string>.Create('log', '--no-merges', '--numstat', '--summary', '-M', '--no-color',
     '--format=%x1e%H%x1f%at%x1f%aN%x1f%s', '--since=' + IsoDate(ASince));
 end;
 
@@ -153,14 +153,47 @@ begin
   end;
 end;
 
-/// <summary>Dateien aus den numstat-Zeilen ab ALines[1] ("hinzu\tweg\tpfad").</summary>
+/// <summary>Kennzeichnet in AFiles die Datei einer Zeile " create mode 100644 pfad" (--summary) als neu angelegt.
+/// Gesucht wird ab AStart, danach steht es hinter dem Treffer: Git nennt die Dateien in beiden Teilen gleich geordnet.
+/// </summary>
+procedure MarkCreated(AFiles: TList<THotspotFileChange>; const ALine: string; var AStart: Integer);
+const
+  cCreateMode = ' create mode ';
+  // Rechte wie 100644 und ein Leerzeichen.
+  cModeLength = 7;
+var
+  mPath: string;
+  mIndex: Integer;
+  mFile: THotspotFileChange;
+begin
+  if not ALine.StartsWith(cCreateMode) then
+  begin
+    Exit;
+  end;
+  mPath := Copy(ALine, Length(cCreateMode) + cModeLength + 1, MaxInt);
+  for mIndex := AStart to AFiles.Count - 1 do
+  begin
+    mFile := AFiles[mIndex];
+    if mFile.Path = mPath then
+    begin
+      mFile.Kind := THotspotChangeKind.Added;
+      AFiles[mIndex] := mFile;
+      AStart := mIndex + 1;
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Dateien aus den numstat-Zeilen ab ALines[1] ("hinzu\tweg\tpfad"); die Zeilen von --summary danach nennen
+/// die neu angelegten.</summary>
 function GitFiles(const ALines: TArray<string>): TArray<THotspotFileChange>;
 var
   mFiles: TList<THotspotFileChange>;
   mFields: TArray<string>;
   mOld, mNew: string;
-  mIndex: Integer;
+  mIndex, mStart: Integer;
 begin
+  mStart := 0;
   mFiles := TList<THotspotFileChange>.Create;
   try
     for mIndex := 1 to High(ALines) do
@@ -168,6 +201,7 @@ begin
       mFields := ALines[mIndex].Split([#9], 3);
       if Length(mFields) < 3 then
       begin
+        MarkCreated(mFiles, ALines[mIndex], mStart);
         Continue;
       end;
       if THotspotHistory.SplitRename(mFields[2], mOld, mNew) then
@@ -599,69 +633,91 @@ const
   // Marke: ältere Änderungen unter diesem Pfad gehören zu einer früheren Datei.
   cGonePath = #0;
 
-/// <summary>AFile mit dem heutigen Pfad aus ANames; merkt Umbenennungen und Neuanlagen vor. False, wenn der Pfad
-/// zu einer früheren Datei gehört.</summary>
-function TryFollowFile(ANames: TDictionary<string, string>; const AFile: THotspotFileChange;
-  out AFollowed: THotspotFileChange): Boolean;
+/// <summary>Heutiger Pfad zu APath aus ANames; cGonePath bei einer früheren Datei.</summary>
+function CurrentName(ANames: TDictionary<string, string>; const APath: string): string;
 var
-  mCurrent: string;
+  mName: string;
 begin
-  AFollowed := Default(THotspotFileChange);
-  if not ANames.TryGetValue(TPathKeys.KeyOf(AFile.Path), mCurrent) then
+  Result := APath;
+  if ANames.TryGetValue(TPathKeys.KeyOf(APath), mName) then
   begin
-    mCurrent := AFile.Path;
+    Result := mName;
   end;
-  Result := mCurrent <> cGonePath;
-  if not Result then
+end;
+
+/// <summary>Merkt für ältere Commits vor: Was AFiles umbenennt, heißt dort noch anders, und die neuen Pfade gehörten
+/// einer früheren Datei. ACurrent: heutige Pfade zu AFiles.</summary>
+procedure RememberNames(ANames: TDictionary<string, string>; const AFiles: TArray<THotspotFileChange>;
+  const ACurrent: TArray<string>);
+var
+  mIndex: Integer;
+begin
+  // Erst alle neuen Pfade, dann alle alten: Bei getauschten Namen ist ein Pfad beides.
+  for mIndex := 0 to High(AFiles) do
   begin
-    Exit;
+    if (AFiles[mIndex].Kind = THotspotChangeKind.Added) or
+      (AFiles[mIndex].Kind = THotspotChangeKind.Renamed) and (AFiles[mIndex].OldPath <> '') then
+    begin
+      ANames.AddOrSetValue(TPathKeys.KeyOf(AFiles[mIndex].Path), cGonePath);
+    end;
   end;
-  case AFile.Kind of
-    THotspotChangeKind.Renamed:
-      if AFile.OldPath <> '' then
-      begin
-        ANames.AddOrSetValue(TPathKeys.KeyOf(AFile.OldPath), mCurrent);
-      end;
-    THotspotChangeKind.Added:
-      ANames.AddOrSetValue(TPathKeys.KeyOf(AFile.Path), cGonePath);
-    THotspotChangeKind.Modified, THotspotChangeKind.Deleted: ;
+  for mIndex := 0 to High(AFiles) do
+  begin
+    // Dieselbe Umbenennung auf einem zweiten Zweig: Der jüngere Commit hat den alten Pfad schon zugeordnet.
+    if (AFiles[mIndex].Kind = THotspotChangeKind.Renamed) and (AFiles[mIndex].OldPath <> '') and
+      ((ACurrent[mIndex] <> cGonePath) or not ANames.ContainsKey(TPathKeys.KeyOf(AFiles[mIndex].OldPath))) then
+    begin
+      ANames.AddOrSetValue(TPathKeys.KeyOf(AFiles[mIndex].OldPath), ACurrent[mIndex]);
+    end;
   end;
-  AFollowed := THotspotFileChange.Make(mCurrent, AFile.OldPath, AFile.Kind, AFile.Added, AFile.Deleted);
+end;
+
+/// <summary>AFiles eines Commits mit den heutigen Pfaden aus ANames, ohne frühere Dateien; merkt Umbenennungen und
+/// Neuanlagen für ältere Commits vor.</summary>
+function FollowFiles(ANames: TDictionary<string, string>; const AFiles: TArray<THotspotFileChange>):
+  TArray<THotspotFileChange>;
+var
+  mCurrent: TArray<string>;
+  mFile: THotspotFileChange;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mCurrent := nil;
+  SetLength(mCurrent, Length(AFiles));
+  for mIndex := 0 to High(AFiles) do
+  begin
+    mFile := AFiles[mIndex];
+    mCurrent[mIndex] := CurrentName(ANames, mFile.Path);
+    if mCurrent[mIndex] <> cGonePath then
+    begin
+      Result := Result + [THotspotFileChange.Make(mCurrent[mIndex], mFile.OldPath, mFile.Kind, mFile.Added,
+        mFile.Deleted)];
+    end;
+  end;
+  RememberNames(ANames, AFiles, mCurrent);
 end;
 
 class function THotspotHistory.FollowRenames(const ACommits: TArray<THotspotCommit>): TArray<THotspotCommit>;
 var
   mNames: TDictionary<string, string>;
   mCommit, mFollowed: THotspotCommit;
-  mFile, mChange: THotspotFileChange;
-  mFiles: TList<THotspotFileChange>;
   mList: TList<THotspotCommit>;
 begin
   mNames := TDictionary<string, string>.Create;
-  mFiles := TList<THotspotFileChange>.Create;
   mList := TList<THotspotCommit>.Create;
   try
     for mCommit in ACommits do
     begin
-      mFiles.Clear;
-      for mFile in mCommit.Files do
+      mFollowed := mCommit;
+      mFollowed.Files := FollowFiles(mNames, mCommit.Files);
+      if Length(mFollowed.Files) > 0 then
       begin
-        if TryFollowFile(mNames, mFile, mChange) then
-        begin
-          mFiles.Add(mChange);
-        end;
-      end;
-      if mFiles.Count > 0 then
-      begin
-        mFollowed := mCommit;
-        mFollowed.Files := mFiles.ToArray;
         mList.Add(mFollowed);
       end;
     end;
     Result := mList.ToArray;
   finally
     mList.Free;
-    mFiles.Free;
     mNames.Free;
   end;
 end;

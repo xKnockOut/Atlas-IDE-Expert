@@ -34,7 +34,7 @@ type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TPreprocessorText = (InvalidIFExpression, InvalidIFOPTSwitch, IncludeFileMissing, IncludeFileNotFound,
     IncludeFileIncludesItself, AndText, AfterELSE, ENDIFMissing, InLineText, InLineText2, IncludeFilesNestedTooDeeply,
-    Unknown, CompilerDefault);
+    Unknown, CompilerDefault, WithoutIF, POPOPTWithoutPUSHOPT);
 
 const
   cTexts: array[TPreprocessorText] of TAtlasText = (
@@ -50,7 +50,9 @@ const
     (De: '{$%s} in %s, Zeile %d'; En: '{$%s} in %s, line %d'),
     (De: 'Include-Dateien zu tief verschachtelt'; En: 'Include files nested too deeply'),
     (De: 'unbekannt'; En: 'unknown'),
-    (De: '(Vorgabe des Compilers)'; En: '(compiler default)'));
+    (De: '(Vorgabe des Compilers)'; En: '(compiler default)'),
+    (De: '$%s ohne $IF'; En: '$%s without $IF'),
+    (De: '$POPOPT ohne $PUSHOPT'; En: '$POPOPT without $PUSHOPT'));
 
 /// <summary>Herkunft eines Schalters ohne Eintrag in der .dproj.</summary>
 function DefaultSuffix: string;
@@ -845,19 +847,56 @@ begin
   FUncertain := mState.Active and mState.Uncertain;
 end;
 
-function TPreprocessorFileScan.ElseText(const AState: TBranchState): string;
+/// <summary>Ist ACondition ein einzelner Operand (Name, Aufruf oder Klammer), ohne Operator außerhalb von Klammern?
+/// </summary>
+function IsOperand(const ACondition: string): Boolean;
+var
+  mToken: TPascalToken;
+  mDepth: Integer;
 begin
+  Result := True;
+  mDepth := 0;
+  for mToken in TPascalLexer.Tokenize(ACondition) do
+  begin
+    if mToken.IsSymbol('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if mToken.IsSymbol(')') then
+    begin
+      Dec(mDepth);
+    end
+    else if (mDepth = 0) and not mToken.IsSymbol('.') and
+      (mToken.Kind in [TPascalTokenKind.Keyword, TPascalTokenKind.Symbol]) then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+function TPreprocessorFileScan.ElseText(const AState: TBranchState): string;
+const
+  cNot = 'not ';
+var
+  mPositive: string;
+begin
+  mPositive := Copy(AState.IfText, Length(cNot) + 1, MaxInt);
   if AState.IfText = '' then
   begin
     Result := '';
   end
-  else if AState.IfText.StartsWith('not ') then
+  else if StartsText(cNot, AState.IfText) and IsOperand(mPositive) then
   begin
-    Result := Copy(AState.IfText, 5, MaxInt);
+    Result := mPositive;
+  end
+  else if not IsOperand(AState.IfText) then
+  begin
+    // not bindet stärker als jeder andere Operator: ohne Klammern verneint es nur den ersten Teil.
+    Result := cNot + '(' + AState.IfText + ')';
   end
   else
   begin
-    Result := 'not ' + AState.IfText;
+    Result := cNot + AState.IfText;
   end;
 end;
 
@@ -868,7 +907,7 @@ var
 begin
   if FStack.Count = 0 then
   begin
-    FRun.AddIssue(FFileIndex, AToken, Format('$%s ohne $IF', [AName]));
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.WithoutIF].Fmt([AName]));
     Exit;
   end;
   mState := FStack.Pop;
@@ -910,7 +949,7 @@ var
 begin
   if FStack.Count = 0 then
   begin
-    FRun.AddIssue(FFileIndex, AToken, Format('$%s ohne $IF', [AName]));
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.WithoutIF].Fmt([AName]));
     Exit;
   end;
   mState := FStack.Pop;
@@ -954,7 +993,7 @@ begin
   end
   else if (AName = 'POPOPT') and (FRun.FSwitchStack.Count = 0) then
   begin
-    FRun.AddIssue(FFileIndex, AToken, '$POPOPT ohne $PUSHOPT');
+    FRun.AddIssue(FFileIndex, AToken, cTexts[TPreprocessorText.POPOPTWithoutPUSHOPT].Text);
   end
   else if AName = 'POPOPT' then
   begin

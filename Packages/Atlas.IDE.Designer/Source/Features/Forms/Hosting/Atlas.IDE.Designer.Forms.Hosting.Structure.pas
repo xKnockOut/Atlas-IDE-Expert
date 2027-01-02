@@ -99,8 +99,8 @@ type
     function Open: Boolean;
     /// <summary>Schließt das Fenster.</summary>
     procedure CloseWindow;
-    /// <summary>Offen bzw. geschlossen merken; beim Wechsel das Umschalten der Symbole auf der Formularfläche
-    /// vormerken (TAtlasIdeStructureHide.Apply im Takt).</summary>
+    /// <summary>Offen bzw. geschlossen merken; wechselt das oder designer.structureHideOnForm, das Umschalten der
+    /// Symbole auf der Formularfläche vormerken (TAtlasIdeStructureHide.Apply im Takt).</summary>
     procedure SetOpen(AOpen: Boolean);
     /// <summary>Verbindet Bilder und Ereignisse des Frames AFrame.</summary>
     procedure Wire(AFrame: TAtlasStructureFrame);
@@ -440,11 +440,12 @@ end;
 
 procedure TAtlasIdeStructure.SetOpen(AOpen: Boolean);
 begin
-  if AOpen = FOpen then
+  FOpen := AOpen;
+  // Ohne FHide: Abbau nach einem gescheiterten Konstruktor.
+  if FHide = nil then
   begin
     Exit;
   end;
-  FOpen := AOpen;
   FHide.Want(AOpen and TAtlasDesignerSettings.Current.DesignerStructureHideOnForm);
   if FHide.Pending then
   begin
@@ -784,6 +785,8 @@ begin
     CloseWindow;
     Exit(Default(TAtlasDesignerButton));
   end;
+  // Die Leiste fragt nach jeder Änderung der Einstellungen: bei offenem Fenster gleich anwenden.
+  SetOpen(FOpen);
   Result := TAtlasDesignerButton.Create(cId, TAtlasToolbarIcon.Structure,
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.StHint));
   Result.Pressed := IsShown;

@@ -109,6 +109,9 @@ type
     /// Bezeichner aus der verschobenen Unit käme.</summary>
     [Test]
     procedure MoveActionSkipsUnitThatWouldWin;
+    /// <summary>Ein Bezeichner wie das Ende des Unit-Namens ist ohne Punkt kein Zugriff auf die Unit (#4623).</summary>
+    [Test]
+    procedure InterfaceNameLikeUnitIsNoNeed;
   end;
 
 implementation
@@ -990,6 +993,16 @@ begin
     TaggedActions(Source('Units.D, Units.A', '', '', mBody), 3, 12));
   // Foo kommt aus Units.D; verschoben käme es aus Units.A.
   Assert.AreEqual('', TaggedActions(Source('Units.A, Units.D', '', '', mBody), 3, 3));
+end;
+
+procedure TUsesActionsTests.InterfaceNameLikeUnitIsNoNeed;
+var
+  mText: string;
+begin
+  mText := Source('Units.Kunde', 'type'#10'  TA = class'#10'    Kunde: Integer;'#10'  end;'#10, '',
+    'var X: TKunde;'#10);
+  Assert.AreEqual(0, Integer(Length(TUsesActions.InterfaceUsages(TPascalLexer.Tokenize(mText), 'Units.Kunde',
+    TArray<string>.Create('TKunde')))));
 end;
 
 initialization

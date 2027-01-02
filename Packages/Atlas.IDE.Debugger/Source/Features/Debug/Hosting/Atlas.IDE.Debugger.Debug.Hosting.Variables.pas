@@ -457,7 +457,6 @@ end;
 
 destructor TAtlasIdeDebugVariablesView.Destroy;
 begin
-  // Laufende Feldanfragen halten die Sitzung: Destroy wartet sie ab.
   FreeAndNil(FFields);
   FreeAndNil(FWatches);
   FreeAndNil(FLists);
@@ -477,7 +476,6 @@ begin
   Inc(FProgress.Request);
   FProgress.Phase := TAtlasStopPhase.Idle;
   FSearch.Key := '';
-  FFields.Reap(False);
 end;
 
 procedure TAtlasIdeDebugVariablesView.SessionStarted;
@@ -711,7 +709,7 @@ begin
     Exit;
   end;
   mSession.Sync(FPlace.FileName, FText);
-  FFields.Start(mSession, FPlace.FileName, FPlace.Line, mNode.Expression + '.', False,
+  FFields.Start(FPlace.FileName, FPlace.Line, mNode.Expression + '.', False,
     FOwner.FieldsArrived(FProgress.Request, ATab, AKey));
 end;
 

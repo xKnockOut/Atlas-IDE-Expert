@@ -113,8 +113,14 @@ begin
   finally
     mResult.Free;
   end;
-  // 0 gilt als 1 (Untergrenze).
+  // 0 gilt wie eine fehlende Angabe, darunter als 1 (Untergrenze).
   mResult := Run('["' + cUri + '",5,0]');
+  try
+    Assert.AreEqual(4, Count(mResult as TJSONObject, 'cases'));
+  finally
+    mResult.Free;
+  end;
+  mResult := Run('["' + cUri + '",5,-3]');
   try
     Assert.AreEqual(1, Count(mResult as TJSONObject, 'cases'));
   finally

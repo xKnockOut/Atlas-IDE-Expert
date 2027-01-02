@@ -439,7 +439,7 @@ begin
   begin
     if TTextChars.IsDigits(AWords[mIndex]) then
     begin
-      AFrame.Line := StrToInt(AWords[mIndex]);
+      AFrame.Line := LineNumberOf(AWords[mIndex]);
     end
     else if not AWords[mIndex].StartsWith('+') and (AFrame.UnitName = '') then
     begin

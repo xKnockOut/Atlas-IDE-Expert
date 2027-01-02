@@ -109,6 +109,13 @@ type
     procedure ClassWithoutBaseIsAssignableToItsInterface;
     [Test]
     procedure AncestorWithTheSameNameFromAnotherUnit;
+    /// <summary>Auch die gemerkte Wahl unter gleichnamigen Units (UnitChoice) hängt an den Namespaces (#4633).</summary>
+    [Test]
+    procedure NamespacesChangeChosenUnits;
+    /// <summary>inherited in einer Klassendeklaration: keine umgebende Routine, also keine geerbten Methoden (#4632).
+    /// </summary>
+    [Test]
+    procedure InheritedOverloadsNeedRoutine;
   end;
 
 implementation
@@ -1312,6 +1319,60 @@ begin
     '  TListe<T> = class'#10'    Erstes: T;'#10'  end;'#10'implementation'#10'end.');
   Assert.AreEqual('C:\P\Basis.pas', ResolveAt(cSource, 'Farbe := 1').FileName);
   Assert.AreEqual('C:\P\Basis.pas', ResolveAt(cSource, 'Erstes := 1').FileName);
+end;
+
+procedure TNameResolverTests.NamespacesChangeChosenUnits;
+const
+  cSource = 'unit Haupt; interface uses Lager; implementation procedure P; begin Hol; end; end.';
+begin
+  AddUnit('C:\A\Lager.pas', 'unit Firma.Lager; interface procedure Hol; implementation procedure Hol; begin end; end.');
+  AddUnit('C:\B\Lager.pas', 'unit Andere.Lager; interface procedure Hol; implementation procedure Hol; begin end; end.');
+  FResolver.UnitChoice :=
+    function(const AUnitName, AFromFile: string): string
+    begin
+      Result := '';
+      if SameText(AUnitName, 'Firma.Lager') then
+      begin
+        Result := 'C:\A\Lager.pas';
+      end
+      else if SameText(AUnitName, 'Andere.Lager') then
+      begin
+        Result := 'C:\B\Lager.pas';
+      end;
+    end;
+  FResolver.Namespaces := ['Firma'];
+  Assert.AreEqual('C:\A\Lager.pas', ResolveAt(cSource, 'Hol').FileName);
+  FResolver.Namespaces := ['Andere'];
+  Assert.AreEqual('C:\B\Lager.pas', ResolveAt(cSource, 'Hol').FileName);
+end;
+
+procedure TNameResolverTests.InheritedOverloadsNeedRoutine;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'uses Basis;'#10 +
+    'type'#10 +
+    '  TKunde = class(TBasis)'#10 +
+    '    FName: string;'#10 +
+    '    property Name: string read {M}FName;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mStart: Integer;
+  mDepths: TArray<Integer>;
+begin
+  AddUnit('C:\P\Haupt.pas', cSource);
+  mTree := TPascalParser.Parse(cSource);
+  try
+    Assert.AreEqual(0, Integer(Length(FResolver.Queries.InheritedOverloads(mTree, 'C:\P\Haupt.pas',
+      Pos('{M}', cSource) + 2, mStart, mDepths))));
+    Assert.AreEqual(-1, mStart);
+  finally
+    mTree.Free;
+  end;
 end;
 
 initialization

@@ -299,12 +299,26 @@ begin
   end;
 end;
 
+/// <summary>Spalte „Name“ der Vorlage AIndex in ACatalog: Name, Herkunft und, falls eine andere Vorlage mit demselben
+/// Kürzel gilt, „ersetzt“.</summary>
+function NameText(ACatalog: TAtlasSnippetCatalog; AIndex: Integer): string;
+var
+  mSnippet: TAtlasSnippet;
+  mDetail: string;
+begin
+  mSnippet := ACatalog.Entry(AIndex).Snippet;
+  mDetail := OriginText(mSnippet.Origin);
+  if ACatalog.Replaced(AIndex) then
+  begin
+    mDetail := mDetail + ', ' + TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SnippetsReplaced);
+  end;
+  Result := mSnippet.Name + ' (' + mDetail + ')';
+end;
+
 procedure TAtlasSnippetsPage.FillList(ASelect: Integer);
 var
   mIndex: Integer;
   mItem: TListItem;
-  mEntry: TAtlasSnippetEntry;
-  mDetail: string;
 begin
   FFilling := True;
   FList.Items.BeginUpdate;
@@ -314,16 +328,9 @@ begin
     begin
       for mIndex := 0 to FCatalog.Count - 1 do
       begin
-        mEntry := FCatalog.Entry(mIndex);
         mItem := FList.Items.Add;
-        mItem.Caption := mEntry.Snippet.Prefix;
-        // Herkunft und, falls eine andere Vorlage mit demselben Kürzel gilt, „ersetzt“.
-        mDetail := OriginText(mEntry.Snippet.Origin);
-        if FCatalog.Replaced(mIndex) then
-        begin
-          mDetail := mDetail + ', ' + TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SnippetsReplaced);
-        end;
-        mItem.SubItems.Add(mEntry.Snippet.Name + ' (' + mDetail + ')');
+        mItem.Caption := FCatalog.Entry(mIndex).Snippet.Prefix;
+        mItem.SubItems.Add(NameText(FCatalog, mIndex));
       end;
     end;
   finally
@@ -362,7 +369,6 @@ procedure TAtlasSnippetsPage.FieldChange(Sender: TObject);
 var
   mIndex: Integer;
   mSnippet: TAtlasSnippet;
-  mEntry: TAtlasSnippetEntry;
 begin
   mIndex := Selected;
   if FFilling or (mIndex < 0) or not FCatalog.Editable(mIndex) then
@@ -376,8 +382,8 @@ begin
   mSnippet.Body := StringReplace(StringReplace(FBody.Text, #13#10, #10, [rfReplaceAll]), #13, #10, [rfReplaceAll]);
   FCatalog.Update(mIndex, mSnippet);
   // Nur die Zeile in der Liste anpassen; die Auswahl bleibt.
-  mEntry := FCatalog.Entry(mIndex);
-  TAtlasListRows.SetRowCell(FList, mIndex, 0, mEntry.Snippet.Prefix);
+  TAtlasListRows.SetRowCell(FList, mIndex, 0, FCatalog.Entry(mIndex).Snippet.Prefix);
+  TAtlasListRows.SetRowCell(FList, mIndex, 1, NameText(FCatalog, mIndex));
 end;
 
 procedure TAtlasSnippetsPage.NewClick(Sender: TObject);

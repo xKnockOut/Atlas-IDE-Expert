@@ -300,6 +300,52 @@ begin
   Result := TUnitSplitRole.Root;
 end;
 
+/// <summary>Name der Rolle im Bericht; der Root hat im Unit-Namen keinen Teil und heißt hier "Root".</summary>
+function RoleLabel(ARole: TUnitSplitRole): string;
+begin
+  Result := cRoleNames[ARole];
+  if Result = '' then
+  begin
+    Result := 'Root';
+  end;
+end;
+
+/// <summary>Verwendet die Gruppe AGroup eine Gruppe, die kein Contract ist?</summary>
+function UsesNonContract(const AProposal: TUnitSplitProposal; const ARoles: TArray<TUnitSplitRole>;
+  AGroup: Integer): Boolean;
+var
+  mUse: TUnitSplitUse;
+begin
+  for mUse in AProposal.Groups[AGroup].Uses_ do
+  begin
+    if ARoles[mUse.Target] <> TUnitSplitRole.Contract then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Stuft Contract-Gruppen zu Root zurück, die etwas anderes als Contracts verwenden. Jede Rückstufung kann
+/// die nächste auslösen, deshalb bis sich nichts mehr ändert.</summary>
+procedure DemoteContracts(const AProposal: TUnitSplitProposal; var ARoles: TArray<TUnitSplitRole>);
+var
+  mGroup: Integer;
+  mChanged: Boolean;
+begin
+  repeat
+    mChanged := False;
+    for mGroup := 0 to High(ARoles) do
+    begin
+      if (ARoles[mGroup] = TUnitSplitRole.Contract) and UsesNonContract(AProposal, ARoles, mGroup) then
+      begin
+        ARoles[mGroup] := TUnitSplitRole.Root;
+        mChanged := True;
+      end;
+    end;
+  until not mChanged;
+end;
+
 function CollectWarnings(const AProposal: TUnitSplitProposal; const ARoles: TArray<TUnitSplitRole>;
   AGroup: Integer): TArray<string>;
 var
@@ -311,7 +357,7 @@ begin
     if not TUnitSplitRoles.Allowed(ARoles[AGroup], ARoles[mUse.Target]) then
     begin
       Result := Result + [cTexts[TRolesText.Violation].Fmt([AProposal.Groups[AGroup].UnitName,
-        cRoleNames[ARoles[AGroup]], AProposal.Groups[mUse.Target].UnitName, cRoleNames[ARoles[mUse.Target]]])];
+        RoleLabel(ARoles[AGroup]), AProposal.Groups[mUse.Target].UnitName, RoleLabel(ARoles[mUse.Target])])];
     end;
   end;
 end;
@@ -353,7 +399,7 @@ class function TUnitSplitRoles.Suggest(const AParts: TArray<TDeclarationPart>; c
 var
   mRoles: TArray<TUnitSplitRole>;
   mInterfaces: TArray<string>;
-  mGroup, mUse, mOther: Integer;
+  mGroup: Integer;
 begin
   SetLength(mRoles, Length(AProposal.Groups));
   for mGroup := 0 to High(AProposal.Groups) do
@@ -368,21 +414,7 @@ begin
       mRoles[mGroup] := TUnitSplitRole.Providers;
     end;
   end;
-  for mGroup := 0 to High(AProposal.Groups) do
-  begin
-    if mRoles[mGroup] <> TUnitSplitRole.Contract then
-    begin
-      Continue;
-    end;
-    for mUse := 0 to High(AProposal.Groups[mGroup].Uses_) do
-    begin
-      mOther := AProposal.Groups[mGroup].Uses_[mUse].Target;
-      if mRoles[mOther] <> TUnitSplitRole.Contract then
-      begin
-        mRoles[mGroup] := TUnitSplitRole.Root;
-      end;
-    end;
-  end;
+  DemoteContracts(AProposal, mRoles);
   SetLength(Result, Length(AProposal.Groups));
   for mGroup := 0 to High(AProposal.Groups) do
   begin
@@ -405,7 +437,7 @@ class function TUnitSplitRoles.Markdown(const AProposal: TUnitSplitProposal;
 var
   mLines: TStringList;
   mIndex: Integer;
-  mWarning, mRole: string;
+  mWarning: string;
   mAny: Boolean;
 begin
   mLines := TStringList.Create;
@@ -417,12 +449,7 @@ begin
     mAny := False;
     for mIndex := 0 to High(ASuggestions) do
     begin
-      mRole := cRoleNames[ASuggestions[mIndex].Role];
-      if mRole = '' then
-      begin
-        mRole := 'Root';
-      end;
-      mLines.Add(Format('| %s | %s | %s |', [AProposal.Groups[mIndex].UnitName, mRole,
+      mLines.Add(Format('| %s | %s | %s |', [AProposal.Groups[mIndex].UnitName, RoleLabel(ASuggestions[mIndex].Role),
         ASuggestions[mIndex].UnitName]));
     end;
     mLines.Add('');
@@ -456,14 +483,7 @@ begin
     mItem := TJSONObject.Create;
     Result.AddElement(mItem);
     mItem.AddPair('unit', AProposal.Groups[mIndex].UnitName);
-    if ASuggestions[mIndex].Role = TUnitSplitRole.Root then
-    begin
-      mItem.AddPair('role', 'Root');
-    end
-    else
-    begin
-      mItem.AddPair('role', cRoleNames[ASuggestions[mIndex].Role]);
-    end;
+    mItem.AddPair('role', RoleLabel(ASuggestions[mIndex].Role));
     mItem.AddPair('proposal', ASuggestions[mIndex].UnitName);
     mItem.AddPair('warnings', TJsonBuild.Strings(ASuggestions[mIndex].Warnings));
   end;

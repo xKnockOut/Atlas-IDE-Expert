@@ -315,6 +315,7 @@ var
   mRules: IAtlasSmartPasteRules;
   mOwner: TAtlasIdeSmartPaste;
   mAlive: IAtlasRequestAlive;
+  mUse: ILspSessionUse;
 begin
   if not Assigned(FSession) then
   begin
@@ -337,6 +338,7 @@ begin
   // Im Hauptthread gelesen; der Thread fasst die Instanz nicht an.
   mOwner := Self;
   mAlive := FAlive;
+  mUse := mSession.Use;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -345,7 +347,12 @@ begin
     begin
       Analysis := Default(TAtlasPasteAnalysis);
       try
-        Answer := mSession.RunCommand(cAtlasSmartPasteCommand, mArguments, cTimeoutMs);
+        mUse.Enter;
+        try
+          Answer := mSession.RunCommand(cAtlasSmartPasteCommand, mArguments, cTimeoutMs);
+        finally
+          mUse.Leave;
+        end;
         try
           Analysis := mRules.ReadAnalysis(Answer);
         finally

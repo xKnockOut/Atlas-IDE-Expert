@@ -36,6 +36,9 @@ type
     /// <summary>Ein Ordner, den es nicht gibt, ergibt keine Dateien.</summary>
     [Test]
     procedure MissingFolderGivesNothing;
+    /// <summary>Derselbe Ordner in anderer Schreibweise ergibt jede Datei nur einmal.</summary>
+    [Test]
+    procedure SameFolderInOtherSpellingCountsOnce;
   end;
 
 implementation
@@ -125,6 +128,15 @@ procedure TConflictFilesTests.MissingFolderGivesNothing;
 begin
   Assert.AreEqual('', Names(TConflictFiles.Under(Path('Fehlt'), nil)));
   Assert.AreEqual('', Names(TConflictFiles.Beside([Path('Fehlt/A.pas')], nil)));
+end;
+
+procedure TConflictFilesTests.SameFolderInOtherSpellingCountsOnce;
+var
+  mFiles: TArray<string>;
+begin
+  mFiles := TConflictFiles.Beside([Path('Src/Main.pas'), FFolder + PathDelim + 'Src' + PathDelim + PathDelim +
+    'Main.pas', AnsiUpperCase(Path('Src/Main.pas'))], nil);
+  Assert.AreEqual(2, Integer(Length(mFiles)), string.Join('|', mFiles));
 end;
 
 end.

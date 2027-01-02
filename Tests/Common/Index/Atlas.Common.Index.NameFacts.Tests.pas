@@ -21,6 +21,10 @@ type
     procedure OtherIndexForgets;
     [Test]
     procedure WithoutFactsOrIndexAlwaysComputes;
+    /// <summary>Ändert sich der Index während der Berechnung und fragt jemand den neuen Stand, bleibt die Antwort zum
+    /// alten nicht stehen (#4631).</summary>
+    [Test]
+    procedure AnswerOfOldGenerationIsNotKept;
   end;
 
 implementation
@@ -110,6 +114,27 @@ begin
   TIndexNameFacts.Get(nil, mIndex, 'a:COUNT', Counter(mCalls, 1));
   TIndexNameFacts.Get(nil, mIndex, 'a:COUNT', Counter(mCalls, 1));
   Assert.AreEqual(4, mCalls);
+end;
+
+procedure TIndexNameFactsTests.AnswerOfOldGenerationIsNotKept;
+var
+  mFacts: IIndexNameFacts;
+  mIndex: ISymbolIndex;
+  mCalls: Integer;
+begin
+  mFacts := TIndexNameFacts.Create;
+  mIndex := TSymbolIndex.Create;
+  mCalls := 0;
+  Assert.AreEqual(1, mFacts.Lookup(mIndex, 'a:COUNT',
+    function: Integer
+    begin
+      mIndex.AddUnit(TIndexExtractor.ExtractText('unit U;'#10'interface'#10'implementation'#10'end.', 'C:\P\U.pas',
+        nil));
+      mFacts.Lookup(mIndex, 'a:NAME', Counter(mCalls, 3));
+      Result := 1;
+    end));
+  Assert.AreEqual(2, mFacts.Lookup(mIndex, 'a:COUNT', Counter(mCalls, 2)));
+  Assert.AreEqual(2, mCalls);
 end;
 
 end.

@@ -36,9 +36,15 @@ type
     /// <summary>Vorfahren und Typen der Unit; gehört dem Aufrufer.</summary>
     FAncestry: TAncestry;
     FGuards, FSafeCalls: TArray<string>;
-    /// <summary>Routinen der Unit, deren Rumpf werfen kann (True) bzw. nicht (False); in Arbeit gilt als sicher.
+    /// <summary>Routinen der Unit, deren Rumpf werfen kann (True) bzw. nicht (False); nur endgültige Ergebnisse.
     /// </summary>
     FThrows: TDictionary<TSyntaxNode, Boolean>;
+    /// <summary>Routinen in Arbeit mit ihrer Stelle in der Aufrufkette (0 = außen); sie gelten vorläufig als sicher.
+    /// </summary>
+    FOpen: TDictionary<TSyntaxNode, Integer>;
+    /// <summary>Äußerste Routine in Arbeit, deren vorläufiges Ergebnis seit dem Beginn der laufenden Routine benutzt
+    /// wurde; MaxInt ohne.</summary>
+    FOutermostUsed: Integer;
     FRisk: TThrowRisk;
     FRiskText: string;
     /// <summary>Aufrufe übergehen (Rumpf nur aus Zuweisungen: nur raise und as zählen).</summary>
@@ -130,7 +136,8 @@ uses
   Rules.Internals.Builtin.Concurrency.Syntax,
   Rules.Internals.Builtin.Concurrency.ThreadExecute,
   Rules.Internals.Builtin.Flow.Shared,
-  Rules.Internals.Builtin.Unused.Shared;
+  Rules.Internals.Builtin.Unused.Shared,
+  System.Math;
 
 {$SCOPEDENUMS ON}
 
@@ -216,10 +223,13 @@ begin
   FGuards := AGuards;
   FSafeCalls := ASafeCalls;
   FThrows := TDictionary<TSyntaxNode, Boolean>.Create;
+  FOpen := TDictionary<TSyntaxNode, Integer>.Create;
+  FOutermostUsed := MaxInt;
 end;
 
 destructor TThrowRiskScan.Destroy;
 begin
+  FOpen.Free;
   FThrows.Free;
   FRoutines := nil;
   FGuards := nil;
@@ -353,6 +363,7 @@ end;
 function TThrowRiskScan.CalleeThrows(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
 var
   mCallee, mBody: TSyntaxNode;
+  mPosition, mOuterUsed: Integer;
 begin
   mCallee := UnitRoutine(ACaller, ATarget);
   if (mCallee = nil) or (ADepth >= cMaxDepth) then
@@ -364,10 +375,25 @@ begin
     Exit;
   end;
   // Rekursion: in Arbeit gilt als sicher, der Rumpf entscheidet.
-  FThrows.Add(mCallee, False);
+  if FOpen.TryGetValue(mCallee, mPosition) then
+  begin
+    FOutermostUsed := Min(FOutermostUsed, mPosition);
+    Exit(False);
+  end;
+  mOuterUsed := FOutermostUsed;
+  FOutermostUsed := MaxInt;
+  mPosition := FOpen.Count;
+  FOpen.Add(mCallee, mPosition);
   mBody := mCallee.FindChild(TSyntaxKind.Block);
   Result := (mBody = nil) or (FindRisk(mCallee, mBody, ADepth + 1) <> nil);
-  FThrows[mCallee] := Result;
+  FOpen.Remove(mCallee);
+  // "Sicher" ist erst endgültig, wenn es nicht am vorläufigen Ergebnis einer Routine weiter außen hängt.
+  if Result or (FOutermostUsed >= mPosition) then
+  begin
+    FThrows.Add(mCallee, Result);
+    FOutermostUsed := MaxInt;
+  end;
+  FOutermostUsed := Min(FOutermostUsed, mOuterUsed);
 end;
 
 function TThrowRiskScan.SafeTarget(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;

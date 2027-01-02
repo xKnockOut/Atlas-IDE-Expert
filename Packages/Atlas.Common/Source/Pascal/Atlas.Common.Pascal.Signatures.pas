@@ -47,7 +47,7 @@ type
     QualifiedName: string;
     ResultType: string;
     Parameters: TArray<TSignatureParameter>;
-    /// <summary>Direktiven in Kleinschreibung samt Argument ("message wm_paint").</summary>
+    /// <summary>Direktiven in Kleinschreibung, das Argument wie im Quelltext ("message WM_PAINT").</summary>
     Directives: TArray<string>;
     /// <summary>Ist das Schlüsselwort function?</summary>
     function IsFunction: Boolean;
@@ -403,6 +403,7 @@ end;
 procedure ReadDirectives(const AText: string; const ATokens: TArray<TPascalToken>; var AHeader: TSignatureHeader);
 var
   mNext, mLast: Integer;
+  mText: string;
 begin
   AHeader.Directives := nil;
   mNext := FollowingCode(ATokens, AHeader.EndToken);
@@ -417,8 +418,9 @@ begin
     begin
       Break;
     end;
-    AHeader.Directives := AHeader.Directives + [LowerCase(TTextLines.CollapseSpace(SliceText(AText, ATokens, mNext,
-      PreviousCode(ATokens, mLast))))];
+    mText := TTextLines.CollapseSpace(SliceText(AText, ATokens, mNext, PreviousCode(ATokens, mLast)));
+    AHeader.Directives := AHeader.Directives + [LowerCase(ATokens[mNext].Text) +
+      Copy(mText, Length(ATokens[mNext].Text) + 1, MaxInt)];
     AHeader.LastToken := mLast;
     mNext := FollowingCode(ATokens, mLast);
   end;
@@ -855,7 +857,7 @@ begin
   while (mIndex >= 0) and (mIndex <= High(ATokens)) do
   begin
     mNext := SkipGenerics(ATokens, NextCodeAfter(ATokens, mIndex));
-    if (mNext <= High(ATokens)) and ATokens[mNext].IsSymbol('.') then
+    if IsSymbolAt(ATokens, mNext, '.') then
     begin
       mIndex := NextCodeAfter(ATokens, mNext);
     end

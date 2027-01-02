@@ -22,6 +22,10 @@ type
     procedure SkipsAssignedFields;
     [Test]
     procedure BuildsText;
+    /// <summary>Ein statisches Array nimmt kein nil: mit Typnamen Default(T), ohne gibt es keinen Ausdruck (#4633).
+    /// </summary>
+    [Test]
+    procedure StaticArrays;
   end;
 
 implementation
@@ -149,6 +153,23 @@ begin
   Assert.AreEqual('A.B := ${1:Default(T\}\$)};', TAssignFields.Snippet('A', [Field('B', 'Default(T}$)')]));
   Assert.AreEqual('Alle Felder zuweisen (3)', TAssignFields.Title(3));
   mFields := nil;
+end;
+
+procedure TAssignFieldsTests.StaticArrays;
+var
+  mKind: TAssignValueKind;
+begin
+  Assert.IsTrue(TAssignFields.KindOfText('array[0..3] of Byte', mKind));
+  Assert.AreEqual<TAssignValueKind>(TAssignValueKind.Other, mKind);
+  Assert.AreEqual('Default(TFest)', TAssignFields.DefaultValue(mKind, 'TFest', ''));
+  Assert.IsTrue(TAssignFields.KindOfText('packed array [TFarbe] of Byte', mKind));
+  Assert.AreEqual<TAssignValueKind>(TAssignValueKind.Other, mKind);
+  Assert.IsTrue(TAssignFields.KindOfText('array of array[0..3] of Byte', mKind));
+  Assert.AreEqual<TAssignValueKind>(TAssignValueKind.Reference, mKind, 'dynamisch');
+  Assert.IsFalse(TAssignFields.Writable(Member('Puffer', TIndexSymbolKind.Field, 'Puffer: array[0..3] of Byte',
+    'array[0..3] of Byte', TIndexVisibility.Public)), 'ohne Typnamen nicht zuweisbar');
+  Assert.IsTrue(TAssignFields.Writable(Member('Puffer', TIndexSymbolKind.Field, 'Puffer: array of Byte',
+    'array of Byte', TIndexVisibility.Public)));
 end;
 
 initialization

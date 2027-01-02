@@ -173,7 +173,7 @@ begin
   mItems := AllDeviations(ARun);
   mLines := ['# ' + cTexts[TIndexVerificationText.Heading].Fmt([ARun.UnitCount, ARun.ComparedCount,
     Length(mItems)]), ''];
-  mLines := mLines + ['- ' + cTexts[TIndexVerificationText.Matching].Fmt([ARun.ComparedCount - Length(mItems)])];
+  mLines := mLines + ['- ' + cTexts[TIndexVerificationText.Matching].Fmt([ARun.MatchingCount])];
   mLines := mLines + SummaryLines(ARun) + [''];
   if Length(ARun.NotInIndex) > 0 then
   begin

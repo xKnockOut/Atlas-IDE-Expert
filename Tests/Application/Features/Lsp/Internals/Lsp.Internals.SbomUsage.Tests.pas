@@ -76,7 +76,9 @@ begin
     Component(TSbomComponentKind.Installation, 'install-vcl', 'Delphi VCL', ''),
     Component(TSbomComponentKind.Library_, 'lib-spring', 'Spring', cSpringRoot),
     Component(TSbomComponentKind.GroupPackage, 'package-core', 'Core', ''));
-  Result.Components[0].Name := 'Delphi VCL';
+  // In den Einstellungen umbenannt: Die Gruppe zählt, nicht der Name.
+  Result.Components[0].Name := 'Visuelle Komponenten';
+  Result.Components[0].Group := 'Delphi VCL';
   mUnit := UnitOf('Vcl.Forms', TSbomUnitOrigin.Installation, 'C:\Delphi\Vcl.Forms.pas');
   mUnit.Group := 'Delphi VCL';
   Result.Units := TArray<TSbomUnit>.Create(mUnit,

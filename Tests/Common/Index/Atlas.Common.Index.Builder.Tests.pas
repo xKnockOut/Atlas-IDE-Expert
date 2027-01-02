@@ -109,6 +109,9 @@ type
     /// Ende, Prepare läuft dann im Index-Thread.</summary>
     [Test]
     procedure RestartDoesNotWaitForRunningBuild;
+    /// <summary>Scheitert das frühe Schreiben des Projekt-Caches, holt das Ende des Aufbaus es nach (#4631).</summary>
+    [Test]
+    procedure RefusedProjectCacheIsWrittenLater;
   end;
 
   /// <summary>Speicher bei Projektgruppen: gemeinsamer Suchpfad-Cache und keine doppelte
@@ -1677,6 +1680,61 @@ begin
     mRelease.Free;
     mEntered.Free;
   end;
+end;
+
+procedure TIndexBuilderTests.RefusedProjectCacheIsWrittenLater;
+var
+  mService: TIndexService;
+  mRequest: TIndexRequest;
+  mWrites: Integer;
+  mReads: Integer;
+begin
+  mRequest := Default(TIndexRequest);
+  mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
+  mRequest.ResolveUnit := Resolve;
+  mRequest.CacheFile := Native('C:\Cache\index.json');
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  // Eine geänderte Unit: Der Cache hat danach so viele Einträge wie vorher.
+  FFiles.Put(Native('C:\P\A.pas'), 'unit A;'#10'interface'#10'uses B, C;'#10'implementation'#10'end.', 2);
+  mWrites := 0;
+  FFiles.BeforeWrite :=
+    procedure
+    begin
+      Inc(mWrites);
+      FFiles.RefuseWrites := mWrites = 1;
+    end;
+  FIndex := TSymbolIndex.Create;
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  FFiles.BeforeWrite := nil;
+  Assert.AreEqual(2, mWrites);
+  // Ein dritter Aufbau findet alles im Cache.
+  mReads := -1;
+  FIndex := TSymbolIndex.Create;
+  mService := TIndexService.Create(FIndex, FFileSystem);
+  try
+    mService.OnFinished :=
+      procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
+      begin
+        mReads := AResult.Parsed;
+      end;
+    mService.Start(mRequest);
+    mService.WaitFor;
+  finally
+    mService.Free;
+  end;
+  Assert.AreEqual(0, mReads);
 end;
 
 initialization

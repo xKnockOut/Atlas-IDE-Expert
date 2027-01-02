@@ -56,6 +56,8 @@ type
     /// <inheritdoc/>
     function Add(AIndex: Integer; const AName, ATypeName, AModifier, AValue: string): Integer;
     /// <inheritdoc/>
+    function NewName(const APrefix: string): string;
+    /// <inheritdoc/>
     procedure Remove(AIndex: Integer);
     /// <inheritdoc/>
     function MoveRow(AIndex, ADelta: Integer): Boolean;
@@ -220,6 +222,26 @@ end;
 function TAtlasSignatureModel.GetCount: Integer;
 begin
   Result := Length(FRows);
+end;
+
+function TAtlasSignatureModel.NewName(const APrefix: string): string;
+var
+  mNames: TArray<string>;
+  mIndex: Integer;
+begin
+  mNames := nil;
+  SetLength(mNames, Length(FRows));
+  for mIndex := 0 to High(FRows) do
+  begin
+    mNames[mIndex] := FRows[mIndex].Name;
+  end;
+  mIndex := Length(FRows) + 1;
+  Result := APrefix + IntToStr(mIndex);
+  while MatchText(Result, mNames) do
+  begin
+    Inc(mIndex);
+    Result := APrefix + IntToStr(mIndex);
+  end;
 end;
 
 function TAtlasSignatureModel.Add(AIndex: Integer; const AName, ATypeName, AModifier, AValue: string): Integer;

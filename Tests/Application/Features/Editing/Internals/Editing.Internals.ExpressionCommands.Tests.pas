@@ -38,6 +38,9 @@ type
     /// <summary>Inc und Dec gibt es nur für ordinale Typen und Zeiger: string und Gleitkomma ablehnen (#4590).</summary>
     [Test]
     procedure IncRefusesTextAndFloats;
+    /// <summary>System.SysUtils kommt nur dazu, wenn /modern FreeAndNil eingesetzt hat (#4624).</summary>
+    [Test]
+    procedure ModernAddsSysUtilsOnlyForFreeAndNil;
   end;
 
 implementation
@@ -220,6 +223,31 @@ begin
   Assert.IsFalse(TryRun('/inc', '  Preis := Preis + N;', '', mText), 'Parameter Double');
   Assert.IsFalse(TryRun('/inc', '  Unbekannt := Unbekannt + Preis;', '', mText), 'Summand Double');
   Assert.IsTrue(TryRun('/inc', '  Unbekannt := Unbekannt + N;', '', mText), 'unbekannter Typ');
+end;
+
+procedure TExpressionCommandsTests.ModernAddsSysUtilsOnlyForFreeAndNil;
+
+  function Modern(const AStatements: string): string;
+  var
+    mText: string;
+    mEdits: TArray<TTextEdit>;
+  begin
+    mText := 'unit U;'#10'interface'#10'implementation'#10'procedure Run(N: Integer; L: TListe);'#10'var'#10 +
+      '  Zaehler: Integer;'#10'begin'#10'  /modern'#10 + AStatements + #10'end;'#10'end.';
+    Assert.IsTrue(TSlashCommandRegistry.Shared.AfterEnter(mText, TTextPosition.Create(8, 0),
+      TSlashEnvironment.Create(nil, nil), mEdits));
+    Result := TTestEdits.Apply(mText, mEdits);
+  end;
+
+var
+  mText: string;
+begin
+  mText := Modern('  Zaehler := N;'#10'  Log(Zaehler);');
+  Assert.IsTrue(mText.Contains('var Zaehler: Integer := N;'), mText);
+  Assert.IsFalse(mText.Contains('System.SysUtils'), mText);
+  mText := Modern('  L.Free;'#10'  L := nil;');
+  Assert.IsTrue(mText.Contains('FreeAndNil(L);'), mText);
+  Assert.IsTrue(mText.Contains('System.SysUtils'), mText);
 end;
 
 initialization

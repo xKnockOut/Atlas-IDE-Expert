@@ -48,6 +48,8 @@ type
     /// <summary>#2426: &lt;inheritdoc/&gt; am Rumpf holt die Doku des Vorfahren.</summary>
     [Test]
     procedure DeclarationResolvesInheritDocAtBody;
+    [Test]
+    procedure KindNamesAndHierarchyFollowLanguage;
   end;
 
 implementation
@@ -58,7 +60,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.Rationale,
-  Mcp.Internals.IndexTools;
+  Mcp.Internals.IndexTools,
+  Atlas.Common.Localization.Texts;
 
 const
   cBaseUnit =
@@ -584,6 +587,30 @@ begin
   finally
     mTools.Free;
   end;
+end;
+
+procedure TMcpIndexToolsTests.KindNamesAndHierarchyFollowLanguage;
+var
+  mIndex: ISymbolIndex;
+  mTools: TMcpIndexTools;
+  mText: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit U;'#10'interface'#10'type'#10 +
+    '  TA = class(TObject, IInterface)'#10'  end;'#10'implementation'#10'end.', 'C:\P\U.pas', nil));
+  mTools := TMcpIndexTools.Create(mIndex, nil);
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Assert.AreEqual('Type', TMcpIndexTools.KindName(TIndexSymbolKind.TypeAlias));
+    Assert.AreEqual('Constant', TMcpIndexTools.KindName(TIndexSymbolKind.Constant));
+    Assert.AreEqual('Method', TMcpIndexTools.KindName(TIndexSymbolKind.Method));
+    mText := mTools.TypeHierarchy('TA');
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+    mTools.Free;
+  end;
+  Assert.Contains(mText, 'Implements/extends: IInterface');
+  Assert.AreEqual('Methode', TMcpIndexTools.KindName(TIndexSymbolKind.Method));
 end;
 
 initialization

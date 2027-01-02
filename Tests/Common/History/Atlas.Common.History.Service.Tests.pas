@@ -20,6 +20,7 @@ type
   private
     FKind: THotspotVcsKind;
     FHead: string;
+    FRoot: string;
     FLogs: TDictionary<string, TArray<TSymbolLineCommit>>;
     FFiles: TDictionary<string, TArray<THotspotFileChange>>;
     FTexts: TDictionary<string, string>;
@@ -39,6 +40,8 @@ type
     function CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
     function TextAt(const APath, ARevision: string; ABefore: Boolean; out AText: string): THotspotTextState;
     property HeadRevision: string read FHead write FHead;
+    /// <summary>Wurzel der Arbeitskopie, Vorgabe C:\P.</summary>
+    property RootFolder: string read FRoot write FRoot;
     property LineLogs: Integer read FLineLogs;
     /// <summary>Abfragen von LineLog als "Pfad|Stand|von|bis".</summary>
     property Ranges: TList<string> read FRanges;
@@ -79,6 +82,9 @@ type
     procedure NoCommitsMeansNoHistory;
     [Test]
     procedure FindsRoutineLines;
+    /// <summary>Zwei Arbeitskopien mit demselben Stand bekommen nicht das Ergebnis der jeweils anderen.</summary>
+    [Test]
+    procedure WorkingCopiesDoNotShareResults;
   end;
 
 /// <summary>Commit der Zeilengeschichte mit Unterschied APatch.</summary>
@@ -157,6 +163,7 @@ begin
   inherited Create;
   FKind := AKind;
   FHead := 'kopf1';
+  FRoot := 'C:\P';
   FLogs := TDictionary<string, TArray<TSymbolLineCommit>>.Create;
   FFiles := TDictionary<string, TArray<THotspotFileChange>>.Create;
   FTexts := TDictionary<string, string>.Create;
@@ -194,7 +201,7 @@ end;
 
 function TSymbolFakeVcs.Root: string;
 begin
-  Result := 'C:\P';
+  Result := FRoot;
 end;
 
 function TSymbolFakeVcs.Head: string;
@@ -498,6 +505,19 @@ begin
   mText := UnitWith('A', 'TListe<T>.Neu');
   Assert.IsTrue(TSymbolHistoryService.FindRoutine(mText, 'TListe.Neu', mFirst, mLast), 'ohne Typparameter');
   Assert.IsFalse(TSymbolHistoryService.FindRoutine(mText, 'TListe.Alt', mFirst, mLast));
+end;
+
+procedure TSymbolHistoryServiceTests.WorkingCopiesDoNotShareResults;
+var
+  mService: ISymbolHistoryService;
+begin
+  FVcs.AddLog('A.pas', '', [LineCommit('c3', 'Eins', ChangePatch('A.pas'))]);
+  mService := TSymbolHistoryService.Create;
+  mService.Run(FVcsRef, Request('TFoo.Neu', 'A.pas', 4, 15));
+  FVcs.RootFolder := 'D:\Andere';
+  Assert.IsFalse(mService.Run(FVcsRef, Request('TFoo.Neu', 'A.pas', 4, 15)).Cached, 'andere Arbeitskopie');
+  FVcs.RootFolder := 'd:\andere\';
+  Assert.IsTrue(mService.Run(FVcsRef, Request('TFoo.Neu', 'A.pas', 4, 15)).Cached, 'dieselbe anders geschrieben');
 end;
 
 initialization

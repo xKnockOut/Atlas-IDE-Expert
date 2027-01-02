@@ -27,6 +27,7 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -36,7 +37,7 @@ type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasTestUnitLensSessionFunc = reference to function: TLspSession;
 
-  TAtlasEditorTestUnitLens = class
+  TAtlasEditorTestUnitLens = class(TAtlasAliveObject)
   private type
     TEvents = class(TNTACodeEditorNotifier)
     protected
@@ -84,6 +85,8 @@ type
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Klick auf die Lens: zwischen Unit und Testunit wechseln.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Wechsel nach dem Mausereignis einreihen und danach neu fragen; entfällt nach dem Abmelden.</summary>
+    procedure QueueSwitch;
     /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
@@ -99,7 +102,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.MainThread,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
@@ -352,17 +354,33 @@ begin
   begin
     Exit;
   end;
+  QueueSwitch;
+end;
+
+procedure TAtlasEditorTestUnitLens.QueueSwitch;
+var
+  mAlive: IAtlasRequestAlive;
+begin
   // Erst nach dem Mausereignis: der Editor setzt sonst den Cursor nach dem Wechsel.
+  mAlive := Alive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.CodeLens,
     procedure
     begin
+      // Das Modul kann bis hierher und während des Wechsels abgemeldet werden.
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
       TAtlasGuard.Run(TAtlasFeature.CodeLens,
         procedure
         begin
           FSwitchTestUnit();
         end);
       // Neu fragen: eine angelegte Testunit ändert die Lens.
-      FPoll.FetchedAt := 0;
+      if mAlive.Alive then
+      begin
+        FPoll.FetchedAt := 0;
+      end;
     end);
 end;
 

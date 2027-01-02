@@ -46,6 +46,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Lexer,
   Atlas.Text.Chars;
 
 const
@@ -148,7 +149,7 @@ begin
     mParam := TJSONObject(mValue);
     mFlag := mParam.GetValue<string>('flag', '');
     mType := mParam.GetValue<string>('type', '');
-    mPart := mParam.GetValue<string>('name', 'Value');
+    mPart := TPascalLexer.SourceName(mParam.GetValue<string>('name', 'Value'));
     if mFlag <> '' then
     begin
       mPart := mFlag + ' ' + mPart;
@@ -174,7 +175,7 @@ function MethodText(var AWriter: TSourceWriter; AMember: TJSONObject; const AKin
 var
   mType: string;
 begin
-  Result := AKind + ' ' + AMember.GetValue<string>('name', '') +
+  Result := AKind + ' ' + TPascalLexer.SourceName(AMember.GetValue<string>('name', '')) +
     ParamsText(AWriter, AMember.GetValue<TJSONArray>('params', nil), '(', ')');
   mType := AMember.GetValue<string>('type', '');
   if SameText(AKind, 'function') and (mType <> '') then
@@ -202,6 +203,7 @@ begin
   begin
     Exit;
   end;
+  mName := TPascalLexer.SourceName(mName);
   if SameText(mKind, 'field') and (mType <> '') then
   begin
     Result := mName + ': ' + AWriter.Short(mType) + ';';
@@ -355,7 +357,7 @@ begin
         begin
           mNames := mNames + ', ';
         end;
-        mNames := mNames + mValue.Value;
+        mNames := mNames + TPascalLexer.SourceName(mValue.Value);
       end;
     end;
   end;
@@ -375,6 +377,7 @@ begin
   begin
     Exit;
   end;
+  mName := TPascalLexer.SourceName(mName);
   if mKind = 'enum' then
   begin
     WriteEnum(AWriter, AType, mName);

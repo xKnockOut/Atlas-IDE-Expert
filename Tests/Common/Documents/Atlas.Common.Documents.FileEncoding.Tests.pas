@@ -44,6 +44,9 @@ type
     procedure SurveyDetectsMixedProjects;
     [Test]
     procedure InvalidUtf8GivesLineAndColumn;
+    /// <summary>Ein einzelnes CR trennt Zeilen wie in TLineTable, CRLF nur einmal (#4609).</summary>
+    [Test]
+    procedure InvalidUtf8CountsSingleCarriageReturn;
     [Test]
     procedure InvalidUtf8InPlainAnsiIsEmpty;
     /// <summary>Minimalfall F15 (#1327): ANSI mit einem zufällig gültigen UTF-8-Paar bleibt ANSI, auch in
@@ -723,6 +726,20 @@ begin
   Assert.AreEqual(1, Integer(Length(mInvalid)));
   Assert.AreEqual(7, mInvalid[0].ByteOffset);
   Assert.AreEqual($DF, Integer(mInvalid[0].Value));
+end;
+
+procedure TFileEncodingTests.InvalidUtf8CountsSingleCarriageReturn;
+var
+  mFormat: TFileFormat;
+  mInvalid: TArray<TInvalidUtf8>;
+begin
+  mFormat := TFileFormat.Create(TFileEncodingKind.Utf8Bom, TLineBreakStyle.LF);
+  // BOM, "a" CR "b" CRLF "c" und ein ungültiges Byte.
+  mInvalid := TFileEncoding.InvalidUtf8(TBytes.Create($EF, $BB, $BF, Ord('a'), 13, Ord('b'), 13, 10, Ord('c'), $FF),
+    mFormat);
+  Assert.AreEqual(1, Integer(Length(mInvalid)));
+  Assert.AreEqual(2, mInvalid[0].Position.Line);
+  Assert.AreEqual(1, mInvalid[0].Position.Character);
 end;
 
 initialization

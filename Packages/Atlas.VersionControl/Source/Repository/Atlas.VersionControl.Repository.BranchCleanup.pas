@@ -91,9 +91,10 @@ type
     /// unsicheren Namen. Auswerten mit TAtlasGitParser.ParseDistance.</summary>
     class function GitDistanceArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
       : TArray<string>; static;
-    /// <summary>Argumente für git merge-tree --write-tree (git 2.41); leer bei unsicheren Namen.</summary>
-    class function GitMergeTreeArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus)
-      : TArray<string>; static;
+    /// <summary>Argumente für git merge-tree --write-tree (git 2.41); leer bei unsicheren Namen. ABaseTree, die Ausgabe
+    /// zu GitBaseTreeArguments, zeigt das Hash-Format des Repositorys.</summary>
+    class function GitMergeTreeArguments(const ABase: string; const ABranch: TAtlasVcsBranchStatus;
+      const ABaseTree: string): TArray<string>; static;
     /// <summary>Argumente für den Baum der Basis (rev-parse); leer bei unsicherem Namen.</summary>
     class function GitBaseTreeArguments(const ABase: string): TArray<string>; static;
     /// <summary>Ausgabe von merge-tree ohne Konflikt mit demselben Baum wie die Basis: gleichwertig enthalten.
@@ -167,7 +168,10 @@ const
   /// <summary>Leerer Baum als Quelle der Attribute: Ein Merge-Treiber aus .gitattributes (merge=ours) ließe den
   /// Inhalt des Branchs weg, und er sähe gleichwertig enthalten aus. Die Datei des Benutzers leert
   /// core.attributesFile, .git/info/attributes liest git immer.</summary>
-  cNoAttributes = '--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+  cNoAttributes = '--attr-source=';
+  /// <summary>Hash des leeren Baums mit SHA-1 und mit SHA-256; git kennt nur den zum Format des Repositorys.</summary>
+  cEmptyTreeSha1 = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+  cEmptyTreeSha256 = '6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321';
   /// <summary>Befehle der Wiederherstellungsliste: SVN Quelle, Ziel, Name; Git push Remote, Spitze, Name; Git
   /// branch Name, Spitze.</summary>
   cRestoreSvn = 'svn copy %s %s -m %s';
@@ -702,13 +706,20 @@ begin
 end;
 
 class function TAtlasVcsBranchCleanup.GitMergeTreeArguments(const ABase: string;
-  const ABranch: TAtlasVcsBranchStatus): TArray<string>;
+  const ABranch: TAtlasVcsBranchStatus; const ABaseTree: string): TArray<string>;
+var
+  mEmptyTree: string;
 begin
   Result := nil;
   if SafeArgument(ABase) and VcsSafeBranchName(ABranch.Name) then
   begin
-    Result := ['-c', 'core.attributesFile=', cNoAttributes, 'merge-tree', '--write-tree', '--no-messages', ABase,
-      RefOf(ABranch)];
+    mEmptyTree := cEmptyTreeSha1;
+    if Length(Trim(ABaseTree)) = Length(cEmptyTreeSha256) then
+    begin
+      mEmptyTree := cEmptyTreeSha256;
+    end;
+    Result := ['-c', 'core.attributesFile=', cNoAttributes + mEmptyTree, 'merge-tree', '--write-tree', '--no-messages',
+      ABase, RefOf(ABranch)];
   end;
 end;
 

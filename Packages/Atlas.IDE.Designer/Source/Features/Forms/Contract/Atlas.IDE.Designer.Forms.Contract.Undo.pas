@@ -49,8 +49,8 @@ type
     function Count: Integer;
     /// <summary>Stand AIndex.</summary>
     function State(AIndex: Integer): TAtlasUndoState;
-    /// <summary>Nach dem Zurückladen: AIndex ist aktuell; weicht AActualText ab (nicht alles herstellbar), gilt er als
-    /// Text dieses Stands.</summary>
+    /// <summary>AIndex ist aktuell; weicht AActualText ab (nach dem Zurückladen nicht alles hergestellt, Änderung
+    /// ohne eigenen Schritt), gilt er als Text dieses Stands.</summary>
     procedure MoveTo(AIndex: Integer; const AActualText: string);
     /// <summary>Vergisst alle Stände.</summary>
     procedure Clear;

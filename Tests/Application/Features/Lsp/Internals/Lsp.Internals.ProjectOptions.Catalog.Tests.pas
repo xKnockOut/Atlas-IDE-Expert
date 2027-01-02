@@ -36,6 +36,9 @@ type
     procedure PageNamesFollowTheLanguage;
     [Test]
     procedure BdsMajorReadsTheLeadingNumber;
+    /// <summary>#4619: Die IDE speichert die Mindestgröße von Aufzählungen als DCC_MinimumEnumSize.</summary>
+    [Test]
+    procedure MinimumEnumSizeHasTheNameOfTheIde;
   end;
 
 implementation
@@ -181,6 +184,14 @@ begin
   Assert.AreEqual(37, TProjectOptionCatalog.BdsMajor('37'));
   Assert.AreEqual(0, TProjectOptionCatalog.BdsMajor(''));
   Assert.AreEqual(0, TProjectOptionCatalog.BdsMajor('x.1'));
+end;
+
+procedure TProjectOptionCatalogTests.MinimumEnumSizeHasTheNameOfTheIde;
+var
+  mInfo: TProjectOptionInfo;
+begin
+  Assert.IsTrue(TProjectOptionCatalog.TryFind('DCC_MinimumEnumSize', mInfo));
+  Assert.IsFalse(TProjectOptionCatalog.TryFind('DCC_MinEnumSize', mInfo));
 end;
 
 initialization

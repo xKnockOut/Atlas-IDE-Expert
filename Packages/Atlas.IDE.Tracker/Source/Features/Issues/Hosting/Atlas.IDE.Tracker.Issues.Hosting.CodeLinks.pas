@@ -397,7 +397,7 @@ var
   mKeys: TArray<string>;
 begin
   Result := nil;
-  // In einem mehrzeiligen Kommentar steht kein Kopf.
+  // In einem mehrzeiligen Kommentar oder Text steht kein Kopf.
   if (AOwner.FState.Mentions = nil) or (AOwner.FState.States[ALine] <> TAtlasCodeLinkState.Code) then
   begin
     Exit;

@@ -55,7 +55,7 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TDllExportsText = (DynamicArray, NoGuid, AndWord, Title, Returns, HasParameter, NoConvention, ExportedProcedure,
-    ExportedFunction, ShareMem, OtherLanguages, AddStdcall);
+    ExportedFunction, ShareMem, OtherLanguages, AddStdcall, ObjectType);
 
 const
   cTexts: array[TDllExportsText] of TAtlasText = (
@@ -73,7 +73,8 @@ const
      En: '; callers without ShareMem crash. Better pass PChar with buffer and length.'),
     (De: '; Aufrufer aus anderen Sprachen oder Delphi-Versionen stürzen ab.';
      En: '; callers from other languages or Delphi versions crash.'),
-    (De: 'Aufrufkonvention stdcall ergänzen'; En: 'Add calling convention stdcall'));
+    (De: 'Aufrufkonvention stdcall ergänzen'; En: 'Add calling convention stdcall'),
+    (De: ' (Objekt)'; En: ' (object)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -304,6 +305,27 @@ begin
   end;
 end;
 
+/// <summary>Steht hinter dem array des Typs AArray ein Indexbereich? Klammern im Elementtyp (array of string[20])
+/// zählen nicht.</summary>
+function HasIndexRange(ATree: TSyntaxTree; AArray: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := ATree.FirstTokenFrom(AArray.StartOffset);
+  // Bei packed array beginnt der Typ vor dem array.
+  while (mIndex <= High(ATree.Tokens)) and not ATree.Tokens[mIndex].IsKeyword('array') do
+  begin
+    Inc(mIndex);
+  end;
+  Inc(mIndex);
+  while (mIndex <= High(ATree.Tokens)) and
+    (ATree.Tokens[mIndex].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
+  begin
+    Inc(mIndex);
+  end;
+  Result := (mIndex <= High(ATree.Tokens)) and ATree.Tokens[mIndex].IsSymbol('[');
+end;
+
 /// <summary>Bestimmt das Kind AChild einer Typdeklaration AName die Art (AKind)?</summary>
 function ChildKind(const AContext: TRuleContext; AChild: TSyntaxNode; const AName: string; ADepth: Integer;
   out AKind: TExportTypeKind): Boolean;
@@ -314,7 +336,7 @@ begin
       AKind := TExportTypeKind.ObjectType;
     TSyntaxKind.ArrayType:
       // array of X ist dynamisch, array[0..3] of X nicht.
-      if Pos('[', NodeText(AContext.Text, AChild)) = 0 then
+      if not HasIndexRange(AContext.Tree, AChild) then
       begin
         AKind := TExportTypeKind.DynamicArray;
       end;
@@ -431,7 +453,7 @@ begin
     TExportTypeKind.DynamicArray:
       Result := Result + cTexts[TDllExportsText.DynamicArray].Text;
     TExportTypeKind.ObjectType:
-      Result := Result + ' (Objekt)';
+      Result := Result + cTexts[TDllExportsText.ObjectType].Text;
     TExportTypeKind.InterfaceWithoutGuid:
       Result := Result + cTexts[TDllExportsText.NoGuid].Text;
     TExportTypeKind.Safe: ;

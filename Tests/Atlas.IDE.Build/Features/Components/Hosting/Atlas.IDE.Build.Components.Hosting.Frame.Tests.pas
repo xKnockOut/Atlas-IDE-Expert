@@ -72,6 +72,9 @@ type
     procedure ShownRowsFollowSortedList;
     [Test]
     procedure NoticeStaysInStatusUntilNewData;
+    /// <summary>#4600: Auch über den Zustand „wird geladen“ hinweg bleibt die Auswahl.</summary>
+    [Test]
+    procedure ReloadKeepsTheSelection;
   end;
 
 implementation
@@ -385,6 +388,18 @@ begin
   Assert.IsTrue(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'bleibt bei neuer Auswahl');
   FFrame.SetData(TTestComponentsAnswer.Parse(cAnswer));
   Assert.IsFalse(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'neue Daten, neuer Stand');
+end;
+
+procedure TAtlasComponentsFrameTests.ReloadKeepsTheSelection;
+var
+  mRow: TAtlasComponentRow;
+begin
+  FFrame.List.Selected := FFrame.List.Items[2];
+  FFrame.ShowState(TAtlasComponentsState.Loading, 'lädt');
+  FFrame.ShowState(TAtlasComponentsState.Loading, 'lädt');
+  FFrame.SetData(TTestComponentsAnswer.Parse(cAnswer));
+  Assert.IsTrue(FFrame.SelectedRow(mRow));
+  Assert.AreEqual('Zeos', mRow.Name);
 end;
 
 initialization

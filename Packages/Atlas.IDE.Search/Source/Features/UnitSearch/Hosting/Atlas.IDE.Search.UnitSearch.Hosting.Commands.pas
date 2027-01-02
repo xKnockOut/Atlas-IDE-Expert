@@ -62,13 +62,16 @@ type
     end;
 
     /// <summary>Ein offenes Fenster samt Zustand und Ziel für „In uses aufnehmen“.</summary>
-    TOpenSearch = class
+    TOpenSearch = class(TAtlasAliveObject)
     private
       FWindow: TAtlasUnitSearchWindow;
       FState: IAtlasUnitSearchState;
       FTarget: string;
       FMode: TAtlasUnitSearchMode;
     public
+      /// <summary>Gilt, solange das Fenster offen ist; Antworten und Eingereihtes prüfen sie zuerst. Der Zeiger
+      /// genügt nicht: Das nächste Fenster kann dieselbe Adresse bekommen.</summary>
+      property Alive;
       /// <summary>Das Fenster; gehört der Anwendung.</summary>
       property Window: TAtlasUnitSearchWindow read FWindow write FWindow;
       /// <summary>Lage und Wahl, beim Schließen gespeichert.</summary>
@@ -79,7 +82,7 @@ type
       property Mode: TAtlasUnitSearchMode read FMode write FMode;
     end;
   private
-    // Gilt bis zur Freigabe; Eingereihtes, Antworten und Ereignisse des Fensters prüfen sie zuerst.
+    // Gilt bis zur Freigabe; Ereignisse des Fensters prüfen sie zuerst.
     FAlive: IAtlasRequestAlive;
     FActions: TAtlasIdeUnitSearchActions;
     // Haken an den Aktionen der IDE; nil, wenn es die Aktion nicht gibt.
@@ -108,7 +111,7 @@ type
     procedure WireUse(ASearch: TOpenSearch);
     /// <summary>Rückruf für „schon in uses“ (#786); eigene Routine, damit die anonyme Methode nur ihren Parameter
     /// festhält.</summary>
-    function UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
+    class function UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>; static;
     /// <summary>Rückruf für die Einträge; danach im Modus „Unit verwenden“ Kreise und „schon in uses“ der Zielunit
     /// (#786), ohne Antwort ohne Kennzeichen.</summary>
     function EntriesArrived(ASearch: TOpenSearch; ALive: TLspSession): TProc<TAtlasUnitEntries>;
@@ -472,14 +475,15 @@ end;
 
 procedure TAtlasIdeUnitSearch.WireEvents(ASearch: TOpenSearch);
 var
-  mAlive: IAtlasRequestAlive;
+  mAlive, mOpen: IAtlasRequestAlive;
 begin
   // Ein geschlossenes Fenster gibt die VCL erst später frei, auch nach diesem Objekt.
   mAlive := FAlive;
+  mOpen := ASearch.Alive;
   ASearch.Window.OnClosed :=
     procedure
     begin
-      if mAlive.Alive then
+      if mOpen.Alive then
       begin
         ForgetCurrent;
       end;
@@ -507,7 +511,7 @@ begin
         Exit;
       end;
       mTarget := '';
-      if FCurrent <> nil then
+      if mOpen.Alive then
       begin
         mTarget := FCurrent.Target;
       end;
@@ -521,17 +525,17 @@ begin
   WireUse(ASearch);
 end;
 
-function TAtlasIdeUnitSearch.UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
+class function TAtlasIdeUnitSearch.UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
 var
   mSearch: TOpenSearch;
   mAlive: IAtlasRequestAlive;
 begin
   mSearch := ASearch;
-  mAlive := FAlive;
+  mAlive := ASearch.Alive;
   Result :=
     procedure(AInfo: TAtlasUseUnitInfo)
     begin
-      if mAlive.Alive and (FCurrent = mSearch) then
+      if mAlive.Alive then
       begin
         mSearch.Window.SetUseInfo(AInfo);
       end;
@@ -546,12 +550,12 @@ var
 begin
   mSearch := ASearch;
   mLive := ALive;
-  mAlive := FAlive;
+  mAlive := ASearch.Alive;
   Result :=
     procedure(AEntries: TAtlasUnitEntries)
     begin
       // Inzwischen geschlossen oder neu geöffnet: Die Antwort gehört keinem Fenster mehr.
-      if not mAlive.Alive or (FCurrent <> mSearch) then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
@@ -571,13 +575,13 @@ var
 begin
   mSearch := ASearch;
   mActive := AActiveProject;
-  mAlive := FAlive;
+  mAlive := ASearch.Alive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.UnitSearch,
     procedure
     var
       mLive: TLspSession;
     begin
-      if not mAlive.Alive or (FCurrent <> mSearch) then
+      if not mAlive.Alive then
       begin
         Exit;
       end;

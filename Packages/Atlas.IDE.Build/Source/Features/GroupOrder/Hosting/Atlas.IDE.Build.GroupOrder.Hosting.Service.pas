@@ -270,6 +270,10 @@ begin
       Answered(mGroup, AInteractive, AAnswer, ADone);
     end) then
   begin
+    if AInteractive then
+    begin
+      FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.NoServer, [ExtractFileName(mGroup)]));
+    end;
     Finish(ADone, cDone);
   end;
 end;

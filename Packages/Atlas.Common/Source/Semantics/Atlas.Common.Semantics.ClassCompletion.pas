@@ -175,6 +175,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.RegularExpressions,
   System.Math,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract,
@@ -209,18 +210,24 @@ const
   cTypeKinds = TMethodMatching.cTypeKinds;
   cMethodKinds = TMethodMatching.cMethodKinds;
 
-/// <summary>Kopf der Implementierung: Typname vor den Methodennamen.</summary>
+/// <summary>Kopf der Implementierung: Typname vor den Methodennamen; '', wenn AMethodName nicht auf das Schlüsselwort
+/// folgt.</summary>
 function QualifiedHeader(const ASignature, AMethodName, ATypeName: string): string;
 var
-  mIndex: Integer;
+  mKeyword: TMatch;
+  mName: Integer;
 begin
-  // Der Name folgt auf procedure/function/constructor/destructor/operator.
-  mIndex := Pos(LowerCase(' ' + AMethodName), LowerCase(ASignature));
-  if mIndex = 0 then
+  Result := '';
+  mKeyword := TRegEx.Match(ASignature, '\b(procedure|function|constructor|destructor|operator)\s+', [roIgnoreCase]);
+  if not mKeyword.Success then
   begin
-    Exit('');
+    Exit;
   end;
-  Result := Copy(ASignature, 1, mIndex) + ATypeName + '.' + Copy(ASignature, mIndex + 1, MaxInt) + ';';
+  mName := mKeyword.Index + mKeyword.Length;
+  if SameText(Copy(ASignature, mName, Length(AMethodName)), AMethodName) then
+  begin
+    Result := Copy(ASignature, 1, mName - 1) + ATypeName + '.' + Copy(ASignature, mName, MaxInt) + ';';
+  end;
 end;
 
 /// <summary>Ist AIndex das "end" vor dem abschließenden "." der Unit (Kommentare dazwischen erlaubt)?</summary>

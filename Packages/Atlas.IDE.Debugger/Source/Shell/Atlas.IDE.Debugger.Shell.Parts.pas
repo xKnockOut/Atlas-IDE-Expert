@@ -154,7 +154,7 @@ begin
   // Beim nächsten Ereignis anhalten (#856): Eintrag im Menü Start.
   FBreakpoints.InstallBreakCommands;
   // Schrittfilter (#850): Fenster und Befehle; den Ablauf startet das Teil DebugStepFilter.
-  FObjects.Run.StepFilter.Install(
+  FObjects.Run.StepFilter.Install(FScope,
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;

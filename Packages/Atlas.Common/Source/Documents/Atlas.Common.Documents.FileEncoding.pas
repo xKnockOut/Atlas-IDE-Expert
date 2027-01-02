@@ -757,10 +757,17 @@ begin
   end;
 end;
 
-/// <summary>Rückt Zeile und Spalte über das ASCII-Byte AByte vor.</summary>
-procedure AdvanceAscii(AByte: Byte; var ALine, AColumn: Integer);
+/// <summary>Endet mit dem Byte AIndex eine Zeile? LF, oder CR ohne folgendes LF (wie TLineTable).</summary>
+function EndsLine(const ABytes: TBytes; AIndex: Integer): Boolean;
 begin
-  if AByte = 10 then
+  Result := (ABytes[AIndex] = 10) or
+    ((ABytes[AIndex] = 13) and ((AIndex = High(ABytes)) or (ABytes[AIndex + 1] <> 10)));
+end;
+
+/// <summary>Rückt Zeile und Spalte über das ASCII-Byte AIndex vor.</summary>
+procedure AdvanceAscii(const ABytes: TBytes; AIndex: Integer; var ALine, AColumn: Integer);
+begin
+  if EndsLine(ABytes, AIndex) then
   begin
     Inc(ALine);
     AColumn := 0;
@@ -808,7 +815,7 @@ begin
   begin
     if ABytes[mIndex] < $80 then
     begin
-      AdvanceAscii(ABytes[mIndex], mLine, mColumn);
+      AdvanceAscii(ABytes, mIndex, mLine, mColumn);
       Inc(mIndex);
     end
     else if ReadUtf8Sequence(ABytes, mIndex, mCount, mValid, mCodePoint) then

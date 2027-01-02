@@ -26,6 +26,9 @@ type
     procedure BoostReordersButNeverBeatsBetterMatch;
     [Test]
     procedure ChipsFilterAndCount;
+    /// <summary>Die Chips zählen auch Einträge, die ohne Bezug zum Getippten in der Liste bleiben (#4611).</summary>
+    [Test]
+    procedure ChipsCountItemsShownWithoutMatch;
     [Test]
     procedure ServerGroupHeaderAndActionLast;
     [Test]
@@ -1393,6 +1396,22 @@ begin
   finally
     mController.Free;
   end;
+end;
+
+procedure TAtlasRankingTests.ChipsCountItemsShownWithoutMatch;
+var
+  mItems: TAtlasCompletionItems;
+  mOptions: TAtlasRankOptions;
+begin
+  mItems := [Member('Count', '', 0, 0, TAtlasItemKind.Property_), Member('Anlegen', '', 0, 1),
+    Member('Hinweis', '', 0, 2), Member('Passend', '', 0, 3), Member('Fest', '', 0, 4), Member('Xyz', '', 0, 5)];
+  mItems[1].IsAction := True;
+  mItems[2].Hint := True;
+  mItems[3].ByType := True;
+  mItems[4].Pinned := True;
+  mOptions := TAtlasRankOptions.Defaults;
+  Assert.AreEqual(5, TAtlasRanking.ItemCount(TAtlasRanking.Order(mItems, 'cou', mOptions)), 'Liste');
+  Assert.AreEqual(5, TAtlasRanking.ChipCounts(mItems, 'cou')[TAtlasChip.All], 'Chip „Alle“');
 end;
 
 initialization

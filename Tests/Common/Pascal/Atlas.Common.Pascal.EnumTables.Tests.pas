@@ -35,6 +35,9 @@ type
     /// Platzhalter und fehlende Übersetzungen.</summary>
     [Test]
     procedure TitlesAreRegisteredTexts;
+    /// <summary>Kommen Einträge hinzu und fallen andere weg, nennt der Titel den Typ (#4623).</summary>
+    [Test]
+    procedure AdjustTitleNamesTheType;
   end;
 
 implementation
@@ -229,6 +232,22 @@ begin
     mFound := mFound or (mTable.Texts[0].Text = TEnumTableNames.AddTitle);
   end;
   Assert.IsTrue(mFound);
+end;
+
+procedure TEnumTablesTests.AdjustTitleNamesTheType;
+const
+  cSource = 'const'#10'  A: array[TOrderState] of Integer = ('#10 +
+    '    2, // osPaid'#10 +
+    '    7, // osOld'#10 +
+    '    3  // osPaymentDue'#10 +
+    '  );'#10;
+var
+  mRepair: TEnumTableRepair;
+begin
+  Repaired(cSource, TEnumTableValues.Create(TEnumTableElement.Number, 'Integer', 'TOrderState'), mRepair);
+  Assert.AreEqual(1, Integer(Length(mRepair.Added)));
+  Assert.AreEqual(1, Integer(Length(mRepair.Removed)));
+  Assert.AreEqual('Tabelle an TOrderState anpassen', mRepair.Title);
 end;
 
 initialization

@@ -69,8 +69,8 @@ end;
 /// eine einzelne Kennung oder LicenseRef als "license".</summary>
 function IsExpression(const ALicense: string): Boolean;
 begin
-  Result := (ALicense <> '') and not IsListed(ALicense) and not ALicense.StartsWith('LicenseRef-') and
-    (ALicense.Contains(' ') or ALicense.Contains('(') or ALicense.EndsWith('+'));
+  Result := (ALicense <> '') and not IsListed(ALicense) and (ALicense.Contains(' ') or ALicense.Contains('(') or
+    ALicense.EndsWith('+'));
 end;
 
 procedure WriteLicenses(AWriter: TSbomJsonWriter; const AComponent: TSbomComponent);

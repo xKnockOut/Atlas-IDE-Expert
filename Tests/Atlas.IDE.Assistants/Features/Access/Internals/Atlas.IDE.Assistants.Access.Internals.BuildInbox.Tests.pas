@@ -226,8 +226,9 @@ var
   mRequest: TAtlasBuildRequest;
   mReason: string;
 begin
-  TFile.WriteAllText(TPath.Combine(FFolder, 'b.json'), '{"project": "C:\\P\\B.dproj"}', TEncoding.UTF8);
+  // a vor b anlegen: Pending ordnet nach der Zeit der Datei, nur bei gleicher Zeit nach dem Namen.
   TFile.WriteAllText(TPath.Combine(FFolder, 'a.json'), '{"project": "C:\\P\\A.dproj"}', TEncoding.UTF8);
+  TFile.WriteAllText(TPath.Combine(FFolder, 'b.json'), '{"project": "C:\\P\\B.dproj"}', TEncoding.UTF8);
   TFile.WriteAllText(TPath.Combine(FFolder, 'c.json.tmp'), '{}', TEncoding.UTF8);
   TFile.WriteAllText(TPath.Combine(FFolder, 'd.result.json'), '{}', TEncoding.UTF8);
   mPending := TAtlasFileInbox.Pending(FFolder);

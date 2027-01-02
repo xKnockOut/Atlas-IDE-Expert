@@ -31,6 +31,9 @@ type
     /// <summary>Ein Index über alle Int64 läuft beim Zählen nicht über, sondern ist über 1 PB groß.</summary>
     [Test]
     procedure WholeInt64RangeIsReported;
+    /// <summary>#4621: Das Dezimalzeichen folgt der Sprache der Oberfläche.</summary>
+    [Test]
+    procedure EnglishSizeUsesDecimalPoint;
   end;
 
 implementation
@@ -42,7 +45,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Tests.RuleAssert,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Localization.Texts;
 
 { TDeclarationTypeSizesTests }
 
@@ -132,6 +136,23 @@ begin
     'implementation'#10'end.');
   Assert.AreEqual('3: TRiesig ist über 1 PB groß; erlaubt sind 2 GB (wie E2100).|' +
     '4: TVoll ist über 1 PB groß; erlaubt sind 2 GB (wie E2100).|', TRuleAssert.LineMessages(mFindings));
+end;
+
+procedure TDeclarationTypeSizesTests.EnglishSizeUsesDecimalPoint;
+var
+  mFindings: TArray<TRuleFinding>;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mFindings := TRuleAssert.Findings(TTypeTooLargeRule.Create, 'unit Gross;'#10'interface'#10'type'#10 +
+      '  THalb = array[0..2684354559] of Byte;'#10'implementation'#10'end.');
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.IsTrue(Pos('2.5 GB', mFindings[0].Message) > 0, mFindings[0].Message);
 end;
 
 initialization

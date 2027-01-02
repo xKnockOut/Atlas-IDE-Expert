@@ -68,6 +68,10 @@ type
     procedure DataBindingsListDataControlsAndLiveBindings;
     [Test]
     procedure SnippetMarksLine;
+    [Test]
+    procedure EnglishHandlerBodies;
+    [Test]
+    procedure EnglishRefusals;
   end;
 
 implementation
@@ -650,6 +654,60 @@ var
 begin
   mText := TMcpPrompts.Snippet(TArray<string>.Create('a', 'b', 'c', 'd'), 2, 1);
   Assert.AreEqual('     1  a' + sLineBreak + '>    2  b' + sLineBreak + '     3  c', mText);
+end;
+
+/// <summary>Formulartext, aber eine leere Unit: Die Handler haben keinen Rumpf.</summary>
+function ReadFormOnly(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := ReadPromptText(AFileName, AText);
+  if SameText(ExtractFileExt(AFileName), '.pas') then
+  begin
+    AText := '';
+  end;
+end;
+
+procedure TMcpPromptsTests.EnglishHandlerBodies;
+var
+  mMcp: TMcpSettings;
+  mText: string;
+begin
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.PromptLanguage := 'en';
+  mMcp.StoreIn(FSettings);
+  mText := Get('explain_form', '{"file":"UI.Auftrag.pas"}');
+  Assert.Contains(mText, 'FormShow (FormAuftrag.OnShow), line 10:');
+  FPrompts.ReadText := ReadFormOnly;
+  mText := Get('explain_form', '{"file":"UI.Auftrag.pas"}');
+  Assert.Contains(mText, 'Implementation not found.');
+end;
+
+procedure TMcpPromptsTests.EnglishRefusals;
+var
+  mMcp: TMcpSettings;
+
+  function Refusal(const AName, AArguments: string): string;
+  begin
+    Result := '';
+    try
+      Get(AName, AArguments);
+    except
+      on E: EJsonRpcError do
+        Result := E.Message;
+    end;
+  end;
+
+begin
+  mMcp := TMcpSettings.From(FSettings);
+  mMcp.PromptLanguage := 'en';
+  mMcp.StoreIn(FSettings);
+  Assert.Contains(Refusal('explain_form', '{"file":"Notiz.txt"}'), 'is not a form file');
+  FPrompts.ReadText := nil;
+  Assert.Contains(Refusal('explain_form', '{"file":"UI.Auftrag.dfm"}'), 'Form file "C:\P\UI.Auftrag.dfm" not found');
+  FPrompts.ResolveUnit := nil;
+  Assert.Contains(Refusal('unit_review', '{"unit":"UI.Auftrag"}'), 'Unit "UI.Auftrag" cannot be resolved here');
+  FPrompts.ResolveFile := nil;
+  Assert.Contains(Refusal('fix_finding', '{"file":"A.pas","line":"3","rule":"x"}'),
+    'File "A.pas" cannot be resolved here');
 end;
 
 initialization

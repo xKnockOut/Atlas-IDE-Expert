@@ -50,6 +50,10 @@ type
     procedure DescribesMoveWithoutTop;
     [Test]
     procedure NamelessComponentsKeepTheForm;
+    /// <summary>Explicit… und DesignSize allein sind keine Änderung und zählen neben anderen nicht mit
+    /// (#4606).</summary>
+    [Test]
+    procedure IgnoresInternalValues;
   end;
 
 implementation
@@ -432,6 +436,19 @@ begin
   mPlan := TAtlasFormUndo.Plan(mBase, Lines(['object Form1: TForm1', '  Caption = ''Alt''', 'end']));
   Assert.AreEqual(0, Integer(Length(mPlan.Deletes)));
   Assert.AreEqual(2, Integer(Length(mPlan.Skipped)));
+end;
+
+procedure TAtlasDesignerUndoTests.IgnoresInternalValues;
+var
+  mOld, mInternal: string;
+begin
+  mOld := Lines(['object Form1: TForm1', '  object A1: TButton', '    Left = 8', '    ExplicitLeft = 1', '  end',
+    '  object B1: TButton', '    Left = 8', '  end', 'end']);
+  mInternal := mOld.Replace('ExplicitLeft = 1', 'ExplicitLeft = 2');
+  Assert.AreEqual('', TAtlasFormUndo.Describe(mOld, mInternal, UndoTestWords), 'nur ein Hilfswert');
+  Assert.AreEqual('B1 moved (8, 0) -> (9, 0)', TAtlasFormUndo.Describe(mOld,
+    mInternal.Replace('  object B1: TButton' + sLineBreak + '    Left = 8',
+    '  object B1: TButton' + sLineBreak + '    Left = 9'), UndoTestWords), 'daneben eine echte Änderung');
 end;
 
 initialization

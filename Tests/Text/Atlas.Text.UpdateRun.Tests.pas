@@ -28,6 +28,9 @@ type
     procedure NamesOfPhases;
     [Test]
     procedure JoinsWindowsPaths;
+    /// <summary>AtlasUpdate --help zeigt die Hilfe, statt die Installation zu beginnen.</summary>
+    [Test]
+    procedure HelpIsRecognizedAnywhere;
   end;
 
 implementation
@@ -172,6 +175,19 @@ begin
   Assert.AreEqual('C:\A\b.txt', TUpdateLayout.Join('C:\A', 'b.txt'));
   Assert.AreEqual('C:\A\b.txt', TUpdateLayout.Join('C:\A\', 'b.txt'));
   Assert.AreEqual('b.txt', TUpdateLayout.Join('', 'b.txt'));
+end;
+
+procedure TTextUpdateRunTests.HelpIsRecognizedAnywhere;
+var
+  mText: string;
+begin
+  for mText in TArray<string>.Create('--help', '-h', '-?', '/?', 'help', '--HELP') do
+  begin
+    Assert.IsTrue(TUpdateArguments.Parse(TArray<string>.Create(mText)).Help, mText);
+  end;
+  Assert.IsTrue(TUpdateArguments.Parse(TArray<string>.Create('install', '--help')).Help, 'hinter dem Befehl');
+  Assert.IsFalse(TUpdateArguments.Parse(nil).Help, 'ohne Argumente');
+  Assert.IsFalse(TUpdateArguments.Parse(TArray<string>.Create('install', '--target', 'help')).Help, 'Wert einer Option');
 end;
 
 end.

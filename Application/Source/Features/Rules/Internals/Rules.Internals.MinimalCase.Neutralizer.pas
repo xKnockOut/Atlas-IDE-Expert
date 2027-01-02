@@ -10,7 +10,8 @@
 ///     'x' wäre dort ein neuer Fehler.
 ///   - Bezeichner, die weder die RTL, VCL oder eine Bibliothek kennt (Rückruf) noch Sprachwörter sind, werden
 ///     neutral: Typen TA, TB, Interfaces IA, Felder FA, Parameter AA, lokale Namen mA, Konstanten cA, sonst A, B, ...;
-///     Unit-Namen U1, U2, ... Dasselbe Wort bekommt überall denselben neuen Namen.
+///     Unit-Namen U1, U2, ... Dasselbe Wort bekommt überall denselben neuen Namen, auch eine Unit, die in mehreren
+///     uses-Zweigen oder als Qualifizierer im Code steht (Firma.Helfer.Tu).
 ///     Bezeichner in Direktiven ({$IF Declared(TKunde)}) heißen wie im Code. Bedingungssymbole und Dateinamen
 ///     ({$IFDEF KUNDE}, {$I}, {$R}, {$L}) ersetzt TMinimalCaseDirectives.
 /// Ob die Regel danach noch anschlägt, prüft der Aufrufer (Namensregeln und forbidden-symbol hängen an den
@@ -376,6 +377,8 @@ type
     FMap: TDictionary<string, string>;
     FKept: TDictionary<string, Boolean>;
     FCounters: TDictionary<string, Integer>;
+    /// <summary>Neue Namen der Units: ganzer Name in Kleinbuchstaben -> U1, U2 …</summary>
+    FUnits: TDictionary<string, string>;
     FUnitCounter: Integer;
     FEdits: TList<TNeutralEdit>;
     function Keeps(const AName: string): Boolean;
@@ -384,6 +387,13 @@ type
     function NewName(const AName: string): string;
     function DottedName(AFrom, ATo: Integer): string;
     procedure UnitNames(AIndex: Integer; out ANext: Integer);
+    /// <summary>Vergibt vorab die Namen aller Units hinter unit und uses.</summary>
+    procedure NoteUnits;
+    /// <summary>Vergibt den neuen Namen der Unit AName, wenn sie keine Bibliothek ist und noch keinen hat.</summary>
+    procedure NoteUnit(const AName: string);
+    /// <summary>Ersetzt den mehrteiligen Unit-Namen, der am Token AIndex als Qualifizierer beginnt; ANext ist der
+    /// Index dahinter.</summary>
+    function UnitQualifier(AIndex: Integer; out ANext: Integer): Boolean;
     /// <summary>Merkt AName, wenn er bleibt.</summary>
     procedure NoteName(const AName: string);
     procedure NoteKept;
@@ -406,12 +416,14 @@ begin
   FMap := TDictionary<string, string>.Create;
   FKept := TDictionary<string, Boolean>.Create;
   FCounters := TDictionary<string, Integer>.Create;
+  FUnits := TDictionary<string, string>.Create;
   FEdits := TList<TNeutralEdit>.Create;
 end;
 
 destructor TRenamer.Destroy;
 begin
   FEdits.Free;
+  FUnits.Free;
   FCounters.Free;
   FKept.Free;
   FMap.Free;
@@ -517,12 +529,85 @@ begin
     FTokens[ATo].Offset + Length(FTokens[ATo].Text) - FTokens[AFrom].Offset);
 end;
 
+procedure TRenamer.NoteUnits;
+var
+  mIndex, mLast: Integer;
+  mInList: Boolean;
+begin
+  mInList := False;
+  mIndex := 0;
+  while mIndex < Length(FTokens) do
+  begin
+    if FTokens[mIndex].IsKeyword('unit') or FTokens[mIndex].IsKeyword('uses') then
+    begin
+      mInList := True;
+    end
+    else if FTokens[mIndex].IsSymbol(';') then
+    begin
+      mInList := False;
+    end
+    else if mInList and (FTokens[mIndex].Kind = TPascalTokenKind.Identifier) then
+    begin
+      mLast := TMinimalCaseNeutralizer.UnitNameEnd(FTokens, mIndex);
+      NoteUnit(DottedName(mIndex, mLast));
+      mIndex := mLast;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+procedure TRenamer.NoteUnit(const AName: string);
+var
+  mNew: string;
+begin
+  if (Assigned(FIsLibrary) and FIsLibrary(AName)) or FUnits.ContainsKey(LowerCase(AName)) then
+  begin
+    Exit;
+  end;
+  repeat
+    Inc(FUnitCounter);
+    mNew := 'U' + IntToStr(FUnitCounter);
+  until not FKept.ContainsKey(LowerCase(mNew)) and not Keeps(mNew);
+  FUnits.Add(LowerCase(AName), mNew);
+  // Kein Bezeichner darf so heißen wie die Unit.
+  FKept.AddOrSetValue(LowerCase(mNew), True);
+  if (Pos('.', AName) = 0) and not Keeps(AName) then
+  begin
+    FMap.Add(LowerCase(AName), mNew);
+  end;
+end;
+
+function TRenamer.UnitQualifier(AIndex: Integer; out ANext: Integer): Boolean;
+var
+  mLast: Integer;
+  mNew: string;
+begin
+  ANext := AIndex;
+  Result := False;
+  if (AIndex > 0) and FTokens[AIndex - 1].IsSymbol('.') then
+  begin
+    Exit;
+  end;
+  // Der längste passende Name gewinnt; dahinter steht noch mindestens ein Glied.
+  mLast := TMinimalCaseNeutralizer.UnitNameEnd(FTokens, AIndex) - 2;
+  while not Result and (mLast > AIndex) do
+  begin
+    Result := FUnits.TryGetValue(LowerCase(DottedName(AIndex, mLast)), mNew);
+    if Result then
+    begin
+      FEdits.Add(MakeEdit(FTokens[AIndex].Offset, FTokens[mLast].Offset + Length(FTokens[mLast].Text), mNew));
+      ANext := mLast + 1;
+    end;
+    Dec(mLast, 2);
+  end;
+end;
+
 /// <summary>Unit-Namen hinter "unit" oder "uses" (und den Kommas der Liste) ab AIndex; ANext ist der Index hinter
 /// dem Semikolon.</summary>
 procedure TRenamer.UnitNames(AIndex: Integer; out ANext: Integer);
 var
   mLast: Integer;
-  mName: string;
+  mNew: string;
 begin
   ANext := AIndex + 1;
   while (ANext < Length(FTokens)) and not FTokens[ANext].IsSymbol(';') do
@@ -530,12 +615,9 @@ begin
     if FTokens[ANext].Kind = TPascalTokenKind.Identifier then
     begin
       mLast := TMinimalCaseNeutralizer.UnitNameEnd(FTokens, ANext);
-      mName := DottedName(ANext, mLast);
-      if not (Assigned(FIsLibrary) and FIsLibrary(mName)) then
+      if FUnits.TryGetValue(LowerCase(DottedName(ANext, mLast)), mNew) then
       begin
-        Inc(FUnitCounter);
-        FEdits.Add(MakeEdit(FTokens[ANext].Offset, FTokens[mLast].Offset + Length(FTokens[mLast].Text),
-          'U' + IntToStr(FUnitCounter)));
+        FEdits.Add(MakeEdit(FTokens[ANext].Offset, FTokens[mLast].Offset + Length(FTokens[mLast].Text), mNew));
       end;
       ANext := mLast;
     end
@@ -553,6 +635,7 @@ var
   mToken: TPascalToken;
 begin
   NoteKept;
+  NoteUnits;
   mIndex := 0;
   while mIndex < Length(FTokens) do
   begin
@@ -560,6 +643,10 @@ begin
     if mToken.IsKeyword('unit') or mToken.IsKeyword('uses') then
     begin
       UnitNames(mIndex, mNext);
+      mIndex := mNext;
+    end
+    else if (mToken.Kind = TPascalTokenKind.Identifier) and UnitQualifier(mIndex, mNext) then
+    begin
       mIndex := mNext;
     end
     else

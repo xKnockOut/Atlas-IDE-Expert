@@ -30,6 +30,9 @@ type
     /// Bereich nennt, und wirken auf die Kachel unter dem Klick.</summary>
     [Test]
     procedure SectionMenuOffersActionsOfOwnTiles;
+    /// <summary>#4615: „&“ und „-“ in Namen von Layouts erscheinen im Menü und bleiben Einträge.</summary>
+    [Test]
+    procedure MenusShowSpecialCharactersOfNames;
   end;
 
 implementation
@@ -585,6 +588,29 @@ begin
     Assert.IsFalse(SectionItem(mBoard, mRefresh).Visible);
     mBoard.Menus.PrepareSectionMenu(TAtlasWelcomeIds.cContinue);
     Assert.StartsWith(mHide + '|', SectionItems(mBoard));
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasWelcomeArrangeBoardTests.MenusShowSpecialCharactersOfNames;
+var
+  mHost: TForm;
+  mBoard: TAtlasWelcomeBoardFrame;
+  mSource: TFakeArrangeSource;
+  mKeep: IAtlasWelcomeArrangeSource;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mSource := ArrangeSource(False);
+    mSource.Names := ['R&D', '-'];
+    mSource.Active := 'R&D';
+    mKeep := mSource;
+    mBoard := ArrangeBoard(mHost, mKeep);
+    mBoard.Menus.BuildLayoutMenu;
+    Assert.AreEqual('R&&D', mBoard.Menus.BarMenu.Items[0].Caption);
+    Assert.IsFalse(mBoard.Menus.BarMenu.Items[1].IsLine, 'Layout „-“');
+    Assert.IsTrue(Pos('R&&D', mBoard.Menus.BarMenu.Items[5].Caption) > 0, mBoard.Menus.BarMenu.Items[5].Caption);
   finally
     mHost.Free;
   end;

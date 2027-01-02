@@ -86,6 +86,9 @@ type
     procedure BackgroundCheckChecksNothing;
     [Test]
     procedure DisabledSettingChecksNothing;
+    /// <summary>#4600: Ohne laufenden Server meldet der Befehl das; die Prüfung nach einem Compile schweigt.</summary>
+    [Test]
+    procedure MissingServerIsReportedOnCommandOnly;
   end;
 
 implementation
@@ -435,7 +438,7 @@ procedure TAtlasDcuCheckServiceTests.MissingServerReturnsMinusOne;
 begin
   FServer := False;
   Assert.AreEqual(-1, Check(True));
-  Assert.AreEqual(0, Integer(FMessages.Count));
+  Assert.AreEqual(0, Integer(FRequests.Count));
 end;
 
 procedure TAtlasDcuCheckServiceTests.UnreadableAnswerIsReported;
@@ -482,6 +485,16 @@ begin
   FEnabled := False;
   Finish([Msg('F2051', 'Unit Foo was compiled with a different version of Bar')], False, False);
   Assert.AreEqual(0, Integer(FRequests.Count));
+end;
+
+procedure TAtlasDcuCheckServiceTests.MissingServerIsReportedOnCommandOnly;
+begin
+  FServer := False;
+  Check(False);
+  Assert.AreEqual(0, Integer(FMessages.Count));
+  Check(True);
+  Assert.AreEqual(1, Integer(FMessages.Count));
+  Assert.IsTrue(Pos('Server', FMessages[0]) + Pos('server', FMessages[0]) > 0, FMessages[0]);
 end;
 
 initialization

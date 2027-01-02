@@ -335,8 +335,9 @@ begin
   mKept := KeptItems(mClause, mItems, mAddAt);
   if (Length(mKept) <> Length(mItems)) and not mClause.Plain then
   begin
-    // Listen mit Direktiven oder Kommentaren bleiben unangetastet; Contnrs bleibt dann stehen.
-    if FNeeds.MoveGeneric then
+    // Listen mit Direktiven oder Kommentaren bleiben unangetastet; Contnrs bleibt dann stehen. Nur der Umzug aus
+    // dem implementation-uses braucht das Kürzen.
+    if FNeeds.MoveGeneric and not mClause.InInterface then
     begin
       FReason := cTexts[TUsesEditsText.IsOnlyInTheImplementation].Fmt([cGenericListUnit]);
     end;

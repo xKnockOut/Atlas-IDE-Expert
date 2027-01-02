@@ -24,6 +24,9 @@ type
     procedure ScopeIsCurrentRoutine;
     [Test]
     procedure ScopeIsClassDeclaration;
+    /// <summary>Geschachtelte Typargumente in einer Einschränkung verdecken die Deklaration nicht (#4612).</summary>
+    [Test]
+    procedure ScopeIsGenericClassWithConstraint;
     [Test]
     procedure NoScopeOutsideRoutines;
     [Test]
@@ -302,6 +305,16 @@ begin
     mDispatcher.Free;
     mCompletion.Free;
   end;
+end;
+
+procedure TCompletionSyntaxTests.ScopeIsGenericClassWithConstraint;
+var
+  mScope: TCompletionScope;
+begin
+  mScope := ScopeOf('unit Haupt;'#10'interface'#10'type'#10'  TA = class'#10'    X: Integer;'#10'  end;'#10 +
+    '  TF<T: TList<TObject>; K> = class'#10'    |'#10'  end;'#10'implementation'#10'end.');
+  Assert.AreEqual(Ord(TCompletionScopeKind.TypeDecl), Ord(mScope.Kind));
+  Assert.AreEqual(6, mScope.FirstLine);
 end;
 
 end.

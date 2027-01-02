@@ -35,6 +35,9 @@ type
     /// <summary>#3503 Punkt 3: Im FMX-Projekt keine VCL-Units.</summary>
     [Test]
     procedure FmxProjectHidesVclUnits;
+    /// <summary>Auch Helfer aus FMX-Units bietet ein VCL-Projekt nicht an (#4612).</summary>
+    [Test]
+    procedure VclProjectHidesFmxHelpers;
     /// <summary>#3503 Punkt 4: Bei Result := mit TObject steht Result nicht unter „Passt zu“.</summary>
     [Test]
     procedure ResultDoesNotFitItselfForObject;
@@ -478,6 +481,26 @@ begin
   // Je Eintrag darf die Liste nachschlagen; mit allen Nachfahren von TPersistent wären es über 30.000.
   Assert.IsTrue(mCounting.Read <= Length(mItems.Items), Format('%d Symbole gelesen, %d Einträge',
     [mCounting.Read, Length(mItems.Items)]));
+end;
+
+procedure TLspCompletionTypeFitLibrariesTests.VclProjectHidesFmxHelpers;
+
+  procedure AddHelper(const AUnitName, AMethod: string);
+  begin
+    FIndex.AddUnit(LibraryUnit('unit ' + AUnitName + ';'#13#10'interface'#13#10'uses System.Classes;'#13#10 +
+      'type'#13#10'  T' + AMethod + ' = class helper for TStrings'#13#10'  public'#13#10'    procedure ' + AMethod +
+      ';'#13#10'  end;'#13#10'implementation'#13#10'end.', AUnitName));
+  end;
+
+var
+  mItems: TCompletionItems;
+begin
+  AddHelper('Vcl.Hilfe', 'VclLaden');
+  AddHelper('FMX.Hilfe', 'FmxLaden');
+  mItems := ItemsAt(StringReplace(cFaelle, 'AMemo.Lines := ', 'AMemo.Lines.', []), '  AMemo.Lines.',
+    TCompletionMatching.Fuzzy);
+  Assert.IsTrue(HasItem(mItems, 'VclLaden', ''), 'Helfer der VCL: ' + ItemNames(mItems));
+  Assert.IsFalse(HasItem(mItems, 'FmxLaden', ''), 'Helfer aus FMX');
 end;
 
 initialization

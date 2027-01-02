@@ -44,6 +44,8 @@ type
     /// <summary>#3614: Jede Kennung, die die Erkennung liefern kann, steht als "id" im Schema.</summary>
     [Test]
     procedure EveryDetectableLicenseIsAKnownSchemaId;
+    [Test]
+    procedure LicenseRefWithOperatorIsAnExpression;
   end;
 
   [TestFixture]
@@ -61,6 +63,8 @@ type
     /// </summary>
     [Test]
     procedure LicenseRefIsDefinedOnce;
+    [Test]
+    procedure SuppliersHaveUniqueIds;
   end;
 
   [TestFixture]
@@ -122,7 +126,8 @@ uses
   Atlas.Common.Sbom.Root,
   Atlas.Common.Sbom.Internals.Spdx,
   Atlas.Text.Json,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.Tests.PeFile;
 
 function ReadSchema(const AName: string): string;
 begin
@@ -786,6 +791,7 @@ begin
     mFixture.AddMap(['System', 'Vcl.Forms', 'MainForm', 'Kasse'], TSbomFixture.cStamp + 2);
     mText := TSbom.Summary(TSbom.Build(mFixture.Inputs), TSbomFormat.CycloneDx, 'Kasse.cdx.json', True);
     Assert.Contains(mText, 'reconciled with Kasse.map from 2025-');
+    Assert.Contains(mText, FormatDateTime('hh:nn', TSbomFixture.cStamp + 2) + ' UTC');
     Assert.Contains(mText, 'Only in the index, not in the map (not linked): ');
   finally
     mFixture.Free;
@@ -901,6 +907,89 @@ begin
     end;
   finally
     mWriter.Free;
+  end;
+end;
+
+procedure TSbomCycloneDxTests.LicenseRefWithOperatorIsAnExpression;
+var
+  mDocument: TJSONObject;
+  mFixture: TSbomFixture;
+  mComponents: TJSONArray;
+begin
+  mFixture := TSbomFixture.Create;
+  mDocument := nil;
+  try
+    mFixture.Inputs.Settings := [EntryOf('C:\Komponenten\Spring4D\**', 'LicenseRef-Firma OR MPL-1.1', ''),
+      EntryOf('C:\Komponenten\Jedi\**', 'LicenseRef-Firma', '')];
+    mDocument := ParseObject(CycloneDxOf(mFixture));
+    mComponents := TJSONArray(Member(mDocument, 'components'));
+    Assert.AreEqual('LicenseRef-Firma OR MPL-1.1',
+      FirstOf(ComponentNamed(mComponents, 'Spring4D'), 'licenses').GetValue<string>('expression'));
+    Assert.AreEqual('LicenseRef-Firma', LicenseNameOf(ComponentNamed(mComponents, 'Jedi')));
+  finally
+    mDocument.Free;
+    mFixture.Free;
+  end;
+end;
+
+/// <summary>Namen der Organization-Elemente in Reihenfolge des Graphen, jeder mit ";"; ihre Kennungen in AIds.
+/// </summary>
+function OrganizationsOf(AGraph: TJSONArray; AIds: TStrings): string;
+var
+  mItem: TJSONValue;
+begin
+  Result := '';
+  for mItem in AGraph do
+  begin
+    if TJSONObject(mItem).GetValue<string>('type') = 'Organization' then
+    begin
+      Result := Result + TJSONObject(mItem).GetValue<string>('name') + ';';
+      AIds.Add(TJSONObject(mItem).GetValue<string>('spdxId'));
+    end;
+  end;
+end;
+
+procedure TSbomSpdxTests.SuppliersHaveUniqueIds;
+var
+  mDocument: TJSONObject;
+  mFixture: TSbomFixture;
+  mGraph: TJSONArray;
+  mItem: TJSONValue;
+  mIds: TStringList;
+  mName, mNames: string;
+  mCount: Integer;
+begin
+  mFixture := TSbomFixture.Create;
+  mIds := TStringList.Create;
+  try
+    mCount := 0;
+    for mName in TArray<string>.Create('ACME', 'Acme', 'A&B', 'A B') do
+    begin
+      Inc(mCount);
+      mFixture.Files.AddBytes(Format('%s\hersteller%d.dll', [TSbomFixture.cExeFolder, mCount]),
+        TTestPeFile.WithVersion(1, 0, 0, 0, mName, 'Produkt', ''), TSbomFixture.cStamp);
+    end;
+    mIds.Sorted := True;
+    mIds.Duplicates := dupError;
+    mGraph := SpdxGraph(mFixture, mDocument);
+    try
+      mNames := OrganizationsOf(mGraph, mIds);
+      Assert.Contains(mNames, 'A&B;');
+      Assert.Contains(mNames, 'A B;');
+      Assert.AreEqual(2, Integer(Length(LowerCase(mNames).Split(['acme;']))), 'Acme und ACME sind derselbe');
+      for mItem in mGraph do
+      begin
+        if TJSONObject(mItem).TryGetValue<string>('suppliedBy', mName) then
+        begin
+          Assert.IsTrue(mIds.IndexOf(mName) >= 0, mName);
+        end;
+      end;
+    finally
+      mDocument.Free;
+    end;
+  finally
+    mIds.Free;
+    mFixture.Free;
   end;
 end;
 

@@ -420,7 +420,8 @@ begin
       mDefault));
     Exit;
   end;
-  mSearch := mFrom;
+  // Hinter const, var, out: Deren Buchstaben sind kein Parametername.
+  mSearch := PosEx(mNames, AText, mFrom);
   for mItem in mNames.Split([',']) do
   begin
     mOffset := PosEx(Trim(mItem), AText, mSearch);

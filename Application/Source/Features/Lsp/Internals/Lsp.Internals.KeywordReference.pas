@@ -87,7 +87,7 @@ type
     ShiftBitsToTheLeft, ShiftBitsToTheRight, OverloadedOperatorOfARecord, NotAvailableInThisProject,
     DefaultCallingConventionOfDelphi, HeaderOfADLLProject, DispatchPropertyReadOnly, DispatchPropertyWriteOnly,
     Visibility, ObsoleteObjectTypeTurboPascal, Expression, ConditionalExpressionXIfA, NegatedTypeTestXIs,
-    NegatedSetTestXNot, Directive, ReservedWord);
+    NegatedSetTestXNot, Directive, ReservedWord, Declaration, AvailableFrom);
 
 const
   cTexts: array[TKeywordReferenceText] of TAtlasText = (
@@ -207,7 +207,9 @@ const
     (De: 'Negierter Typtest: X is not TFoo.'; En: 'Negated type test: X is not TFoo.'),
     (De: 'Negierter Mengentest: X not in [A, B].'; En: 'Negated set test: X not in [A, B].'),
     (De: 'Direktive'; En: 'directive'),
-    (De: 'reserviertes Wort'; En: 'reserved word'));
+    (De: 'reserviertes Wort'; En: 'reserved word'),
+    (De: 'Deklaration'; En: 'declaration'),
+    (De: 'Ab %s.'; En: 'From %s on.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -341,8 +343,8 @@ begin
       cClasses + '#Published_Members'),
     K('automated', cTexts[TKeywordReferenceText.Visibility].TextIn(ALanguage),
       cTexts[TKeywordReferenceText.ObsoleteLikePublicWithAutomation].TextIn(ALanguage), cClasses),
-    K('class var', 'Deklaration', cTexts[TKeywordReferenceText.ClassFieldOneValueFor].TextIn(ALanguage),
-      'Fields_(Delphi)#Class_Fields'),
+    K('class var', cTexts[TKeywordReferenceText.Declaration].TextIn(ALanguage),
+      cTexts[TKeywordReferenceText.ClassFieldOneValueFor].TextIn(ALanguage), 'Fields_(Delphi)#Class_Fields'),
     K('sealed', cTexts[TKeywordReferenceText.Directive].TextIn(ALanguage),
       cTexts[TKeywordReferenceText.TheClassMustNotBe].TextIn(ALanguage),
       cClasses),
@@ -512,7 +514,7 @@ begin
   Result := '**' + mTitle + '** (' + AInfo.Kind + ')' + #10#10 + AInfo.Text;
   if AInfo.MinVersion <> '' then
   begin
-    Result := Result + #10#10 + 'Ab ' + VersionLabel(AInfo.MinVersion) + '.';
+    Result := Result + #10#10 + cTexts[TKeywordReferenceText.AvailableFrom].Fmt([VersionLabel(AInfo.MinVersion)]);
     if (TLanguageFeatures.ParseVersion(ADelphiVersion) > 0) and
       (TLanguageFeatures.ParseVersion(ADelphiVersion) < TLanguageFeatures.ParseVersion(AInfo.MinVersion)) then
     begin
@@ -606,9 +608,9 @@ begin
   begin
     Exit;
   end;
-  // Hinter :=, (, , usw. ist if ein Ausdruck, keine Anweisung.
+  // Hinter :=, (, , usw. ist if ein Ausdruck, keine Anweisung; hinter ; und hinter dem : einer Marke eine Anweisung.
   if (mWord = 'if') and (mPrev >= 0) and (ATokens[mPrev].Kind = TPascalTokenKind.Symbol) and
-    (ATokens[mPrev].Text <> ';') then
+    not MatchStr(ATokens[mPrev].Text, [';', ':']) then
   begin
     Result := 'if expression';
   end

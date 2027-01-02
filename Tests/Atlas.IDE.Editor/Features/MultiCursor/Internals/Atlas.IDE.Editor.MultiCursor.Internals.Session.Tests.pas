@@ -57,6 +57,9 @@ type
     procedure WrapsAllSelections;
     [Test]
     procedure MovesAllCarets;
+    /// <summary>Auch die Hauptmarke behält über eine kürzere Zeile ihre Spalte (#4610).</summary>
+    [Test]
+    procedure MainCaretKeepsColumnOverShortLine;
     [Test]
     procedure ToggleAddsAndRemovesCaret;
     [Test]
@@ -384,6 +387,23 @@ begin
   Assert.AreEqual(1, FFinishes);
   FFake.Caret(0, 5);
   Assert.IsTrue(FSession.Next(FSurface), 'neue Sitzung möglich');
+end;
+
+procedure TAtlasMultiCursorSessionTests.MainCaretKeepsColumnOverShortLine;
+begin
+  FFake := TAtlasEditSurfaceFake.Create(cFile, 'abcdef'#10'abcdef'#10'x'#10'abcdef'#10'abcdef');
+  FSurface := FFake;
+  FFake.Caret(0, 5);
+  Assert.IsTrue(FSession.Vertical(FSurface, False));
+  FSession.DoMove(FSurface, TAtlasCaretMove.Down, False);
+  FSession.SyncMain;
+  FSession.DoMove(FSurface, TAtlasCaretMove.Down, False);
+  FSession.DoMove(FSurface, TAtlasCaretMove.Down, False);
+  Assert.AreEqual(2, Integer(FSession.Count));
+  Assert.AreEqual(3, FSession.Carets[0].Line);
+  Assert.AreEqual(5, FSession.Carets[0].Character, 'Hauptmarke');
+  Assert.AreEqual(4, FSession.Carets[1].Line);
+  Assert.AreEqual(5, FSession.Carets[1].Character, 'zweite Marke');
 end;
 
 initialization

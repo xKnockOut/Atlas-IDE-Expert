@@ -1,10 +1,10 @@
 ﻿/// <summary>Wert des Prüfpunkts hover.text für den Selbsttest (#3638): der Text, den der Hover-Tooltip
 /// zeigt.</summary>
 /// <remarks>
-/// Zeilen getrennt durch #10: Deklaration, Doku als Klartext, Wert im angehaltenen Debugger, dann die Befunde an der
-/// Stelle als „Regel: Meldung“ (Fehler zuerst wie im Tooltip). Ohne VCL; der Tooltip meldet beim Zeigen, Auffrischen
-/// und Schließen über Show und Hide; den Meldeweg bekommt er von der Kompositionswurzel
-/// (TAtlasHoverServices.Publish).</remarks>
+/// Zeilen getrennt durch #10: Deklaration, Doku als Klartext, Wert der Konstante, Ausdruck und Wert im angehaltenen
+/// Debugger („Ausdruck = Wert“), dann die Befunde an der Stelle als „Regel: Meldung“ (Fehler zuerst wie im
+/// Tooltip). Ohne VCL; der Tooltip meldet beim Zeigen, Auffrischen und Schließen über Show und Hide; den Meldeweg
+/// bekommt er von der Kompositionswurzel (TAtlasHoverServices.Publish).</remarks>
 unit Atlas.IDE.Editor.Hover.Hosting.ProbeValue;
 
 interface
@@ -57,6 +57,7 @@ begin
   AddLine(mText, AView.Data.Declaration);
   AddLine(mText, AView.Data.Documentation);
   AddLine(mText, AView.Data.Value);
+  AddLine(mText, AView.DebugValue.PlainText.Replace(sLineBreak, #10));
   for mIndex in AView.ProblemOrder do
   begin
     AddLine(mText, AView.Problems[mIndex].Code + ': ' + AView.Problems[mIndex].Message);

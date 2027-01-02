@@ -172,6 +172,19 @@ begin
   end;
 end;
 
+/// <summary>Die Anfrage zu AKind in AView, wie sie jetzt gestellt wird; AText ist der Text des Puffers.</summary>
+function AskedNow(const AView: IOTAEditView; AKind: TAtlasSlashKind; const AText: string; ATriggeredAt: UInt64):
+  TAtlasIdeSlashCommands.TAsked;
+begin
+  Result := Default(TAtlasIdeSlashCommands.TAsked);
+  Result.View := AView;
+  Result.Kind := AKind;
+  Result.FileName := AView.Buffer.FileName;
+  Result.Text := AText;
+  Result.TriggeredAt := ATriggeredAt;
+  Result.AskedAt := TThread.GetTickCount64;
+end;
+
 procedure TAtlasIdeSlashCommands.Ask(const AView: IOTAEditView; AKind: TAtlasSlashKind);
 var
   mRunning: TLspSession;
@@ -212,19 +225,14 @@ begin
     TAtlasEditorBuffer.TabWidth(AView.Buffer));
   mTrigger := TAtlasSlashTrigger.TriggerChar(AKind);
   mOptions := TLspFormatOptions.Create(TAtlasEditorBuffer.BlockIndent(AView.Buffer), True);
-  mAsked := Default(TAsked);
-  mAsked.View := AView;
-  mAsked.Kind := AKind;
-  mAsked.FileName := mFileName;
-  mAsked.Text := mText;
-  mAsked.TriggeredAt := FTriggeredAt;
-  mAsked.AskedAt := TThread.GetTickCount64;
+  mAsked := AskedNow(AView, AKind, mText, FTriggeredAt);
   mEdits := nil;
   FRequest.Start(
-    procedure
-    begin
-      mEdits := mRunning.OnTypeFormatting(mFileName, mLine, mCharacter, mTrigger, mOptions, cSlashTimeoutMs);
-    end,
+    mRunning.Use.Guarded(
+      procedure
+      begin
+        mEdits := mRunning.OnTypeFormatting(mFileName, mLine, mCharacter, mTrigger, mOptions, cSlashTimeoutMs);
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       TAtlasGuard.Run(TAtlasFeature.SlashCommands,
@@ -244,6 +252,12 @@ begin
   if mView <> nil then
   begin
     EditorModified(mView);
+  end;
+  // Kein Auslöser mehr über der Schreibmarke: Der Befehl ist zu Ende, der nächste zählt wieder von vorn.
+  if FLast = '' then
+  begin
+    FRetries := 0;
+    FTriggeredAt := 0;
   end;
 end;
 
@@ -271,9 +285,9 @@ begin
   begin
     LogSlashTiming(AAsked, FRetries, cSlashNoAnswer + TAtlasGuard.MessageText(AError));
     // Keine Antwort für den unveränderten Text (Zeitlimit, Fehler): sagen, und Enter an derselben Stelle löst
-    // wieder aus.
+    // wieder aus. Ein stiller Abbruch (Sitzung beendet) ist keine Meldung.
     FLast := '';
-    if not mStale then
+    if not mStale and not TAtlasBackgroundRequest.Aborted(AError) then
     begin
       FView.Say(TAtlasSlashTexts.Fmt(TAtlasSlashTextId.SlashNoAnswer, [TAtlasGuard.MessageText(AError)]));
     end;

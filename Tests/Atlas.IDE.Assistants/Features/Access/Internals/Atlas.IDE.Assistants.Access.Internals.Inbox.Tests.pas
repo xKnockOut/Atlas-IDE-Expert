@@ -25,6 +25,8 @@ type
     procedure ClaimsARequestOnlyOnce;
     [Test]
     procedure AnswerReplacesTheResultAndRemovesTheTakenRequest;
+    [Test]
+    procedure ListsRequestsInOrderOfArrival;
   end;
 
 implementation
@@ -33,7 +35,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.IDE.Assistants.Access.Internals.Inbox,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  System.DateUtils;
 
 { TAtlasFileInboxTests }
 
@@ -57,8 +60,9 @@ procedure TAtlasFileInboxTests.ListsOnlyWaitingRequests;
 var
   mPending: TArray<string>;
 begin
-  Put(FFolder, 'b.json', '{}');
+  // a vor b anlegen: Pending ordnet nach der Zeit der Datei, nur bei gleicher Zeit nach dem Namen.
   Put(FFolder, 'a.json', '{}');
+  Put(FFolder, 'b.json', '{}');
   Put(FFolder, 'c.json.tmp', '{}');
   Put(FFolder, 'd.taken', '{}');
   Put(FFolder, 'e.result.json', '{}');
@@ -97,6 +101,26 @@ begin
   Assert.IsFalse(FileExists(TPath.Combine(FFolder, 'r2.taken')));
   Assert.IsFalse(FileExists(TPath.Combine(FFolder, 'r2.result.json.tmp')));
   Assert.AreEqual(0, Integer(Length(TAtlasFileInbox.Pending(FFolder))), 'Antwort ist kein Auftrag');
+end;
+
+procedure TAtlasFileInboxTests.ListsRequestsInOrderOfArrival;
+var
+  mPending: TArray<string>;
+  mStart: TDateTime;
+begin
+  // Die Namen sind zufällige Kennungen; es zählt die Änderungszeit, bei Gleichstand der Name.
+  mStart := EncodeDateTime(2027, 1, 2, 10, 0, 0, 0);
+  Put(FFolder, 'a.json', '{}');
+  Put(FFolder, 'c.json', '{}');
+  Put(FFolder, 'b.json', '{}');
+  TFile.SetLastWriteTime(TPath.Combine(FFolder, 'a.json'), IncSecond(mStart, 10));
+  TFile.SetLastWriteTime(TPath.Combine(FFolder, 'b.json'), mStart);
+  TFile.SetLastWriteTime(TPath.Combine(FFolder, 'c.json'), mStart);
+  mPending := TAtlasFileInbox.Pending(FFolder);
+  Assert.AreEqual(3, Integer(Length(mPending)));
+  Assert.AreEqual('b.json', ExtractFileName(mPending[0]));
+  Assert.AreEqual('c.json', ExtractFileName(mPending[1]));
+  Assert.AreEqual('a.json', ExtractFileName(mPending[2]));
 end;
 
 initialization

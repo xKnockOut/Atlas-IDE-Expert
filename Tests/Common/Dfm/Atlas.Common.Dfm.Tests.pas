@@ -28,6 +28,13 @@ type
     procedure RecognizesFormFiles;
     [Test]
     procedure BuildsSymbolsAndFolding;
+    /// <summary>Einträge einer Kollektion sind namenlos; die Suche findet die Komponente Item (#4605).</summary>
+    [Test]
+    procedure FindsComponentNamedItem;
+    /// <summary>Zehntausende geöffnete Klammern oder Kollektionen melden einen Fehler statt den Stapel
+    /// zu sprengen (#4605).</summary>
+    [Test]
+    procedure StopsAtExtremeNesting;
   end;
 
 implementation
@@ -234,6 +241,70 @@ begin
     end;
   finally
     mDocument.Free;
+  end;
+end;
+
+procedure TDfmTests.FindsComponentNamedItem;
+var
+  mDocument: TDfmDocument;
+  mEntry: TDfmObject;
+begin
+  mDocument := TDfmParser.Parse(
+    'object Form1: TForm1'#10 +
+    '  object Grid: TStringGrid'#10 +
+    '    Columns = <'#10 +
+    '      item'#10 +
+    '        Width = 20'#10 +
+    '      end>'#10 +
+    '  end'#10 +
+    '  object Item: TButton'#10 +
+    '  end'#10 +
+    'end');
+  try
+    Assert.AreEqual(0, Integer(Length(mDocument.Errors)));
+    Assert.AreEqual('TButton', mDocument.Root.FindNamed('Item').TypeName);
+    mEntry := mDocument.Root.Children[0].Children[0];
+    Assert.AreEqual('', mEntry.Name);
+    Assert.AreEqual('item', mEntry.DisplayName);
+    Assert.AreEqual(3, mEntry.NameRange.StartPos.Line);
+    Assert.AreEqual('Grid', mDocument.Root.Children[0].DisplayName);
+  finally
+    mDocument.Free;
+  end;
+end;
+
+/// <summary>APart ACount-mal hintereinander.</summary>
+function Repeated(const APart: string; ACount: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    for mIndex := 1 to ACount do
+    begin
+      mBuilder.Append(APart);
+    end;
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+procedure TDfmTests.StopsAtExtremeNesting;
+var
+  mValue: string;
+  mDocument: TDfmDocument;
+begin
+  for mValue in TArray<string>.Create(Repeated('(', 200000), Repeated('<item A = ', 100000)) do
+  begin
+    mDocument := TDfmParser.Parse('object Form1: TForm1'#10'  Liste = ' + mValue);
+    try
+      Assert.IsTrue(Length(mDocument.Errors) > 0);
+      Assert.AreEqual('Zu tief verschachtelt', mDocument.Errors[0].Message);
+    finally
+      mDocument.Free;
+    end;
   end;
 end;
 

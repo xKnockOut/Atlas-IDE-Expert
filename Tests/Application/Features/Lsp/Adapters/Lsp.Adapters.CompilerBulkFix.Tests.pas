@@ -135,6 +135,9 @@ begin
   try
     Assert.IsNull(mAnswer.GetValue('files'));
     Assert.AreEqual(1, (mAnswer.GetValue('safe') as TJSONArray).Count);
+    // #4601: Die Zusammenfassung zählt auch ohne Änderungen die betroffenen Dateien.
+    Assert.IsTrue(mAnswer.GetValue<string>('summary').StartsWith('1 fixes in 1 files'),
+      mAnswer.GetValue<string>('summary'));
   finally
     mAnswer.Free;
   end;

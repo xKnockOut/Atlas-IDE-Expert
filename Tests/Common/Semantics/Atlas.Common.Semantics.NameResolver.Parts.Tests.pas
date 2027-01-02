@@ -96,6 +96,15 @@ type
     /// Token.</summary>
     [Test]
     procedure ChildAroundMatchesLinearSearch;
+    /// <summary>Umlaute gehören zum Bezeichner: TÖl ist nicht T (#4632).</summary>
+    [Test]
+    procedure TextSubstitutesWholeIdentifiers;
+    /// <summary>"class of TItem" mit einem verschachtelten Typ TItem desselben Typs (#4632).</summary>
+    [Test]
+    procedure TypingFindsNestedClassReferenceTarget;
+    /// <summary>Verdeckte Namen in der Sprache von Atlas (#4631).</summary>
+    [Test]
+    procedure ShadowTextInEnglish;
   end;
 
 implementation
@@ -117,7 +126,8 @@ uses
   Atlas.Common.Semantics.NameResolver.Candidates,
   Atlas.Common.Semantics.NameResolver.InterfaceMembers,
   Atlas.Common.Semantics.NameResolver.SignatureKeys,
-  Atlas.Common.Semantics.NameResolver.Queries;
+  Atlas.Common.Semantics.NameResolver.Queries,
+  Atlas.Common.Localization.Texts;
 
 const
   cMainFile = 'C:\P\Haupt.pas';
@@ -685,6 +695,54 @@ begin
     end;
   finally
     mTree.Free;
+  end;
+end;
+
+procedure TResolverPartsTests.TextSubstitutesWholeIdentifiers;
+var
+  mBindings: TArray<string>;
+begin
+  mBindings := TResolverText.Bind('T', TArray<string>.Create('Integer'));
+  Assert.AreEqual('TÖl', TResolverText.Substitute('TÖl', mBindings));
+  Assert.AreEqual('TList<Integer>', TResolverText.Substitute('TList<T>', mBindings));
+end;
+
+procedure TResolverPartsTests.TypingFindsNestedClassReferenceTarget;
+var
+  mField, mType, mTarget: TResolvedSymbol;
+begin
+  OpenMain('unit Haupt;'#10'interface'#10'type'#10 +
+    '  TListe = class'#10'  public'#10'    type'#10'      TItem = class'#10'      end;'#10 +
+    '      TItemClass = class of TItem;'#10'    var'#10'      FKlasse: TItemClass;'#10'    procedure Lauf;'#10'  end;'#10 +
+    'implementation'#10'procedure TListe.Lauf;'#10'begin'#10'  {M}'#10'end;'#10'end.');
+  Assert.IsTrue(FCore.Lookup.LookupGlobal(FCore.Place.Current, 'TListe', True, True, mType));
+  mField := FCore.Members.FindMembers(mType, 'FKlasse')[0];
+  Assert.IsTrue(FCore.Typing.TypeOf(mField, mType));
+  Assert.AreEqual('TListe.TItemClass', mType.QualifiedName);
+  Assert.IsTrue(FCore.Typing.ClassRefTargetOf(mType, mTarget));
+  Assert.AreEqual('TListe.TItem', mTarget.QualifiedName);
+end;
+
+procedure TResolverPartsTests.ShadowTextInEnglish;
+var
+  mSymbol: TResolvedSymbol;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mSymbol := TResolvedSymbol.Empty;
+    mSymbol.Kind := TResolvedKind.Local;
+    mSymbol.Name := 'X';
+    Assert.AreEqual('local variable X', mSymbol.ShadowText);
+    mSymbol.IsParameter := True;
+    Assert.AreEqual('parameter X', mSymbol.ShadowText);
+    mSymbol.Kind := TResolvedKind.Symbol;
+    mSymbol.Container := 'TKunde';
+    mSymbol.SymbolKind := TIndexSymbolKind.Method;
+    Assert.AreEqual('method TKunde.X', mSymbol.ShadowText);
+  finally
+    TAtlasLocale.Use(mLanguage);
   end;
 end;
 

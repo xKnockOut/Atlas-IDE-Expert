@@ -129,6 +129,23 @@ begin
   end;
 end;
 
+/// <summary>AText als Teil einer Menübeschriftung: Ein "&amp;" erscheint, statt ein Tastenkürzel zu setzen.</summary>
+function EscapedForMenu(const AText: string): string;
+begin
+  Result := StringReplace(AText, '&', '&&', [rfReplaceAll]);
+end;
+
+/// <summary>AText als ganze Menübeschriftung: wie EscapedForMenu, und "-" bleibt ein Eintrag statt einer Trennlinie.
+/// </summary>
+function MenuCaption(const AText: string): string;
+begin
+  Result := EscapedForMenu(AText);
+  if Result = cLineCaption then
+  begin
+    Result := '&' + Result;
+  end;
+end;
+
 { TAtlasWelcomeBoardMenus }
 
 constructor TAtlasWelcomeBoardMenus.Create(ABoard: TAtlasWelcomeBoardBase);
@@ -395,7 +412,7 @@ begin
   for mIndex := 0 to High(FBoard.State.LayoutNames) do
   begin
     mName := FBoard.State.LayoutNames[mIndex];
-    mItem := AddBarItem(mName, LayoutMenuSwitch);
+    mItem := AddBarItem(MenuCaption(mName), LayoutMenuSwitch);
     mItem.RadioItem := True;
     mItem.Checked := SameText(mName, FBoard.State.ActiveLayout);
     mItem.Tag := mIndex;
@@ -404,7 +421,7 @@ begin
   AddBarItem(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeNewLayout), LayoutMenuNew);
   AddBarItem(TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeArrangeRenameLayout), LayoutMenuRename);
   mItem := AddBarItem(TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeArrangeDeleteLayout,
-    [FBoard.State.ActiveLayout]), LayoutMenuDelete);
+    [EscapedForMenu(FBoard.State.ActiveLayout)]), LayoutMenuDelete);
   mItem.Enabled := Length(FBoard.State.LayoutNames) > 1;
 end;
 
@@ -419,7 +436,7 @@ begin
   for mIndex := 0 to High(FBoard.State.Catalog) do
   begin
     mEntry := FBoard.State.Catalog[mIndex];
-    mItem := AddBarItem(mEntry.Title + ' – ' + mEntry.Description, AddMenuClick);
+    mItem := AddBarItem(MenuCaption(mEntry.Title + ' – ' + mEntry.Description), AddMenuClick);
     mItem.Checked := mEntry.Shown;
     mItem.Enabled := not mEntry.Shown;
     mItem.Tag := mIndex;

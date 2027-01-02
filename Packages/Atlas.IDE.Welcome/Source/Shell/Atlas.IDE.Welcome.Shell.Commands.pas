@@ -10,7 +10,8 @@
 ///   der IDE; mit welcomePage.openOnStart auch beim Start, mit welcomePage.openWhenNoProject (Vorgabe an), sobald das
 ///   letzte Projekt geschlossen ist (nicht beim Beenden der IDE).
 /// Änderungen an Bereichen, Statusfeld und Einstellungen sammelt die Steuerung und arbeitet sie in Flush einmal ab;
-/// der Kopf wird nur gezeichnet, wenn sich an ihm etwas ändert.
+/// der Kopf wird nur gezeichnet, wenn sich an ihm etwas ändert. Kamen oder gingen Bereiche, läuft der ganze Abgleich
+/// erst im Leerlauf der IDE, damit er nicht in ihr Beenden fällt (#4720).
 /// Die Teile stehen je für sich: Quellen der Bereiche (Sicht Atlas.IDE.Welcome.Shell.Areas, angelegt von der
 /// Composition), Köpfe und Suchfeld (Atlas.IDE.Welcome.Shell.Headers), „Seite anpassen“
 /// (Atlas.IDE.Welcome.Shell.Layouts), Layout der IDE samt Sicherung und Aufräumen
@@ -36,6 +37,7 @@ uses
   Atlas.IDE.Welcome.Shell.Layouts,
   Atlas.IDE.Welcome.Shell.Areas,
   Atlas.IDE.Welcome.Shell.Headers,
+  Atlas.IDE.Welcome.Shell.IdleWork,
   Atlas.IDE.Welcome.Core.IdeLayout,
   Atlas.IDE.Welcome.Shell.ProjectWatch,
   Atlas.IDE.Welcome.Page.Contract,
@@ -77,6 +79,8 @@ type
     TDirty = record
       Ids: TArray<string>;
       Queued: Boolean;
+      /// <summary>Abbau läuft: Was jetzt noch eingereiht würde, liefe nach dem Entladen des Moduls.</summary>
+      Stopping: Boolean;
     end;
 
     /// <summary>Stand des letzten Sync.</summary>
@@ -89,8 +93,6 @@ type
       LastLayout: string;
     end;
   private
-    // Abbau läuft: Was jetzt noch eingereiht würde, liefe nach dem Entladen des Moduls.
-    FStopping: Boolean;
     // Fenster „Atlas-Start“; nil, solange der Konstruktor es noch nicht angelegt hat.
     FWindow: TAtlasIdeWelcomeWindow;
     // Lebt die Steuerung noch? Methodenreferenzen, die sie überleben können, halten nur diese Verbindung.
@@ -101,6 +103,8 @@ type
     FDirty: TDirty;
     FSync: TSyncState;
     FIdeLayout: TAtlasIdeWelcomeIdeLayout;
+    // Ganzer Abgleich und „Atlas-Start“ nach dem letzten Projekt: erst im Leerlauf, also nicht beim Beenden.
+    FIdleWork: TAtlasIdeWelcomeIdleWork;
     FProjectWatch: TAtlasIdeWelcomeProjectWatch;
     FSearch: TAtlasIdeWelcomeSearch;
     FAreas: TAtlasIdeWelcomeAreas;
@@ -113,7 +117,8 @@ type
     procedure Announce(const AIds: TArray<string>);
     /// <summary>Ein Bereich hat sich geändert: Kennung sammeln und im Hauptthread einmal zeichnen.</summary>
     procedure SectionChanged(const AId: string);
-    /// <summary>Zeichnet die gesammelten Bereiche neu; bei neuen oder weggefallenen Bereichen erst Sync.</summary>
+    /// <summary>Zeichnet die gesammelten Bereiche neu; bei neuen oder weggefallenen Bereichen stattdessen
+    /// Sync im Leerlauf.</summary>
     procedure Flush;
     /// <summary>Inhalt für das Plugin APluginId: Kopf, Tafel „Atlas“ oder der Frame des Bereichs.</summary>
     function CreateClient(const APluginId: string; AOwner: TComponent): TAtlasWelcomeFrame;
@@ -222,14 +227,17 @@ begin
 end;
 
 /// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen, umbenannte eigene
-/// Kacheln neu anmelden (die IDE liest den Titel nur dabei).</summary>
+/// Kacheln neu anmelden (die IDE liest den Titel nur dabei). An- und Abmeldungen stehen danach in atlas.log.
+/// </summary>
 procedure SyncPlugins(ASelf: TAtlasIdeWelcome; const AWanted: TArray<string>);
 var
-  mRegistered: TArray<string>;
-  mId, mPlugin, mCaption: string;
+  mRegistered, mRemoved, mAdded: TArray<string>;
+  mId, mPlugin, mCaption, mChange: string;
 begin
+  mAdded := nil;
   mRegistered := TAtlasIdeWelcomePage.Registered;
-  for mPlugin in TAtlasWelcomePlugins.Stale(mRegistered, AWanted) do
+  mRemoved := TAtlasWelcomePlugins.Stale(mRegistered, AWanted);
+  for mPlugin in mRemoved do
   begin
     TAtlasIdeWelcomePage.Unregister(mPlugin);
   end;
@@ -245,7 +253,13 @@ begin
     begin
       // Fabrik je Kennung über FactoryOf: Eine Closure hier sähe nur die letzte Schleifenvariable.
       TAtlasIdeWelcomePage.Register(mId, mCaption, ASelf.FactoryOf(mId));
+      mAdded := mAdded + [mId];
     end;
+  end;
+  mChange := TAtlasWelcomePlugins.ChangeText(mRemoved, mAdded);
+  if mChange <> '' then
+  begin
+    TAtlasGuard.Log('Welcome sync: ' + mChange);
   end;
 end;
 
@@ -421,7 +435,8 @@ begin
   begin
     FIdeLayout.Retire;
   end;
-  FProjectWatch := TAtlasIdeWelcomeProjectWatch.Create(
+  FIdleWork := TAtlasIdeWelcomeIdleWork.Create;
+  FProjectWatch := TAtlasIdeWelcomeProjectWatch.Create(FIdleWork,
     procedure
     begin
       if mLink.Page <> nil then
@@ -447,6 +462,7 @@ begin
     FHeaders.Stop;
   end;
   FreeAndNil(FProjectWatch);
+  FreeAndNil(FIdleWork);
   // Vor den Frames: löst die Suchfelder, die noch leben.
   FreeAndNil(FSearch);
   FAreas.Sections.RemoveListener(FListeners.Sections);
@@ -527,7 +543,7 @@ var
   mCollect: TThreadProcedure;
   mLink: IAtlasWelcomePageLink;
 begin
-  if FStopping then
+  if FDirty.Stopping then
   begin
     Exit;
   end;
@@ -543,16 +559,19 @@ begin
 end;
 
 procedure TAtlasIdeWelcome.Flush;
+const
+  cSyncWork = 'sync';
 var
   mIds: TArray<string>;
 begin
   FDirty.Queued := False;
   mIds := FDirty.Ids;
   FDirty.Ids := nil;
-  // Bereiche kamen hinzu, fielen weg oder wurden ein- oder ausgeschaltet.
+  // Bereiche kamen hinzu, fielen weg oder wurden ein- oder ausgeschaltet. Nicht sofort: Das Schließen der Projekte
+  // beim Beenden löst das auch aus, und die IDE baut ihre Willkommensseite dann schon ab (#4720).
   if TAtlasWelcomePlugins.NeedsSync(mIds) then
   begin
-    Sync;
+    FIdleWork.Put(cSyncWork, SyncCall(FLink));
     Exit;
   end;
   TAtlasGuard.Run(TAtlasFeature.WelcomeUpdates,
@@ -690,7 +709,8 @@ end;
 
 procedure TAtlasIdeWelcome.BeginStop;
 begin
-  FStopping := True;
+  FDirty.Stopping := True;
+  FIdleWork.Clear;
 end;
 
 procedure TAtlasIdeWelcome.Sync;

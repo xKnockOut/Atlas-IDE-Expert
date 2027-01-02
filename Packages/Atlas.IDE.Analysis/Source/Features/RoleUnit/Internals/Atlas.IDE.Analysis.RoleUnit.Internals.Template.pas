@@ -66,8 +66,8 @@ const
   cRoleNames: array[TAtlasArchitectureRole] of string = ('', 'Contract', 'Internals', 'Providers', 'Adapters',
     'Composition', 'Hosting');
   /// <summary>Rollenbezeichner von Features und Host (docs/Architektur.md, reserviert).</summary>
-  cReserved: array[0..9] of string = ('Contract', 'Providers', 'Adapters', 'Internals', 'Hosting', 'Composition',
-    'Foundation', 'Core', 'Shell', 'Platform');
+  cReserved: array[0..10] of string = ('Contract', 'Providers', 'Adapters', 'Internals', 'Hosting', 'Composition',
+    'Foundation', 'Core', 'Shell', 'Framework', 'Platform');
 
 function IsReserved(const AName: string): Boolean;
 var

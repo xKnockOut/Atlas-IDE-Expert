@@ -61,9 +61,32 @@ uses
   Atlas.Common.Projects.ConditionalSymbols,
   Core.Workspace.Listings,
   Shell.Mcp.ServerSetup,
+  {$IFNDEF FPC}
+  System.Classes,
+  Atlas.Tests.LeakMonitor,
+  {$ENDIF}
   Atlas.Tests.McpToolBench,
   Atlas.Tests.TempFolder,
   Atlas.Tests.McpRuntime;
+
+{$IFNDEF FPC}
+const
+  /// <summary>Höchstens so lange wartet Start auf das Ende der Threads, die das Laden begonnen hat.</summary>
+  cThreadsEndMs: UInt64 = 10000;
+
+/// <summary>Wartet, bis kein Thread mit Nummer ab AFirst mehr läuft; False nach cThreadsEndMs.</summary>
+function AwaitThreadsEnd(AFirst: Int64): Boolean;
+var
+  mStarted: UInt64;
+begin
+  mStarted := TThread.GetTickCount64;
+  while ThreadsRunningSince(AFirst) and (TThread.GetTickCount64 - mStarted < cThreadsEndMs) do
+  begin
+    TThread.Sleep(1);
+  end;
+  Result := not ThreadsRunningSince(AFirst);
+end;
+{$ENDIF}
 
 const
   cDproj = '<?xml version="1.0" encoding="utf-8"?>'#13#10 +
@@ -179,7 +202,14 @@ begin
 end;
 
 procedure TTestMcpProject.Start(ARestricted: Boolean; const AGlobalSettings: string);
+{$IFNDEF FPC}
+var
+  mFirstThread: Int64;
+{$ENDIF}
 begin
+  {$IFNDEF FPC}
+  mFirstThread := StartedThreads + 1;
+  {$ENDIF}
   FLogger := TLogger.Create;
   FServices := TMcpServices.Create(FFolder, FLogger);
   FStarted := True;
@@ -187,6 +217,11 @@ begin
   FRuntime := TTestMcpRuntime.Over(FServices, ServerHost(FServices, ARestricted, FLogger, nil));
   FServices.Group.Load(AGlobalSettings);
   Assert.IsTrue(FServices.Group.WaitForIndex(60000), 'Index fertig');
+  {$IFNDEF FPC}
+  // Der Index ist schon fertig gemeldet, während sein Thread noch aufräumt. Diese Freigaben gehören zum Setup;
+  // fielen sie in den Test, meldete der Leckmonitor ein Leck (#4703).
+  Assert.IsTrue(AwaitThreadsEnd(mFirstThread), 'Threads des Ladens sind beendet');
+  {$ENDIF}
 end;
 
 function TTestMcpProject.Call(const AName, AArguments: string; out AIsError: Boolean): string;

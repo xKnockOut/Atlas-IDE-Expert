@@ -250,17 +250,18 @@ begin
     mRequest := FTypedRequest;
   end;
   mRequest.Start(
-    procedure
-    var
-      mValue: TJSONValue;
-    begin
-      mValue := mSession.RunCommand(cAtlasSmartIndentCommand, mArguments, cAtlasSmartIndentTimeoutMs);
-      try
-        mRules.ReadAnswer(mValue, mAnswer);
-      finally
-        mValue.Free;
-      end;
-    end,
+    mSession.Use.Guarded(
+      procedure
+      var
+        mValue: TJSONValue;
+      begin
+        mValue := mSession.RunCommand(cAtlasSmartIndentCommand, mArguments, cAtlasSmartIndentTimeoutMs);
+        try
+          mRules.ReadAnswer(mValue, mAnswer);
+        finally
+          mValue.Free;
+        end;
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       if AOk and ATyped then

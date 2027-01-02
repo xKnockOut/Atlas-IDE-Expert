@@ -17,6 +17,9 @@ type
     procedure ShortTypeDropsUnitsAndCollectsUses;
     [Test]
     procedure BuildWritesClassEnumInterfaceAndRecord;
+    /// <summary>Namen, die in Pascal reserviert sind, stehen mit & in der Ersatz-Unit (#4612).</summary>
+    [Test]
+    procedure ReservedNamesAreEscaped;
     [Test]
     procedure AddIndexesUnitAndKeepsText;
     [Test]
@@ -332,6 +335,29 @@ begin
   // Ersatz-Units und der Index der Vervollständigung sind danach frei; niemand hält ihre Namen fest.
   CompleteWithFreshUnits;
   Assert.AreEqual(Int64(0), TShutdownLeaks.AllocatedBytes - mBefore);
+end;
+
+procedure TIdeUnitsTests.ReservedNamesAreEscaped;
+const
+  cTypes = '[{"name":"TTeil","kind":"class","members":[' +
+    '{"kind":"field","name":"Type","type":"System.Integer"},' +
+    '{"kind":"property","name":"End","type":"System.Integer"},' +
+    '{"kind":"procedure","name":"Repeat","params":[{"name":"To","type":"System.Integer"}]}]},' +
+    '{"name":"TArt","kind":"enum","values":["Unit","Name"]}]';
+var
+  mValue: TJSONValue;
+  mText: string;
+begin
+  mValue := TJSONObject.ParseJSONValue(cTypes);
+  try
+    mText := TIdeUnitSource.Build('Vendor.Teil', TJSONArray(mValue));
+  finally
+    mValue.Free;
+  end;
+  Assert.IsTrue(mText.Contains('    &Type: Integer;'), mText);
+  Assert.IsTrue(mText.Contains('    property &End: Integer;'), mText);
+  Assert.IsTrue(mText.Contains('    procedure &Repeat(&To: Integer);'), mText);
+  Assert.IsTrue(mText.Contains('  TArt = (&Unit, Name);'), mText);
 end;
 
 initialization

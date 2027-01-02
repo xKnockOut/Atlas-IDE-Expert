@@ -23,6 +23,9 @@ type
     procedure RendersJson;
     [Test]
     procedure RendersTextSummary;
+    /// <summary>#4620: Alter und neuer Name einer Regel zählen zusammen, die Datei dabei einmal.</summary>
+    [Test]
+    procedure RenamedRuleCountsOnce;
   end;
 
 implementation
@@ -163,6 +166,23 @@ begin
     mOutput := mStats.Render(TFindingsFormat.Text);
     Assert.IsTrue(Pos('regel-a', mOutput) < Pos('regel-b', mOutput), mOutput);
     Assert.IsTrue(Pos('1 Dateien ausgewertet, 2 Regeln unterdrückt', mOutput) > 0, mOutput);
+  finally
+    mStats.Free;
+  end;
+end;
+
+procedure TSuppressionStatsTests.RenamedRuleCountsOnce;
+var
+  mStats: TSuppressionStats;
+begin
+  mStats := TSuppressionStats.Create;
+  try
+    mStats.Add('unit U; // lsp-ignore: recursive-property-accessor' + sLineBreak +
+      'interface // lsp-ignore: setter-recursion', nil);
+    Assert.AreEqual(1, Integer(Length(mStats.Counts)));
+    Assert.AreEqual('setter-recursion', mStats.Counts[0].RuleId);
+    Assert.AreEqual(2, mStats.Counts[0].LineCount);
+    Assert.AreEqual(1, mStats.Counts[0].Files);
   finally
     mStats.Free;
   end;

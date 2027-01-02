@@ -186,11 +186,12 @@ begin
   end;
 end;
 
-/// <summary>Wert für AEntry umrechnen: 0/1 für Wahrheitswerte, Pfadmakros ausschreiben.</summary>
+/// <summary>Wert für AEntry umrechnen: 0/1 für Wahrheitswerte; mit AExpand Pfadmakros ausschreiben.</summary>
 function Migrate(const AEntry: TAtlasCatalogEntry; const AJson: string; const AFolders: TUserFolders;
-  var AMigrated: Boolean): string;
+  AExpand: Boolean; var AMigrated: Boolean): string;
 var
   mValue, mMapped: TJSONValue;
+  mJson: string;
   mUnused: Boolean;
 begin
   Result := AJson;
@@ -200,9 +201,14 @@ begin
     Exit;
   end;
   try
-    if MigratedValue(AEntry, mValue, Result) then
+    // False lässt AJson unbestimmt, deshalb eine eigene Variable.
+    if MigratedValue(AEntry, mValue, mJson) then
     begin
       AMigrated := True;
+      Exit(mJson);
+    end;
+    if not AExpand then
+    begin
       Exit;
     end;
     mUnused := False;
@@ -271,7 +277,8 @@ begin
   end
   else
   begin
-    AItem.NewJson := Migrate(AEntry, AItem.NewJson, AFolders, AItem.Migrated);
+    // Eine Sicherung kommt zurück, wie sie geschrieben wurde: Ihre Makros standen schon in der Einstellung.
+    AItem.NewJson := Migrate(AEntry, AItem.NewJson, AFolders, not ABackup, AItem.Migrated);
     AItem.Status := ValueStatus(ACatalog, AEntry, AItem);
   end;
 end;

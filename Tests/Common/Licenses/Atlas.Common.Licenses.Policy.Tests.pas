@@ -111,6 +111,9 @@ begin
   Assert.IsTrue(TLicensePolicy.IsKnown('GPL-*'));
   Assert.IsTrue(TLicensePolicy.IsKnown('MIT'));
   Assert.IsTrue(TLicensePolicy.IsKnown('LicenseRef-Firma'));
+  Assert.IsTrue(TLicensePolicy.IsKnown('MPL-2.0+'), '+ für „oder neuer“');
+  Assert.IsFalse(TLicensePolicy.IsKnown('GLP-3.0+'), 'Tippfehler mit +');
+  Assert.IsFalse(TLicensePolicy.IsKnown('+'));
   Assert.IsFalse(TLicensePolicy.IsKnown('GLP-*'), 'Tippfehler');
   Assert.IsFalse(TLicensePolicy.IsKnown('Nonsense'));
 end;

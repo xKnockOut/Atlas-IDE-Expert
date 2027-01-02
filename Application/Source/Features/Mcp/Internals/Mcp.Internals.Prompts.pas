@@ -135,8 +135,8 @@ type
     /// <summary>interface-Teil einer Unit (vom Schlüsselwort bis vor implementation); '' ohne.</summary>
     class function InterfacePart(const AText: string): string; static;
     /// <summary>Rümpfe der Ereignis-Handler eines Formulars aus der zugehörigen Unit, je Handler mit Zeile;
-    /// fehlende Handler mit Hinweis.</summary>
-    class function HandlerBodies(const AFormText, AUnitText: string): string; static;
+    /// fehlende Handler mit Hinweis, AEnglish für dessen Sprache.</summary>
+    class function HandlerBodies(const AFormText, AUnitText: string; AEnglish: Boolean = False): string; static;
     /// <summary>Datenbindungen eines Formulars: DataSource, DataField, Connection … je Komponente, dazu
     /// LiveBindings-Verknüpfungen.</summary>
     class function DataBindings(const AFormText: string): string; static;
@@ -276,22 +276,24 @@ begin
     '');
 end;
 
-/// <summary>Datei der Unit AUnit über AResolve; EMcpToolError ohne Auflösung.</summary>
-function UnitFile(const AResolve: TFunc<string, string>; const AUnit: string): string;
+/// <summary>Datei der Unit AUnit über AResolve; EMcpToolError ohne Auflösung, AEnglish für dessen Text.</summary>
+function UnitFile(const AResolve: TFunc<string, string>; const AUnit: string; AEnglish: Boolean): string;
 begin
   if not Assigned(AResolve) then
   begin
-    raise EMcpToolError.CreateFmt('Unit "%s" lässt sich hier nicht auflösen', [AUnit]);
+    raise EMcpToolError.CreateFmt(SayIn(AEnglish, 'Unit "%s" lässt sich hier nicht auflösen',
+      'Unit "%s" cannot be resolved here'), [AUnit]);
   end;
   Result := AResolve(AUnit);
 end;
 
-/// <summary>Geprüfte Datei AFile über AResolve; EMcpToolError ohne Auflösung.</summary>
-function CheckedFile(const AResolve: TFunc<string, string>; const AFile: string): string;
+/// <summary>Geprüfte Datei AFile über AResolve; EMcpToolError ohne Auflösung, AEnglish für dessen Text.</summary>
+function CheckedFile(const AResolve: TFunc<string, string>; const AFile: string; AEnglish: Boolean): string;
 begin
   if not Assigned(AResolve) then
   begin
-    raise EMcpToolError.CreateFmt('Datei "%s" lässt sich hier nicht auflösen', [AFile]);
+    raise EMcpToolError.CreateFmt(SayIn(AEnglish, 'Datei "%s" lässt sich hier nicht auflösen',
+      'File "%s" cannot be resolved here'), [AFile]);
   end;
   Result := AResolve(AFile);
 end;
@@ -388,7 +390,7 @@ function TMcpPrompts.FormFile(const AFile: string): string;
 var
   mText: string;
 begin
-  Result := CheckedFile(FResolveFile, AFile);
+  Result := CheckedFile(FResolveFile, AFile, FEnglish);
   if SameText(ExtractFileExt(Result), '.pas') then
   begin
     if Assigned(FReadText) and FReadText(ChangeFileExt(Result, '.dfm'), mText) then
@@ -402,7 +404,8 @@ begin
   end;
   if not TDfmParser.IsFormFile(Result) then
   begin
-    raise EMcpToolError.CreateFmt('"%s" ist keine Formulardatei (.dfm, .fmx oder die .pas dazu)', [AFile]);
+    raise EMcpToolError.CreateFmt(Say('"%s" ist keine Formulardatei (.dfm, .fmx oder die .pas dazu)',
+      '"%s" is not a form file (.dfm, .fmx or the .pas belonging to it)'), [AFile]);
   end;
 end;
 
@@ -419,7 +422,7 @@ begin
     if mProperty.IsEvent and (Trim(mProperty.Value) <> '') then
     begin
       mKey := Trim(mProperty.Value);
-      mWhere := AObject.Name + '.' + mProperty.Name;
+      mWhere := AObject.DisplayName + '.' + mProperty.Name;
       if AUses.TryGetValue(LowerCase(mKey), mKnown) then
       begin
         AUses[LowerCase(mKey)] := mKnown + ', ' + mWhere;
@@ -458,7 +461,7 @@ end;
 
 /// <summary>Ein Handler mit seinen Verwendungen AWhere und, wenn gefunden, dem Rumpf aus ALines.</summary>
 procedure AppendHandler(ABuilder: TStringBuilder; const AHandler, AWhere: string; ARoutine: TSyntaxNode;
-  const ALines: TArray<string>);
+  const ALines: TArray<string>; AEnglish: Boolean);
 begin
   if ABuilder.Length > 0 then
   begin
@@ -467,10 +470,12 @@ begin
   ABuilder.Append(Format('%s (%s)', [AHandler, AWhere]));
   if ARoutine = nil then
   begin
-    ABuilder.Append(sLineBreak).Append('  Implementierung nicht gefunden.');
+    ABuilder.Append(sLineBreak).Append('  ' + SayIn(AEnglish, 'Implementierung nicht gefunden.',
+      'Implementation not found.'));
     Exit;
   end;
-  ABuilder.Append(Format(', Zeile %d:', [ARoutine.StartPos.Line + 1])).Append(sLineBreak)
+  ABuilder.Append(Format(SayIn(AEnglish, ', Zeile %d:', ', line %d:'), [ARoutine.StartPos.Line + 1]))
+    .Append(sLineBreak)
     .Append('```pascal').Append(sLineBreak)
     .Append(LinesOf(ALines, ARoutine.StartPos.Line, ARoutine.EndPos.Line)).Append(sLineBreak)
     .Append('```');
@@ -482,7 +487,7 @@ var
 begin
   UseLanguage;
   mUnit := Argument(AArguments, 'unit');
-  mFile := UnitFile(FResolveUnit, mUnit);
+  mFile := UnitFile(FResolveUnit, mUnit, FEnglish);
   mSteps := Say(
     '1. Ordne die Punkte nach Schweregrad: Fehler, Warnungen, dann Hinweise und Stil. Fasse gleichartige zusammen.' +
     sLineBreak +
@@ -552,7 +557,7 @@ begin
   end;
   if mLine <> '' then
   begin
-    ABuilder.Append(Format('- %s: %s – %s', [AObject.Name, AObject.TypeName, mLine])).Append(sLineBreak);
+    ABuilder.Append(Format('- %s: %s – %s', [AObject.DisplayName, AObject.TypeName, mLine])).Append(sLineBreak);
   end;
   for mChild in AObject.Children do
   begin
@@ -568,13 +573,13 @@ begin
   mFile := FormFile(Argument(AArguments, 'file'));
   if not Assigned(FReadText) or not FReadText(mFile, mFormText) then
   begin
-    raise EMcpToolError.CreateFmt('Formulardatei "%s" nicht gefunden', [mFile]);
+    raise EMcpToolError.CreateFmt(Say('Formulardatei "%s" nicht gefunden', 'Form file "%s" not found'), [mFile]);
   end;
   if not FReadText(ChangeFileExt(mFile, '.pas'), mUnitText) then
   begin
     mUnitText := '';
   end;
-  mBodies := HandlerBodies(mFormText, mUnitText);
+  mBodies := HandlerBodies(mFormText, mUnitText, FEnglish);
   if mBodies = '' then
   begin
     mBodies := Say('Keine Ereignis-Handler.', 'No event handlers.');
@@ -687,7 +692,7 @@ var
   mLines: TArray<string>;
 begin
   UseLanguage;
-  mFile := CheckedFile(FResolveFile, Argument(AArguments, 'file'));
+  mFile := CheckedFile(FResolveFile, Argument(AArguments, 'file'), FEnglish);
   if not TryStrToInt(Argument(AArguments, 'line'), mLine) or (mLine < 1) then
   begin
     raise EMcpToolError.Create(Say('"line" muss eine Zeilennummer ab 1 sein', '"line" must be a line number from 1'));
@@ -753,7 +758,7 @@ var
   mFile, mText, mInterface: string;
 begin
   UseLanguage;
-  mFile := UnitFile(FResolveUnit, AName);
+  mFile := UnitFile(FResolveUnit, AName, FEnglish);
   Result := '# Unit ' + AName + sLineBreak + sLineBreak + mFile + sLineBreak + sLineBreak + '## ' +
     Say('Gliederung', 'Outline') + sLineBreak + sLineBreak + ToolText('get_unit_outline', StringArgs('unit', mFile));
   if Assigned(FReadText) and FReadText(mFile, mText) then
@@ -783,7 +788,7 @@ var
   mFile: string;
 begin
   UseLanguage;
-  mFile := CheckedFile(FResolveFile, AFile);
+  mFile := CheckedFile(FResolveFile, AFile, FEnglish);
   Result := Limit('# ' + Say('Befunde ', 'Findings ') + mFile + sLineBreak + sLineBreak +
     ToolText('get_diagnostics', StringArgs('file', mFile)), cMaxResourceBytes, 'get_diagnostics');
 end;
@@ -1049,7 +1054,7 @@ begin
   // Datei-Werkzeuge nehmen auch eine Unit (über ResolveUnit), Unit-Werkzeuge auch einen Pfad.
   if (mFile = '') and (mUnit <> '') then
   begin
-    mFile := UnitFile(FResolveUnit, mUnit);
+    mFile := UnitFile(FResolveUnit, mUnit, FEnglish);
   end;
   if mUnit = '' then
   begin
@@ -1228,7 +1233,7 @@ begin
   end;
 end;
 
-class function TMcpPrompts.HandlerBodies(const AFormText, AUnitText: string): string;
+class function TMcpPrompts.HandlerBodies(const AFormText, AUnitText: string; AEnglish: Boolean): string;
 var
   mDocument: TDfmDocument;
   mTree: TSyntaxTree;
@@ -1269,7 +1274,7 @@ begin
     for mHandler in mHandlers do
     begin
       AppendHandler(mBuilder, mHandler, mUses[LowerCase(mHandler)],
-        FindRoutine(mSection, mDocument.Root.TypeName + '.' + mHandler), mLines);
+        FindRoutine(mSection, mDocument.Root.TypeName + '.' + mHandler), mLines, AEnglish);
     end;
     Result := mBuilder.ToString;
   finally

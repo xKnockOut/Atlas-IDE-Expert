@@ -439,6 +439,7 @@ begin
     else
     begin
       Report(TAtlasTeamIssueKind.UnknownKey, APath + '.' + mKey);
+      ScanCredentials(mValue, APath + '.' + mKey);
     end;
   end;
   if Result and ((mName = '') or (mFormatIndex < 0)) then
@@ -514,6 +515,10 @@ begin
   begin
     mKey := AItem.Pairs[mMember].JsonString.Value;
     mValue := AItem.Pairs[mMember].JsonValue;
+    if IsCredential(mKey, APath + '.' + mKey) then
+    begin
+      Continue;
+    end;
     if mKey = 'setting' then
     begin
       Result := ReadString(mValue, APath + '.setting', mSetting) and Result;
@@ -529,6 +534,7 @@ begin
     else
     begin
       Report(TAtlasTeamIssueKind.UnknownKey, APath + '.' + mKey);
+      ScanCredentials(mValue, APath + '.' + mKey);
     end;
   end;
   if Result and ((mSetting = '') or (mFileName = '')) then
@@ -564,6 +570,10 @@ begin
   begin
     mKey := AValue.Pairs[mMember].JsonString.Value;
     mField := AValue.Pairs[mMember].JsonValue;
+    if IsCredential(mKey, APath + '.' + mKey) then
+    begin
+      Continue;
+    end;
     if mKey = 'template' then
     begin
       Result := ReadString(mField, APath + '.template', ARule.Template) and Result;
@@ -575,6 +585,7 @@ begin
     else
     begin
       Report(TAtlasTeamIssueKind.UnknownKey, APath + '.' + mKey);
+      ScanCredentials(mField, APath + '.' + mKey);
     end;
   end;
 end;

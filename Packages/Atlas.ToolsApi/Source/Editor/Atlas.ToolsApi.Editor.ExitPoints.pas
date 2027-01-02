@@ -490,7 +490,10 @@ end;
 /// <summary>Faden, der ASession fragt und die Antwort im Hauptthread an die laufende Hervorhebung gibt.</summary>
 function Asker(ASession: TLspSession; const AArguments: string; ARequest: Integer; const AFileName: string;
   AVersion: Cardinal): TThread;
+var
+  mUse: ILspSessionUse;
 begin
+  mUse := ASession.Use;
   Result := TThread.CreateAnonymousThread(
     procedure
     var
@@ -499,7 +502,12 @@ begin
     begin
       mFound := Default(TAtlasExitPointSet);
       try
-        mAnswer := ASession.RunCommand(TAtlasIdeExitPoints.cCommand, AArguments, TAtlasIdeExitPoints.cTimeoutMs);
+        mUse.Enter;
+        try
+          mAnswer := ASession.RunCommand(TAtlasIdeExitPoints.cCommand, AArguments, TAtlasIdeExitPoints.cTimeoutMs);
+        finally
+          mUse.Leave;
+        end;
         try
           mFound := TAtlasExitPointSet.FromJson(mAnswer);
         finally

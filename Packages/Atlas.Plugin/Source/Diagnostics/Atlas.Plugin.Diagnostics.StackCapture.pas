@@ -6,13 +6,13 @@
 /// - Install meldet einen Vectored Exception Handler an. Er läuft bei jeder
 ///   Ausnahme im Prozess, bevor der Stapel abgebaut wird, nimmt die
 ///   Rücksprungadressen auf (RtlCaptureStackBackTrace, ohne Speicher) und legt
-///   sie nur ab, wenn ein Rahmen im Atlas-Modul liegt. Er ändert nichts an der
+///   sie nur ab, wenn ein Rahmen in einem Atlas-Modul liegt (RefreshModules). Er ändert nichts an der
 ///   Ausnahme und gibt immer an die nächsten Behandler weiter. Anders als
 ///   Exception.GetExceptionStackInfoProc bleibt so die Einstellung der IDE
 ///   und anderer Experten unberührt.
 /// - TAtlasGuard.StackOf (Haken) sucht beim Melden den passenden Eintrag
 ///   (Objekt der Ausnahme bzw. Fehleradresse aus ExceptAddr) und beschreibt
-///   ihn als "Modul+$Offset"; Rahmen im Atlas-Modul bekommen mit der
+///   ihn als "Modul+$Offset"; Rahmen der Atlas-Module bekommen mit der
 ///   Map-Datei neben der BPL (DCC_MapFile=3) Unit, Routine und Zeile.
 /// - Symbolize löst auch Rahmen der Module (Atlas…bpl) über deren Map-Datei auf,
 ///   geladen beim ersten Rahmen des Moduls; sonst blieben Hänger in Modulen
@@ -34,6 +34,9 @@ type
     class procedure Install; static;
     /// <summary>Meldet den Handler ab und nimmt den Stacktrace aus der Sicherung.</summary>
     class procedure Uninstall; static;
+    /// <summary>Liest die geladenen Atlas-Module neu ein; nach dem Kommen und Gehen eines Moduls, im Hauptthread.
+    /// </summary>
+    class procedure RefreshModules; static;
     /// <summary>True, solange der Handler angemeldet ist.</summary>
     class function Installed: Boolean; static;
     /// <summary>Stacktrace zur gerade behandelten Ausnahme E (im except-Block aufrufen); '' ohne Mitschnitt.</summary>
@@ -99,6 +102,7 @@ function CaptureStackBackTrace(AFramesToSkip, AFramesToCapture: ULONG; ABackTrac
 var
   Handle: Pointer;
   Ring: TAtlasStackRing;
+  Ranges: TAtlasModuleRanges;
   // Bereich des Atlas-Moduls und von ntdll (dessen Rahmen vorn sind die Ausnahmeverteilung selbst).
   OwnBase, OwnEnd, NtBase, NtEnd: NativeUInt;
   OwnName: string;
@@ -129,9 +133,10 @@ begin
     (ACode = cMsVcThreadName) or (ACode = cStatusBreakpoint) or (ACode = cStatusSingleStep);
 end;
 
-function InOwnModule(AAddress: NativeUInt): Boolean;
+/// <summary>Liegt AAddress in diesem Package oder einem Modul von Atlas?</summary>
+function InAtlasModule(AAddress: NativeUInt): Boolean;
 begin
-  Result := (AAddress >= OwnBase) and (AAddress < OwnEnd);
+  Result := ((AAddress >= OwnBase) and (AAddress < OwnEnd)) or ((Ranges <> nil) and Ranges.Holds(AAddress));
 end;
 
 /// <summary>Läuft im Ausnahmebehandler des Systems: kein Speicher, keine Sperren, keine Ausnahme nach außen.</summary>
@@ -160,10 +165,10 @@ begin
   begin
     Inc(mFirst);
   end;
-  mOurs := InOwnModule(NativeUInt(mRaw^.ExceptionAddress));
+  mOurs := InAtlasModule(NativeUInt(mRaw^.ExceptionAddress));
   for mIndex := mFirst to mCount - 1 do
   begin
-    if InOwnModule(NativeUInt(mCaptured[mIndex])) then
+    if InAtlasModule(NativeUInt(mCaptured[mIndex])) then
     begin
       mOurs := True;
     end;
@@ -316,6 +321,7 @@ begin
     Ring := TAtlasStackRing.Create;
   end;
   Ring.Clear;
+  RefreshModules;
   Handle := AddVectoredExceptionHandler(0, @Handler);
   if Handle = nil then
   begin
@@ -339,6 +345,15 @@ begin
   end;
 end;
 
+class procedure TAtlasIdeStackCapture.RefreshModules;
+begin
+  if Ranges = nil then
+  begin
+    Ranges := TAtlasModuleRanges.Create;
+  end;
+  Ranges.Assign(Modules);
+end;
+
 class function TAtlasIdeStackCapture.Installed: Boolean;
 begin
   Result := Handle <> nil;
@@ -347,6 +362,7 @@ end;
 class function TAtlasIdeStackCapture.StackOf(AE: Exception): string;
 var
   mItem: TAtlasStackRecord;
+  mFrames: string;
 begin
   Result := '';
   if (Ring = nil) or (AE = nil) then
@@ -359,7 +375,9 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasStackFrames.Describe(mItem.Addresses, Modules, LoadedMap, OwnName, cMaxLines);
+  mFrames := TAtlasStackFrames.Describe(mItem.Addresses, Modules, nil, '', cMaxLines);
+  // Jeder Rahmen über die Map-Datei seines Moduls, nicht nur die des eigenen Packages.
+  Result := string.Join(sLineBreak, Symbolize(mFrames.Split([sLineBreak])));
 end;
 
 class function TAtlasIdeStackCapture.Symbolize(const AFrames: TArray<string>): TArray<string>;
@@ -482,6 +500,7 @@ initialization
 finalization
   TAtlasIdeStackCapture.Uninstall;
   FreeAndNil(Ring);
+  FreeAndNil(Ranges);
   FreeAndNil(Map);
   FreeAndNil(ModuleMaps);
   FreeAndNil(MapLock);

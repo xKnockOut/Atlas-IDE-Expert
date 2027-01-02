@@ -112,7 +112,7 @@ type
     SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
     SettingsDiagnosticsStabilityDays, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
     SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto, SettingsDiagnosticsHangGuard,
-    SettingsDiagnosticsHangGuardMs, SettingsDiagnosticsHandleWarn);
+    SettingsDiagnosticsHangGuardMs, SettingsDiagnosticsHandleWarn, ServerPageToolTimeout);
 
   TAtlasSettingsStrings = class
   public
@@ -565,7 +565,8 @@ const
      'Immer wiederherstellen',
      'Funktionen nach wiederholten Hängern erst bremsen, dann abschalten',
      'Hänger zählen für die Sicherung ab (ms):',
-     'Warnen, wenn Handles diesen Anteil der Grenze erreichen (%, 0 = nie):'),
+     'Warnen, wenn Handles diesen Anteil der Grenze erreichen (%, 0 = nie):',
+     'Zeitlimit überschritten'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -697,7 +698,7 @@ const
      'AtlasServer.exe could not be run: %s',
      'Done.',
      'Selected in the IDE: %s | %s. This selection overrides config and platform while it is active.',
-     'List problems in the message view (tab “Atlas-Probleme”)',
+     'List problems in the message view (tab “Atlas problems”)',
      'Pair colours (light theme)',
      'Pair colours (dark theme)',
      'Default colours',
@@ -1000,7 +1001,8 @@ const
      'Always restore',
      'Slow features down after repeated hangs, then switch them off',
      'Hangs count for the guard from (ms):',
-     'Warn when handles reach this share of the limit (%, 0 = never):'));
+     'Warn when handles reach this share of the limit (%, 0 = never):',
+     'time limit exceeded'));
 
 { TAtlasSettingsStrings }
 

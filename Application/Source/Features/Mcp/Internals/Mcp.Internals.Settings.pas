@@ -94,7 +94,7 @@ type
     PlaceholderHasNoArgument, NameOfAPromptLetter, APromptIsAnObject, McpCustomPromptsMustBeA,
     ThePromptAlreadyExists, DisabledToolsMustBeAList, McpPromptLanguageIsDeOr, UnknownSettingMcp,
     UnknownEntryInAnArgument, ArgumentWithoutName, UnknownEntryInAPrompt, PromptWithoutName, UnknownContentAllowed,
-    McpOpenProjectsIsAskAlways);
+    McpOpenProjectsIsAskAlways, PromptWithoutText);
 
 const
   cTexts: array[TMcpSettingsText] of TAtlasText = (
@@ -122,7 +122,8 @@ const
     (De: 'Prompt ohne "name"'; En: 'Prompt without "name"'),
     (De: 'Unbekannter Inhalt "%s"; erlaubt: %s'; En: 'Unknown content "%s"; allowed: %s'),
     (De: '"mcp.openProjects" ist "ask", "always" oder "never"';
-     En: '"mcp.openProjects" is "ask", "always" or "never"'));
+     En: '"mcp.openProjects" is "ask", "always" or "never"'),
+    (De: 'Prompt ohne "text"'; En: 'Prompt without "text"'));
 
 {$SCOPEDENUMS OFF}
 
@@ -395,7 +396,7 @@ begin
   end;
   if Trim(APrompt.Text) = '' then
   begin
-    AReader.ReportNode(ANode, 'Prompt ohne "text"');
+    AReader.ReportNode(ANode, cTexts[TMcpSettingsText.PromptWithoutText].Text);
   end;
   if mTextNode <> nil then
   begin

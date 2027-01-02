@@ -378,6 +378,10 @@ begin
   MultiCursorSequenceKey := EnsureRange(MultiCursorSequenceKey, 0, $FFFF);
   CreateIssueKey := EnsureRange(CreateIssueKey, 0, $FFFF);
   GenerateMenuKey := EnsureRange(GenerateMenuKey, 0, $FFFF);
+  ActionsKey := EnsureRange(ActionsKey, 0, $FFFF);
+  ExpandKey := EnsureRange(ExpandKey, 0, $FFFF);
+  ShrinkKey := EnsureRange(ShrinkKey, 0, $FFFF);
+  TestUnitKey := EnsureRange(TestUnitKey, 0, $FFFF);
 end;
 
 procedure TAtlasPluginEditingKeysSettings.Exchange(const AIo: TAtlasSettingsExchange);
@@ -535,6 +539,8 @@ begin
   WelcomePageSearchKey := EnsureRange(WelcomePageSearchKey, 0, $FFFF);
   WelcomePageQuickActionsBuildKey := EnsureRange(WelcomePageQuickActionsBuildKey, 0, $FFFF);
   WelcomePageQuickActionsTestKey := EnsureRange(WelcomePageQuickActionsTestKey, 0, $FFFF);
+  ImplementationKey := EnsureRange(ImplementationKey, 0, $FFFF);
+  TypeDefinitionKey := EnsureRange(TypeDefinitionKey, 0, $FFFF);
   MethodToggleUpKey := EnsureRange(MethodToggleUpKey, 0, $FFFF);
   MethodToggleDownKey := EnsureRange(MethodToggleDownKey, 0, $FFFF);
   UnitSearchKey := EnsureRange(UnitSearchKey, 0, $FFFF);

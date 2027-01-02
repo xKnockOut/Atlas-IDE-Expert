@@ -40,6 +40,9 @@ type
     procedure PatternMarksTheLineWithTheName;
     [Test]
     procedure PatternWithoutNamesAndLineHasNoEvidence;
+    /// <summary>#4613: dcc meldet auch Nummern mit X (X1008).</summary>
+    [Test]
+    procedure MessageNumbersWithXCount;
   end;
 
 implementation
@@ -257,6 +260,17 @@ begin
   mPattern := Default(TPitfallPattern);
   mPattern.Codes := 'E2003';
   Assert.AreEqual('', TCompilerPitfalls.EvidenceOf(mPattern, TPitfallMessage.Create('E2003', 'x', 0), 'abc'));
+end;
+
+procedure TProjectTrapCatalogTests.MessageNumbersWithXCount;
+var
+  mCatalog: TProjectTrapCatalog;
+begin
+  mCatalog := TProjectTrapCatalogs.Parse(
+    '{"traps": [{"id": "a", "codes": ["X1008"], "title": "Titel", "reason": "Grund"}]}', 'traps.json');
+  Assert.AreEqual(0, Integer(Length(mCatalog.Notes)));
+  Assert.AreEqual(1, Integer(Length(mCatalog.Traps)));
+  Assert.AreEqual('X1008', mCatalog.Traps[0].Pattern.Codes);
 end;
 
 initialization

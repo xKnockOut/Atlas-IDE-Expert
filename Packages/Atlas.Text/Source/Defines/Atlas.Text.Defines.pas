@@ -73,8 +73,11 @@ const
 
   /// <summary>Ab dieser BDS-Version (Delphi 13) ist die Compilerversion gleich der BDS-Version.</summary>
   cFirstBdsWithSameVersion = 37;
-  /// <summary>Erste umgerechnete BDS-Version (Delphi XE) und Abstand zur Compilerversion.</summary>
+  /// <summary>Erste umgerechnete BDS-Version (Delphi XE) und Abstand zur Compilerversion bis Delphi XE5.</summary>
   cFirstBdsVersion = 8;
+  cBdsToCompilerVersionUntilXe5 = 14;
+  /// <summary>Ab Delphi XE6 (BDS 14) ist der Abstand um eins kleiner: BDS 13 gab es nicht.</summary>
+  cFirstBdsAfterGap = 14;
   cBdsToCompilerVersion = 13;
   /// <summary>Vorsilbe der Versionssymbole VER80 … VER370.</summary>
   cVersionPrefix = 'VER';
@@ -122,9 +125,13 @@ begin
   begin
     Result := ABdsVersion;
   end
-  else if ABdsVersion >= cFirstBdsVersion then
+  else if ABdsVersion >= cFirstBdsAfterGap then
   begin
     Result := ABdsVersion + cBdsToCompilerVersion;
+  end
+  else if ABdsVersion >= cFirstBdsVersion then
+  begin
+    Result := ABdsVersion + cBdsToCompilerVersionUntilXe5;
   end
   else
   begin

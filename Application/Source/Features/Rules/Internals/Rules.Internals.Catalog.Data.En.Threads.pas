@@ -181,9 +181,9 @@ const
     'nd pairs from the lockPairs option (as X.M and as routine M(X)), also if not TryEnter(X) then Exit and the then branch of if TryEnter(X) then (likewise TryAcquire and TMonitor.Enter(X, Timeout)); the ' +
     'region reaches from the lock to the release in the same statement list or in the finally part of a following try. Of nested locks all that are held count: the field is guarded if one of them is the on' +
     'e it is written under elsewhere. Constructors, destructors, class methods, AfterConstruction and BeforeDestruction do not count (no other thread sees the object yet or any more), nor do private and pr' +
-    'otected methods that only they call. A private or protected method that the class calls only under the same lock counts as guarded; calls from constructors and destructors and calls of itself do not c' +
-    'hange that. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base classes and through helper objects are not considered. Med' +
-    'ium confidence.",',
+    'otected methods that only they call. A private or protected method that the class calls only under the same lock counts as guarded, unless a public property reads or writes through it; calls from cons' +
+    'tructors and destructors and calls of itself do not change that. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base class' +
+    'es and through helper objects are not considered. Medium confidence.",',
     '      "bad": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  Sy' +
     'stem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  FCount := 0;\nend;",',
     '      "good": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  S' +
@@ -369,7 +369,8 @@ const
     ' ITask.Wait for Status, otherwise TEvent.WaitFor or TLightweightEvent.WaitFor with a timeout. Silent when the body does other work, when it already waits on an event, for Sleep(0) (yielding in a spin ' +
     'lock), for conditions that repeat an action (a call with arguments such as TryReplace(…)), for the time limit itself (a comparison with GetTickCount64 or ElapsedMilliseconds), for loops in anonymous m' +
     'ethods (checked on their own) and where another rule already reports the loop: methods of thread classes without Terminated in the loop (thread-loop-without-terminated) and methods that run in the mai' +
-    'n thread such as forms, frames and event handlers (blocking-call-in-main-thread). Medium confidence; no quick fix, because the event has to be set where the state changes.",',
+    'n thread such as forms, frames, event handlers, timers, paint methods and notifiers (blocking-call-in-main-thread). Medium confidence; no quick fix, because the event has to be set where the state cha' +
+    'nges.",',
     '      "bad": "procedure TAtlasBuildInbox.WaitForSignal;\nbegin\n  while not FSignalled do\n    Sleep(25);\nend;",',
     '      "good": "procedure TAtlasBuildInbox.WaitForSignal;\nbegin\n  FSignal.WaitFor(cTimeoutMs);\nend;",',
     '      "safeFix": false',

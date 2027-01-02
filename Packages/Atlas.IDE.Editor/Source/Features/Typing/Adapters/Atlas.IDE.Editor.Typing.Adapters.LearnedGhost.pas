@@ -89,10 +89,23 @@ begin
   Result := Assigned(FHost.Enabled) and FHost.Enabled();
 end;
 
+/// <summary>Fragt den Server im Hintergrund; ELspClientError auch dann, wenn die Sitzung inzwischen endet.</summary>
+function Suggest(ASession: TLspSession; const AUse: ILspSessionUse; const AArguments: string): TJSONValue;
+begin
+  AUse.Enter;
+  try
+    Result := ASession.RunCommand(TAtlasLearnedSuggestions.cSuggestCommand, AArguments,
+      TAtlasLearnedSuggestions.cTimeoutMs);
+  finally
+    AUse.Leave;
+  end;
+end;
+
 function TAtlasLearnedGhostProvider.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
 var
   mSuggestions: TAtlasSuggestionsValues;
   mSession: TLspSession;
+  mUse: ILspSessionUse;
   mArguments: string;
   mRequest: TAtlasLearnedRequest;
   mLine: Integer;
@@ -113,6 +126,7 @@ begin
   mRequest.Adjust := FHost.Store.AdjustList(mSettings.SuggestionsLearnFromUsage);
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(AContext.FileName, AContext.Text);
+  mUse := mSession.Use;
   mRequest.Uri := TLspUris.FromPath(AContext.FileName);
   mRequest.Line := AContext.Line;
   mRequest.TabSize := AContext.TabSize;
@@ -129,8 +143,7 @@ begin
     begin
       AProposal := Default(TAtlasGhostProposal);
       try
-        mValue := mSession.RunCommand(TAtlasLearnedSuggestions.cSuggestCommand, mArguments,
-          TAtlasLearnedSuggestions.cTimeoutMs);
+        mValue := Suggest(mSession, mUse, mArguments);
       except
         // Zeitlimit oder Fehler beim Tippen: kein Vorschlag, keine Meldung.
         on ELspClientError do

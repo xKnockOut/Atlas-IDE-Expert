@@ -108,7 +108,7 @@ begin
       Result := OwnerOf(mRest);
       // Eingerückte Routine ohne Klasse ist verschachtelt: weiter aufwärts zur äußeren. Am Zeilenanfang ist sie
       // selbst die äußere.
-      if (Result <> '') or not mLines[mIndex].StartsWith(' ') then
+      if (Result <> '') or not CharInSet(mLines[mIndex][1], [' ', #9]) then
       begin
         Exit;
       end;

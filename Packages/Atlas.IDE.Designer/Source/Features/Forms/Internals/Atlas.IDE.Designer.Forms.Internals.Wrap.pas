@@ -359,10 +359,17 @@ end;
 function TAtlasWrapOrder.SheetName(const AContainerName, AContainerClass: string): string;
 var
   mWrap: IAtlasContainerWrap;
+  mPrefix: string;
 begin
   mWrap := TAtlasContainerWrap.Create;
-  Result := mWrap.PrefixFor('TTabSheet') +
-    Copy(AContainerName, Length(mWrap.PrefixFor(AContainerClass)) + 1, MaxInt);
+  mPrefix := mWrap.PrefixFor(AContainerClass);
+  Result := AContainerName;
+  // Ein frei gewählter Name trägt das Präfix der Klasse nicht unbedingt.
+  if Result.StartsWith(mPrefix, True) then
+  begin
+    Delete(Result, 1, Length(mPrefix));
+  end;
+  Result := mWrap.PrefixFor('TTabSheet') + Result;
 end;
 
 function TAtlasWrapOrder.ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>;

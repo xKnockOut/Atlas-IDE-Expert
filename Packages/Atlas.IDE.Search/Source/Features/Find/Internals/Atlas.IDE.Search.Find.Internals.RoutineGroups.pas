@@ -44,7 +44,6 @@ implementation
 uses
   Atlas.IDE.Search.Find.Internals.Results,
   System.Math,
-  System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.Chars,
@@ -109,18 +108,20 @@ end;
 /// Atlas.Plugin.Editor.Pairs meldet sie bisher gar nicht als Routine).</summary>
 function IsNamed(const ACaption: string): Boolean;
 var
-  mText, mWord: string;
+  mText, mWord, mPrevious: string;
   mStop: Integer;
 begin
   mText := Trim(ACaption);
+  mWord := '';
   repeat
     mStop := 1;
     while (mStop <= Length(mText)) and TTextChars.IsIdentChar(mText[mStop]) do
     begin
       Inc(mStop);
     end;
+    mPrevious := mWord;
     mWord := Copy(mText, 1, mStop - 1);
-    if not MatchText(mWord, ['class', 'procedure', 'function', 'constructor', 'destructor', 'operator']) then
+    if not TAtlasSearchResults.IsHeaderWord(mWord, mPrevious) then
     begin
       Break;
     end;

@@ -28,6 +28,9 @@ type
     /// jedem Filter.</summary>
     [Test]
     procedure FiltersEntriesByAccess;
+    /// <summary>Eine Löschung über mehrere Zeilen zeigt nicht die alte Zeile als neue (#4624).</summary>
+    [Test]
+    procedure DeletedLinesHaveEmptyPreview;
   end;
 
 implementation
@@ -221,6 +224,26 @@ begin
   Assert.AreEqual(5, mShown[3].Line);
   Assert.AreEqual(Integer(Length(mEntries)), Integer(Length(TAtlasResults.OfAccess(mEntries,
     [TAtlasAccessGroup.Read, TAtlasAccessGroup.Write, TAtlasAccessGroup.Call]))));
+end;
+
+procedure TAtlasResultsTests.DeletedLinesHaveEmptyPreview;
+var
+  mEdit: TLspWorkspaceEdit;
+  mEntries: TArray<TAtlasResultEntry>;
+begin
+  mEdit := Default(TLspWorkspaceEdit);
+  mEdit.Files := [Default(TLspFileEdits)];
+  mEdit.Files[0].FileName := 'A.pas';
+  mEdit.Files[0].Edits := [TextEdit(1, 0, 0, '')];
+  mEdit.Files[0].Edits[0].EndPos.Line := 2;
+  mEntries := TAtlasResults.RenamePreview(mEdit,
+    function(const AFileName: string): string
+    begin
+      Result := 'var'#13#10'  Weg: Integer;'#13#10'  Da: Integer;';
+    end);
+  Assert.AreEqual(1, Integer(Length(mEntries)));
+  Assert.AreEqual('Weg: Integer;', mEntries[0].Text);
+  Assert.AreEqual('', mEntries[0].Detail);
 end;
 
 initialization

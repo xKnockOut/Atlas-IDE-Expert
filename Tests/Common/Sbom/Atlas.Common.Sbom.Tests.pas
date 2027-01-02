@@ -20,6 +20,8 @@ type
     procedure PackagesByName;
     [Test]
     procedure InstallPathDecidesOtherwise;
+    [Test]
+    procedure InterBaseRestAndBde;
   end;
 
   [TestFixture]
@@ -113,6 +115,12 @@ type
     /// Projektordner.</summary>
     [Test]
     procedure DefaultFolderFollowsTheOutputOfTheProjectKind;
+    [Test]
+    procedure RefsAreUniqueDespiteNumberInTheName;
+    [Test]
+    procedure RenamedInstallationGroupKeepsItsDependents;
+    [Test]
+    procedure RuntimePackageOfTheUsedDelphiVersion;
   end;
 
 implementation
@@ -130,7 +138,8 @@ uses
   Atlas.Common.Sbom.Roots,
   Atlas.Tests.PeFile,
   Atlas.Tests.SbomFiles,
-  Atlas.Tests.SbomProject;
+  Atlas.Tests.SbomProject,
+  Atlas.Common.Sbom.Internals.Components;
 
 function MapOnlyNames(const AUnits: TArray<TSbomUnit>): string;
 var
@@ -921,6 +930,104 @@ begin
   finally
     mFixture.Free;
   end;
+end;
+
+procedure TSbomGroupsTests.InterBaseRestAndBde;
+begin
+  Assert.AreEqual('Delphi IBX', TSbomGroups.OfPackage('ibxpress'));
+  Assert.AreEqual('Delphi IBX', TSbomGroups.OfPackage('ibxbindings'));
+  Assert.AreEqual('Delphi REST', TSbomGroups.OfPackage('RESTComponents'));
+  Assert.AreEqual('Delphi REST', TSbomGroups.OfPackage('RESTBackendComponents'));
+  Assert.AreEqual('Delphi BDE', TSbomGroups.OfPackage('bdertl'));
+  Assert.AreEqual('Delphi IBX', TSbomGroups.OfInstallPath('source\data\ibx\Foo.pas'));
+  Assert.AreEqual('Delphi REST', TSbomGroups.OfInstallPath('source\data\rest\Foo.pas'));
+  Assert.AreEqual('Delphi BDE', TSbomGroups.OfInstallPath('source\data\bde\Foo.pas'));
+  Assert.AreEqual('Delphi Data', TSbomGroups.OfInstallPath('source\data\Foo.pas'));
+end;
+
+procedure TSbomBuilderTests.RefsAreUniqueDespiteNumberInTheName;
+var
+  mInputs: TSbomInputs;
+  mUnits: TArray<TSbomUnit>;
+  mComponent: TSbomComponent;
+  mFolder, mRefs: string;
+begin
+  mInputs := Default(TSbomInputs);
+  mInputs.Files := TFakeSbomFiles.Create;
+  mUnits := nil;
+  for mFolder in TArray<string>.Create('C:\A\Foo', 'C:\B\Foo', 'C:\C\Foo 2', 'C:\D\Foo') do
+  begin
+    SetLength(mUnits, Length(mUnits) + 1);
+    mUnits[High(mUnits)] := Default(TSbomUnit);
+    mUnits[High(mUnits)].Name := 'Foo' + IntToStr(Length(mUnits));
+    mUnits[High(mUnits)].Origin := TSbomUnitOrigin.Library_;
+    mUnits[High(mUnits)].Root := mFolder;
+  end;
+  mRefs := '';
+  for mComponent in TSbomComponents.FromUnits(mUnits, mInputs, nil) do
+  begin
+    if mComponent.Kind = TSbomComponentKind.Library_ then
+    begin
+      mRefs := mRefs + mComponent.Folder + '=' + mComponent.Ref + ';';
+    end;
+  end;
+  Assert.AreEqual('C:\A\Foo=lib-foo;C:\B\Foo=lib-foo-2;C:\D\Foo=lib-foo-3;C:\C\Foo 2=lib-foo-2-2;', mRefs);
+end;
+
+procedure TSbomBuilderTests.RenamedInstallationGroupKeepsItsDependents;
+var
+  mDocument: TSbomDocument;
+  mFixture: TSbomFixture;
+  mCore, mVcl: TSbomComponent;
+begin
+  mFixture := TSbomFixture.Create;
+  try
+    mFixture.Inputs.Settings := [ComponentEntry('Delphi VCL', 'Visuelle Komponenten', '', '')];
+    mDocument := TSbom.Build(mFixture.Inputs);
+    Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.GroupPackage, 'Core', mCore));
+    Assert.IsTrue(FindComponent(mDocument, TSbomComponentKind.Installation, 'Visuelle Komponenten', mVcl));
+    Assert.IsTrue(string.Join('|', mCore.DependsOn).Contains(mVcl.Ref), string.Join('|', mCore.DependsOn));
+  finally
+    mFixture.Free;
+  end;
+end;
+
+/// <summary>Name und Version des aufgenommenen Packages vcl mit der Delphi-Version ABdsVersion; neben der exe liegen
+/// vcl280.bpl, vcl290.bpl und vcl370.bpl.</summary>
+function UsedVclPackage(const ABdsVersion: string): string;
+var
+  mFixture: TSbomFixture;
+  mComponent: TSbomComponent;
+  mVersion: Word;
+begin
+  Result := '';
+  mFixture := TSbomFixture.Create;
+  try
+    mFixture.Inputs.BdsVersion := ABdsVersion;
+    mFixture.Inputs.Project.Properties := mFixture.Inputs.Project.Properties +
+      [TPair<string, string>.Create('UsePackages', 'true'), TPair<string, string>.Create('DCC_UsePackage', 'vcl')];
+    for mVersion in TArray<Word>.Create(28, 29, 37) do
+    begin
+      mFixture.Files.AddBytes(Format('%s\vcl%d0.bpl', [TSbomFixture.cExeFolder, mVersion]),
+        TTestPeFile.WithVersion(mVersion, 0, 0, 0, 'Embarcadero', 'VCL', ''), TSbomFixture.cStamp);
+    end;
+    for mComponent in TSbom.Build(mFixture.Inputs).Components do
+    begin
+      if mComponent.Kind = TSbomComponentKind.RuntimePackage then
+      begin
+        Result := Result + mComponent.Name + ' ' + mComponent.Version;
+      end;
+    end;
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TSbomBuilderTests.RuntimePackageOfTheUsedDelphiVersion;
+begin
+  Assert.AreEqual('vcl290.bpl 29.0.0.0', UsedVclPackage('23.0'), 'Delphi 12');
+  Assert.AreEqual('vcl370.bpl 37.0.0.0', UsedVclPackage('37.0'), 'Delphi 13');
+  Assert.AreEqual('vcl280.bpl 28.0.0.0', UsedVclPackage(''), 'unbekannt: der erste nach Namen');
 end;
 
 end.

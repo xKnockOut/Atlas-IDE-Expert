@@ -28,6 +28,9 @@ type
     procedure KeepTextNamesDays;
     [Test]
     procedure SeveritySignalIsStatusBarSignal;
+    /// <summary>#4608: Keine Quelle erscheint mit ihrer internen Kennung.</summary>
+    [Test]
+    procedure EverySourceHasCaption;
   end;
 
 implementation
@@ -194,6 +197,23 @@ begin
     TAtlasNotificationTexts.SeveritySignal(mLight, TAtlasNotificationSeverity.Error).Solid, 'Fehler hell');
   Assert.AreEqual<TAtlasColor>(mLight.Signals.Get(TAtlasSignalKind.Info).Fill,
     TAtlasNotificationTexts.SeveritySignal(mLight, TAtlasNotificationSeverity.Info).Fill, 'Info');
+end;
+
+procedure TAtlasNotificationTextsTests.EverySourceHasCaption;
+var
+  mSource: string;
+begin
+  for mSource in TArray<string>.Create(TAtlasNotificationSources.cBuild, TAtlasNotificationSources.cReload,
+    TAtlasNotificationSources.cServer, TAtlasNotificationSources.cShortcutTips, TAtlasNotificationSources.cCheck,
+    TAtlasNotificationSources.cBuildServer, TAtlasNotificationSources.cOpenBuild, TAtlasNotificationSources.cHidden,
+    TAtlasNotificationSources.cUnitRename, TAtlasNotificationSources.cRename, TAtlasNotificationSources.cMinimap,
+    TAtlasNotificationSources.cNewIssue, TAtlasNotificationSources.cIssues, TAtlasNotificationSources.cNotes,
+    TAtlasNotificationSources.cRuleChecks, TAtlasNotificationSources.cFuse, TAtlasNotificationSources.cMemory,
+    TAtlasNotificationSources.cPackages, TAtlasNotificationSources.cEdition, TAtlasNotificationSources.cDebugFiles,
+    TAtlasNotificationSources.cBranchSession, TAtlasNotificationSources.cChangesCheck) do
+  begin
+    Assert.AreNotEqual(mSource, TAtlasNotificationTexts.SourceCaption(mSource), False, mSource);
+  end;
 end;
 
 initialization

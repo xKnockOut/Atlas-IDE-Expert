@@ -32,7 +32,8 @@
 /// Destruktor und solche aus lokalen Routinen (deren Sperren kennt die Regel nicht) entscheiden dabei nichts, Zyklen
 /// über mehrere Methoden erben nichts. Als Aufruf zählt jede Nennung ohne Empfänger oder über Self, auch im Ausdruck
 /// (X := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche
-/// Methoden erben nie: ihre Aufrufer außerhalb der Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über
+/// Methoden und solche, die eine öffentliche Property liest oder schreibt, erben nie: ihre Aufrufer außerhalb der Unit
+/// sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über
 /// andere Empfänger (X.M) und Aufrufe aus abgeleiteten Klassen anderer Units; eine
 /// geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
 /// Ein Feld mit dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Zugriffe in anonymen
@@ -155,6 +156,9 @@ type
     Exposed: Boolean;
     /// <summary>Funktion ohne Parameter: Ihr Name allein ist im Ausdruck schon der Aufruf.</summary>
     PlainFunction: Boolean;
+    /// <summary>In einer öffentlichen Property genannt: Aufrufer außerhalb der Unit erreichen sie ohne Sperre.
+    /// </summary>
+    PublicAccessor: Boolean;
   end;
 
   /// <summary>Aufrufe der Methoden einer Klasse untereinander und was daraus für ihre privaten und geschützten Methoden
@@ -223,7 +227,7 @@ type
     procedure AddMethod(AHeader: TSyntaxNode; AHidden: Boolean);
     /// <summary>Merkt Methoden, die die Property AProperty nennt (read, write, stored), als von außen erreichbar.
     /// </summary>
-    procedure ExposeAccessors(AProperty: TSyntaxNode);
+    procedure ExposeAccessors(AProperty: TSyntaxNode; AHidden: Boolean);
     /// <summary>Merkt das Feld AField (ohne "lock-free:"), bei Referenztyp auch für Lesestellen.</summary>
     procedure AddField(AField: TSyntaxNode);
     /// <summary>Ist ATypeName ein Referenztyp (String, Variant, dynamisches Array, Interface, Klasse)?</summary>
@@ -860,7 +864,7 @@ begin
 end;
 
 // Der Baum trägt read und write nicht: Jeder Bezeichner der Property, der eine Methode nennt, zählt.
-procedure TFieldLockScan.ExposeAccessors(AProperty: TSyntaxNode);
+procedure TFieldLockScan.ExposeAccessors(AProperty: TSyntaxNode; AHidden: Boolean);
 var
   mTokens: TArray<TPascalToken>;
   mIndex: Integer;
@@ -874,6 +878,7 @@ begin
       FMethods.TryGetValue(LowerCase(mTokens[mIndex].Text), mTraits) then
     begin
       mTraits.Exposed := True;
+      mTraits.PublicAccessor := mTraits.PublicAccessor or not AHidden;
       FMethods.AddOrSetValue(LowerCase(mTokens[mIndex].Text), mTraits);
     end;
     Inc(mIndex);
@@ -898,7 +903,7 @@ begin
       TSyntaxKind.Field:
         AddField(mMember);
       TSyntaxKind.PropertyDecl:
-        ExposeAccessors(mMember);
+        ExposeAccessors(mMember, mHidden);
       TSyntaxKind.RoutineHeader:
         AddMethod(mMember, mHidden);
     end;
@@ -1321,7 +1326,16 @@ begin
     end;
   end;
   FCalls.FindLifetimeMethods(mCandidates);
-  FCalls.InheritLocks(FHidden);
+  // Eine öffentliche Property führt am Aufruf unter der Sperre vorbei.
+  mCandidates := nil;
+  for mMethod in FHidden do
+  begin
+    if not FMethods[LowerCase(mMethod)].PublicAccessor then
+    begin
+      mCandidates := mCandidates + [mMethod];
+    end;
+  end;
+  FCalls.InheritLocks(mCandidates);
   for mField in FFields do
   begin
     ReportField(mField);

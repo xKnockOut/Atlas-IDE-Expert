@@ -37,6 +37,12 @@ type
     /// <summary>Zeilenkommentar endet auch an einem alleinstehenden CR, wie beim Server.</summary>
     [Test]
     procedure LineCommentEndsAtCr;
+    /// <summary>#4614: Der Kommentar eines leeren Abschnitts bleibt beim ersten Wert stehen.</summary>
+    [Test]
+    procedure SetKeepsCommentOfEmptySection;
+    /// <summary>#4614: Kommentare vor und hinter dem einzigen Glied bleiben stehen.</summary>
+    [Test]
+    procedure RemoveKeepsCommentsAroundOnlyKey;
   end;
 
 implementation
@@ -225,6 +231,26 @@ begin
     mRoot.Free;
   end;
   Assert.AreEqual('{ "a": 2 }', TAtlasJsonText.SetValue('{ "a": 1 }', 'a', '2'));
+end;
+
+procedure TAtlasJsonTextTests.SetKeepsCommentOfEmptySection;
+begin
+  Assert.AreEqual('{' + cLB + '  "format": {' + cLB + '    // noch leer' + cLB + '    "indentSize": 4' + cLB + '  }' +
+    cLB + '}', TAtlasJsonText.SetValue('{' + cLB + '  "format": {' + cLB + '    // noch leer' + cLB + '  }' + cLB + '}',
+    'format.indentSize', '4'));
+  Assert.AreEqual('{ /* leer */' + cLB + '  "a": 1' + cLB + '}' + cLB,
+    TAtlasJsonText.SetValue('{ /* leer */ }' + cLB, 'a', '1'));
+end;
+
+procedure TAtlasJsonTextTests.RemoveKeepsCommentsAroundOnlyKey;
+begin
+  Assert.AreEqual('{' + cLB + '  // davor' + cLB + '}',
+    TAtlasJsonText.Remove('{' + cLB + '  // davor' + cLB + '  "a": 1' + cLB + '}', 'a'));
+  Assert.AreEqual('{ // dahinter' + cLB + '}', TAtlasJsonText.Remove('{ "a": 1 // dahinter' + cLB + '}', 'a'));
+  Assert.AreEqual('{' + cLB + '  // zu b' + cLB + '  "b": 2' + cLB + '}', TAtlasJsonText.Remove('{' + cLB + '  "a": 1,' +
+    cLB + '  // zu b' + cLB + '  "b": 2' + cLB + '}', 'a'), 'Kommentar des nächsten Glieds');
+  Assert.AreEqual('{' + cLB + '  // Rest' + cLB + '}', TAtlasJsonText.Remove('{' + cLB + '  "a": 1,' + cLB +
+    '  // Rest' + cLB + '}', 'a'), 'mit Schlusskomma');
 end;
 
 initialization

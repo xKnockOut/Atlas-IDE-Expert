@@ -45,7 +45,7 @@ Atlas.IDE.Debugger.Debug.Hosting.Unavailable TAtlasIdeDebugUnavailable.Describe 
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts KeyAction 11
 Atlas.IDE.Debugger.Debug.Hosting.VariablesParts TAtlasVariablesRowActions.Run 12
 Atlas.IDE.Debugger.Debug.Hosting.WhyHere TAtlasIdeDebugWhyHereView.PaintLine 11
-Atlas.IDE.Designer.Forms.Hosting.Anchors TAtlasIdeAnchors.Execute 12
+Atlas.IDE.Designer.Forms.Hosting.Anchors TAtlasIdeAnchors.Execute 11
 Atlas.IDE.Designer.Forms.Hosting.Arrange TAtlasIdeDesignerArrange.AddFormItems 11
 Atlas.IDE.Designer.Forms.Hosting.Bar AlignCaption 12
 Atlas.IDE.Designer.Forms.Hosting.DefaultSizes TAtlasIdeDefaultSizes.ApplyInserted 14

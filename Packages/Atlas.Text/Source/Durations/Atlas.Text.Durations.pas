@@ -55,7 +55,7 @@ begin
   AMinutes := 0;
   Result := TryStrToInt(Trim(Copy(AText, 1, AColon - 1)), mHours) and
     TryStrToInt(Trim(Copy(AText, AColon + 1, MaxInt)), mRest) and (mHours >= 0) and (mRest >= 0) and
-    (mRest < cMinutesPerHour);
+    (mRest < cMinutesPerHour) and (mHours <= (MaxInt - mRest) div cMinutesPerHour);
   if Result then
   begin
     AMinutes := mHours * cMinutesPerHour + mRest;

@@ -25,7 +25,8 @@ type
     NotificationsFilterUnread, NotificationsFilterRead, NotificationsEmptyUnread, NotificationsEmptyRead,
     NotificationsKeepDay, NotificationsKeepDays, NotificationsMarkReadLink, NotificationsReadMark,
     NotificationsJustNow, NotificationsMinutesAgo, NotificationsHoursAgo, NotificationsYesterday,
-    NotificationsSourceChangesCheck);
+    NotificationsSourceChangesCheck, NotificationsSourceRename, NotificationsSourceFuse, NotificationsSourceMemory,
+    NotificationsSourcePackages, NotificationsSourceEdition);
 
   TAtlasNotificationsStrings = class
   public
@@ -96,7 +97,12 @@ const
      'vor %d Min.',
      'vor %d Std.',
      'gestern, %s',
-     'Änderungen vor dem Commit'),
+     'Änderungen vor dem Commit',
+     'Umbenennen und Code-Aktionen',
+     'Absturzsicherung',
+     'GDI- und USER-Objekte',
+     'Atlas-Packages',
+     'Delphi-Edition'),
     ('%d unread',
      'No notifications',
      'Mark all as read',
@@ -150,7 +156,12 @@ const
      '%d min ago',
      '%d h ago',
      'yesterday, %s',
-     'Changes before the commit'));
+     'Changes before the commit',
+     'Rename and code actions',
+     'Crash protection',
+     'GDI and USER objects',
+     'Atlas packages',
+     'Delphi edition'));
 
 { TAtlasNotificationsStrings }
 

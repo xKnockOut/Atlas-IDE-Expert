@@ -144,7 +144,7 @@ type
     /// <summary>Für „Ändern …“.</summary>
     FThread: IAtlasDebugEvaluator;
     FHook: TAtlasIdeEvaluateHook;
-    FWorkers: TAtlasIdeDebugFieldRequests;
+    FFields: TAtlasIdeDebugFieldRequests;
     FPlace: TPlace;
     FSideEffects: Boolean;
     FStore: IAtlasEvaluateStore;
@@ -582,7 +582,7 @@ begin
   FEvaluation.OnArrived := FOwner.RefreshFrame;
   FLines := TLines.Create(FOwner.FDebug, FOwner.FEvaluateWindow);
   FThread := FOwner.FDebug.Session.NewEvaluator;
-  FWorkers := TAtlasIdeDebugFieldRequests.Create(FOwner.FDebug);
+  FFields := TAtlasIdeDebugFieldRequests.Create(FOwner.FDebug);
   FStore := FOwner.FDebug.ValueLogic.Evaluate.NewStore;
   CreateTimer(cTickMs);
 end;
@@ -591,14 +591,12 @@ destructor TAtlasIdeDebugEvaluateView.Destroy;
 begin
   SetHooked(False);
   FOwner.FDataSetTable.Release;
-  // FWorkers entsteht als letztes Teil der Auswertung: ohne ihn ist nichts zu beenden.
-  if FWorkers <> nil then
+  // FFields entsteht als letztes Teil der Auswertung: ohne ihn ist nichts zu beenden.
+  if FFields <> nil then
   begin
     CancelWork;
-    // Laufende Anfragen halten die Sitzung als rohen Zeiger: abwarten.
-    FWorkers.Reap(True);
   end;
-  FreeAndNil(FWorkers);
+  FreeAndNil(FFields);
   FreeAndNil(FLines);
   FThread := nil;
   FEvaluation := nil;
@@ -638,6 +636,10 @@ procedure TAtlasIdeDebugEvaluateView.SessionResumed;
 begin
   // Die Werte bleiben grau stehen bis zum nächsten Halt; nur laufende Auswertungen enden.
   CancelWork;
+  if Frame(FOwner.FEvaluateWindow) <> nil then
+  begin
+    Frame(FOwner.FEvaluateWindow).Detail.CancelLines;
+  end;
 end;
 
 procedure TAtlasIdeDebugEvaluateView.SessionEnded;
@@ -660,7 +662,6 @@ begin
   // Antworten noch laufender Feldanfragen verwerfen.
   Inc(FProgress.Request);
   FProgress.Phase := TAtlasStopPhase.Idle;
-  FWorkers.Reap(False);
 end;
 
 function TAtlasIdeDebugEvaluateView.ReadLocation: Boolean;
@@ -841,7 +842,7 @@ begin
   end;
   // Im Hauptthread abgleichen: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FPlace.FileName, mSource);
-  FWorkers.Start(mSession, FPlace.FileName, FPlace.Line, mNode.Expression + '.', FSideEffects,
+  FFields.Start(FPlace.FileName, FPlace.Line, mNode.Expression + '.', FSideEffects,
     FOwner.FieldsArrived(FProgress.Request, AKey));
 end;
 

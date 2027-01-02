@@ -45,6 +45,10 @@ type
     procedure PartsStandInOrderAndInsideTheBar;
     [Test]
     procedure ClicksReachNumbersAndButtonsOnly;
+    /// <summary>Schmale Leiste: Ein nicht mehr gezeichneter Text unter den Knöpfen fängt deren Klick nicht ab
+    /// (#4611).</summary>
+    [Test]
+    procedure HiddenNumbersDoNotCoverTheButtons;
     [Test]
     procedure TooltipCarriesTheWholeText;
   end;
@@ -244,6 +248,24 @@ begin
   Assert.AreEqual(TAtlasSummaryBar.Caption(mView), FBar.Hint);
   Assert.IsTrue(FBar.Hint.Contains('31'), 'Baseline');
   Assert.IsTrue(FBar.Hint.Contains('9'), 'behebbar');
+end;
+
+procedure TAtlasSummaryBarTests.HiddenNumbersDoNotCoverTheButtons;
+var
+  mPoint: TPoint;
+begin
+  FForm.Width := 260;
+  FBar.SetView(ViewOf(2, 7, 12, TAtlasUnitFacts.Create(9, 31), True));
+  FBar.OnPart :=
+    procedure(APart: TAtlasSummaryPart)
+    begin
+      FClicked := FClicked + IntToStr(Ord(APart));
+    end;
+  mPoint := Middle(FBar.PartRect(TAtlasSummaryPart.FixAll));
+  FBar.ClickAt(mPoint.X, mPoint.Y);
+  mPoint := Middle(FBar.PartRect(TAtlasSummaryPart.Close));
+  FBar.ClickAt(mPoint.X, mPoint.Y);
+  Assert.AreEqual('34', FClicked, 'Alle beheben, ✕');
 end;
 
 end.

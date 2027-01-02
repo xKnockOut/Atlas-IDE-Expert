@@ -49,6 +49,8 @@ type
     /// <summary>Sprache der Texte: "en" in jeder Schreibweise englisch, sonst deutsch.</summary>
     [Test]
     procedure TextLanguageFollowsPromptLanguage;
+    [Test]
+    procedure PromptWithoutTextFollowsLanguage;
   end;
 
 implementation
@@ -281,6 +283,20 @@ begin
   Assert.IsTrue(mMcp.TextLanguage = TTextLanguage.German);
   mMcp.PromptLanguage := 'EN';
   Assert.IsTrue(mMcp.TextLanguage = TTextLanguage.English);
+end;
+
+procedure TMcpSettingsTests.PromptWithoutTextFollowsLanguage;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    Parse('{"mcp": {"customPrompts": [{"name": "ohne_text"}]}}', mIssues);
+  finally
+    TAtlasLocale.Use(TTextLanguage.German);
+  end;
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.Contains(mIssues[0].Message, 'Prompt without "text"');
 end;
 
 initialization

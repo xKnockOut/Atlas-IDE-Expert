@@ -40,6 +40,8 @@ type
     procedure EmptyReportSaysSo;
     [Test]
     procedure MapResolvesOnlyFramesOfItsModule;
+    [Test]
+    procedure RoutineOfUnitWithLongerNameIsNoSite;
   end;
 
 implementation
@@ -327,6 +329,20 @@ begin
   Assert.AreEqual(0, mReport.Stacks[0].Frames[0].Line);
   Assert.AreEqual(501, mReport.Stacks[0].Frames[1].Line);
   Assert.AreEqual(501, mReport.Stacks[0].Frames[2].Line, 'Package mit Versionsendung');
+end;
+
+procedure TLeakGapsTests.RoutineOfUnitWithLongerNameIsNoSite;
+var
+  mReport: TLeakReport;
+  mGaps: TLeakGapResult;
+begin
+  // Main.pas ist nicht die Unit von MainForm.TMain.Create: Der Rahmen steckt in einer eingebundenen Datei.
+  mReport := Default(TLeakReport);
+  SetLength(mReport.Stacks, 1);
+  mReport.Stacks[0] := Stack(96, [Frame('MainForm.TMain.Create', 'Main.pas', 7)]);
+  mGaps := TLeakGaps.Analyze(mReport, TArray<string>.Create('C:\Src\Main.pas'), nil);
+  Assert.AreEqual(0, Integer(Length(mGaps.Entries)));
+  Assert.AreEqual(1, mGaps.UnmatchedStacks);
 end;
 
 initialization

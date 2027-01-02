@@ -47,7 +47,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TBinaryFormText = (SignatureTPF0Missing, UnexpectedEndOfFile, UnknownValueType, IntegerExpected, EndOfListExpected,
-    CollectionItemExpected);
+    CollectionItemExpected, NestedTooDeeply);
 
 const
   cTexts: array[TBinaryFormText] of TAtlasText = (
@@ -56,7 +56,8 @@ const
     (De: 'Unbekannter Werttyp %d'; En: 'Unknown value type %d'),
     (De: 'Ganzzahl erwartet'; En: 'Integer expected'),
     (De: 'Listenende erwartet'; En: 'End of list expected'),
-    (De: 'Collection-Eintrag erwartet'; En: 'Collection item expected'));
+    (De: 'Collection-Eintrag erwartet'; En: 'Collection item expected'),
+    (De: 'Zu tief verschachtelt'; En: 'Nested too deeply'));
 
 {$SCOPEDENUMS OFF}
 
@@ -89,6 +90,9 @@ const
   cFfInline = 4;
 
   cCrLf = #13#10;
+  /// <summary>Schutz vor Stapelüberlauf bei kaputten Dateien; der Parser für den Text nimmt noch weniger
+  /// Ebenen.</summary>
+  cMaxNesting = 1024;
 
   cCp1252High: array[$80..$9F] of Word = (
     $20AC, $0081, $201A, $0192, $201E, $2026, $2020, $2021,
@@ -107,7 +111,11 @@ type
     FNesting: Integer;
     function ReadByte: Byte;
     function NextByte: Byte;
-    function ReadBytes(ACount: Integer): TBytes;
+    /// <summary>Die nächsten ACount Bytes; EBinaryForm, wenn weniger übrig sind (Int64: Die doppelte Länge von
+    /// UTF-16-Texten passt nicht immer in einen Integer).</summary>
+    function ReadBytes(ACount: Int64): TBytes;
+    /// <summary>EBinaryForm, wenn Werte oder Objekte tiefer als cMaxNesting geschachtelt sind.</summary>
+    procedure CheckNesting;
     function ReadInt16: SmallInt;
     function ReadInt32: Integer;
     function ReadInt64: Int64;
@@ -212,14 +220,22 @@ begin
   Result := FBytes[FPos];
 end;
 
-function TConverter.ReadBytes(ACount: Integer): TBytes;
+function TConverter.ReadBytes(ACount: Int64): TBytes;
 begin
-  if (ACount < 0) or (FPos + ACount > Length(FBytes)) then
+  if (ACount < 0) or (ACount > Length(FBytes) - FPos) then
   begin
     raise EBinaryForm.Create(cTexts[TBinaryFormText.UnexpectedEndOfFile].Text);
   end;
   Result := Copy(FBytes, FPos, ACount);
   Inc(FPos, ACount);
+end;
+
+procedure TConverter.CheckNesting;
+begin
+  if FNesting > cMaxNesting then
+  begin
+    raise EBinaryForm.Create(cTexts[TBinaryFormText.NestedTooDeeply].Text);
+  end;
 end;
 
 function TConverter.ReadInt16: SmallInt;
@@ -516,7 +532,7 @@ begin
     cVaLString:
       Result := TEncoding.ANSI.GetString(ReadBytes(ReadInt32));
     cVaWString:
-      Result := TEncoding.Unicode.GetString(ReadBytes(ReadInt32 * 2));
+      Result := TEncoding.Unicode.GetString(ReadBytes(Int64(ReadInt32) * 2));
     cVaUTF8String:
       Result := TEncoding.UTF8.GetString(ReadBytes(ReadInt32));
   else
@@ -562,6 +578,7 @@ procedure TConverter.ConvertValue;
 var
   mKind: Byte;
 begin
+  CheckNesting;
   mKind := NextByte;
   case mKind of
     cVaList:
@@ -593,6 +610,7 @@ var
   mPosition: Int64;
   mClassName, mObjectName: string;
 begin
+  CheckNesting;
   mFlags := 0;
   mPosition := 0;
   if (NextByte and $F0) = $F0 then
@@ -691,6 +709,12 @@ begin
       Result := True;
     except
       on EBinaryForm do
+        Result := False;
+      // Ungültiges UTF-8 in Namen und Texten (Delphi wirft, FPC ersetzt).
+      on EEncodingError do
+        Result := False;
+      // Gleitkommawert außerhalb von Double.
+      on EMathError do
         Result := False;
     end;
   finally

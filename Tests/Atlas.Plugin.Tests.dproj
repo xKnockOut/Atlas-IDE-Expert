@@ -429,6 +429,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Logpoints.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ServerRequests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Services.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Debugger.Debug.Hosting.Services.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Session.pas"/>
@@ -694,11 +695,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Usages.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Wrap.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Access.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ChangePoll.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ClassProps.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Context.pas"/>
         <DCCReference Include="Plugin\Atlas.IDE.Designer.Forms.Hosting.Context.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Logic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.OpenWatch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Overlay.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Reveal.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SelectionBarView.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Services.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Surface.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Anchors.pas"/>
@@ -1538,6 +1545,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.Views.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.Workflow.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.WorkingCopies.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Tracker.Issues.Internals.WorkingCopies.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.YouTrackApi.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.YouTrackBoards.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.YouTrackBulkParts.pas"/>
@@ -1753,6 +1761,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.WorkspaceEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Crashes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DebugQueries.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeTypes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Internals\Atlas.Plugin.Lsp.Internals.Framing.pas"/>
@@ -1763,6 +1772,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Base.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Json.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Session.Requests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.SessionUse.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.UnitSummary.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Uris.pas"/>

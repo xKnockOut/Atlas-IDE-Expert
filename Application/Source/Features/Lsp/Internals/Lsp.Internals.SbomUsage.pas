@@ -56,7 +56,7 @@ begin
   Result := False;
   if AUnit.Origin = TSbomUnitOrigin.Installation then
   begin
-    Result := (AComponent.Kind = TSbomComponentKind.Installation) and SameText(AComponent.Name, AUnit.Group);
+    Result := (AComponent.Kind = TSbomComponentKind.Installation) and SameText(AComponent.Group, AUnit.Group);
   end
   else if AUnit.Origin = TSbomUnitOrigin.Library_ then
   begin

@@ -173,6 +173,8 @@ type
     function SkipParens(AStart: Integer): Integer;
     /// <summary>Beginnt class/interface/object an dieser Stelle einen Typrumpf mit end?</summary>
     function StartsTypeBody(APosition: Integer): Boolean;
+    /// <summary>Ist record an APosition die Einschränkung eines Typparameters (TFoo&lt;T: record&gt;)?</summary>
+    function IsConstraint(APosition: Integer): Boolean;
     procedure Push(AKind: TFrameKind; AToken: Integer);
     procedure CloseTop(AToken: Integer);
     /// <summary>Öffnende Wörter (begin, try, case, …, class); False bei anderen.</summary>
@@ -296,6 +298,14 @@ begin
   Result := not TokenAtPos(mNext).IsSymbol(';');
 end;
 
+function TBlockScan.IsConstraint(APosition: Integer): Boolean;
+var
+  mNext: TPascalToken;
+begin
+  mNext := TokenAtPos(APosition + 1);
+  Result := mNext.IsSymbol('>') or mNext.IsSymbol(',') or mNext.IsSymbol(';');
+end;
+
 procedure TBlockScan.Push(AKind: TFrameKind; AToken: Integer);
 begin
   FStack.Push(TFrame.Create(AKind, FOwner.NewGroup(AToken)));
@@ -314,6 +324,10 @@ begin
   mWord := IndexText(AWord, cOpenWords);
   if mWord >= 0 then
   begin
+    if (cOpenKinds[mWord] = TFrameKind.Record_) and IsConstraint(APosition) then
+    begin
+      Exit(True);
+    end;
     // Varianter Teil eines Records: das end des Records schließt ihn.
     if (cOpenKinds[mWord] <> TFrameKind.Case_) or (FStack.Peek.FKind <> TFrameKind.Record_) then
     begin

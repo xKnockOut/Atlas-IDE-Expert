@@ -83,6 +83,8 @@ type
     /// <summary>Versionsendung der BPLs zur CompilerVersion („37.0“ → 370, „36.0“ → 290); unbekannte Versionen
     /// ohne Punkt („38.0“ → 380).</summary>
     class function PackageSuffix(const ACompilerVersion: string): string; static;
+    /// <summary>Versionsendung der BPLs zur BDS-Version („23.0“ → 290); '' für unbekannte Versionen.</summary>
+    class function PackageSuffixOfBds(const ABdsVersion: string): string; static;
   end;
 
 implementation
@@ -290,6 +292,15 @@ begin
   begin
     Result := ACompilerVersion.Replace('.', '');
   end;
+end;
+
+class function TUpdateIdes.PackageSuffixOfBds(const ABdsVersion: string): string;
+var
+  mVersion: TUpdateIdeVersion;
+begin
+  // Unbekannte Versionen und '' liefern einen leeren Eintrag.
+  ByBdsVersion(ABdsVersion, mVersion);
+  Result := mVersion.Suffix;
 end;
 
 end.

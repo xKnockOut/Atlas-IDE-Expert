@@ -268,7 +268,7 @@ begin
   end;
   if AView = nil then
   begin
-    FParts.LinkWrites.TakeNotice;
+    FParts.LinkWrites.TakeNotice(AEntry);
     Exit;
   end;
   AView.SetFlag(TAtlasIssueFlag.Loading, False);
@@ -276,7 +276,7 @@ begin
   FParts.Checklists.Prepare(AView, AEntry);
   FParts.Tags.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
-  ShowOn(AView, ADetails, FParts.LinkWrites.TakeNotice);
+  ShowOn(AView, ADetails, FParts.LinkWrites.TakeNotice(AEntry));
   FParts.Comments.UpdateWrite;
   // Zustände der Kennungen im Text (#2645) erst nach dem Issue selbst: nie zwei Abfragen zugleich.
   FParts.TextLinks.Load(ADetails);
@@ -291,7 +291,9 @@ procedure TAtlasIdeIssueLoad.ShowFailed(AView: IAtlasIssueView; const AEntry: TA
 var
   mCached: TAtlasTrackerDetails;
 begin
+  // Die Meldungen gehören zu diesem Issue: Über dem nächsten geladenen wären sie falsch.
   FParts.Checklists.TakeNotice;
+  FParts.LinkWrites.TakeNotice(AEntry);
   if AView = nil then
   begin
     Exit;

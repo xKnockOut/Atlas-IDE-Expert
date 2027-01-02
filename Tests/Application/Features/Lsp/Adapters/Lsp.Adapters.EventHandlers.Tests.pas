@@ -36,6 +36,9 @@ type
     procedure WithoutFilesUsesIndexUnits;
     [Test]
     procedure JsonShape;
+    /// <summary>Vorfahr mit Unit-Namen (class(Basis.TfrmBasis)): Der Rumpf wird dort gefunden (#4607).</summary>
+    [Test]
+    procedure InheritedHandlerWithQualifiedAncestor;
   end;
 
 implementation
@@ -231,6 +234,17 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TLspEventHandlersTests.InheritedHandlerWithQualifiedAncestor;
+var
+  mUnresolved: Integer;
+begin
+  FFiles[LowerCase(cKundeFile)] := cUnitKunde.Replace('class(TfrmBasis)', 'class(Basis.TfrmBasis)');
+  FIndex.AddUnit(TIndexExtractor.ExtractText(FFiles[LowerCase(cKundeFile)], cKundeFile, nil));
+  FHandlers := FCommand.Collect(TArray<string>.Create(cKundeFile), mUnresolved);
+  Assert.AreEqual(1, mUnresolved);
+  Assert.AreEqual(cBasisFile, Find('btnHilfe', 'OnClick').FileName);
 end;
 
 initialization

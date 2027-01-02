@@ -145,6 +145,9 @@ type
     function Explanations(const AProblems: TArray<TAtlasProblem>): TArray<TAtlasHoverExplanation>;
     /// <summary>„Vergleichen“ je Problem (#1779); nil ohne den Dienst.</summary>
     function Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>;
+    /// <summary>Übernimmt die Einstellungen in den Tooltip, vor dem ersten Anzeigen wie vor jedem
+    /// Auffrischen.</summary>
+    procedure ApplyTipSettings;
     /// <summary>Übernimmt die Einstellungen in den Tooltip und zeigt den aktuellen Inhalt neu.</summary>
     procedure Refresh;
     /// <summary>Steht die Maus über dem gezeigten Tooltip?</summary>
@@ -263,6 +266,8 @@ type
     FLinkRequest: TAtlasBackgroundRequest;
     FPendingLink: TAtlasHoverTypeRef;
     FHasPendingLink: Boolean;
+    // Stand des Verlaufs beim wartenden Klick; nach Esc oder Zurück gilt der Klick nicht mehr.
+    FPendingStamp: Integer;
     /// <summary>Zurück im Verlauf des Tooltips.</summary>
     procedure TipBack(Sender: TObject);
     /// <summary>Führt AAction aus: springen, Verwendungen, kopieren oder Hilfe.</summary>
@@ -440,15 +445,20 @@ begin
   end;
 end;
 
-procedure TAtlasEditorHoverContent.Refresh;
-var
-  mView: TAtlasHoverView;
+procedure TAtlasEditorHoverContent.ApplyTipSettings;
 begin
   FTip.ProblemActions := TAtlasHoverSettings.Current.HoverProblemActions;
   FTip.RuleExamples := TAtlasHoverSettings.Current.HoverRuleExamples;
   FTip.HideCompilerCode := not TAtlasEditorSettings.Current.ProblemsShowCompilerCode;
   FTip.MembersMaxLines := TAtlasHoverSettings.Current.HoverMembersMaxLines;
   FTip.SignatureParams := TAtlasHoverSettings.Current.HoverSignatureParams;
+end;
+
+procedure TAtlasEditorHoverContent.Refresh;
+var
+  mView: TAtlasHoverView;
+begin
+  ApplyTipSettings;
   mView := CurrentView;
   FTip.UpdateContent(mView);
   TAtlasHoverProbe.Show(FServices.Publish, mView);
@@ -941,6 +951,7 @@ begin
             // Der jüngste Klick zählt; die laufende Antwort wird dann verworfen.
             FPendingLink := ARef;
             FHasPendingLink := True;
+            FPendingStamp := FHistory.Stamp;
             Exit;
           end;
           StartLink(mSession, ARef);
@@ -990,7 +1001,8 @@ begin
     begin
       FHasPendingLink := False;
       mSession := CurrentSession;
-      if mSession <> nil then
+      // Der Tooltip ist inzwischen zu oder zeigt etwas anderes: Der Klick gehört nicht zum nächsten.
+      if (mSession <> nil) and (FPendingStamp = FHistory.Stamp) then
       begin
         StartLink(mSession, FPendingLink);
       end;

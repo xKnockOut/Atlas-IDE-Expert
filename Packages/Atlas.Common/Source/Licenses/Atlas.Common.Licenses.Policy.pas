@@ -109,16 +109,22 @@ end;
 
 class function TLicensePolicy.IsKnown(const APattern: string): Boolean;
 var
-  mId: string;
+  mId, mPattern: string;
 begin
-  Result := StartsText('LicenseRef-', Trim(APattern)) or StartsText('DocumentRef-', Trim(APattern));
+  mPattern := Trim(APattern);
+  // „Diese Fassung oder neuer“: Das „+“ gehört nicht zur Kennung.
+  if EndsStr('+', mPattern) then
+  begin
+    mPattern := TrimRight(Copy(mPattern, 1, Length(mPattern) - 1));
+  end;
+  Result := StartsText('LicenseRef-', mPattern) or StartsText('DocumentRef-', mPattern);
   for mId in cSpdxLicenseIds do
   begin
     if Result then
     begin
       Break;
     end;
-    Result := Matches(APattern, mId);
+    Result := Matches(mPattern, mId);
   end;
 end;
 

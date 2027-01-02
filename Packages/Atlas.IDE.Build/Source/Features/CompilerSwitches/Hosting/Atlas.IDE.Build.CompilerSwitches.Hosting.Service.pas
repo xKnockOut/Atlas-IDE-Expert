@@ -62,6 +62,8 @@ type
     FViewFile: string;
     FViewLine: Integer;
     FStatusText: string;
+    /// <summary>Zuletzt gezeigter Hinweis zu FStatusText; er nennt Datei und Zeile der Direktiven.</summary>
+    FStatusHint: string;
     FMessage: string;
     /// <summary>Hat der letzte Takt verfolgt? Ohne Bedarf wird danach einmal abgeräumt.</summary>
     FFollowing: Boolean;
@@ -88,9 +90,6 @@ type
     procedure UpdateStatus;
     /// <summary>Füllt den Frame AFrame mit der Ansicht oder der Meldung.</summary>
     procedure Fill(AFrame: TAtlasBuildSwitchesFrame);
-    /// <summary>Im Hintergrund-Thread: fragen und lesen; False ohne Antwort.</summary>
-    class function Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
-      ALine, ACharacter: Integer; out AView: TAtlasCompilerSwitchView): Boolean; static;
     /// <summary>Verdrahtet Sprung, Projektoptionen und Kopieren des Frames AFrame.</summary>
     procedure WireFrame(AFrame: TAtlasBuildSwitchesFrame);
     /// <summary>Öffnet die Projektoptionen des aktiven Projekts.</summary>
@@ -341,11 +340,12 @@ begin
     mText := FView.Summary;
     mHint := StatusHint(FView);
   end;
-  if mText = FStatusText then
+  if (mText = FStatusText) and (mHint = FStatusHint) then
   begin
     Exit;
   end;
   FStatusText := mText;
+  FStatusHint := mHint;
   if Assigned(FStatus) then
   begin
     FStatus(mText, mHint);
@@ -361,33 +361,6 @@ begin
   else
   begin
     AFrame.SetMessage(FMessage);
-  end;
-end;
-
-class function TAtlasIdeCompilerSwitches.Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession;
-  const AFileName: string; ALine, ACharacter: Integer; out AView: TAtlasCompilerSwitchView): Boolean;
-var
-  mResponse: TJSONValue;
-begin
-  AView := Default(TAtlasCompilerSwitchView);
-  mResponse := nil;
-  try
-    try
-      mResponse := ASession.CompilerSwitches(AFileName, ALine, ACharacter, cRequestTimeoutMs);
-      Result := ALogic.Read(mResponse, AView);
-    except
-      // Server langsam oder weg: kein Stand.
-      on E: Exception do
-      begin
-        if not (E is ELspClientError) then
-        begin
-          raise;
-        end;
-        Result := False;
-      end;
-    end;
-  finally
-    mResponse.Free;
   end;
 end;
 
@@ -450,19 +423,55 @@ begin
   WireFrame(AFrame as TAtlasBuildSwitchesFrame);
 end;
 
+/// <summary>Im Hintergrund-Thread: fragen und lesen; False ohne Antwort.</summary>
+function Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AUse: ILspSessionUse;
+  const AQuery: TSwitchQuery; out AView: TAtlasCompilerSwitchView): Boolean;
+var
+  mResponse: TJSONValue;
+begin
+  AView := Default(TAtlasCompilerSwitchView);
+  mResponse := nil;
+  try
+    try
+      AUse.Enter;
+      try
+        mResponse := ASession.CompilerSwitches(AQuery.FileName, AQuery.Line, AQuery.Character,
+          TAtlasIdeCompilerSwitches.cRequestTimeoutMs);
+      finally
+        AUse.Leave;
+      end;
+      Result := ALogic.Read(mResponse, AView);
+    except
+      // Server langsam oder weg: kein Stand.
+      on E: Exception do
+      begin
+        if not (E is ELspClientError) then
+        begin
+          raise;
+        end;
+        Result := False;
+      end;
+    end;
+  finally
+    mResponse.Free;
+  end;
+end;
+
 /// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an AOwner gibt, solange
 /// AAlive gilt.</summary>
 function FetchThread(AOwner: TAtlasIdeCompilerSwitches; const AAlive: IAtlasRequestAlive;
   const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AQuery: TSwitchQuery): TThread;
+var
+  mUse: ILspSessionUse;
 begin
+  mUse := ASession.Use;
   Result := TThread.CreateAnonymousThread(
     procedure
     var
       mAnswer: TAtlasCompilerSwitchView;
       mKnown: Boolean;
     begin
-      mKnown := TAtlasIdeCompilerSwitches.Fetch(ALogic, ASession, AQuery.FileName, AQuery.Line,
-        AQuery.Character, mAnswer);
+      mKnown := Fetch(ALogic, ASession, mUse, AQuery, mAnswer);
       // Atlas gehört der Eintrag: beim Entladen verworfen.
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure

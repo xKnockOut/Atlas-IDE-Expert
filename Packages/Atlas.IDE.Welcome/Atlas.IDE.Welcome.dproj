@@ -137,6 +137,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Areas.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.IdeLayout.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.ProjectWatch.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.IdleWork.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Composition.IdeLayout.pas"/>
@@ -255,6 +256,7 @@
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.AutoOpen.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.CommandCaptions.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.IdePlugins.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.IdleQueue.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.Neighbors.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Layouts.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.News.pas"/>

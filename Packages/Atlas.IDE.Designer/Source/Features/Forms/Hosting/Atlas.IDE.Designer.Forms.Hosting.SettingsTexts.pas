@@ -359,7 +359,7 @@ const
      'Own prefixes (TClass=prefix, comma separated)',
      '“Atlas Structure” button (dockable window with components and links)',
      'Hide icons of non-visual components on the form while the window is open',
-     'Move controls to another container by dragging or with „Move to container …“',
+     'Move controls to another container by dragging or with “Move to container …”',
      '“Data binding” button (data construct of the selection as a bar below the designer)',
      '“Extract to frame” button (selection or panel as a frame with unit and DFM)',
      '“Event map” button (all events of the form in one window)',
