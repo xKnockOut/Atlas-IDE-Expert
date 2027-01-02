@@ -113,6 +113,29 @@ type
     /// <summary>#4621: Ein Setter hinter einer öffentlichen Property erbt keine Sperre.</summary>
     [Test]
     procedure PublicPropertySetterInheritsNoLock;
+    /// <summary>#4335: Ein Parameter der Methode verdeckt das Feld, der einer anonymen Methode darin nicht.</summary>
+    [Test]
+    procedure ParameterHidesTheField;
+    /// <summary>#4335: Methoden, die nur X.Enter bzw. X.Leave aufrufen, sperren X; auch mit TMonitor und über Self.
+    /// </summary>
+    [Test]
+    procedure OwnLockMethodsCountAsTheirLock;
+    /// <summary>#4335: Ohne diese Form ist Lock ohne Empfänger dasselbe wie Self.Lock, auch aus lockPairs.</summary>
+    [Test]
+    procedure BareLockCallCountsLikeSelf;
+    /// <summary>#4335: Eine öffentliche Überladung erbt die Sperre der Aufrufer nicht.</summary>
+    [Test]
+    procedure PublicOverloadInheritsNoLock;
+    /// <summary>#4335: Methoden verschachtelter Klassen gehören zu ihrer Klasse, auch bei gleichem Namen.</summary>
+    [Test]
+    procedure NestedClassIsChecked;
+    /// <summary>#4354: message, override und Umsetzungen eines Interfaces ruft auch jemand außerhalb der Klasse.
+    /// </summary>
+    [Test]
+    procedure MethodsCalledFromOutsideAreReachable;
+    /// <summary>#4354: Interfaces aus anderen Units findet die Regel über den Index, auch über Vorfahren.</summary>
+    [Test]
+    procedure InterfaceOfOtherUnitMakesReachable;
   end;
 
 implementation
@@ -125,6 +148,9 @@ uses
   Atlas.Tests.Benchmark,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Severity.Contract;
 
 const
@@ -716,6 +742,129 @@ begin
   // Über eine private oder geschützte Property kommt von außen niemand an den Setter.
   Assert.AreEqual(0, Count(CacheUnit(cSetter + cProperty, mMethods)));
   Assert.AreEqual(0, Count(CacheUnit(cSetter + '  protected'#10 + cProperty, mMethods)));
+end;
+
+procedure TFieldLockInconsistentRuleTests.ParameterHidesTheField;
+begin
+  Assert.AreEqual('', Guarded('', Plain('Reset(FCount: Integer)', 'FCount := 1;')), 'Parameter');
+  Assert.AreEqual('', Guarded('', Plain('Reset(A, FCount: Integer)', 'FCount := 1;')), 'mehrere Namen');
+  Assert.AreNotEqual('', Guarded('', Plain('Reset', 'FCount := 0;'#10 +
+    '  Run(procedure(FCount: Integer) begin end);')), 'Parameter einer anonymen Methode');
+end;
+
+const
+  cLockMembers = '    procedure Lock;'#10'    procedure Unlock;'#10;
+
+/// <summary>Methode AMethod, die AStatement zwischen ALock und AUnlock ausführt.</summary>
+function Between(const AMethod, ALock, AStatement, AUnlock: string): string;
+begin
+  Result := Plain(AMethod, ALock + ';'#10'  try'#10'    ' + AStatement + #10'  finally'#10'    ' + AUnlock +
+    ';'#10'  end;');
+end;
+
+procedure TFieldLockInconsistentRuleTests.OwnLockMethodsCountAsTheirLock;
+var
+  mLocks, mFound: string;
+begin
+  mLocks := Plain('Lock', 'FLock.Enter;') + Plain('Unlock', 'FLock.Leave;');
+  mFound := TRuleAssert.LineMessages(TRuleAssert.Findings(TFieldLockInconsistentRule.Create, CacheUnit(cLockMembers,
+    mLocks + Between('Add', 'Lock', 'Inc(FCount);', 'Unlock') + Between('Remove', 'Self.Lock()', 'Dec(FCount);',
+    'Self.Unlock') + Plain('Reset', 'FCount := 0;')), cOn));
+  Assert.Contains(mFound, '2 Stellen unter FLock geschrieben (Add, Remove)');
+  // Dieselbe Sperre wie TMonitor.Enter(FLock) in den übrigen Methoden.
+  Assert.AreEqual('', Guarded(cLockMembers, mLocks + Between('Reset', 'Lock', 'FCount := 0;', 'Unlock')), 'Enter');
+  Assert.AreEqual('', Guarded(cLockMembers, Plain('Lock', cMonitor + '.Enter(FLock);') + Plain('Unlock', cMonitor +
+    '.Exit(FLock);') + Between('Reset', 'Lock', 'FCount := 0;', 'Unlock')), 'TMonitor');
+  // Nach der Freigabe gilt sie nicht mehr.
+  Assert.AreNotEqual('', Guarded(cLockMembers, mLocks + Plain('Reset', 'Lock;'#10'  Unlock;'#10'  FCount := 0;')),
+    'nach der Freigabe');
+  // Ein anderer Name als in den Sperrpaaren zählt ebenso, wenn der Rumpf nur sperrt.
+  Assert.AreEqual('', Guarded('    procedure Begin_;'#10'    procedure End_;'#10, Plain('Begin_', 'FLock.Enter;') +
+    Plain('End_', 'FLock.Leave;') + Between('Reset', 'Begin_', 'FCount := 0;', 'End_')), 'freier Name');
+end;
+
+procedure TFieldLockInconsistentRuleTests.BareLockCallCountsLikeSelf;
+const
+  cPairs = '{"rules": {"field-lock-inconsistent": {"severity": "warning", "lockPairs": [["Grab", "Drop"]]}}}';
+
+  function Source(const ALock, AUnlock: string): string;
+  begin
+    Result := CacheUnit('', Between('Add', ALock, 'Inc(FCount);', AUnlock) + Between('Remove', 'Self.' + ALock,
+      'Dec(FCount);', 'Self.' + AUnlock) + Plain('Reset', 'FCount := 0;'));
+  end;
+
+begin
+  Assert.AreEqual(1, Count(Source('Lock', 'Unlock')));
+  Assert.AreEqual(0, Count(Source('Grab', 'Drop')));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TFieldLockInconsistentRule.Create, Source('Grab', 'Drop'),
+    cPairs))));
+end;
+
+procedure TFieldLockInconsistentRuleTests.PublicOverloadInheritsNoLock;
+const
+  cOverload = '    procedure Reset(AValue: Integer); overload;'#10;
+begin
+  Assert.AreEqual(1, Count(CacheUnit(cOverload, Locked('Add', 'Inc(FCount);') + Locked('Remove', 'Reset(1);'#10 +
+    '    Dec(FCount);') + Plain('Reset', 'FCount := 0;'))));
+end;
+
+procedure TFieldLockInconsistentRuleTests.NestedClassIsChecked;
+const
+  cHead = 'unit U;'#10'interface'#10'type'#10'  TOuter = class'#10'  public type'#10'    TInner = class'#10 +
+    '    private'#10'      FLock: TObject;'#10'      FCount: Integer;'#10'    public'#10'      procedure Add;'#10 +
+    '      procedure Remove;'#10'      procedure Reset;'#10'    end;'#10'  end;'#10 +
+    '  TInner = class'#10'  public'#10'    procedure Reset;'#10'  end;'#10'implementation'#10;
+var
+  mMethods: string;
+begin
+  mMethods := GuardedTwice + Plain('Reset', 'FCount := 0;');
+  Assert.AreEqual(1, Count(cHead + mMethods.Replace('TCache.', 'TOuter.TInner.') + 'end.'));
+  // Die gleichnamige Klasse der Unit hat kein solches Feld.
+  Assert.AreEqual(0, Count(cHead + GuardedTwice.Replace('TCache.', 'TOuter.TInner.') +
+    Plain('Reset', 'FCount := 0;').Replace('TCache.', 'TInner.') + 'end.'));
+end;
+
+/// <summary>Unit wie CacheUnit mit zwei gesperrten Schreibstellen, deren Klasse die Vorfahren AAncestors hat; davor
+/// stehen die Typen ATypes.</summary>
+function DerivedUnit(const ATypes, AAncestors, AMembers, AMethods: string): string;
+begin
+  Result := CacheUnit(AMembers, GuardedTwice + AMethods).Replace('  TCache = class'#10, ATypes + '  TCache = class(' +
+    AAncestors + ')'#10);
+end;
+
+const
+  cInitInterface = '  IInit = interface'#10'    procedure Init;'#10'  end;'#10;
+
+procedure TFieldLockInconsistentRuleTests.MethodsCalledFromOutsideAreReachable;
+begin
+  Assert.AreNotEqual('', Guarded('    procedure Init(var A: TMessage); message WM_USER;'#10, Creates('Init(M);') +
+    Plain('Init(var A: TMessage)', 'FCount := 1;')), 'message');
+  Assert.AreNotEqual('', Guarded('    procedure Init; override;'#10, Creates('Init;') + cInitMethod), 'override');
+  Assert.AreNotEqual(0, Count(DerivedUnit(cInitInterface, 'TObject, IInit', cInitMembers, Creates('Init;') +
+    cInitMethod)), 'Interface');
+  Assert.AreNotEqual(0, Count(DerivedUnit(cInitInterface, 'TObject, IInit', '    procedure IInit.Init = Start;'#10 +
+    '    procedure Start;'#10, Creates('Start;') + Plain('Start', 'FCount := 1;'))), 'Methodenzuordnung');
+  // Auch die Sperre der eigenen Aufrufer gilt für den Aufruf von außen nicht.
+  Assert.AreNotEqual(0, Count(DerivedUnit(cInitInterface, 'TObject, IInit', cInitMembers, Locked('Reset', 'Init;') +
+    cInitMethod)), 'Interface, sonst unter der Sperre aufgerufen');
+  // Eine andere Methode des Interfaces ändert nichts; virtual allein ruft noch niemand von außen auf.
+  Assert.AreEqual(0, Count(DerivedUnit(cInitInterface.Replace('Init;', 'Other;'), 'TObject, IInit', cInitMembers,
+    Creates('Init;') + cInitMethod)), 'nicht im Interface');
+  Assert.AreEqual('', Guarded('    procedure Init; virtual;'#10, Creates('Init;') + cInitMethod), 'virtual');
+end;
+
+procedure TFieldLockInconsistentRuleTests.InterfaceOfOtherUnitMakesReachable;
+var
+  mIndex: ISymbolIndex;
+  mSource: string;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Vertrag;'#10'interface'#10'type'#10 + cInitInterface +
+    '  IMore = interface(IInit)'#10'  end;'#10'implementation'#10'end.', 'Vertrag.pas', nil, nil, True));
+  mSource := DerivedUnit('', 'TObject, IMore', cInitMembers, Creates('Init;') + cInitMethod).Replace('interface'#10,
+    'interface'#10'uses'#10'  Vertrag;'#10);
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TFieldLockInconsistentRule.Create, mSource, mIndex, cOn,
+    'U.pas'))));
 end;
 
 initialization

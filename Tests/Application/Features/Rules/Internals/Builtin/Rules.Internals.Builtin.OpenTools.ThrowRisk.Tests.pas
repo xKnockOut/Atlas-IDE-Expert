@@ -25,6 +25,12 @@ type
     /// <summary>#4622: Ein Zwischenergebnis aus der Rekursion zählt nicht für spätere Aufrufer.</summary>
     [Test]
     procedure MutualRecursionKeepsTheRisk;
+    /// <summary>#4335: Eingebaute Routinen gelten nur ohne Empfänger oder mit ihrer Unit als sicher.</summary>
+    [Test]
+    procedure BuiltinNamesAreNoMethods;
+    /// <summary>#4335: Was nur wegen der Tiefenbegrenzung als werfend gilt, zählt nicht für spätere Aufrufer.</summary>
+    [Test]
+    procedure DepthLimitIsNoFinalResult;
   end;
 
 implementation
@@ -165,6 +171,34 @@ begin
   Assert.AreEqual('TX.Start=call:A; TX.A=call:B; TX.B=call:A; TX.Later=call:B; ',
     Risks(Format(cMutual, ['DoWork(1)'])));
   Assert.AreEqual('TX.Start=none:; TX.A=none:; TX.B=none:; TX.Later=none:; ', Risks(Format(cMutual, ['SafeCall'])));
+end;
+
+procedure TThrowRiskTests.BuiltinNamesAreNoMethods;
+const
+  cBody = 'procedure Calls;'#10'begin'#10'  %s(''a'', ''b'');'#10'  GValue := 1;'#10'end;'#10;
+begin
+  Assert.AreEqual('Calls=call:TFile.Copy; ', Risks(Format(cBody, ['TFile.Copy'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['Copy'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['System.Copy'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['System.SysUtils.SameText'])));
+  Assert.AreEqual('Calls=none:; ', Risks(Format(cBody, ['StrUtils.StartsText'])));
+  // Eine eigene Routine gleichen Namens verdeckt die eingebaute.
+  Assert.EndsWith('Calls=call:Copy; ', Risks('procedure Copy(const A, B: string);'#10'begin'#10'  DoWork(1);'#10 +
+    'end;'#10 + Format(cBody, ['Copy'])));
+end;
+
+procedure TThrowRiskTests.DepthLimitIsNoFinalResult;
+var
+  mBody: string;
+  mLevel: Integer;
+begin
+  // R1 ruft R2 … R6, R6 ruft nichts: Von R1 aus endet die Suche vor R6, von R3 aus nicht.
+  mBody := 'procedure R6;'#10'begin'#10'end;'#10;
+  for mLevel := 5 downto 1 do
+  begin
+    mBody := Format('procedure R%d;'#10'begin'#10'  R%d;'#10'end;'#10, [mLevel, mLevel + 1]) + mBody;
+  end;
+  Assert.AreEqual('R1=call:R2; R2=none:; R3=none:; R4=none:; R5=none:; R6=none:; ', Risks(mBody));
 end;
 
 initialization

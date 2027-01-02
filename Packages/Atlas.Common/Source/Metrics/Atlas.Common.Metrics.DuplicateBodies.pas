@@ -15,9 +15,10 @@
 ///
 /// Strukturgleiche Rümpfe (#3922, --check-duplicates=structure): Mit AShapes bekommt jede Routine zusätzlich die Form
 /// aus TDuplicateShapes (lokale Namen, Parameter und Literale normalisiert). FindStructure bildet daraus Gruppen ab
-/// einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind (die meldet Find). Ihre
-/// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline. Ein Rumpf aus nur einer
-/// Literal-Liste (TBodyShape.LiteralList, #3989) bekommt keine Form und ist damit nie strukturgleich.</remarks>
+/// einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind und die Find ab seiner
+/// Mindestlänge in Zeilen schon meldet. Ihre Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in
+/// derselben Baseline. Ein Rumpf aus nur einer Literal-Liste (TBodyShape.LiteralList, #3989) bekommt keine Form und ist
+/// damit nie strukturgleich.</remarks>
 unit Atlas.Common.Metrics.DuplicateBodies;
 
 interface
@@ -113,9 +114,10 @@ type
     class function Find(const AUnits: TArray<TDuplicateBodyUnit>; AMinLines: Integer): TArray<TDuplicateBodyGroup>;
       static;
     /// <summary>Strukturgleiche Gruppen in AUnits (Rümpfe mit AShapes) ab AMinTokens Token und mit Mitgliedern in
-    /// mindestens zwei Units, ohne Gruppen aus lauter wortgleichen Fassungen; Reihenfolge wie bei Find.</summary>
-    class function FindStructure(const AUnits: TArray<TDuplicateBodyUnit>;
-      AMinTokens: Integer): TArray<TDuplicateBodyGroup>; static;
+    /// mindestens zwei Units, ohne Gruppen aus lauter wortgleichen Fassungen, die Find mit AMinLines meldet; Reihenfolge
+    /// wie bei Find.</summary>
+    class function FindStructure(const AUnits: TArray<TDuplicateBodyUnit>; AMinTokens: Integer;
+      AMinLines: Integer = cMinBodyLines): TArray<TDuplicateBodyGroup>; static;
     /// <summary>Ist AHash der Fingerabdruck einer strukturgleichen Gruppe?</summary>
     class function IsStructure(const AHash: string): Boolean; static;
   end;
@@ -446,24 +448,35 @@ type
     OuterHashes: TArray<string>;
     /// <summary>Wortgleicher Fingerabdruck je Fassung, in der Reihenfolge von Members.</summary>
     BodyHashes: TArray<string>;
-    /// <summary>Liegen die Fassungen in mindestens zwei Units?</summary>
-    function SpansUnits: Boolean;
+    /// <summary>Zeilen je Fassung, in der Reihenfolge von Members.</summary>
+    Lines: TArray<Integer>;
+    /// <summary>Liegen die Fassungen ab AMinLines Zeilen in mindestens zwei Units?</summary>
+    function SpansUnits(AMinLines: Integer): Boolean;
     /// <summary>Sind alle Fassungen wortgleich?</summary>
     function AllIdentical: Boolean;
   end;
 
-function TCandidate.SpansUnits: Boolean;
+function TCandidate.SpansUnits(AMinLines: Integer): Boolean;
 var
-  mMember: TDuplicateBodyMember;
+  mIndex, mFirst: Integer;
 begin
-  for mMember in Members do
+  Result := False;
+  mFirst := -1;
+  for mIndex := 0 to High(Members) do
   begin
-    if not TPathKeys.Same(mMember.Path, Members[0].Path) then
+    if Lines[mIndex] < AMinLines then
+    begin
+      Continue;
+    end;
+    if mFirst < 0 then
+    begin
+      mFirst := mIndex;
+    end;
+    if not TPathKeys.Same(Members[mIndex].Path, Members[mFirst].Path) then
     begin
       Exit(True);
     end;
   end;
-  Result := False;
 end;
 
 function TCandidate.AllIdentical: Boolean;
@@ -571,6 +584,7 @@ begin
       mCandidate.Members := mCandidate.Members + [mMember];
       mCandidate.OuterHashes := mCandidate.OuterHashes + [OuterKeyOf(mBody, AStructure)];
       mCandidate.BodyHashes := mCandidate.BodyHashes + [mBody.Hash];
+      mCandidate.Lines := mCandidate.Lines + [mBody.BodyLines];
       ACandidates[mAt] := mCandidate;
     end;
   end;
@@ -600,7 +614,7 @@ var
 begin
   for mPair in AIndex do
   begin
-    if ACandidates[mPair.Value].SpansUnits then
+    if ACandidates[mPair.Value].SpansUnits(0) then
     begin
       ASpanning.Add(mPair.Key, True);
     end;
@@ -608,9 +622,10 @@ begin
 end;
 
 /// <summary>Gruppen aus den Fassungen in ACandidates: über Units hinweg (ASpanning), nicht schon von der
-/// umschließenden Routine gemeldet und (AStructure) nicht lauter wortgleiche Fassungen.</summary>
+/// umschließenden Routine gemeldet und (AStructure) nicht lauter wortgleiche Fassungen, die Find ab AMinLines Zeilen
+/// meldet.</summary>
 function GroupsOf(AIndex: TDictionary<string, Integer>; ACandidates: TList<TCandidate>;
-  ASpanning: TDictionary<string, Boolean>; AStructure: Boolean): TArray<TDuplicateBodyGroup>;
+  ASpanning: TDictionary<string, Boolean>; AStructure: Boolean; AMinLines: Integer): TArray<TDuplicateBodyGroup>;
 var
   mList: TList<TDuplicateBodyGroup>;
   mPair: TPair<string, Integer>;
@@ -623,7 +638,7 @@ begin
     begin
       mCandidate := ACandidates[mPair.Value];
       if not ASpanning.ContainsKey(mPair.Key) or CoveredByOuter(mCandidate, ASpanning) or
-        (AStructure and mCandidate.AllIdentical) then
+        (AStructure and mCandidate.AllIdentical and mCandidate.SpansUnits(AMinLines)) then
       begin
         Continue;
       end;
@@ -641,9 +656,10 @@ begin
   end;
 end;
 
-/// <summary>Gruppen nach KeyOf ab AMinSize (Zeilen bzw. Token), siehe Find und FindStructure.</summary>
-function FindGroups(const AUnits: TArray<TDuplicateBodyUnit>; AStructure: Boolean;
-  AMinSize: Integer): TArray<TDuplicateBodyGroup>;
+/// <summary>Gruppen nach KeyOf ab AMinSize (Zeilen bzw. Token), siehe Find und FindStructure; AMinLines: Mindestlänge
+/// von Find.</summary>
+function FindGroups(const AUnits: TArray<TDuplicateBodyUnit>; AStructure: Boolean; AMinSize,
+  AMinLines: Integer): TArray<TDuplicateBodyGroup>;
 var
   mIndex: TDictionary<string, Integer>;
   mCandidates: TList<TCandidate>;
@@ -657,7 +673,7 @@ begin
       mSpanning := TDictionary<string, Boolean>.Create;
       try
         CollectSpanning(mIndex, mCandidates, mSpanning);
-        Result := GroupsOf(mIndex, mCandidates, mSpanning, AStructure);
+        Result := GroupsOf(mIndex, mCandidates, mSpanning, AStructure, AMinLines);
       finally
         mSpanning.Free;
       end;
@@ -672,13 +688,13 @@ end;
 class function TDuplicateBodies.Find(const AUnits: TArray<TDuplicateBodyUnit>;
   AMinLines: Integer): TArray<TDuplicateBodyGroup>;
 begin
-  Result := FindGroups(AUnits, False, AMinLines);
+  Result := FindGroups(AUnits, False, AMinLines, AMinLines);
 end;
 
-class function TDuplicateBodies.FindStructure(const AUnits: TArray<TDuplicateBodyUnit>;
-  AMinTokens: Integer): TArray<TDuplicateBodyGroup>;
+class function TDuplicateBodies.FindStructure(const AUnits: TArray<TDuplicateBodyUnit>; AMinTokens,
+  AMinLines: Integer): TArray<TDuplicateBodyGroup>;
 begin
-  Result := FindGroups(AUnits, True, AMinTokens);
+  Result := FindGroups(AUnits, True, AMinTokens, AMinLines);
 end;
 
 class function TDuplicateBodies.IsStructure(const AHash: string): Boolean;

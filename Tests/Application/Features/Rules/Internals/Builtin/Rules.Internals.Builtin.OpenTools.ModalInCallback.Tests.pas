@@ -27,6 +27,10 @@ type
     procedure QueuedDialogIsSilent;
     [Test]
     procedure QueuedMethodReferenceIsSilent;
+    /// <summary>#4335: Eine anonyme Methode in einer lokalen Variablen, die nur an deferrers geht, läuft später.
+    /// </summary>
+    [Test]
+    procedure QueuedVariableIsSilent;
     [Test]
     procedure GuardedBodyIsFollowed;
     [Test]
@@ -291,6 +295,35 @@ begin
   // Ohne Queue ruft der Rumpf Hilfe auf: gemeldet.
   mFound := RunRunner(HelperScenario(['  Hilfe;']));
   Assert.AreEqual(Expect(cEntry + ' → TRunner.Hilfe → ShowMessage') + '|', TRuleAssert.Messages(mFound, '|'));
+end;
+
+/// <summary>Runner, dessen BeforeCompile die lokale Variable mAsk mit einer anonymen Methode füllt, die einen Dialog
+/// zeigt, und danach AUse ausführt.</summary>
+function AskScenario(const AUse: string): TModalScenario;
+begin
+  Result := Default(TModalScenario);
+  Result.Put(cRunnerFile, RunnerUnit('', '', ['  mAsk := procedure', '    begin', '      ShowMessage(''x'');',
+    '    end;', AUse]).Replace('var Cancel: Boolean);'#10'begin'#10, 'var Cancel: Boolean);'#10'var'#10 +
+    '  mAsk: TThreadProcedure;'#10'begin'#10));
+end;
+
+procedure TModalInIdeCallbackTests.QueuedVariableIsSilent;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := RunRunner(AskScenario('  TThread.ForceQueue(nil, mAsk);'));
+  Assert.AreEqual(0, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  mFound := RunRunner(AskScenario('  TThread.ForceQueue(nil, procedure begin mAsk(); end);'));
+  Assert.AreEqual(0, Integer(Length(mFound)), TRuleAssert.LineMessages(mFound));
+  // Hier läuft sie auch sofort.
+  mFound := RunRunner(AskScenario('  TThread.ForceQueue(nil, mAsk);'#10'  mAsk();'));
+  Assert.AreEqual(Expect(cEntry + ' → ShowMessage') + '|', TRuleAssert.Messages(mFound, '|'));
+  mFound := RunRunner(AskScenario('  Ausfuehren(mAsk);'));
+  Assert.AreEqual(Expect(cEntry + ' → ShowMessage') + '|', TRuleAssert.Messages(mFound, '|'));
+  // Ein Feld kann jeder andere ausführen.
+  mFound := RunRunner(AskScenario('  TThread.ForceQueue(nil, FAsk);'#10 +
+    '  FAsk := procedure begin ShowMessage(''y''); end;'));
+  Assert.Contains(TRuleAssert.Messages(mFound, '|'), 'ShowMessage');
 end;
 
 procedure TModalInIdeCallbackTests.GuardedBodyIsFollowed;
