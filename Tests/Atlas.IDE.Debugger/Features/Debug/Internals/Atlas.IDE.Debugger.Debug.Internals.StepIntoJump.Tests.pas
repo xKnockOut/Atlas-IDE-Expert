@@ -25,6 +25,8 @@ type
     procedure ArrivalKinds;
     [Test]
     procedure DebugDcusValue;
+    [Test]
+    procedure ArrivalAtStartAfterAnotherStop;
   end;
 
 implementation
@@ -137,6 +139,21 @@ begin
   Assert.IsTrue(TAtlasStepIntoJump.DebugDcus(' True '));
   Assert.IsFalse(TAtlasStepIntoJump.DebugDcus('false'));
   Assert.IsFalse(TAtlasStepIntoJump.DebugDcus(''));
+end;
+
+procedure TAtlasStepIntoJumpTests.ArrivalAtStartAfterAnotherStop;
+var
+  mJump: TAtlasStepJump;
+begin
+  // Der Lauf war kürzer als der Takt: nie als laufend gesehen, aber ein neuer Halt an derselben Stelle.
+  mJump := Jump;
+  mJump.StartStop := 4;
+  mJump.Stop := 4;
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.NotYet, TAtlasStepIntoJump.Arrival(mJump, cStart, 10, cStart,
+    True));
+  mJump.Stop := 5;
+  Assert.AreEqual<TAtlasStepArrival>(TAtlasStepArrival.Elsewhere, TAtlasStepIntoJump.Arrival(mJump, cStart, 10, cStart,
+    True));
 end;
 
 initialization

@@ -40,6 +40,8 @@ type
     procedure IfBranchesAndJsonShape;
     [Test]
     procedure ClampLines;
+    [Test]
+    procedure BreakInLoopEndsOnlyTheLoop;
   end;
 
 implementation
@@ -253,6 +255,37 @@ begin
       Assert.AreEqual('if@13', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// 13'), 1)));
       // Self selbst ist lokal, seine Felder kann ein Aufruf ändern.
       Assert.AreEqual('', Kinds(mConditions.Answer(TTestSource.LineOf(cText, '// Methode'), 2)));
+    finally
+      mConditions.Free;
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspUpcomingConditionsTests.BreakInLoopEndsOnlyTheLoop;
+const
+  cText =
+    'unit Schleife;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure Lauf;'#10 +
+    'var'#10 +
+    '  mZahl, mNr: Integer;'#10 +
+    'begin'#10 +
+    '  while mNr > 0 do Break; // Halt'#10 +
+    '  if mZahl > 0 then mNr := 1; // 8'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mConditions: TLspUpcomingConditions;
+begin
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    mConditions := TLspUpcomingConditions.Create(mTree, cText, nil);
+    try
+      Assert.AreEqual('while@7 if@8', Kinds(mConditions.Answer(7, 5)));
     finally
       mConditions.Free;
     end;

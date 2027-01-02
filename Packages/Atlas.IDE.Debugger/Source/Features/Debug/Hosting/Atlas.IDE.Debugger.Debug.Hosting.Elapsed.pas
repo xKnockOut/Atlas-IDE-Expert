@@ -232,7 +232,8 @@ begin
   SetLength(ALines, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
-    ALines[mIndex] := FDebug.StopLogic.Elapsed.ElapsedHistoryLine(mEntries[mIndex]);
+    ALines[mIndex] := FDebug.StopLogic.Elapsed.ElapsedHistoryLine(mEntries[mIndex],
+      TAtlasElapsedStrings.Text(TAtlasElapsedTextId.ElapsedNoSource));
   end;
 end;
 

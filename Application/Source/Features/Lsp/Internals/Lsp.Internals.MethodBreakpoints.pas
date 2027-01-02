@@ -287,6 +287,32 @@ begin
   Result := mM > Length(mMask);
 end;
 
+/// <summary>Teilt AText an ; und , außerhalb von Typargumenten: TPaar&lt;A, B&gt; bleibt ganz.</summary>
+function SplitParams(const AText: string): TArray<string>;
+var
+  mIndex, mStart, mDepth: Integer;
+begin
+  Result := nil;
+  mStart := 1;
+  mDepth := 0;
+  for mIndex := 1 to Length(AText) do
+  begin
+    case AText[mIndex] of
+      '<':
+        Inc(mDepth);
+      '>':
+        Dec(mDepth);
+      ';', ',':
+        if mDepth <= 0 then
+        begin
+          Result := Result + [Copy(AText, mStart, mIndex - mStart)];
+          mStart := mIndex + 1;
+        end;
+    end;
+  end;
+  Result := Result + [Copy(AText, mStart, MaxInt)];
+end;
+
 /// <summary>Parametertypen aus "Integer, const A: string; var B" (ohne Klammern); ein Eintrag mit Doppelpunkt
 /// zählt mit dem Typ dahinter.</summary>
 function ReadParamTypes(const AText: string; out ATypes: TArray<string>): Boolean;
@@ -300,7 +326,7 @@ begin
   begin
     Exit;
   end;
-  for mPart in AText.Replace(';', ',').Split([',']) do
+  for mPart in SplitParams(AText) do
   begin
     mType := Trim(mPart);
     mColon := Pos(':', mType);

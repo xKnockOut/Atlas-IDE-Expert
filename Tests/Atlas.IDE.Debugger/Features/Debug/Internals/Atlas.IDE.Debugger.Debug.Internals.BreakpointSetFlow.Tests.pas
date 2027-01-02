@@ -25,6 +25,8 @@ type
     procedure PlacesJoinSetNames;
     [Test]
     procedure PlacesStaleAfterMaxAge;
+    [Test]
+    procedure UnusableFilesReportedOnce;
   end;
 
 implementation
@@ -126,6 +128,32 @@ begin
   Assert.IsTrue(TAtlasBreakpointSetFlow.PlacesStale(False, 10, 10, 3000));
   Assert.IsFalse(TAtlasBreakpointSetFlow.PlacesStale(True, 2999, 0, 3000));
   Assert.IsTrue(TAtlasBreakpointSetFlow.PlacesStale(True, 3000, 0, 3000));
+end;
+
+procedure TAtlasBreakpointSetFlowTests.UnusableFilesReportedOnce;
+var
+  mKnown: TStringList;
+
+  /// <summary>Was die Datei(en) ANames im Ordner AFolder jetzt melden.</summary>
+  function Reported(const AFolder: string; const ANames: TArray<string>): string;
+  begin
+    Result := string.Join(',', TAtlasBreakpointSetFlow.NotYetReported(mKnown, AFolder, ANames));
+  end;
+
+begin
+  mKnown := TStringList.Create;
+  try
+    Assert.AreEqual('Alt', Reported('C:\P', TArray<string>.Create('Alt')));
+    Assert.AreEqual('', Reported('C:\P', TArray<string>.Create('Alt')), 'schon gemeldet');
+    Assert.AreEqual('Neu', Reported('C:\P', TArray<string>.Create('Alt', 'Neu')));
+    Assert.AreEqual('Alt', Reported('C:\Q', TArray<string>.Create('Alt')), 'anderes Projekt');
+    Assert.AreEqual('', Reported('C:\P', TArray<string>.Create('Alt', 'Neu')));
+    // Wieder lesbar und erneut beschädigt: ein neuer Stand.
+    Assert.AreEqual('', Reported('C:\P', TArray<string>.Create('Neu')));
+    Assert.AreEqual('Alt', Reported('C:\P', TArray<string>.Create('Alt', 'Neu')));
+  finally
+    mKnown.Free;
+  end;
 end;
 
 initialization

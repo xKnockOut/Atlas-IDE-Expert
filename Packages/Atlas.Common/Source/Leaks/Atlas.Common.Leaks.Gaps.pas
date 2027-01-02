@@ -95,7 +95,7 @@ begin
   begin
     mFrame := AStack.Frames[mIndex];
     if (mFrame.FileName <> '') and (mFrame.Line > 0) and AFiles.ContainsKey(KeyOf(mFrame.FileName)) and
-      StartsText(UnitOf(mFrame.FileName), mFrame.Routine) then
+      StartsText(UnitOf(mFrame.FileName) + '.', mFrame.Routine) then
     begin
       Result := mIndex;
       Exit;

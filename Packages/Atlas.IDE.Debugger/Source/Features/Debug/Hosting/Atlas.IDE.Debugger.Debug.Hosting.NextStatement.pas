@@ -34,6 +34,8 @@ type
     FMovedFile: string;
     FMovedLine: Integer;
     FMovedStop: Integer;
+    /// <summary>Thread, dessen Ausführungspunkt verschoben wurde.</summary>
+    FMovedThread: Cardinal;
     /// <summary>Prüfung für AText, nur bei geändertem Text neu gelesen.</summary>
     function CheckFor(const AText: string): IAtlasNextStatementCheck;
     /// <summary>Datei und Zeile (0-basiert) des Ziels: Zeile am Rand, sonst die Schreibmarke im aktiven Editor; ohne
@@ -174,7 +176,9 @@ begin
   begin
     Exit(False);
   end;
-  if (FMovedFile <> '') and (FMovedStop = FDebug.Session.StopCount) then
+  // Die gemerkte Stelle gilt nur für den verschobenen Thread; nach einem Wechsel zählt die des anderen.
+  if (FMovedFile <> '') and (FMovedStop = FDebug.Session.StopCount) and (mProcess.CurrentThread <> nil) and
+    (mProcess.CurrentThread.GetOSThreadID = FMovedThread) then
   begin
     AFileName := FMovedFile;
     ALine := FMovedLine;
@@ -406,6 +410,7 @@ begin
   FMovedFile := AFileName;
   FMovedLine := ALine;
   FMovedStop := FDebug.Session.StopCount;
+  FMovedThread := mThread.GetOSThreadID;
   FMessage.Say(TAtlasNextStatementStrings.Fmt(TAtlasNextStatementTextId.Moved, [ALine + 1, mText]));
 end;
 

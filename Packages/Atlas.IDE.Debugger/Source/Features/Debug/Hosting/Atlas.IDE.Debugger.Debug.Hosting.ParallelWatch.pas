@@ -376,6 +376,10 @@ begin
     end;
     FDebug.Session.EndInternal;
   end;
+  if FStep <> TStep.Evaluate then
+  begin
+    Exit;
+  end;
   if FNext >= mTotal then
   begin
     FStep := TStep.Idle;
@@ -392,6 +396,7 @@ var
   mExpressions: TArray<string>;
   mRow, mColumn: Integer;
   mThread: IOTAThread;
+  mRows: TAtlasParallelRows;
   mText: string;
   mOk: Boolean;
 begin
@@ -409,9 +414,16 @@ begin
   end;
   mThread := ThreadOf(AProcess, FRows[mRow].ThreadId);
   mText := '';
+  mRows := FRows;
   mOk := (mThread <> nil) and TAtlasIdeDebugEvaluator.EvaluateIn(mThread, mExpressions[mColumn],
     TAtlasIdeEvaluatePlace.Create(FRows[mRow].FileName, FRows[mRow].Line), TAtlasVisualizerEvaluation.Properties,
     cValueTimeoutMs, mText);
+  // Das Warten auf den Debugger verarbeitet Nachrichten: Dabei kann das Programm weiterlaufen (ShowRunning) oder die
+  // Tabelle neu beginnen. Dann gehört die Antwort nirgends mehr hin.
+  if (FStep <> TStep.Evaluate) or (Pointer(FRows) <> Pointer(mRows)) then
+  begin
+    Exit(False);
+  end;
   FRows[mRow].Cells[mColumn] := TAtlasParallelCell.Create(mOk, mText);
 end;
 

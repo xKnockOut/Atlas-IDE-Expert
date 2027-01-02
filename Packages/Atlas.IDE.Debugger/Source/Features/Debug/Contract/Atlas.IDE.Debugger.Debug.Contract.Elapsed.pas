@@ -9,9 +9,11 @@ interface
 
 type
   /// <summary>Eine Messung: Laufzeit in Mikrosekunden vom Halt in FromFile/FromLine bis zum Halt in
-  /// ToFile/ToLine (Zeilen ab 0); FromFile '' = seit dem Start des Programms.</summary>
+  /// ToFile/ToLine (Zeilen ab 0); ein Halt ohne Quelltext hat keine Datei ('').</summary>
   TAtlasElapsedEntry = record
     Micros: Int64;
+    /// <summary>Gemessen ab einem Halt; False = seit dem Start des Programms (FromFile '').</summary>
+    FromStop: Boolean;
     FromFile: string;
     FromLine: Integer;
     ToFile: string;
@@ -43,8 +45,8 @@ type
     /// <summary>Neue Messungen (TAtlasElapsed).</summary>
     function NewElapsed: IAtlasElapsed;
     /// <summary>Zeile im Verlauf: „+124 ms  Unit1.pas 117 → 123“, über Dateien „Unit1.pas 117 → Unit2.pas 40“,
-    /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1).</summary>
-    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
+    /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1); ANoSource steht für einen Halt ohne Quelltext.</summary>
+    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry; const ANoSource: string): string;
   end;
 
 implementation

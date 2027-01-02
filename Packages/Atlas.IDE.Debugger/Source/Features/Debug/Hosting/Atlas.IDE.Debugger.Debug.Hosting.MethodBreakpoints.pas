@@ -79,8 +79,9 @@ type
     /// <summary>Server fragen; False ohne Server oder bei Fehler (AError).</summary>
     function Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal; out AAnswer: TAtlasMethodAnswer;
       out AError: string): Boolean;
-    /// <summary>Haltepunkte für AHits in der Gruppe anlegen; Zahl der neuen.</summary>
-    function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): Integer;
+    /// <summary>Haltepunkte für AHits in der Gruppe anlegen; Ergebnis sind die Treffer, die einen neuen
+    /// bekamen.</summary>
+    function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): TAtlasMethodHits;
     /// <summary>Quelltext-Haltepunkte der Gruppe APattern.</summary>
     function GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>;
     /// <summary>Ergänzt in den mitwachsenden Gruppen von AProject Haltepunkte auf neue Methoden.</summary>
@@ -261,12 +262,12 @@ begin
 end;
 
 function TAtlasIdeMethodBreakpoints.Place(const AGroup: TAtlasMethodGroup;
-  const AHits: TAtlasMethodHits): Integer;
+  const AHits: TAtlasMethodHits): TAtlasMethodHits;
 var
   mHit: TAtlasMethodHit;
   mBreakpoint: IOTABreakpoint;
 begin
-  Result := 0;
+  Result := nil;
   for mHit in AHits do
   begin
     if not mHit.HasSource then
@@ -298,7 +299,7 @@ begin
         TAtlasGuard.Log('Debugger: Haltepunktbedingung fehlt: ' + TAtlasGuard.ErrorText(E)); // german-ok Protokoll
       end;
     end;
-    Inc(Result);
+    Result := Result + [mHit];
   end;
 end;
 
@@ -434,7 +435,7 @@ var
   mGroup: TAtlasMethodGroup;
   mAnswer: TAtlasMethodAnswer;
   mError: string;
-  mNew: TAtlasMethodHits;
+  mNew, mPlaced: TAtlasMethodHits;
   mChanged: Boolean;
   mIndex: Integer;
 begin
@@ -457,13 +458,16 @@ begin
     begin
       Continue;
     end;
-    Place(mGroup, mNew);
+    mPlaced := Place(mGroup, mNew);
     FDebug.BreakpointLogic.MethodBreakpoints.Learn(mGroup, mNew);
     FStore.Put(AProject, mGroup);
     mChanged := True;
-    FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsGrown, [Length(mNew),
-      mGroup.Pattern,
-      FDebug.BreakpointLogic.MethodBreakpoints.HitNames(mNew)]));
+    // Steht an jeder neuen Methode schon ein Haltepunkt des Benutzers, kam keiner dazu.
+    if mPlaced <> nil then
+    begin
+      FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsGrown,
+        [Length(mPlaced), mGroup.Pattern, FDebug.BreakpointLogic.MethodBreakpoints.HitNames(mPlaced)]));
+    end;
   end;
   if mChanged then
   begin
@@ -567,8 +571,8 @@ begin
   begin
     FDebug.BreakpointLogic.MethodBreakpoints.MergeKnown(mGroup, mKnown.Known);
   end;
-  FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsCreated, [Place(mGroup,
-    mSelected),
+  FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsCreated,
+    [Length(Place(mGroup, mSelected)),
     FDebug.BreakpointLogic.MethodBreakpoints.GroupName(mGroup.Pattern)]));
   FLastGroup := mGroup;
   FLastGroup.Known := nil;
