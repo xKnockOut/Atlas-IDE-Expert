@@ -148,8 +148,8 @@ type
     procedure AddMember(ANode: TSyntaxNode; ATarget: TJSONArray; AKind: Integer; AInType: Boolean);
     /// <summary>Routine ANode samt lokalen Routinen, Typen und Konstanten.</summary>
     procedure AddRoutine(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
-    /// <summary>Variablen des Abschnitts ANode; in einem Typ merkt FClassVars, ob er mit class var beginnt.</summary>
-    procedure AddVarSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
+    /// <summary>Abschnitt type, const oder var; in einem Typ merkt FClassVars, ob er mit class var beginnt.</summary>
+    procedure AddSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure AddDeclarations(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure AddDeclaration(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
     procedure MoveChildren(ASource: TJSONArray; ATarget: TJSONObject);
@@ -720,12 +720,12 @@ begin
   end;
 end;
 
-procedure TSymbolBuilder.AddVarSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
+procedure TSymbolBuilder.AddSection(ANode: TSyntaxNode; ATarget: TJSONArray; AInType: Boolean);
 var
   mOuter: Boolean;
 begin
   mOuter := FClassVars;
-  FClassVars := AInType and IsClassMember(ANode);
+  FClassVars := AInType and (ANode.Kind = TSyntaxKind.VarSection) and IsClassMember(ANode);
   AddDeclarations(ANode, ATarget, AInType);
   FClassVars := mOuter;
 end;
@@ -740,10 +740,8 @@ begin
       begin
         FVisibility := ANode.Name;
       end;
-    TSyntaxKind.TypeSection, TSyntaxKind.ConstSection:
-      AddDeclarations(ANode, ATarget, AInType);
-    TSyntaxKind.VarSection:
-      AddVarSection(ANode, ATarget, AInType);
+    TSyntaxKind.TypeSection, TSyntaxKind.ConstSection, TSyntaxKind.VarSection:
+      AddSection(ANode, ATarget, AInType);
     TSyntaxKind.VariantPart:
       AddVariantPart(ANode, ATarget, AInType);
     TSyntaxKind.TypeDecl:
