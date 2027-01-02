@@ -652,6 +652,8 @@ Atlas.Plugin.Undo.Names.Tests
 Atlas.Plugin.Undo.Journal.Tests
 # Atlas.Plugin.Updates
 Atlas.Plugin.Updates.Install.Tests
+Atlas.Plugin.Updates.Internals.Attempts.Tests
+Atlas.Plugin.Updates.NetFailure.Tests
 # Atlas.ToolsApi.Windows
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests

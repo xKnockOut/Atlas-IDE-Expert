@@ -927,6 +927,8 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Undo\Atlas.ToolsApi.Undo.Changes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Check.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Updates\Internals\Atlas.Plugin.Updates.Internals.Attempts.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.NetFailure.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Providers.HttpSource.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Install.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Updates\Internals\Atlas.Vcl.Updates.Internals.Consent.pas"/>

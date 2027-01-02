@@ -28,7 +28,9 @@ type
     UpdatesErrorCancelled, UpdatesErrorElevation, UpdatesErrorSelection, UpdatesErrorUnexpected, UpdatesErrorStart,
     UpdatesCheckFailedMessage, UpdatesConsentTitle, UpdatesConsentText, UpdatesConsentYes, UpdatesConsentNo,
     UpdatesAvailable, UpdatesErrorSourceConfirm, UpdatesErrorHost, UpdatesStageConfirmSource, UpdatesSourceMessage,
-    UpdatesSourceTitle, UpdatesSourceText, UpdatesSourceBuild, UpdatesSourceUnbound, UpdatesWarningManifestUnsigned);
+    UpdatesSourceTitle, UpdatesSourceText, UpdatesSourceBuild, UpdatesSourceUnbound, UpdatesWarningManifestUnsigned,
+    UpdatesNetTimeout, UpdatesNetNoHost, UpdatesNetNoConnection, UpdatesNetAborted, UpdatesNetSecure,
+    UpdatesNetOther);
 
   TAtlasUpdatesStrings = class
   public
@@ -116,7 +118,7 @@ const
      'Modulauswahl ungültig',
      'unerwarteter Fehler',
      'AtlasUpdate.exe nicht gestartet',
-     'Atlas-Update-Prüfung fehlgeschlagen (%s). Ob es eine neuere Version gibt, ist unbekannt; Atlas versucht ' +
+     'Atlas-Update-Prüfung fehlgeschlagen: %s. Ob es eine neuere Version gibt, ist unbekannt; Atlas versucht ' +
      'es beim nächsten Start der IDE wieder, frühestens in einer Stunde. Releases: %s',
      'Atlas: Updates',
      'Soll Atlas alle zwölf Stunden nachsehen, ob eine neue Version vorliegt? Übertragen werden nur die Atlas-Version und die IDE-Version, keine Projektdaten. Atlas lädt nichts herunter und installiert nichts; ändern lässt sich das unter Tools › Optionen › Atlas.',
@@ -136,7 +138,13 @@ const
      'Aus dem Quelltext bauen',
      'Aus dem Quelltext gebaut: nicht an den Herausgeber gebunden.',
      'Hinweis: Die Versionsdatei dieses Releases ist nicht signiert. Nur Prüfsummen sichern das Update; es ist ' +
-     'nicht an den Herausgeber gebunden.'),
+     'nicht an den Herausgeber gebunden.',
+     'Zeitüberschreitung (%d)',
+     'Server nicht gefunden (%d)',
+     'keine Verbindung zum Server (%d)',
+     'Verbindung abgebrochen (%d)',
+     'sichere Verbindung fehlgeschlagen (%d)',
+     'Netzwerkfehler (%d)'),
     ( 'Install updates:',
      'offer',
      'prepare without asking',
@@ -204,7 +212,7 @@ const
      'module selection invalid',
      'unexpected error',
      'AtlasUpdate.exe not started',
-     'Atlas update check failed (%s). Whether a newer version exists is unknown; Atlas tries again at the ' +
+     'Atlas update check failed: %s. Whether a newer version exists is unknown; Atlas tries again at the ' +
      'next IDE start, after one hour at the earliest. Releases: %s',
      'Atlas: updates',
      'Should Atlas check every twelve hours whether a new version is available? Only the Atlas version and the IDE version are sent, no project data. Atlas downloads and installs nothing; change this under Tools › Options › Atlas.',
@@ -224,7 +232,13 @@ const
      'Build from source',
      'Built from source: not bound to the publisher.',
      'Note: the version file of this release is not signed. Only checksums protect the update; it is not bound ' +
-     'to the publisher.'));
+     'to the publisher.',
+     'timed out (%d)',
+     'server not found (%d)',
+     'cannot connect to the server (%d)',
+     'connection aborted (%d)',
+     'secure connection failed (%d)',
+     'network error (%d)'));
 
 { TAtlasUpdatesStrings }
 
