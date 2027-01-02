@@ -4,7 +4,8 @@
 /// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
 /// IAtlasTestResultsActions (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
 /// Fehlschläge vom Server über die Testunit im Projekt gesucht; nennt der
-/// Bericht die Unit nicht, über die Namen aller Testmethoden),
+/// Bericht die Unit nicht, über die Namen aller Testmethoden; auf deren Lesen
+/// wartet Core.TestNameWait im Takt, #4348),
 /// „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
 /// Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
 /// „Vergleichen“ (#1779) über IAtlasTestValues desselben Moduls, „Im
@@ -17,9 +18,11 @@ interface
 
 uses
   System.SysUtils,
+  Vcl.ExtCtrls,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Adapters.WelcomeLink,
+  Atlas.IDE.Tracker.Core.TestNameWait,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.IDE.Tracker.Issues.Contract.Access,
@@ -51,20 +54,28 @@ type
     FLink: TAtlasTrackerWelcomeLink;
     FServices: TAtlasTestActionsServices;
     FMessage: TAtlasMessageSink;
+    FWait: TAtlasTestNameWait;
+    FTimer: TTimer;
     /// <summary>Projekt AProject öffnen, falls nötig; False mit Meldung, wenn es fehlt.</summary>
     function EnsureOpen(const AProject: string): Boolean;
     /// <summary>Datei und Zeile des Tests namens ATest im Testprojekt der Zeile.</summary>
     function LocateName(const ARow: TAtlasTestRow; const ATest: string; out AFileName: string;
       out ALine: Integer): Boolean;
-    /// <summary>Wie LocateName, auch für einen Namen ohne Unit.</summary>
-    function Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem; out AFileName: string;
-      out ALine: Integer): Boolean;
-    /// <summary>ATests als volle Namen für --run. Das Lesen aller Testunits kostet beim ersten Mal Zeit: nur, wenn ein
-    /// Name so nicht zu finden ist.</summary>
-    function FullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>): TArray<string>;
-    /// <summary>Voller Name des Tests ATest im Testprojekt der Zeile, bei mehreren Units der erste; ATest selbst, wenn
-    /// er dort nicht steht.</summary>
-    function NameInProject(const ARow: TAtlasTestRow; const ATest: string): string;
+    /// <summary>Namen aller Testmethoden vom Modul Tests, ohne zu warten; ohne das Modul leer.</summary>
+    function ReadNames(out ANames: TArray<string>): Boolean;
+    /// <summary>Takt des Wartens auf die Namen.</summary>
+    procedure TimerTick(ASender: TObject);
+    /// <summary>Ruft AThen mit ATests als vollen Namen (für --run). Die Namen aller Testmethoden braucht es nur, wenn
+    /// einer von ATests so nicht zu finden ist; werden sie noch gelesen, folgt AThen später.</summary>
+    procedure WithFullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>; const AThen: TAtlasTestNamesThen);
+    /// <summary>Erster Name aus ANames, der im Testprojekt der Zeile steht; sonst ATest.</summary>
+    function NameInProject(const ARow: TAtlasTestRow; const ATest: string; const ANames: TArray<string>): string;
+    /// <summary>Öffnet den Test ATest im Testprojekt der Zeile; Meldung, wenn es ihn dort nicht gibt.</summary>
+    procedure OpenByName(const ARow: TAtlasTestRow; const ATest: string);
+    /// <summary>Führt die Tests ATests (volle Namen) über das Modul Tests aus; Meldung ohne das Modul.</summary>
+    procedure RunTests(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+    /// <summary>Startet den Test ATest (voller Name) im Debugger.</summary>
+    procedure DebugTest(const ARow: TAtlasTestRow; const ATest: string);
     /// <summary>Testprojekt der Zeile; ohne eigenes das Projekt.</summary>
     class function TestProjectOf(const ARow: TAtlasTestRow): string; static;
     /// <summary>Ist die Datei AFileName in der IDE geöffnet?</summary>
@@ -74,8 +85,10 @@ type
     /// </summary>
     constructor Create(ALink: TAtlasTrackerWelcomeLink; const AServices: TAtlasTestActionsServices;
       const AMessage: TProc<string>);
-    /// <summary>Beim Stoppen: die Verbindung zur Willkommensseite loslassen; „Projekt öffnen“ ist danach
-    /// wirkungslos.</summary>
+    /// <summary>Gibt Zeitgeber und wartende Aktionen frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Beim Stoppen: wartende Aktionen verwerfen und die Verbindung zur Willkommensseite loslassen; „Projekt
+    /// öffnen“ ist danach wirkungslos.</summary>
     procedure Detach;
     /// <inheritdoc/>
     procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
@@ -114,6 +127,11 @@ uses
 const
   cHttps = 'https://';
   cHttp = 'http://';
+  /// <summary>Takt des Wartens auf die Testnamen in Millisekunden, wie IAtlasTestCatalog.TryAllMethods ihn nennt.
+  /// </summary>
+  cWaitInterval = 100;
+  /// <summary>Nach so vielen Takten (30 s) geht es mit den kurzen Namen weiter.</summary>
+  cWaitTicks = 300;
 
 { TAtlasTestResultsActions }
 
@@ -124,6 +142,18 @@ begin
   FLink := ALink;
   FServices := AServices;
   FMessage := TAtlasMessageSink.Create(AMessage);
+  FWait := TAtlasTestNameWait.Create(ReadNames, cWaitTicks);
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cWaitInterval;
+  FTimer.OnTimer := TimerTick;
+end;
+
+destructor TAtlasTestResultsActions.Destroy;
+begin
+  FTimer.Free;
+  FWait.Free;
+  inherited Destroy;
 end;
 
 function TAtlasTestResultsActions.EnsureOpen(const AProject: string): Boolean;
@@ -170,38 +200,70 @@ begin
   end;
 end;
 
-function TAtlasTestResultsActions.FullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>): TArray<string>;
+function TAtlasTestResultsActions.ReadNames(out ANames: TArray<string>): Boolean;
+var
+  mCatalog: IAtlasTestCatalog;
+begin
+  ANames := nil;
+  // Jedes Mal neu gefragt: Das Modul kann inzwischen fehlen (Regel 3).
+  Result := not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestCatalog, mCatalog) or
+    mCatalog.TryAllMethods(ANames);
+end;
+
+procedure TAtlasTestResultsActions.TimerTick(ASender: TObject);
+begin
+  TAtlasGuard.RunIde(
+    procedure
+    begin
+      // Zuerst aus: Eine Aktion darf den Zeitgeber selbst wieder einschalten.
+      FTimer.Enabled := False;
+      if not FWait.Tick then
+      begin
+        FTimer.Enabled := True;
+      end;
+    end);
+end;
+
+procedure TAtlasTestResultsActions.WithFullNames(const ARow: TAtlasTestRow; const ATests: TArray<string>;
+  const AThen: TAtlasTestNamesThen);
 var
   mTest, mFileName: string;
   mLine: Integer;
   mMissing: Boolean;
-  mCatalog: IAtlasTestCatalog;
+  mTests: TArray<string>;
+  mThen: TAtlasTestNamesThen;
 begin
-  Result := ATests;
   mMissing := False;
   for mTest in ATests do
   begin
     mMissing := mMissing or not LocateName(ARow, mTest, mFileName, mLine);
   end;
-  if mMissing and TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestCatalog, mCatalog) then
+  if not mMissing then
   begin
-    Result := FServices.FullNames(ATests, mCatalog.AllMethods);
+    AThen(ATests);
+    Exit;
+  end;
+  mTests := ATests;
+  mThen := AThen;
+  if not FWait.Run(
+    procedure(const AMethods: TArray<string>)
+    begin
+      mThen(FServices.FullNames(mTests, AMethods));
+    end) then
+  begin
+    FMessage.Say(TAtlasTrackerCoreTexts.Fmt(TAtlasTrackerCoreTextId.ReadingTests, [string.Join(', ', ATests)]));
+    FTimer.Enabled := True;
   end;
 end;
 
-function TAtlasTestResultsActions.Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem;
-  out AFileName: string; out ALine: Integer): Boolean;
-begin
-  Result := LocateName(ARow, NameInProject(ARow, AItem.Test), AFileName, ALine);
-end;
-
-function TAtlasTestResultsActions.NameInProject(const ARow: TAtlasTestRow; const ATest: string): string;
+function TAtlasTestResultsActions.NameInProject(const ARow: TAtlasTestRow; const ATest: string;
+  const ANames: TArray<string>): string;
 var
   mName, mFileName: string;
   mLine: Integer;
 begin
   Result := ATest;
-  for mName in FullNames(ARow, [ATest]) do
+  for mName in ANames do
   begin
     if LocateName(ARow, mName, mFileName, mLine) then
     begin
@@ -228,79 +290,118 @@ end;
 
 procedure TAtlasTestResultsActions.Detach;
 begin
+  FTimer.Enabled := False;
+  FWait.Cancel;
   FLink := nil;
 end;
 
-procedure TAtlasTestResultsActions.OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+procedure TAtlasTestResultsActions.OpenByName(const ARow: TAtlasTestRow; const ATest: string);
 var
   mFileName: string;
   mLine: Integer;
 begin
-  mFileName := AItem.FileName;
-  mLine := AItem.Line;
-  if (mFileName = '') or not FileExists(mFileName) then
+  if LocateName(ARow, ATest, mFileName, mLine) then
   begin
-    if not EnsureOpen(ARow.Project) then
-    begin
-      Exit;
-    end;
-    if not Locate(ARow, AItem, mFileName, mLine) then
-    begin
-      FMessage.Say(TAtlasTrackerCoreTexts.Fmt(TAtlasTrackerCoreTextId.TestNotFound, [AItem.Test]));
-      Exit;
-    end;
+    // Die Zusammenfassung zählt ab 1, der Editor ab 0.
+    TAtlasIdeResults.Open(mFileName, mLine - 1, 0);
   end
-  else if not EnsureOpen(ARow.Project) then
+  else
+  begin
+    FMessage.Say(TAtlasTrackerCoreTexts.Fmt(TAtlasTrackerCoreTextId.TestNotFound, [ATest]));
+  end;
+end;
+
+procedure TAtlasTestResultsActions.OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+var
+  mRow: TAtlasTestRow;
+  mTest: string;
+begin
+  if not EnsureOpen(ARow.Project) then
   begin
     Exit;
   end;
-  // Die Zusammenfassung zählt ab 1, der Editor ab 0.
-  TAtlasIdeResults.Open(mFileName, mLine - 1, 0);
+  if (AItem.FileName <> '') and FileExists(AItem.FileName) then
+  begin
+    TAtlasIdeResults.Open(AItem.FileName, AItem.Line - 1, 0);
+    Exit;
+  end;
+  mRow := ARow;
+  mTest := AItem.Test;
+  WithFullNames(ARow, [mTest],
+    procedure(const ANames: TArray<string>)
+    begin
+      OpenByName(mRow, NameInProject(mRow, mTest, ANames));
+    end);
 end;
 
-procedure TAtlasTestResultsActions.RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+procedure TAtlasTestResultsActions.RunTests(const ARow: TAtlasTestRow; const ATests: TArray<string>);
 var
   mItem: IInterface;
   mRunner: IAtlasTestRunner;
 begin
-  if (Length(ATests) = 0) or not EnsureOpen(ARow.Project) then
-  begin
-    Exit;
-  end;
   // Genau diese Tests (--run), im Testprojekt des letzten Laufs; über das Modul Tests.
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestRunner) do
   begin
     if Supports(mItem, IAtlasTestRunner, mRunner) then
     begin
-      mRunner.RunTests(TestProjectOf(ARow), FullNames(ARow, ATests));
+      mRunner.RunTests(TestProjectOf(ARow), ATests);
       Exit;
     end;
   end;
   FMessage.Say(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
 end;
 
-procedure TAtlasTestResultsActions.Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+procedure TAtlasTestResultsActions.RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
 var
-  mItem: IInterface;
-  mTests: IAtlasTestsSource;
-  mName, mReason: string;
+  mRow: TAtlasTestRow;
 begin
-  if not EnsureOpen(ARow.Project) then
+  if (Length(ATests) = 0) or not EnsureOpen(ARow.Project) then
   begin
     Exit;
   end;
-  mName := NameInProject(ARow, AItem.Test);
+  mRow := ARow;
+  WithFullNames(ARow, ATests,
+    procedure(const ANames: TArray<string>)
+    begin
+      RunTests(mRow, ANames);
+    end);
+end;
+
+procedure TAtlasTestResultsActions.DebugTest(const ARow: TAtlasTestRow; const ATest: string);
+var
+  mItem: IInterface;
+  mTests: IAtlasTestsSource;
+  mReason: string;
+begin
   for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestsSource) do
   begin
     if Supports(mItem, IAtlasTestsSource, mTests) then
     begin
-      if not mTests.DebugByName(TestProjectOf(ARow), mName, mReason) and (mReason <> '') then
+      if not mTests.DebugByName(TestProjectOf(ARow), ATest, mReason) and (mReason <> '') then
       begin
         FMessage.Say(mReason);
       end;
       Exit;
     end;
   end;
+end;
+
+procedure TAtlasTestResultsActions.Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+var
+  mRow: TAtlasTestRow;
+  mTest: string;
+begin
+  if not EnsureOpen(ARow.Project) then
+  begin
+    Exit;
+  end;
+  mRow := ARow;
+  mTest := AItem.Test;
+  WithFullNames(ARow, [mTest],
+    procedure(const ANames: TArray<string>)
+    begin
+      DebugTest(mRow, NameInProject(mRow, mTest, ANames));
+    end);
 end;
 
 procedure TAtlasTestResultsActions.OpenProject(const ARow: TAtlasTestRow);

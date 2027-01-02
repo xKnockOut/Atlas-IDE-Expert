@@ -1,7 +1,8 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln zur Lebensdauer von Threads und Tasks.</summary>
 /// <remarks>
 /// Texte und Bausteine der Regeln in den Units Rules.Internals.Builtin.Concurrency.Threads.* (#3096), angemeldet in
-/// Rules.Internals.Builtin.Concurrency; DeclaresLocalVariable nutzt auch field-lock-inconsistent.
+/// Rules.Internals.Builtin.Concurrency; DeclaresLocalVariable und DeclaresParameter nutzt auch
+/// field-lock-inconsistent.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Threads.Shared;
 
@@ -74,6 +75,10 @@ function IsAssignmentTo(AStatement: TSyntaxNode; const AName: string): Boolean;
 
 /// <summary>Deklariert die Routine AName als lokale Variable (var-Abschnitt oder Inline-Variable)?</summary>
 function DeclaresLocalVariable(ARoutine: TSyntaxNode; const AName: string): Boolean;
+
+/// <summary>Hat die Routine ARoutine selbst einen Parameter AName? Parameter anonymer Methoden darin zählen nicht.
+/// </summary>
+function DeclaresParameter(ARoutine: TSyntaxNode; const AName: string): Boolean;
 
 /// <summary>Ist ANode ein Aufruf X.AMethod(…)?</summary>
 function IsMemberCall(ANode: TSyntaxNode; const AMethod: string): Boolean;
@@ -176,6 +181,29 @@ begin
     end;
   finally
     mPending.Free;
+  end;
+end;
+
+function DeclaresParameter(ARoutine: TSyntaxNode; const AName: string): Boolean;
+var
+  mHeader, mParameters: TSyntaxNode;
+  mIndex: Integer;
+begin
+  Result := False;
+  mParameters := nil;
+  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
+  if mHeader <> nil then
+  begin
+    mParameters := mHeader.FindChild(TSyntaxKind.Parameters);
+  end;
+  if mParameters = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mParameters.ChildCount - 1 do
+  begin
+    Result := Result or ((mParameters[mIndex].Kind = TSyntaxKind.Parameter) and
+      DeclaresName(mParameters[mIndex], AName));
   end;
 end;
 

@@ -402,6 +402,11 @@ begin
   begin
     FChosen := FView.Files[Item.Index].FileName;
     FCurrent := FChosen;
+    if Assigned(FHandlers.Select) then
+    begin
+      // Wer hier eine Datei wählt, will diesen Stand behalten, auch wenn ein neuer dazukommt (#4346).
+      FHandlers.Select(FView.Selected);
+    end;
     TAtlasControls.Call(FHandlers.FileChosen);
   end;
 end;

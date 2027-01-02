@@ -50,6 +50,10 @@ type
     /// <summary>Solange ein Blick aussteht, beginnt kein zweiter, und er nimmt die neuesten Namen.</summary>
     [Test]
     procedure OnlyOneLookIsPending;
+    /// <summary>Ein Speichern, das der Verlauf nicht festhalten konnte, kommt wieder, auch wenn die Datei inzwischen
+    /// geschlossen ist; nach jedem Fehler später (#4346).</summary>
+    [Test]
+    procedure FailedRecordingComesAgain;
     /// <summary>Der Stempel ändert sich auch, wenn nur das Formular geschrieben ist.</summary>
     [Test]
     procedure DiskStampCoversTheForm;
@@ -180,6 +184,23 @@ begin
   mFound := FWatch.Look(False);
   Assert.AreEqual('B.pas', string.Join(',', mFound.Opened));
   Assert.IsTrue(FWatch.TryBegin(nil));
+end;
+
+procedure TAtlasLocalHistoryWatchTests.FailedRecordingComesAgain;
+begin
+  FStamps.Add('A.pas', '1');
+  Look('A.pas');
+  FStamps['A.pas'] := '2';
+  Assert.AreEqual('*A.pas', Look('') + Look(''));
+  FWatch.Recorded(['A.pas'], False);
+  Assert.AreEqual('*A.pas', Look(''), 'gleich wieder');
+  FWatch.Recorded(['A.pas'], False);
+  Assert.AreEqual('', Look(''), 'erst beim übernächsten');
+  Assert.AreEqual('*A.pas', Look(''));
+  FWatch.Recorded(['A.pas'], False);
+  Assert.AreEqual('*A.pas', Look('', True), 'der letzte Blick wartet nicht');
+  FWatch.Recorded(['A.pas'], True);
+  Assert.AreEqual('', Look('') + Look('') + Look('') + Look(''), 'festgehalten');
 end;
 
 procedure TAtlasLocalHistoryWatchTests.DiskStampCoversTheForm;

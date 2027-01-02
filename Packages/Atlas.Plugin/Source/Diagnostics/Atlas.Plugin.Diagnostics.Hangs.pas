@@ -137,6 +137,9 @@ type
     Feature: TAtlasFeature;
     /// <summary>So lange lief sie während des Hängers selbst (TAtlasHangShare); nur mit HasFeature.</summary>
     FeatureMs: Int64;
+    /// <summary>Lief sie dabei überwiegend in einem Befehl des Benutzers (TAtlasCommandScope)? Nur mit HasFeature.
+    /// </summary>
+    Command: Boolean;
     /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), nie sein Titel.</summary>
     Window: string;
     Frames: TArray<string>;

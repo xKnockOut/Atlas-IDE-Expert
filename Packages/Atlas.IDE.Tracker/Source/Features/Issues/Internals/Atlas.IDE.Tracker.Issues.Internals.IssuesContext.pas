@@ -111,6 +111,8 @@ type
     // Bei „Alle Tracker-Projekte“ (#1928) und „Alle zusammen“ (#2645): Projekt der zuletzt bedienten Zeile.
     FFocus: string;
     FOrder: TAtlasMergeOrder;
+    /// <summary>Sortierung vor Votes.</summary>
+    FOrderBefore: TAtlasMergeOrder;
     FFilter: TAtlasMergeFilter;
     /// <summary>Abfragen, ihre Wahl und der zusätzliche Filter (#2438, #2439).</summary>
     FChoice: TAtlasQueryChoice;
@@ -189,6 +191,8 @@ type
     /// <summary>Sortierung von „Alle zusammen“, „Stimmen“ auch bei einem Projekt und je Gruppe (#2457); Vorgabe zuletzt
     /// geändert.</summary>
     property Order: TAtlasMergeOrder read FOrder;
+    /// <summary>Sortierung, die vor „Stimmen“ galt (#4334).</summary>
+    property OrderBefore: TAtlasMergeOrder read FOrderBefore;
     /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
     property Filter: TAtlasMergeFilter read FFilter;
     /// <summary>Abfragen, ihre Wahl und die gespeicherten Suchen.</summary>
@@ -277,7 +281,7 @@ implementation
 uses
   Winapi.Windows,
   System.DateUtils,
-  System.IOUtils,
+  Atlas.Text.AppData,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json,
@@ -294,7 +298,6 @@ uses
 const
   cAppFolder = 'Atlas';
   cIssuesFolder = 'issues';
-  cLocalAppData = 'LOCALAPPDATA';
   /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
   cTargetCacheMs = 5000;
 
@@ -378,7 +381,7 @@ end;
 
 class function TAtlasIdeIssuesTargets.IssuesFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable(cLocalAppData), cAppFolder), cIssuesFolder);
+  Result := IncludeTrailingPathDelimiter(TAppData.Local) + cAppFolder + PathDelim + cIssuesFolder;
 end;
 
 class function TAtlasIdeIssuesTargets.Active: Boolean;
@@ -451,6 +454,7 @@ begin
   inherited Create;
   FOwner := AOwner;
   FOrder := TAtlasMergeOrder.Updated;
+  FOrderBefore := TAtlasMergeOrder.Updated;
   FFilter := TAtlasMergeFilter.None;
   FFilter.OpenOnly := True;
   mOwner := AOwner;
@@ -587,6 +591,10 @@ end;
 
 procedure TAtlasIdeIssuesSelection.SetTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
 begin
+  if (AOrder = TAtlasMergeOrder.Votes) and (FOrder <> TAtlasMergeOrder.Votes) then
+  begin
+    FOrderBefore := FOrder;
+  end;
   FOrder := AOrder;
   FFilter := AFilter;
   FOwner.Changed;

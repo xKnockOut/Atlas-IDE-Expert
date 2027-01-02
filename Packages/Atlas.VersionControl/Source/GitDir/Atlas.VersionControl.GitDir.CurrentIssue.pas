@@ -56,10 +56,17 @@ type
   end;
 
   TAtlasCurrentIssueComment = record
+  public const
+    /// <summary>VisibleTo eines beschränkten Kommentars, dessen Leser der Tracker nicht nennt.</summary>
+    cLimited = 'restricted group';
+  public
     Author: string;
     /// <summary>UTC; 0 = unbekannt.</summary>
     Created: TDateTime;
     Text: string;
+    /// <summary>Gruppen und Benutzer, die den Kommentar sehen: Sein Text gehört dann nicht in Commits, Pull Requests
+    /// oder öffentliche Kommentare (#4334). '' = alle, die das Issue sehen.</summary>
+    VisibleTo: string;
   end;
 
   /// <summary>Inhalt von atlas-current-issue.json.</summary>
@@ -195,6 +202,7 @@ begin
     mItem.AddPair('author', mComment.Author);
     TJsonBuild.AddText(mItem, 'createdAt', TJsonBuild.IsoTime(mComment.Created));
     mItem.AddPair('text', mComment.Text);
+    TJsonBuild.AddText(mItem, 'visibleTo', mComment.VisibleTo);
     Result.AddElement(mItem);
   end;
 end;
@@ -290,6 +298,7 @@ begin
       mComment.Author := TJSONObject(mValue).GetValue<string>('author', '');
       mComment.Created := TJsonRead.IsoTime(TJSONObject(mValue), 'createdAt', True);
       mComment.Text := TJSONObject(mValue).GetValue<string>('text', '');
+      mComment.VisibleTo := TJSONObject(mValue).GetValue<string>('visibleTo', '');
       Result := Result + [mComment];
     end;
   end;

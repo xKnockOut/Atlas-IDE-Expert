@@ -11,12 +11,14 @@
 /// Als Sperre gelten TMonitor.Enter/Exit(X), X.Enter/Leave bzw. X.Enter/Exit (TCriticalSection, TSpinLock),
 /// X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer,
 /// TLightweightMREW), X.Lock/Unlock und EnterCriticalSection/LeaveCriticalSection(X) sowie weitere Paare aus der
-/// Option "lockPairs" (als X.M und als Routine M(X)); die Sperre heißt nach X. Ein mit TAtlasSharedLock.New
-/// angelegtes Sperrobjekt wird über TMonitor gesperrt und zählt damit ebenso. Der Bereich reicht von der Sperre bis
-/// zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try. Verschachtelte Sperren gelten
-/// nebeneinander: Wer die innere löst, hält die äußere noch, und eine Stelle unter zwei Sperren zählt für beide.
-/// "if not TryEnter(X) then Exit" sperrt ab dort, "if TryEnter(X) then …" den then-Teil (auch TryAcquire,
-/// TMonitor.Enter(X, Timeout) und mit and verknüpft).
+/// Option "lockPairs" (als X.M und als Routine M(X)); die Sperre heißt nach X. Methoden der Klasse ohne Argumente,
+/// deren Rumpf nur X sperrt oder freigibt (Lock ruft FLock.Enter, Unlock ruft FLock.Leave), zählen selbst als Sperre
+/// von X. Sonst ist M ohne Empfänger dasselbe wie Self.M. Ein mit TAtlasSharedLock.New angelegtes Sperrobjekt wird über
+/// TMonitor gesperrt und zählt damit ebenso. Der Bereich reicht von der Sperre bis zur Freigabe in derselben
+/// Anweisungsliste oder im finally eines folgenden try. Verschachtelte Sperren gelten nebeneinander: Wer die innere
+/// löst, hält die äußere noch, und eine Stelle unter zwei Sperren zählt für beide. "if not TryEnter(X) then Exit"
+/// sperrt ab dort, "if TryEnter(X) then …" den then-Teil (auch TryAcquire, TMonitor.Enter(X, Timeout) und mit and
+/// verknüpft).
 ///
 /// Schreibstellen sind Zuweisungen und die eingebauten Routinen, die ihr Argument ändern (Inc, Dec, SetLength, Include,
 /// Exclude, FreeAndNil, Insert, Delete). Eine Unit, die nirgends eine Sperre setzt, prüft die Regel nicht weiter.
@@ -24,18 +26,20 @@
 /// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread),
 /// ebenso wenig ungeschützte Stellen in privaten und geschützten Methoden, die nur sie aufrufen (Create ruft Init). Wer
 /// eine solche Methode sonst erreichen kann, hebt das auf: ein Aufruf aus anderen Methoden, die Methode als Wert
-/// (OnTimer := Init), eine anonyme Methode, eine lokale Routine einer anderen Methode, eine Property oder eine
-/// öffentliche Überladung. Lokale Routinen des Konstruktors gehören zu ihm.
+/// (OnTimer := Init), eine anonyme Methode, eine lokale Routine einer anderen Methode, eine Property, eine öffentliche
+/// Überladung, die Direktive message oder override und ein Interface, das die Methode umsetzt. virtual und dynamic
+/// allein zählen nicht: Von außen ruft eine solche Methode nur, wer auch eine geschützte ohne sie rufen dürfte. Lokale
+/// Routinen des Konstruktors gehören zu ihm.
 /// Eine private oder geschützte (protected) Methode, die in der Klasse aufgerufen wird und deren Aufrufe alle unter
 /// derselben Sperre stehen, gilt als geschützt – auch über weitere solche Methoden (AppendLine unter der Sperre ruft
 /// WriteLocked); die Kette ist durch die Zahl dieser Methoden begrenzt. Selbstaufrufe, Aufrufe aus Konstruktor und
 /// Destruktor und solche aus lokalen Routinen (deren Sperren kennt die Regel nicht) entscheiden dabei nichts, Zyklen
-/// über mehrere Methoden erben nichts. Als Aufruf zählt jede Nennung ohne Empfänger oder über Self, auch im Ausdruck
-/// (X := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche
-/// Methoden und solche, die eine öffentliche Property liest oder schreibt, erben nie: ihre Aufrufer außerhalb der Unit
-/// sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über
-/// andere Empfänger (X.M) und Aufrufe aus abgeleiteten Klassen anderer Units; eine
-/// geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
+/// über mehrere Methoden erben nichts. Als Aufruf zählt jede Nennung ohne Empfänger oder über Self, auch im Ausdruck (X
+/// := M(…)); eine Nennung in einer anonymen Methode zählt als Aufruf ohne Sperre, auch im Konstruktor. Öffentliche
+/// Methoden (auch nur eine Überladung), solche, die eine öffentliche Property liest oder schreibt, Nachrichtenmethoden
+/// und Umsetzungen eines Interfaces erben nie: ihre Aufrufer außerhalb der Unit sieht die Regel nicht. Ebenso wenig
+/// sieht sie Aufrufe über andere Empfänger (X.M) und Aufrufe aus abgeleiteten Klassen anderer Units; eine geschützte
+/// Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
 /// Ein Feld mit dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Zugriffe in anonymen
 /// Methoden und lokalen Routinen werden nicht betrachtet (sie laufen woanders bzw. später).
 /// </remarks>
@@ -65,9 +69,12 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.Ancestry,
   Rules.Internals.Builtin.Concurrency.Syntax,
   Rules.Internals.Builtin.Concurrency.Threads.Shared,
   Atlas.Common.Localization.Texts,
+  Rules.Internals.Derived,
   Rules.Internals.ManagedTypes,
   Rules.Internals.Trees;
 
@@ -110,6 +117,13 @@ const
     'TObjectQueue', 'TObjectStack', 'TThreadList', 'TInterfaceList');
 
 type
+  /// <summary>Methode der Klasse ohne Argumente, deren Rumpf nur die Sperre Lock setzt (Acquires) oder löst.</summary>
+  TLockWrapper = record
+    Method: string;
+    Lock: string;
+    Acquires: Boolean;
+  end;
+
   /// <summary>Methoden und Routinen, die eine Sperre setzen bzw. lösen: eingebaute und aus "lockPairs".</summary>
   TLockMethods = record
     Acquire: TArray<string>;
@@ -118,6 +132,8 @@ type
     ReleaseRoutines: TArray<string>;
     /// <summary>Zeichenflächen der Unit: C.Lock schützt nur das Gerät von C, keine Felder.</summary>
     Canvases: TArray<string>;
+    /// <summary>Eigene Sperrmethoden der geprüften Klasse.</summary>
+    Wrappers: TArray<TLockWrapper>;
   end;
 
   /// <summary>Schreib- oder Lesestelle eines Felds in einer Methode; Statement: Anweisung einer Schreibstelle.
@@ -156,9 +172,9 @@ type
     Exposed: Boolean;
     /// <summary>Funktion ohne Parameter: Ihr Name allein ist im Ausdruck schon der Aufruf.</summary>
     PlainFunction: Boolean;
-    /// <summary>In einer öffentlichen Property genannt: Aufrufer außerhalb der Unit erreichen sie ohne Sperre.
-    /// </summary>
-    PublicAccessor: Boolean;
+    /// <summary>Aufrufer außerhalb der Unit erreichen sie ohne Sperre: öffentliche Überladung, öffentliche Property,
+    /// message oder Umsetzung eines Interfaces.</summary>
+    CalledFromOutside: Boolean;
   end;
 
   /// <summary>Aufrufe der Methoden einer Klasse untereinander und was daraus für ihre privaten und geschützten Methoden
@@ -212,6 +228,9 @@ type
     FReferenceTypes: TDictionary<string, Boolean>;
     /// <summary>Private und geschützte Methoden: nur sie können die Sperre ihrer Aufrufer erben.</summary>
     FHidden: TArray<string>;
+    /// <summary>Namen (klein) der Methoden aus den Interfaces der Klasse und der Ziele ihrer Methodenzuordnungen.
+    /// </summary>
+    FInterfaceMethods: TDictionary<string, Boolean>;
     /// <summary>Alle Methoden der Klasse (Schlüssel in Kleinbuchstaben).</summary>
     FMethods: TDictionary<string, TMethodTraits>;
     /// <summary>Schreibstellen je Feld (Schlüssel in Kleinbuchstaben).</summary>
@@ -223,6 +242,12 @@ type
     /// <summary>Schon gefragte Namen der Routine, die gerade gelesen wird (Kleinbuchstaben): lokale Variable?</summary>
     FLocalNames: TDictionary<string, Boolean>;
     procedure ReadClass(AClass: TSyntaxNode);
+    /// <summary>Füllt FInterfaceMethods aus den Interfaces, die AClass nennt, samt deren Vorfahren; aus der Unit oder
+    /// dem Index.</summary>
+    procedure ReadInterfaceMethods(AClass: TSyntaxNode);
+    /// <summary>Merkt die Methode ARoutine als eigene Sperrmethode, wenn ihr Rumpf nur eine Sperre setzt oder löst.
+    /// </summary>
+    procedure AddLockWrapper(ARoutine: TSyntaxNode);
     /// <summary>Merkt die Methode AHeader der Klassendeklaration; AHidden: privat oder geschützt.</summary>
     procedure AddMethod(AHeader: TSyntaxNode; AHidden: Boolean);
     /// <summary>Merkt Methoden, die die Property AProperty nennt (read, write, stored), als von außen erreichbar.
@@ -237,8 +262,8 @@ type
     /// <summary>Merkt nur die Aufrufe im Konstruktor, Destruktor usw. ARoutine: Seine Schreibstellen zählen nicht.
     /// </summary>
     procedure ScanLifetimeCalls(ARoutine: TSyntaxNode);
-    /// <summary>Verdeckt eine lokale Variable von ARoutine den Namen AName? Geht je Name einmal durch die Routine.
-    /// </summary>
+    /// <summary>Verdeckt eine lokale Variable oder ein Parameter von ARoutine den Namen AName? Geht je Name einmal
+    /// durch die Routine.</summary>
     function IsLocalName(ARoutine: TSyntaxNode; const AName: string): Boolean;
     procedure ScanStatement(ARoutine: TSyntaxNode; const AEntry: TLockedNode);
     /// <summary>Merkt ATarget in der Anweisung AStatement als Schreibstelle, wenn es ein Feld der Klasse ist.</summary>
@@ -353,6 +378,7 @@ var
   mPair: TArray<string>;
 begin
   Result.Canvases := nil;
+  Result.Wrappers := nil;
   Result.Acquire := TArray<string>.Create('Enter', 'Acquire', 'BeginWrite', 'BeginRead', 'Lock');
   Result.Release := TArray<string>.Create('Leave', 'Exit', 'Release', 'EndWrite', 'EndRead', 'Unlock');
   Result.AcquireRoutines := TArray<string>.Create('EnterCriticalSection');
@@ -446,10 +472,62 @@ begin
   Result := mNames;
 end;
 
+/// <summary>Methode M der eigenen Klasse, die die Anweisung AStatement ohne Argumente ruft (M;, M();, Self.M;); ''
+/// sonst.</summary>
+function OwnCall(AStatement: TSyntaxNode): string;
+var
+  mTarget: TSyntaxNode;
+begin
+  Result := '';
+  if (AStatement.Kind <> TSyntaxKind.CallStatement) or (AStatement.ChildCount = 0) then
+  begin
+    Exit;
+  end;
+  mTarget := AStatement[0];
+  if (mTarget.Kind = TSyntaxKind.Call) and (mTarget.ChildCount = 1) then
+  begin
+    mTarget := mTarget[0];
+  end;
+  Result := VariableName(mTarget);
+end;
+
+/// <summary>Sperre, die AStatement über eine eigene Sperrmethode der Klasse setzt (AAcquires) bzw. löst, sonst 'Self'
+/// für eine Methode aus AMethods ohne Empfänger; '' ohne.</summary>
+function OwnLock(AStatement: TSyntaxNode; const ALocks: TLockMethods; AAcquires: Boolean;
+  const AMethods: array of string): string;
+var
+  mMethod: string;
+  mWrapper: TLockWrapper;
+begin
+  Result := '';
+  mMethod := OwnCall(AStatement);
+  // "Exit;" ohne Empfänger verlässt die Routine.
+  if (mMethod = '') or SameText(mMethod, 'Exit') then
+  begin
+    Exit;
+  end;
+  for mWrapper in ALocks.Wrappers do
+  begin
+    if (mWrapper.Acquires = AAcquires) and SameText(mWrapper.Method, mMethod) then
+    begin
+      Exit(mWrapper.Lock);
+    end;
+  end;
+  if MatchText(mMethod, AMethods) then
+  begin
+    Result := 'Self';
+  end;
+end;
+
 function AcquiredLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
 var
   mName: string;
 begin
+  Result := OwnLock(AStatement, ALocks, True, ALocks.Acquire);
+  if Result <> '' then
+  begin
+    Exit;
+  end;
   Result := LockOf(AText, AStatement, ALocks.Acquire, ALocks.AcquireRoutines);
   mName := Copy(Result, LastDelimiter('.', Result) + 1, MaxInt);
   if EndsText('Canvas', mName) or MatchText(mName, ALocks.Canvases) then
@@ -460,7 +538,11 @@ end;
 
 function ReleasedLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
 begin
-  Result := LockOf(AText, AStatement, ALocks.Release, ALocks.ReleaseRoutines);
+  Result := OwnLock(AStatement, ALocks, False, ALocks.Release);
+  if Result = '' then
+  begin
+    Result := LockOf(AText, AStatement, ALocks.Release, ALocks.ReleaseRoutines);
+  end;
 end;
 
 /// <summary>Sperre, die der Ausdruck ANode zu setzen versucht: X.TryEnter, X.TryAcquire, TMonitor.TryEnter(X) oder
@@ -775,6 +857,7 @@ begin
   FTypes := TManagedTypes.Create(AContext.Tree, AContext.Text, nil);
   FReferenceTypes := TDictionary<string, Boolean>.Create;
   FMethods := TDictionary<string, TMethodTraits>.Create;
+  FInterfaceMethods := TDictionary<string, Boolean>.Create;
   FWrites := TObjectDictionary<string, TList<TFieldAccess>>.Create([doOwnsValues]);
   FReads := TObjectDictionary<string, TList<TFieldAccess>>.Create([doOwnsValues]);
   FWriteTargets := TDictionary<TSyntaxNode, Boolean>.Create;
@@ -789,6 +872,7 @@ begin
   FWriteTargets.Free;
   FReads.Free;
   FWrites.Free;
+  FInterfaceMethods.Free;
   FMethods.Free;
   FReferenceTypes.Free;
   FTypes.Free;
@@ -845,15 +929,109 @@ begin
   end;
 end;
 
+/// <summary>Namen aus AMore, die noch nicht in ANames stehen (Groß-/Kleinschreibung egal).</summary>
+function NewNames(ANames: TList<string>; const AMore: TArray<string>): TArray<string>;
+var
+  mName: string;
+begin
+  Result := nil;
+  for mName in AMore do
+  begin
+    if not MatchText(mName, ANames.ToArray) then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
+// Ohne Symbole des Interfaces (fremde Bibliothek ohne Quelltext) bleibt offen, welche Methoden es hat: dann keine.
+procedure TFieldLockScan.ReadInterfaceMethods(AClass: TSyntaxNode);
+var
+  mAncestry: TAncestry;
+  mNames: TList<string>;
+  mType: TSymbolLocation;
+  mMember: TIndexSymbol;
+  mIndex: Integer;
+begin
+  mNames := TList<string>.Create;
+  try
+    for mIndex := 0 to AClass.ChildCount - 1 do
+    begin
+      if AClass[mIndex].Kind = TSyntaxKind.TypeReference then
+      begin
+        mNames.Add(AClass[mIndex].Name);
+      end
+      else if (AClass[mIndex].Kind = TSyntaxKind.RoutineHeader) and (AClass[mIndex].ResolutionTarget <> '') then
+      begin
+        FInterfaceMethods.AddOrSetValue(LowerCase(AClass[mIndex].ResolutionTarget), True);
+      end;
+    end;
+    if mNames.Count = 0 then
+    begin
+      Exit;
+    end;
+    mAncestry := TAncestry.Create(FContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(FContext), FContext));
+    try
+      // mNames wächst um die Vorfahren der Interfaces; jeder Name steht nur einmal darin.
+      mIndex := 0;
+      while mIndex < mNames.Count do
+      begin
+        if mAncestry.FindAnyType(mNames[mIndex], mType) and (mType.Symbol.Kind = TIndexSymbolKind.InterfaceType) then
+        begin
+          for mMember in mAncestry.Members(mType) do
+          begin
+            FInterfaceMethods.AddOrSetValue(LowerCase(mMember.Name), True);
+          end;
+          mNames.AddRange(NewNames(mNames, mType.Symbol.Ancestors));
+        end;
+        Inc(mIndex);
+      end;
+    finally
+      mAncestry.Free;
+    end;
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TFieldLockScan.AddLockWrapper(ARoutine: TSyntaxNode);
+var
+  mHeader, mBody: TSyntaxNode;
+  mWrapper: TLockWrapper;
+begin
+  mHeader := ARoutine.FindChild(TSyntaxKind.RoutineHeader);
+  mBody := ARoutine.FindChild(TSyntaxKind.Block);
+  if (mHeader = nil) or (mHeader.FindChild(TSyntaxKind.Parameters) <> nil) or (mBody = nil) or
+    (mBody.ChildCount <> 1) then
+  begin
+    Exit;
+  end;
+  mWrapper.Method := MethodPart(ARoutine.Name);
+  mWrapper.Lock := LockOf(FContext.Text, mBody[0], FLocks.Acquire, FLocks.AcquireRoutines);
+  mWrapper.Acquires := mWrapper.Lock <> '';
+  if not mWrapper.Acquires then
+  begin
+    mWrapper.Lock := LockOf(FContext.Text, mBody[0], FLocks.Release, FLocks.ReleaseRoutines);
+  end;
+  if mWrapper.Lock <> '' then
+  begin
+    FLocks.Wrappers := FLocks.Wrappers + [mWrapper];
+  end;
+end;
+
 procedure TFieldLockScan.AddMethod(AHeader: TSyntaxNode; AHidden: Boolean);
 var
   mTraits: TMethodTraits;
+  mOutside: Boolean;
 begin
   if not FMethods.TryGetValue(LowerCase(AHeader.Name), mTraits) then
   begin
     mTraits := Default(TMethodTraits);
   end;
-  mTraits.Exposed := mTraits.Exposed or not AHidden;
+  mOutside := not AHidden or FInterfaceMethods.ContainsKey(LowerCase(AHeader.Name)) or
+    TSyntaxNodes.HasDirective(AHeader, ['message']);
+  mTraits.CalledFromOutside := mTraits.CalledFromOutside or mOutside;
+  mTraits.Exposed := mTraits.Exposed or mOutside or TSyntaxNodes.HasDirective(AHeader, ['override']);
   mTraits.PlainFunction := mTraits.PlainFunction or (StartsStr('function', NodeText(FContext.Text, AHeader)) and
     (AHeader.FindChild(TSyntaxKind.Parameters) = nil));
   FMethods.AddOrSetValue(LowerCase(AHeader.Name), mTraits);
@@ -878,7 +1056,7 @@ begin
       FMethods.TryGetValue(LowerCase(mTokens[mIndex].Text), mTraits) then
     begin
       mTraits.Exposed := True;
-      mTraits.PublicAccessor := mTraits.PublicAccessor or not AHidden;
+      mTraits.CalledFromOutside := mTraits.CalledFromOutside or not AHidden;
       FMethods.AddOrSetValue(LowerCase(mTokens[mIndex].Text), mTraits);
     end;
     Inc(mIndex);
@@ -893,6 +1071,7 @@ var
   mMember: TSyntaxNode;
   mHidden: Boolean;
 begin
+  ReadInterfaceMethods(AClass);
   mHidden := False;
   for mIndex := 0 to AClass.ChildCount - 1 do
   begin
@@ -905,7 +1084,10 @@ begin
       TSyntaxKind.PropertyDecl:
         ExposeAccessors(mMember, mHidden);
       TSyntaxKind.RoutineHeader:
-        AddMethod(mMember, mHidden);
+        if not mMember.IsMethodResolution then
+        begin
+          AddMethod(mMember, mHidden);
+        end;
     end;
   end;
 end;
@@ -914,7 +1096,7 @@ function TFieldLockScan.IsLocalName(ARoutine: TSyntaxNode; const AName: string):
 begin
   if not FLocalNames.TryGetValue(LowerCase(AName), Result) then
   begin
-    Result := DeclaresLocalVariable(ARoutine, AName);
+    Result := DeclaresLocalVariable(ARoutine, AName) or DeclaresParameter(ARoutine, AName);
     FLocalNames.Add(LowerCase(AName), Result);
   end;
 end;
@@ -1295,19 +1477,26 @@ var
   mRoutine: TSyntaxNode;
   mField, mMethod: string;
   mCandidates: TArray<string>;
+  mMethods: TArray<TSyntaxNode>;
 begin
-  FClassName := AClassDecl.Name;
+  // Bei einer verschachtelten Klasse mit den äußeren: TOuter.TInner.
+  FClassName := AClassDecl.EnclosingTypeName;
   ReadClass(AClassDecl.FindChild(TSyntaxKind.ClassType));
   if FFields = nil then
   begin
     Exit;
   end;
+  mMethods := nil;
   for mRoutine in ARoutines do
   begin
-    if not SameText(ClassPart(mRoutine.Name), FClassName) or IsClassMethod(FContext.Text, mRoutine) then
+    if SameText(ClassPart(mRoutine.Name), FClassName) and not IsClassMethod(FContext.Text, mRoutine) then
     begin
-      Continue;
+      mMethods := mMethods + [mRoutine];
+      AddLockWrapper(mRoutine);
     end;
+  end;
+  for mRoutine in mMethods do
+  begin
     if IsLifetimeMethod(FContext.Text, mRoutine) then
     begin
       ScanLifetimeCalls(mRoutine);
@@ -1326,11 +1515,11 @@ begin
     end;
   end;
   FCalls.FindLifetimeMethods(mCandidates);
-  // Eine öffentliche Property führt am Aufruf unter der Sperre vorbei.
+  // Ein Aufruf von außen führt am Aufruf unter der Sperre vorbei.
   mCandidates := nil;
   for mMethod in FHidden do
   begin
-    if not FMethods[LowerCase(mMethod)].PublicAccessor then
+    if not FMethods[LowerCase(mMethod)].CalledFromOutside then
     begin
       mCandidates := mCandidates + [mMethod];
     end;

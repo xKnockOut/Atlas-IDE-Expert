@@ -95,6 +95,12 @@ type
     /// <summary>Werte der Felder in AValues zum Beenden beim Tracker lesen.</summary>
     class procedure ReadEndSteps(const ACall: TAtlasTrackerIssueCall; var AValues: TAtlasTrackerEndValues); static;
   public
+    /// <summary>Zustände, unter denen der Benutzer wählt, in AStates: von dort, wohin AOptions sie schreibt. Hat das
+    /// GitHub-Projekt keine Optionen oder fehlt das Recht daran, sind es die Labels; AAsLabel sagt, dass die Wahl dann
+    /// auch als Label geschrieben wird. False, wenn das Lesen scheiterte, auch wenn nur das Projekt gerade nicht
+    /// antwortet.</summary>
+    class function ReadStates(const ACall: TAtlasTrackerIssueCall; const AOptions: TAtlasTrackerSyncOptions;
+      out AStates: TArray<string>; out AAsLabel: Boolean): Boolean; static;
     /// <summary>Schreibzugriff des Anbieters; nil, wenn er nicht schreiben kann.</summary>
     class function WriterOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerWriter; static;
     /// <summary>Regeln des Zustandsfeldes (#2122); nil, wenn der Anbieter keine kennt (GitHub).</summary>
@@ -203,6 +209,9 @@ uses
   Atlas.Text.Lists;
 
 const
+  /// <summary>Fehler, die beim nächsten Lesen vorbei sein können.</summary>
+  cPassingErrors = [TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Server,
+    TAtlasCiFetchError.Cancelled, TAtlasCiFetchError.RateLimited];
   // Protokoll anonym: Anbieter, Art und Ergebnis.
   cLogWritten = 'Tracker nachführen: %s %s geschrieben';
   cLogFailed = 'Tracker nachführen: %s %s nicht geschrieben (%s, %d)';
@@ -336,6 +345,29 @@ begin
   end;
   AValues.TimeRead := AValues.WithTime and (ACall.Time <> nil) and ACall.Time.TimeSettings(ACall.Target,
     ACall.Transport, ACall.Key, TAtlasTrackerWorkflow.cWriteTimeoutMs, AValues.Time).Succeeded;
+end;
+
+class function TAtlasTrackerSyncPlan.ReadStates(const ACall: TAtlasTrackerIssueCall;
+  const AOptions: TAtlasTrackerSyncOptions; out AStates: TArray<string>; out AAsLabel: Boolean): Boolean;
+var
+  mProject: TAtlasTrackerWriteResult;
+begin
+  AStates := nil;
+  AAsLabel := False;
+  if StateInProject(AOptions, ACall.Target) then
+  begin
+    mProject := ACall.Writer.Values(ACall.Target, ACall.Transport, TAtlasTrackerValueKind.ProjectStates,
+      Trim(AOptions.GitHub.Project), TAtlasTrackerWorkflow.cWriteTimeoutMs, AStates);
+    Result := mProject.Succeeded;
+    // Nur gerade nicht erreichbar: keine Labels anbieten, die Wahl landete sonst still am falschen Ort.
+    if (Result and (Length(AStates) > 0)) or (mProject.Error in cPassingErrors) then
+    begin
+      Exit;
+    end;
+    AAsLabel := True;
+  end;
+  Result := ACall.Writer.Values(ACall.Target, ACall.Transport, TAtlasTrackerValueKind.States, ACall.Field,
+    TAtlasTrackerWorkflow.cWriteTimeoutMs, AStates).Succeeded;
 end;
 
 class procedure TAtlasTrackerSyncPlan.ReadEndValues(const ACall: TAtlasTrackerIssueCall;

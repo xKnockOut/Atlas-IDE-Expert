@@ -73,6 +73,8 @@ type
     FWithToken: Boolean;
     /// <summary>Der Tracker antwortet auf die Frage nach dem Issue.</summary>
     FOnline: Boolean;
+    /// <summary>Der Tracker liefert die Kommentare mit; sonst weiß er nicht, ob man abgestimmt hat.</summary>
+    FWithComments: Boolean;
     /// <summary>Gemeldete Zahlen der Stimmen („ATL-12=7“), jede mit „|“ am Ende.</summary>
     FVoteCounts: string;
     /// <summary>Wie oft das Issue gelesen wurde.</summary>
@@ -103,6 +105,9 @@ type
     /// <summary>Gelesen sind Stimme und Reaktion frei, vorher nicht.</summary>
     [Test]
     procedure ReadIssueIsFree;
+    /// <summary>Kennt die Antwort die eigene Stimme nicht, zeigt das Fenster die gemerkte (#4333).</summary>
+    [Test]
+    procedure KnownOwnVoteStaysShown;
     /// <summary>Ein Klick geht an den Tracker, danach liest die Vorschau das Issue neu; „Meine Issues“ erfährt die neue
     /// Zahl.</summary>
     [Test]
@@ -149,6 +154,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.ReactionsView,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Internals.IssueContext,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -447,7 +453,7 @@ begin
   ADetails.Author := 'anna';
   ADetails.Votes.Known := True;
   ADetails.Votes.Count := 6;
-  ADetails.CommentsLoaded := True;
+  ADetails.CommentsLoaded := FWithComments;
   Result := FOnline;
   Inc(FReads);
 end;
@@ -518,6 +524,7 @@ begin
   TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
   FWithToken := True;
   FOnline := True;
+  FWithComments := True;
   FReads := 0;
   FVoteCounts := '';
   FGate := TEvent.Create(nil, True, True, '');
@@ -594,6 +601,23 @@ begin
   ShowLoaded;
   Assert.AreEqual('', FReactionsView.Rules.ReactLock);
   Assert.AreEqual(6, FView.State.Details.Votes.Count);
+end;
+
+procedure TAtlasIssuePreviewReactionsTests.KnownOwnVoteStaysShown;
+var
+  mCached: TAtlasTrackerDetails;
+begin
+  mCached := TAtlasTrackerDetails.Empty;
+  mCached.Key := 'ATL-12';
+  mCached.Votes.Known := True;
+  mCached.Votes.Count := 5;
+  mCached.Votes.Own := True;
+  mCached.Fetched := TAtlasIdeIssueContext.NowUtc;
+  FPreview.Parts.Context.Cache.Put(YouTrackTarget, mCached);
+  FWithComments := False;
+  ShowLoaded;
+  Assert.AreEqual(6, FView.State.Details.Votes.Count, 'frische Zahl');
+  Assert.IsTrue(FView.State.Details.Votes.Own, 'gemerkte Stimme');
 end;
 
 procedure TAtlasIssuePreviewReactionsTests.ClickWritesAndReadsAgain;

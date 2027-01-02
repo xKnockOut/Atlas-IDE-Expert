@@ -241,6 +241,8 @@ type
     procedure Release;
     function Show: IAtlasIssueView;
     function Existing: IAtlasIssueView;
+    /// <inheritdoc/>
+    function IsOpen: Boolean;
   end;
 
 { TSilentVersions }
@@ -302,6 +304,11 @@ end;
 function TSilentIssueWindow.Existing: IAtlasIssueView;
 begin
   Result := nil;
+end;
+
+function TSilentIssueWindow.IsOpen: Boolean;
+begin
+  Result := False;
 end;
 
 { TSilentNewIssue }

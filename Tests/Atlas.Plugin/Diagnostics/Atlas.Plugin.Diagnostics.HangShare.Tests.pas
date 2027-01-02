@@ -21,6 +21,8 @@ type
   private
     FShare: TAtlasHangShare;
     FAt: Int64;
+    /// <summary>Läuft die Funktion bei den nächsten Blicken in einem Befehl des Benutzers?</summary>
+    FCommand: Boolean;
     /// <summary>So viele Blicke AFeature (Name aus dem Protokoll); '' = keine Funktion läuft.</summary>
     procedure Runs(const AFeature: string; ALooks: Integer);
     /// <summary>Funktion mit dem größten Anteil und ihre Zeit als „Name ms“, wenn der Hänger ATailMs nach dem letzten
@@ -44,6 +46,9 @@ type
     procedure TimeOfAFeatureAddsUp;
     [Test]
     procedure TimeAfterTheLastLookCounts;
+    /// <summary>Lief die Funktion den größeren Teil ihrer Zeit in einem Befehl, gehört der Hänger zu ihm.</summary>
+    [Test]
+    procedure MostOfTheTimeDecidesAboutTheCommand;
   end;
 
 implementation
@@ -57,6 +62,7 @@ uses
 procedure TAtlasHangShareTests.Setup;
 begin
   FAt := cStart;
+  FCommand := False;
   FShare := TAtlasHangShare.StartedAt(cStart);
 end;
 
@@ -73,7 +79,7 @@ begin
   for mIndex := 1 to ALooks do
   begin
     Inc(FAt, cStep);
-    FShare.Look(AFeature <> '', mFeature, FAt);
+    FShare.Look(AFeature <> '', mFeature, FCommand, FAt);
   end;
 end;
 
@@ -136,6 +142,18 @@ procedure TAtlasHangShareTests.TimeAfterTheLastLookCounts;
 begin
   Runs('Outline', 4);
   Assert.AreEqual('Outline 110', Blamed(10));
+end;
+
+procedure TAtlasHangShareTests.MostOfTheTimeDecidesAboutTheCommand;
+begin
+  Runs('Outline', 10);
+  Assert.IsFalse(FShare.MostlyCommand(TAtlasFeature.Outline), 'ohne Befehl');
+  FCommand := True;
+  Runs('Outline', 10);
+  Assert.IsFalse(FShare.MostlyCommand(TAtlasFeature.Outline), 'genau die Hälfte');
+  Assert.AreEqual('Outline 510', Blamed(10));
+  Assert.IsTrue(FShare.MostlyCommand(TAtlasFeature.Outline), 'die Zeit nach dem letzten Blick zählt mit');
+  Assert.IsFalse(FShare.MostlyCommand(TAtlasFeature.Problems));
 end;
 
 initialization

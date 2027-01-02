@@ -116,6 +116,7 @@ begin
   Assert.StartsWith('### ', mText);
   Assert.Contains(mText, TAtlasModuleLoadReport.EmptyCaption);
   Assert.DoesNotContain(mText, ' | ');
+  Assert.AreEqual('Ohne das Zeichnen im Editor.', TAtlasModuleLoadReport.DrawingNote, 'Hinweis im Reiter');
 end;
 
 procedure TAtlasModuleLoadReportTests.CountedMenusAreNamed;

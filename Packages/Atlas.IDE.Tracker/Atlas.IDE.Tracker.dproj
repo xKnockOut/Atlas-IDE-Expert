@@ -587,6 +587,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Tiles.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TileView.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TestSummaries.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Tracker.Core.TestNameWait.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Tracker.Core.Texts.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeBooking.pas"/>

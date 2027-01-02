@@ -516,6 +516,7 @@ begin
   end;
   Result := TAtlasMyIssuesPlan.SingleView(ViewOf(FContext.Selection.CurrentProject), mTile,
     TAtlasMyIssuesPlan.OrderOf(FContext.Selection.Order, mReactions), FContext.Selection.Filter);
+  Result.Together.OrderBefore := FContext.Selection.OrderBefore;
   if FContext.Selection.TogetherMode then
   begin
     Result := TogetherView(Self, Result);

@@ -34,6 +34,9 @@ type
     procedure TextsCountOnlyInTheFirstSlice;
     [Test]
     procedure BudgetIsLimited;
+    /// <summary>Freigabe eines abgebrochenen Laufs (#4346).</summary>
+    [Test]
+    procedure ReadsRelease;
     [Test]
     procedure WithoutFolderTheArgumentsAreInvalid;
     [Test]
@@ -139,6 +142,16 @@ begin
   Execute('[{"folder": "/K", "budgetMs": -5, "from": -1}]');
   Assert.AreEqual(0, FRequest.BudgetMs);
   Assert.AreEqual(0, FRequest.From);
+end;
+
+procedure TLspChangesCheckTests.ReadsRelease;
+begin
+  Execute('[{"folder": "/K"}]');
+  Assert.IsFalse(FRequest.Release, 'Vorgabe');
+  Execute('[{"folder": "/K", "run": "7", "release": true, "texts": [{"file": "/K/A.pas", "text": "x"}]}]');
+  Assert.IsTrue(FRequest.Release);
+  Assert.AreEqual('7', FRequest.Run);
+  Assert.AreEqual(0, Integer(Length(FRequest.Texts)));
 end;
 
 procedure TLspChangesCheckTests.WithoutFolderTheArgumentsAreInvalid;

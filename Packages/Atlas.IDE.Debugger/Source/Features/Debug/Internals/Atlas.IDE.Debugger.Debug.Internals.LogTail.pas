@@ -2,8 +2,11 @@
 /// <remarks>
 /// Logdatei beim Debuggen mitlesen (#4002), ohne IDE und VCL:
 /// - Start merkt das Ende der Datei; Poll liest, was seitdem dazukam, höchstens cMaxBytes je Aufruf, und öffnet die
-///   Datei nur dafür. Ist sie beim Start gesperrt oder nicht lesbar, zählt ihr Ende beim ersten gelungenen Lesen: Der
-///   Altbestand gehört nicht zur Sitzung.
+///   Datei nur dafür. Ist sie beim Start gesperrt, zählt die Größe, die sich ohne Öffnen ergibt; fehlt auch die, ihr
+///   Ende beim ersten gelungenen Lesen: Der Altbestand gehört nicht zur Sitzung.
+/// - Größe und Schreibzeit fragt Poll zuerst, ohne die Datei zu öffnen; sind sie wie beim letzten Lesen, bleibt sie zu
+///   (#4308). Sonst träfe jeder Takt ein Programm, das sein Log je Meldung ohne Freigabe öffnet. Netzlaufwerke können
+///   beides um einige Sekunden verspätet nennen; das letzte Lesen (ReadAnyway) verlässt sich deshalb nicht darauf.
 /// - Rotation und Neuanlage: Ist die Datei kürzer als die gelesene Stelle oder stehen davor andere Bytes als beim
 ///   letzten Lesen (die letzten cMarkBytes), beginnt das Lesen wieder am Anfang. Zeilen, die das Programm zwischen dem
 ///   letzten Lesen und der Rotation schrieb, stehen nur noch in der umbenannten Datei und fehlen.
@@ -35,6 +38,12 @@ type
     FFileName: string;
     /// <summary>Öffnet die Datei zum Mitlesen.</summary>
     FOpen: TAtlasLogOpen;
+    /// <summary>Nennt Größe und Schreibzeit, ohne zu öffnen.</summary>
+    FLook: TAtlasLogLook;
+    /// <summary>Größe und Schreibzeit vor dem letzten Lesen bis zum Ende; nur mit FReadToEnd gültig.</summary>
+    FSight: TAtlasLogSight;
+    /// <summary>Die Datei ist mit dem Stand FSight zu Ende gelesen.</summary>
+    FReadToEnd: Boolean;
     /// <summary>Codepage für Zeilen, die kein UTF-8 sind.</summary>
     FCodePage: Integer;
     /// <summary>Zerlegt die gelesenen Bytes in Zeilen und behält eine angefangene.</summary>
@@ -53,8 +62,18 @@ type
     FOnlyOld: Boolean;
     /// <summary>Beginnt am Anfang der Datei neu.</summary>
     procedure Restart;
-    /// <summary>Beginnt am Ende von AStream mit ASize Bytes; AStamp gehört zu dieser Datei.</summary>
+    /// <summary>Beginnt in AStream hinter dem Altbestand von ASize Bytes; AStamp gehört zu dieser Datei.</summary>
     procedure StartAtEnd(AStream: TStream; ASize: Int64; const AStamp: TAtlasLogStamp);
+    /// <summary>Beginnt hinter dem Altbestand ASight, ohne die Datei gelesen zu haben.</summary>
+    procedure StartBehind(const ASight: TAtlasLogSight);
+    /// <summary>Sieht die Datei mit ASight aus wie beim letzten Lesen bis zum Ende?</summary>
+    function Unchanged(const ASight: TAtlasLogSight): Boolean;
+    /// <summary>Liest den nächsten Abschnitt ab FPosition nach ABytes und beginnt neu, wenn es eine andere Datei ist;
+    /// ALines sind dann die angefangenen Zeilen der alten. True, wenn die Datei bis zum Ende gelesen ist; AMore, wenn
+    /// sofort noch etwas zu lesen ist.</summary>
+    function TryReadNew(out ABytes: TBytes; out ALines: TArray<string>; out AMore: Boolean): Boolean;
+    /// <summary>Zerlegt ABytes in Zeilen, ohne die Kennung von UTF-8 am Anfang der Datei.</summary>
+    function LinesOf(const ABytes: TBytes): TArray<string>;
     /// <summary>Öffnet die Datei; nil, wenn sie fehlt oder gesperrt ist.</summary>
     function OpenFile(out AStamp: TAtlasLogStamp): TStream;
     /// <summary>Hat das Programm den Altbestand mit demselben Inhalt neu geschrieben? ASize und AStamp gehören zur
@@ -69,14 +88,18 @@ type
     /// <summary>Merkt die letzten Bytes aus FMark und den ACount Bytes in ABytes.</summary>
     procedure Remember(const ABytes: TBytes; ACount: Integer);
   public
-    /// <summary>Verfolgt AFileName, geöffnet über AOpen; ACodePage für Zeilen ohne gültiges UTF-8.</summary>
-    constructor Create(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer);
+    /// <summary>Verfolgt AFileName, geöffnet über AOpen, vorher angesehen über ALook; ACodePage für Zeilen ohne
+    /// gültiges UTF-8.</summary>
+    constructor Create(const AFileName: string; const AOpen: TAtlasLogOpen; const ALook: TAtlasLogLook;
+      ACodePage: Integer);
     /// <summary>Gibt die Zerlegung frei.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Start;
     /// <inheritdoc/>
     function Poll(out ALines: TArray<string>): Boolean;
+    /// <inheritdoc/>
+    procedure ReadAnyway;
     /// <inheritdoc/>
     function Flush: TArray<string>;
     /// <inheritdoc/>
@@ -117,11 +140,13 @@ end;
 
 { TAtlasLogTail }
 
-constructor TAtlasLogTail.Create(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer);
+constructor TAtlasLogTail.Create(const AFileName: string; const AOpen: TAtlasLogOpen; const ALook: TAtlasLogLook;
+  ACodePage: Integer);
 begin
   inherited Create;
   FFileName := AFileName;
   FOpen := AOpen;
+  FLook := ALook;
   FCodePage := ACodePage;
   Restart;
 end;
@@ -145,6 +170,24 @@ begin
   FMark := nil;
   FFirstLine := True;
   FOnlyOld := False;
+  FReadToEnd := False;
+end;
+
+procedure TAtlasLogTail.ReadAnyway;
+begin
+  FReadToEnd := False;
+end;
+
+procedure TAtlasLogTail.StartBehind(const ASight: TAtlasLogSight);
+begin
+  FFromEnd := False;
+  // Ohne Schreibzeit: Schließt ein anderes Programm die Datei, ändert Windows sie, ohne dass etwas neu ist.
+  FStamp := Default(TAtlasLogStamp);
+  FOnlyOld := True;
+  FPosition := ASight.Size;
+  // Die Bytes davor sind unbekannt: Bis zum ersten Lesen fällt nur eine kürzere Datei als neue auf.
+  FMark := nil;
+  FFirstLine := FPosition = 0;
 end;
 
 procedure TAtlasLogTail.StartAtEnd(AStream: TStream; ASize: Int64; const AStamp: TAtlasLogStamp);
@@ -174,16 +217,28 @@ var
   mStream: TStream;
   mSize: Int64;
   mStamp: TAtlasLogStamp;
+  mSight: TAtlasLogSight;
+  mLooked: Boolean;
 begin
   Restart;
   FFromEnd := True;
+  // Vor dem Öffnen angesehen: Auf einem langsamen Laufwerk schreibt das Programm schon, bis die Datei offen ist.
+  mLooked := FLook(FFileName, mSight);
   mStream := OpenFile(mStamp);
   if mStream = nil then
   begin
+    if mLooked and FFromEnd then
+    begin
+      StartBehind(mSight);
+    end;
     Exit;
   end;
   try
     mSize := mStream.Size;
+    if mLooked and (mSight.Size < mSize) then
+    begin
+      mSize := mSight.Size;
+    end;
     if mSize >= 0 then
     begin
       StartAtEnd(mStream, mSize, mStamp);
@@ -228,16 +283,22 @@ begin
   Result := (ASize < FPosition) or not SameBytes(FMark, AMark) or OldWrittenAgain(ASize, AStamp);
 end;
 
-function TAtlasLogTail.Poll(out ALines: TArray<string>): Boolean;
+function TAtlasLogTail.Unchanged(const ASight: TAtlasLogSight): Boolean;
+begin
+  Result := FReadToEnd and (ASight.Size = FSight.Size) and (ASight.Written = FSight.Written);
+end;
+
+function TAtlasLogTail.TryReadNew(out ABytes: TBytes; out ALines: TArray<string>; out AMore: Boolean): Boolean;
 var
   mStream: TStream;
   mStamp: TAtlasLogStamp;
   mSize: Int64;
-  mMark, mBytes: TBytes;
-  mNew: TArray<string>;
+  mMark: TBytes;
 begin
-  Result := False;
+  ABytes := nil;
   ALines := nil;
+  AMore := False;
+  Result := False;
   mStream := OpenFile(mStamp);
   if mStream = nil then
   begin
@@ -262,24 +323,48 @@ begin
       ALines := Flush;
       Restart;
     end;
-    mBytes := ReadAt(mStream, FPosition, Max(0, Min(cMaxBytes, mSize - FPosition)));
-    Inc(FPosition, Length(mBytes));
-    FOnlyOld := FOnlyOld and (mBytes = nil);
-    Result := (mBytes <> nil) and (mSize > FPosition);
+    ABytes := ReadAt(mStream, FPosition, Max(0, Min(cMaxBytes, mSize - FPosition)));
+    Inc(FPosition, Length(ABytes));
+    FOnlyOld := FOnlyOld and (ABytes = nil);
+    AMore := (ABytes <> nil) and (mSize > FPosition);
+    Result := mSize = FPosition;
   finally
     mStream.Free;
   end;
-  Remember(mBytes, Length(mBytes));
-  mNew := FSplitter.Feed(mBytes, Length(mBytes));
-  if FFirstLine and (mNew <> nil) then
+  Remember(ABytes, Length(ABytes));
+end;
+
+function TAtlasLogTail.LinesOf(const ABytes: TBytes): TArray<string>;
+begin
+  Result := FSplitter.Feed(ABytes, Length(ABytes));
+  if FFirstLine and (Result <> nil) then
   begin
     FFirstLine := False;
-    if mNew[0].StartsWith(cByteOrderMark) then
+    if Result[0].StartsWith(cByteOrderMark) then
     begin
-      Delete(mNew[0], 1, 1);
+      Delete(Result[0], 1, 1);
     end;
   end;
-  ALines := ALines + mNew;
+end;
+
+function TAtlasLogTail.Poll(out ALines: TArray<string>): Boolean;
+var
+  mSight: TAtlasLogSight;
+  mLooked: Boolean;
+  mBytes: TBytes;
+begin
+  Result := False;
+  ALines := nil;
+  // Vor dem Öffnen angesehen: Was danach dazukommt, sieht beim nächsten Aufruf anders aus.
+  mLooked := FLook(FFileName, mSight);
+  if mLooked and Unchanged(mSight) then
+  begin
+    Exit;
+  end;
+  FReadToEnd := False;
+  FReadToEnd := TryReadNew(mBytes, ALines, Result) and mLooked;
+  FSight := mSight;
+  ALines := ALines + LinesOf(mBytes);
 end;
 
 function TAtlasLogTail.Flush: TArray<string>;

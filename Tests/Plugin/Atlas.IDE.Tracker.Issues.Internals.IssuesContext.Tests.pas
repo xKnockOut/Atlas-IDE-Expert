@@ -47,6 +47,9 @@ type
     /// <summary>Die Liste sucht nur unter den gezeigten Projekten.</summary>
     [Test]
     procedure ListOnlyKnowsShownProjects;
+    /// <summary>„Nach Stimmen“ merkt die Sortierung davor, auch wenn nur der Filter wechselt (#4334).</summary>
+    [Test]
+    procedure VotesRememberTheOrderBefore;
   end;
 
 implementation
@@ -55,6 +58,7 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.Projects,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TrackerWelcome,
@@ -135,6 +139,19 @@ begin
   FContext.Selection.Focus(cLager);
   Assert.AreEqual(cLager, FContext.Selection.CurrentProject, 'bediente Zeile');
   Assert.AreEqual(cKasse, StartProject(cKasseRepository));
+end;
+
+procedure TIssuesContextTests.VotesRememberTheOrderBefore;
+var
+  mSelection: TAtlasIdeIssuesSelection;
+begin
+  StartWith(TAtlasTrackerProjects.cTogetherKey);
+  mSelection := FContext.Selection;
+  Assert.IsTrue(mSelection.OrderBefore = TAtlasMergeOrder.Updated, 'Vorgabe');
+  mSelection.SetTogether(TAtlasMergeOrder.State, mSelection.Filter);
+  mSelection.SetTogether(TAtlasMergeOrder.Votes, mSelection.Filter);
+  mSelection.SetTogether(TAtlasMergeOrder.Votes, mSelection.Filter);
+  Assert.IsTrue(mSelection.OrderBefore = TAtlasMergeOrder.State);
 end;
 
 procedure TIssuesContextTests.ListOnlyKnowsShownProjects;

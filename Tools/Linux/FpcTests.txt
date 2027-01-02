@@ -494,6 +494,7 @@ Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
 Atlas.Plugin.Diagnostics.RunningFeature.Tests
 Atlas.Plugin.Diagnostics.GuiHandles.Tests
+Atlas.Plugin.Diagnostics.HangShare.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
@@ -2080,6 +2081,7 @@ Atlas.IDE.Editor.MultiCursor.Internals.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice.Tests
 Atlas.Plugin.Editor.NoticeBar.Tests
+Atlas.Plugin.Editor.NoticeFlow.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
@@ -2207,6 +2209,8 @@ Atlas.IDE.Tracker.Issues.Internals.IssueLocks.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueChecklists.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueLinkWrites.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueTextLinks.Tests
+Atlas.IDE.Tracker.Issues.Internals.IssueMedia.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiAddresses.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueStar.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
@@ -2593,6 +2597,7 @@ Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches.Tests
 Atlas.IDE.Tracker.Issues.Internals.LinkedStart.Tests
 Atlas.IDE.Tracker.Adapters.CiCredentials.Tests
 Atlas.IDE.Tracker.Adapters.TestSummaries.Tests
+Atlas.IDE.Tracker.Core.TestNameWait.Tests
 Atlas.IDE.Tracker.Core.Texts.Tests
 Atlas.IDE.BuildPipeline.Adapters.GateSummaries.Tests
 Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
@@ -2979,6 +2984,7 @@ Atlas.IDE.Debugger.Debug.Internals.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.Internals.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.Tests
+Atlas.IDE.Debugger.Debug.Internals.EventSiteWait.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventSites.Tests
 Atlas.IDE.Debugger.Debug.Internals.LogTail.Tests
 Atlas.IDE.Debugger.Debug.Internals.LogReader.Tests
@@ -3215,6 +3221,7 @@ Atlas.Common.JsonRpc.Dispatcher.Tests
 Atlas.Common.ServerStatus.Report.Tests
 Lsp.Adapters.SelectionRanges.Tests
 Atlas.Debug.Attributes.Tests
+Atlas.IDE.Assistants.Access.Internals.BuildDesk.Tests
 Atlas.IDE.Assistants.Access.Internals.BuildInbox.Tests
 Atlas.IDE.Assistants.Access.Contract.Services.Tests
 Atlas.IDE.Assistants.Access.Internals.EditInbox.Tests

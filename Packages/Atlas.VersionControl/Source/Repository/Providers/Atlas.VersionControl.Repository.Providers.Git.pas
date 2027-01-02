@@ -133,6 +133,8 @@ type
     function SubmoduleOf(const ARevision, APath: string; out AContent: TBytes): Boolean;
     /// <summary>Ein Merge von ABranch in ABase änderte nichts: gleichwertig enthalten (Squash oder Rebase).</summary>
     function SameTree(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
+    /// <summary>Ändert der Branch seit dem Abzweig von ABase noch eine Datei? Nach Commit und Revert nicht.</summary>
+    function HasOwnFiles(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
     /// <summary>Nennt .git/info/attributes einen Merge-Treiber? Dafür hat git keinen Schalter. Nicht lesbar heißt ja.
     /// </summary>
     function HasMergeDriver: Boolean;
@@ -1409,7 +1411,16 @@ begin
   Result := (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
     (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch, VcsUtf8(mBase)), mMerged) =
     TAtlasVcsOutcome.Ok) and
-    TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase)) and not HasMergeDriver;
+    TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase)) and not HasMergeDriver and
+    HasOwnFiles(ABase, ABranch);
+end;
+
+function TAtlasGitHistoryPart.HasOwnFiles(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
+var
+  mFiles: TBytes;
+begin
+  Result := (Git(TAtlasVcsBranchCleanup.GitOwnFilesArguments(ABase, ABranch), mFiles) = TAtlasVcsOutcome.Ok) and
+    (Trim(VcsUtf8(mFiles)) <> '');
 end;
 
 function TAtlasGitHistoryPart.HasMergeDriver: Boolean;

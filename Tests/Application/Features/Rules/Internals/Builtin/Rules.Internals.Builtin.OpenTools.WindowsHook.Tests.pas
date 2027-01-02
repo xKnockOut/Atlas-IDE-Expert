@@ -85,6 +85,10 @@ type
     /// <summary>Umwandlungen in Ganzzahl- und Handle-Typen der Windows-API werfen nicht.</summary>
     [Test]
     procedure WindowsTypeCastsDoNotThrow;
+    /// <summary>#4335: Komponenten eines Basisformulars aus einer anderen Unit sterben ebenso mit dem Formular.
+    /// </summary>
+    [Test]
+    procedure InheritedControlNeedsNoRestore;
   end;
 
 implementation
@@ -96,6 +100,10 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
+  Rules.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Severity.Contract;
 
 const
@@ -472,6 +480,43 @@ begin
   Assert.AreEqual('', Found(FormUnit('class(TForm)', '  published'#10 + cMemo, cHookMemo)), 'published');
   Assert.AreEqual('', Found(FormUnit('class(TForm)', '', '  FMemo := TMemo.Create(Self);'#10 + cHookOwn)),
     'Create(Self)');
+end;
+
+/// <summary>Befunde des Formulars TMainForm = class(TBaseForm) mit dem Steuerelement Memo1 aus Base.pas; AVisibility
+/// steht dort vor dem Feld.</summary>
+function FoundInherited(const AVisibility, AAncestor: string; AReadable: Boolean = True): string;
+var
+  mContext: TRuleContext;
+  mBase: string;
+begin
+  mBase := 'unit Base;'#10'interface'#10'type'#10'  TBaseForm = class' + AAncestor + #10 + AVisibility + cMemo +
+    '  end;'#10'implementation'#10'end.';
+  mContext := Default(TRuleContext);
+  mContext.RelativePath := 'U.pas';
+  mContext.Index := TSymbolIndex.Create;
+  mContext.Index.AddUnit(TIndexExtractor.ExtractText(mBase, 'Base.pas', nil, nil, True));
+  mContext.Text := FormUnit('class(TBaseForm)', '', cHookMemo).Replace('interface'#10, 'interface'#10'uses'#10 +
+    '  Base;'#10);
+  if AReadable then
+  begin
+    mContext.ReadFile :=
+      function(const AName: string; out AData: TBytes): Boolean
+      begin
+        Result := SameText(AName, 'Base.pas');
+        AData := TEncoding.UTF8.GetBytes(mBase);
+      end;
+  end;
+  Result := TRuleAssert.LineMessages(TRuleAssert.ContextFindings(TWindowsHookUnsafeRule.Create, mContext, ''));
+end;
+
+procedure TWindowsHookUnsafeRuleTests.InheritedControlNeedsNoRestore;
+begin
+  Assert.AreEqual('', FoundInherited('', '(TForm)'), 'Abschnitt ohne Sichtbarkeit');
+  Assert.AreEqual('', FoundInherited('  published'#10, '(TForm)'), 'published');
+  Assert.Contains(FoundInherited('  public'#10, '(TForm)'), cNotRestored, 'public');
+  Assert.Contains(FoundInherited('', ''), cNotRestored, 'keine Komponente');
+  Assert.AreEqual('', FoundInherited('  public'#10, '(TForm)', False), 'Unit des Vorfahren nicht lesbar');
+  Assert.Contains(FoundInherited('  protected'#10, '(TForm)', False), cNotRestored, 'protected');
 end;
 
 procedure TWindowsHookUnsafeRuleTests.ForeignControlInOwnFieldIsReported;

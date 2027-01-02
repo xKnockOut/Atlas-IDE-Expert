@@ -45,6 +45,10 @@ type
     procedure FillReadsOriginOfWorkingCopy;
     [Test]
     procedure BugTypeAndFormAreFound;
+    /// <summary>„Bug report“ ist vorgewählt, wenn es die einzige Vorlage mit dem Wort ist; GitHub legt sie so an
+    /// (#4307).</summary>
+    [Test]
+    procedure OnlyBugFormByWordIsPreselected;
     /// <summary>„Bug report“ (Standardvorlage von GitHub) ist ein Fehler, vorgewählt wird sie nicht.</summary>
     [Test]
     procedure FormNameIsReadByWords;
@@ -300,7 +304,17 @@ begin
   Assert.IsTrue(TAtlasBugDrafts.IsBug('', Form('Report a bug', '', nil)));
   Assert.IsFalse(TAtlasBugDrafts.IsBug('', Form('Debugging', '', nil)), 'kein ganzes Wort');
   Assert.IsFalse(TAtlasBugDrafts.IsBug('', Form('Wunsch', '', ['no bug'])), 'Labels nur ganz');
-  Assert.AreEqual(-1, TAtlasBugDrafts.BugFormOf([Form('Bug report', '', nil)]), 'keine Vorwahl');
+end;
+
+procedure TAtlasBugDraftsTests.OnlyBugFormByWordIsPreselected;
+begin
+  Assert.AreEqual(1, TAtlasBugDrafts.BugFormOf([Form('Wunsch', '', nil), Form('Bug report', '', nil)]));
+  Assert.AreEqual(0, TAtlasBugDrafts.BugFormOf([Form('Fehler melden', '', nil)]));
+  Assert.AreEqual(-1, TAtlasBugDrafts.BugFormOf([Form('Debugging guide', '', nil)]), 'kein ganzes Wort');
+  Assert.AreEqual(-1, TAtlasBugDrafts.BugFormOf([Form('Bug report', '', nil), Form('Bug in der Doku', '', nil)]),
+    'nicht eindeutig');
+  Assert.AreEqual(1, TAtlasBugDrafts.BugFormOf([Form('Bug report', '', nil), Form('Meldung', 'Bug', nil)]),
+    'der ganze Name geht vor');
 end;
 
 procedure TAtlasBugDraftsTests.BugTypeAndFormAreFound;

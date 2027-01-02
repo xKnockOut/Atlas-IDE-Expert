@@ -146,6 +146,7 @@ begin
   mObject.AddPair('from', TJSONNumber.Create(ARequest.From));
   mObject.AddPair('budgetMs', TJSONNumber.Create(cBudgetMs));
   TJsonBuild.AddText(mObject, 'run', ARequest.Run);
+  TJsonBuild.AddFlag(mObject, 'release', ARequest.Release);
   if (ARequest.From = 0) and (ARequest.Texts <> nil) then
   begin
     mObject.AddPair('texts', TextsJson(ARequest.Texts));

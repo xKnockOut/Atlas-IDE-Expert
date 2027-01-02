@@ -237,9 +237,6 @@ const
   cArrow = ' → ';
   cNoValue = '–';
   cDot = ' · ';
-  /// <summary>Ab „|“ schneidet die VCL einen Tooltip ab; der durchbrochene Strich liest sich gleich.</summary>
-  cHintBreak = '|';
-  cHintBar = '¦';
 
 /// <summary>Nicht leere Teile mit ASeparator verbunden.</summary>
 function JoinFilled(const AParts: TArray<string>; const ASeparator: string): string;
@@ -552,7 +549,7 @@ begin
   Result := '';
   if (AIndex >= 0) and (AIndex <= High(FShown.Rows)) then
   begin
-    Result := StringReplace(RowText(FShown.Rows[AIndex], sLineBreak), cHintBreak, cHintBar, [rfReplaceAll]);
+    Result := TAtlasIssueHintText.Whole(RowText(FShown.Rows[AIndex], sLineBreak));
   end;
 end;
 
@@ -707,7 +704,7 @@ begin
   end;
   FParts.Older.Visible := AShown.HasOlder or AShown.Loading;
   FParts.Note.Caption := AShown.Note;
-  FParts.Note.Hint := StringReplace(AShown.Note, cHintBreak, cHintBar, [rfReplaceAll]);
+  FParts.Note.Hint := TAtlasIssueHintText.Whole(AShown.Note);
   FParts.Footer.Visible := FParts.Older.Visible or (AShown.Note <> '');
   if mHadFocus and not FParts.Older.Visible and FParts.Rows.Showing and FParts.Rows.CanFocus then
   begin
@@ -745,6 +742,10 @@ begin
   FParts.Filter.Visible := True;
   FParts.Rows.ShowRows(AShown);
   FParts.Message.Caption := TAtlasIssueHistoryStrings.Text(TAtlasIssueHistoryTextId.Empty);
+  if AShown.Loading then
+  begin
+    FParts.Message.Caption := TAtlasIssueHistoryStrings.Text(TAtlasIssueHistoryTextId.Loading);
+  end;
   FParts.Message.Visible := mEmpty;
   FParts.Rows.Visible := not mEmpty;
   UpdateFooter(AShown);

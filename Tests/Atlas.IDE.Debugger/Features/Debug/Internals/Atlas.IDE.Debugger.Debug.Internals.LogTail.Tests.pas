@@ -26,8 +26,16 @@ type
     FStamp: TAtlasLogStamp;
     /// <summary>Die Datei ist offen, ihre Länge lässt sich aber nicht abfragen (Verbindung abgebrochen).</summary>
     FNoSize: Boolean;
+    /// <summary>Größe und Schreibzeit lassen sich ohne Öffnen nennen.</summary>
+    FVisible: Boolean;
+    /// <summary>Hängt das Programm an, während Atlas die Datei öffnet; '' = nichts.</summary>
+    FGrowOnOpen: string;
+    /// <summary>Wie oft die Datei geöffnet wurde.</summary>
+    FOpened: Integer;
     /// <summary>Mitlesen der Datei aus FBytes, noch nicht gestartet.</summary>
     function NewTail: IAtlasLogTail;
+    /// <summary>Größe und Schreibzeit, wie Windows sie ohne Öffnen nennt; False ohne FVisible.</summary>
+    function Look(out ASight: TAtlasLogSight): Boolean;
     /// <summary>Hängt AText in UTF-8 an.</summary>
     procedure Append(const AText: string);
     /// <summary>Ersetzt den Inhalt durch AText in UTF-8.</summary>
@@ -93,6 +101,22 @@ type
     procedure DetectsUtf8AndCodePagePerLine;
     [Test]
     procedure LargeGrowthComesInParts;
+    /// <summary>Gleiche Größe und Schreibzeit: Die Datei bleibt zu, damit ihr Programm sie öffnen kann (#4308).
+    /// </summary>
+    [Test]
+    procedure UnchangedFileIsNotOpened;
+    /// <summary>Das letzte Lesen nach dem Ende des Programms öffnet auch eine unverändert wirkende Datei.</summary>
+    [Test]
+    procedure ReadAnywayOpensUnchangedFile;
+    /// <summary>Ließ sich die geänderte Datei gerade nicht öffnen, versucht es der nächste Takt wieder.</summary>
+    [Test]
+    procedure LockedChangeIsTriedAgain;
+    /// <summary>Beim Start gesperrt, die Größe ist aber bekannt: Was danach kommt, fehlt nicht.</summary>
+    [Test]
+    procedure KnownSizeAtStartKeepsTheFirstLines;
+    /// <summary>Wächst die Datei, während sie beim Start geöffnet wird, zählen die neuen Zeilen zur Sitzung.</summary>
+    [Test]
+    procedure LinesWrittenWhileOpeningBelongToTheSession;
   end;
 
 implementation
@@ -137,11 +161,22 @@ begin
   FUnreadable := False;
   FNoSize := False;
   FStamp := Default(TAtlasLogStamp);
+  FVisible := False;
+  FOpened := 0;
+  FGrowOnOpen := '';
 end;
 
 procedure TAtlasLogTailTests.TearDown;
 begin
   FBytes := nil;
+  FGrowOnOpen := '';
+end;
+
+function TAtlasLogTailTests.Look(out ASight: TAtlasLogSight): Boolean;
+begin
+  ASight.Size := Length(FBytes);
+  ASight.Written := FStamp.Written;
+  Result := FVisible and not FMissing;
 end;
 
 function TAtlasLogTailTests.NewTail: IAtlasLogTail;
@@ -150,6 +185,8 @@ begin
     function(const AFileName: string; out AMissing: Boolean; out AStamp: TAtlasLogStamp): TStream
     begin
       Assert.AreEqual(cFileName, AFileName);
+      Inc(FOpened);
+      Append(FGrowOnOpen);
       Result := nil;
       AMissing := FMissing;
       AStamp := FStamp;
@@ -165,6 +202,10 @@ begin
       begin
         Result := TBytesStream.Create(FBytes);
       end;
+    end,
+    function(const AFileName: string; out ASight: TAtlasLogSight): Boolean
+    begin
+      Result := Look(ASight);
     end, cWesternCodePage);
 end;
 
@@ -484,6 +525,88 @@ begin
   end;
   Inc(mTotal, Length(mLines));
   Assert.AreEqual(mWritten, mTotal);
+end;
+
+procedure TAtlasLogTailTests.UnchangedFileIsNotOpened;
+var
+  mTail: IAtlasLogTail;
+begin
+  FVisible := True;
+  Append('gestern'#10);
+  Stamp(1, 100);
+  mTail := NewTail;
+  mTail.Start;
+  Assert.AreEqual('', Lines(mTail));
+  FOpened := 0;
+  Assert.AreEqual('', Lines(mTail));
+  Assert.AreEqual(0, FOpened, 'unverändert');
+  Append('eins'#10);
+  Assert.AreEqual('eins', Lines(mTail));
+  Assert.AreEqual(1, FOpened, 'gewachsen');
+  Assert.AreEqual('', Lines(mTail));
+  Assert.AreEqual(1, FOpened, 'wieder unverändert');
+  Stamp(1, 200);
+  Assert.AreEqual('', Lines(mTail));
+  Assert.AreEqual(2, FOpened, 'neue Schreibzeit');
+  FMissing := True;
+  Assert.AreEqual('', Lines(mTail));
+  Assert.AreEqual(3, FOpened, 'ohne Angaben wie bisher öffnen');
+end;
+
+procedure TAtlasLogTailTests.ReadAnywayOpensUnchangedFile;
+var
+  mTail: IAtlasLogTail;
+begin
+  FVisible := True;
+  mTail := NewTail;
+  mTail.Start;
+  Lines(mTail);
+  FOpened := 0;
+  mTail.ReadAnyway;
+  Lines(mTail);
+  Assert.AreEqual(1, FOpened);
+end;
+
+procedure TAtlasLogTailTests.LockedChangeIsTriedAgain;
+var
+  mTail: IAtlasLogTail;
+begin
+  FVisible := True;
+  mTail := NewTail;
+  mTail.Start;
+  Lines(mTail);
+  Append('eins'#10);
+  FLocked := True;
+  Assert.AreEqual('', Lines(mTail));
+  FLocked := False;
+  Assert.AreEqual('eins', Lines(mTail), 'seitdem unverändert, aber noch nicht gelesen');
+end;
+
+procedure TAtlasLogTailTests.KnownSizeAtStartKeepsTheFirstLines;
+var
+  mTail: IAtlasLogTail;
+begin
+  FVisible := True;
+  FLocked := True;
+  Append('gestern'#10);
+  mTail := NewTail;
+  mTail.Start;
+  Append('eins'#10);
+  FLocked := False;
+  Assert.AreEqual('eins', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.LinesWrittenWhileOpeningBelongToTheSession;
+var
+  mTail: IAtlasLogTail;
+begin
+  FVisible := True;
+  Append('gestern'#10);
+  FGrowOnOpen := 'eins'#10;
+  mTail := NewTail;
+  mTail.Start;
+  FGrowOnOpen := '';
+  Assert.AreEqual('eins', Lines(mTail));
 end;
 
 end.

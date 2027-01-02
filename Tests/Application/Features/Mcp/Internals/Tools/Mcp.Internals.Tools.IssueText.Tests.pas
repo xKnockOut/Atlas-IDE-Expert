@@ -73,6 +73,7 @@ begin
   mComment.Author := 'Bea';
   mComment.Created := cAt - 3 / HoursPerDay;
   mComment.Text := 'Passt so.';
+  mComment.VisibleTo := 'Nur Entwicklung';
   Result.Comments := [mComment];
   Result.CommentCount := 4;
 end;
@@ -105,7 +106,7 @@ begin
       'Akzeptanzkriterien' + #10 + '  - [ ] fertig', mText) > 0, mText);
     mText := TMcpCurrentIssueText.Text(Started, TAtlasCurrentIssueSection.Comments, cAt);
     Assert.IsTrue(Pos('Comments (the last 1 of 4)', mText) > 0, mText);
-    Assert.IsTrue(Pos('Bea, 3 h ago:', mText) > 0, mText);
+    Assert.IsTrue(Pos('Bea, 3 h ago (only visible to Nur Entwicklung):', mText) > 0, mText);
     Assert.IsTrue(Pos('Passt so.', mText) > 0, mText);
     Assert.AreEqual(0, Pos('Akzeptanzkriterien', mText), mText);
   finally

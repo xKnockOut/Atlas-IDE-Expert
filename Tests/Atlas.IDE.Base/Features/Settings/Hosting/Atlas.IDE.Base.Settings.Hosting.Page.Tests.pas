@@ -183,6 +183,11 @@ begin
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(CheckOf(APage, 'ProblemsWindow')));
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsUpdateChoice));
   Assert.AreSame(APage.NodeSheet('rules.window'), SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsLiveDelayEdit));
+  // Die Basis für neuen Code hängt nicht an der Testabdeckung (#4309).
+  Assert.AreSame(APage.NodeSheet('rules.window'),
+    SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsNewCodeBaseChoice));
+  Assert.AreSame(APage.NodeSheet('rules.window'),
+    SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsNewCodeDaysEdit));
   Assert.AreSame(APage.NodeSheet('rules.window'),
     SheetOf(APage.Part<TAtlasSettingsRulesPart>.ProblemsUnitSummaryMinEdit));
   Assert.AreSame(APage.NodeSheet('rules.window'),

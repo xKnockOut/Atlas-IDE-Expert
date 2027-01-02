@@ -18,8 +18,8 @@ type
     EmptyFilter, Loading, Off, NoFolder, NotRead, NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame,
     CompareNotRead, MarkFailed, Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept,
     SkipCreated, SkipUnknown, SkipUnreadable, SkipUnsaved, SkipEncoding, SkipExcluded, SkipTooLarge, AndMore,
-    EntryGone, NothingToRestore, FormsOpen, AskWithoutMark, ChangedMeanwhile, NotApplied, PartlyApplied, RestoredFile,
-    RestoredFiles, UndoInEditor, UndoInJournal, UndoInHistory, Keys);
+    EntryGone, NothingToRestore, FormsOpen, AskWithoutMark, ChangedMeanwhile, RestoreNotKept, NotApplied, PartlyApplied,
+    RestoredFile, RestoredFiles, UndoInEditor, UndoInJournal, UndoInHistory, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasLocalHistoryTexts = class
@@ -131,6 +131,8 @@ const
      'Die Marke „vor Rücknahme“ ließ sich nicht setzen (%s). Ohne sie steht der jetzige Zustand nicht im ' +
        'Verlauf.'#13#10#13#10'Trotzdem zurücknehmen?',
      'Inzwischen geändert: %s. Atlas hat nichts zurückgenommen; bitte noch einmal auslösen.',
+     'Der Verlauf konnte den jetzigen Inhalt nicht festhalten (gesperrt oder kein Text): %s. Atlas hat nichts ' +
+       'zurückgenommen.',
      'Nicht zurückgenommen: %s',
      'Nur teilweise zurückgenommen (%d von %d Dateien): %s',
      '%s ist auf dem Stand %s.',
@@ -229,6 +231,7 @@ const
      'The mark “before restore” could not be set (%s). Without it, the history does not hold the current ' +
        'state.'#13#10#13#10'Restore anyway?',
      'Changed in the meantime: %s. Atlas restored nothing; please start again.',
+     'The history could not keep the current content (locked or not text): %s. Atlas restored nothing.',
      'Not restored: %s',
      'Only partly restored (%d of %d files): %s',
      '%s is at %s.',

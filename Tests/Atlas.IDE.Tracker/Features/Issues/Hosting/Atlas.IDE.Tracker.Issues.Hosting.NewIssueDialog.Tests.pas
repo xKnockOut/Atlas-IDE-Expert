@@ -130,6 +130,9 @@ type
     /// <summary>Wächst das Fenster unter den Bildschirmrand, rückt es hoch und wird erst dann niedriger.</summary>
     [Test]
     procedure WindowStaysOnScreen;
+    /// <summary>Das Mausrad rollt das Textfeld mit der Schreibmarke, nicht den Dialog (#4334).</summary>
+    [Test]
+    procedure WheelInMemoLeavesRowsAlone;
     /// <summary>Kleiner Bildschirm (1920 × 1080 bei 150 %) und fünf Treffer: Stand und Knöpfe bleiben sichtbar, den
     /// Rest erreicht der Bildlauf.</summary>
     [Test]
@@ -1531,6 +1534,29 @@ begin
     mDialog.Free;
   end;
   mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.WheelInMemoLeavesRowsAlone;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mParts: TAtlasNewIssueParts;
+  mHandled: Boolean;
+begin
+  mDialog := SimilarDialog(nil, nil);
+  try
+    mParts := mDialog.Parts;
+    mParts.FitIn(TRect.Create(0, 0, mDialog.Width, mDialog.ScaleValue(300)), 0);
+    Assert.IsTrue(mParts.Body.VertScrollBar.IsScrollBarVisible, 'die Zeilen rollen');
+    mDialog.ActiveControl := mParts.Content.DescriptionMemo;
+    mHandled := True;
+    mParts.Body.OnMouseWheel(mParts.Body, [], -120, TPoint.Zero, mHandled);
+    Assert.IsFalse(mHandled, 'Schreibmarke in der Beschreibung');
+    mDialog.ActiveControl := mParts.TitleEdit;
+    mParts.Body.OnMouseWheel(mParts.Body, [], -120, TPoint.Zero, mHandled);
+    Assert.IsTrue(mHandled, 'Schreibmarke im Titel');
+  finally
+    mDialog.Free;
+  end;
 end;
 
 procedure TAtlasNewIssueDialogTests.WindowStaysOnScreen;

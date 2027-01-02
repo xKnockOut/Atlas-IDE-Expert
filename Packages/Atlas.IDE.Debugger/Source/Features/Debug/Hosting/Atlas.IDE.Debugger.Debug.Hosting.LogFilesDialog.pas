@@ -71,7 +71,7 @@ const
   /// <summary>Feld mit einem Pfad je Zeile.</summary>
   cFilesHeight = 110;
   /// <summary>Hinweis unter dem Feld.</summary>
-  cNoteHeight = 36;
+  cNoteHeight = 52;
 
 { TAtlasLogFilesDialog }
 

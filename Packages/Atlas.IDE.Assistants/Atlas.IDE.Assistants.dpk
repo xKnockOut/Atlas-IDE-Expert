@@ -43,6 +43,7 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Assistants.Access.Internals.BuildDesk in 'Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildDesk.pas',
   Atlas.IDE.Assistants.Access.Internals.BuildInbox in 'Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.BuildInbox.pas',
   Atlas.IDE.Assistants.Access.Internals.EditInbox in 'Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.EditInbox.pas',
   Atlas.IDE.Assistants.Access.Internals.EditMarks in 'Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.EditMarks.pas',

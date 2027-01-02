@@ -98,6 +98,10 @@ type
     State: TAtlasIssueViewState;
     Flags: TAtlasIssueFlags;
     Events: TAtlasIssueViewEvents;
+    /// <summary>Das Verbergen hat das Laden der Bilder abgebrochen; seither hat sie niemand neu angefordert.</summary>
+    ImagesStopped: Boolean;
+    /// <summary>Bilder AUrls laden lassen; ohne Adressen nichts.</summary>
+    procedure RequestImages(const AUrls: TArray<string>);
     /// <summary>Feldleiste (#2434) zeigen: Schalter Fields und ein Issue.</summary>
     function ShowsFields: Boolean;
   end;
@@ -154,8 +158,8 @@ type
     FSections: TAtlasIssueSections;
     FClicks: TAtlasIssueFrameClicks;
     FView: TAtlasIssueFrameModel;
-    /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen. AInPlace: Bildlauf und geladene Bilder
-    /// bleiben, ohne Issue geschieht nichts.</summary>
+    /// <summary>Inhalt zum Zustand neu bauen und fehlende Bilder laden lassen. AInPlace: Der Bildlauf bleibt, laufendes
+    /// Laden von Bildern auch, und ohne Issue geschieht nichts.</summary>
     procedure Rebuild(AInPlace: Boolean);
     /// <summary>Feste Steuerelemente.</summary>
     function GetParts: TAtlasIssueFrameParts;
@@ -311,6 +315,15 @@ end;
 function TAtlasIssueFrameModel.ShowsFields: Boolean;
 begin
   Result := State.HasDetails and (TAtlasIssueFlag.Fields in Flags);
+end;
+
+procedure TAtlasIssueFrameModel.RequestImages(const AUrls: TArray<string>);
+begin
+  if (Length(AUrls) > 0) and Assigned(Events.Images) then
+  begin
+    ImagesStopped := False;
+    Events.Images(AUrls);
+  end;
 end;
 
 { TAtlasIssueFrameClicks }
@@ -699,10 +712,7 @@ begin
     FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
     KeepRevealed(FChrome.Parts.Scroll, FSections, mPosition, FView.State);
   end;
-  if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
-  begin
-    FView.Events.Images(mUrls);
-  end;
+  FView.RequestImages(mUrls);
 end;
 
 procedure TAtlasIssueFrame.WMDeferred(var AMessage: TMessage);
@@ -720,6 +730,14 @@ begin
   // Das X versteckt die Form samt Frame: wie Schließen.
   FireIf(not Showing, FView.Events.Hidden);
   FireIf(Showing, FView.Events.Shown);
+  if not Showing then
+  begin
+    FView.ImagesStopped := True;
+  end
+  else if FView.ImagesStopped then
+  begin
+    FView.RequestImages(FSections.Content.MissingImages);
+  end;
 end;
 
 procedure TAtlasIssueFrame.ShowEmpty;

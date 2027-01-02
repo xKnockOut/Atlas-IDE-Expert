@@ -295,6 +295,8 @@ type
     Own: Boolean;
     /// <summary>ID der eigenen Reaktion, falls der Tracker sie zum Entfernen braucht; sonst ''.</summary>
     OwnId: string;
+    /// <summary>Eigener Name, wie er in People steht; '' unbekannt.</summary>
+    OwnName: string;
     /// <summary>Namen der Personen für den Tooltip; kann kürzer als Count sein.</summary>
     People: TArray<string>;
   end;

@@ -170,6 +170,16 @@ type
     function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
   end;
 
+  /// <summary>Anbieter, der die Testberichte eines schon gelesenen Laufs nicht noch einmal lädt (#4307, GitHub
+  /// Actions).</summary>
+  IAtlasCiRefresh = interface
+    ['{7C1E5B92-3F4A-4D08-A6B7-E29D40C8F315}']
+    /// <summary>Wie IAtlasCiProvider.Fetch. ABuild bringt den bekannten Stand des Jobs mit (Empty = keiner); ist es
+    /// noch derselbe Lauf, bleiben seine Tests.</summary>
+    function Refresh(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
+      var ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Zugänge im Anmeldespeicher (Ziel wie TAtlasCiJob.CredentialTarget); Lesen auch im Hintergrund.
   /// </summary>
   IAtlasCiCredentialStore = interface

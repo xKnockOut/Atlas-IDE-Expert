@@ -109,6 +109,10 @@ type
     /// </summary>
     [Test]
     procedure HistoryKeepsEveryNotice;
+    /// <summary>Eine alte Erwähnung bekommt ihren Punkt auch hinter zehn neueren Meldungen, wie ohne Verlauf (#4334).
+    /// </summary>
+    [Test]
+    procedure OldMentionGetsItsDot;
     /// <summary>0 Tage: höchstens zehn Meldungen und eine Sammelmeldung, nichts gespeichert, wie vor #3743.</summary>
     [Test]
     procedure WithoutHistoryAsBefore;
@@ -561,6 +565,17 @@ begin
   Assert.AreEqual(TAtlasTrackerNotify.cMaxNotices, Dots);
   Assert.AreEqual(1, Integer(Length(FView.Shown)));
   Assert.AreEqual(mItems[0].Title + '|Titel 1', FView.Shown[0]);
+end;
+
+procedure TAtlasIdeIssueNotifyTests.OldMentionGetsItsDot;
+begin
+  Comment(cManyIssues);
+  // „#12“ ist die älteste.
+  FChanges[0].Mention := True;
+  Poll;
+  Assert.Contains(string.Join(' ', FNotify.Unseen(Repository(cSecond))) + ' ', '#12 ');
+  Assert.AreEqual(TAtlasTrackerNotify.cMaxNotices, Dots, 'so viele Punkte wie ohne Verlauf');
+  Assert.AreEqual(cManyIssues, Integer(Length(Items)), 'der Verlauf behält alle');
 end;
 
 procedure TAtlasIdeIssueNotifyTests.WithoutHistoryAsBefore;

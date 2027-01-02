@@ -8,7 +8,7 @@
 /// - Apply beim Zeigen eines Issues, auch aus dem Zwischenspeicher; Update nach jedem Lesen der Rechte, nach geänderten
 ///   Einstellungen und beim Wechsel des Issues.
 /// - Die Feldleiste (#2434) fragt je Feld (FieldLock), sooft sie ihre Zeilen zeigt; ebenso fragen die Reaktionen an
-///   Kommentaren (#2457, ReactLock). Reagieren braucht dasselbe Recht wie Kommentieren.
+///   Kommentaren (#2457, CommentLock). Reagieren braucht dasselbe Recht wie Kommentieren.
 /// - Text und Knöpfe gehören zum gezeigten Issue (Context.Shown), Kommentar und Anhang gehen an das gewählte
 ///   (Context.Current). Scheitert das Laden, sind das zwei; wer das gewählte angelegt hat, ist dann nicht bekannt.
 /// - Fehlt das Recht zum Bearbeiten, ersetzt es gemerkte Ablehnungen der Checkliste im selben Projekt: Kommt es
@@ -69,9 +69,9 @@ type
     /// frei. Wer das Issue angelegt hat, zählt erst, wenn das Fenster es zeigt; bei GitHub zählt es für Felder nie.
     /// </summary>
     function FieldLock(const ATarget: TAtlasTrackerTarget; const AKey: string; const AField: TAtlasIssueField): string;
-    /// <summary>Grund, warum am Issue AKey bei ATarget mangels Recht niemand auf Kommentare reagieren kann; '' = frei.
-    /// Autor wie bei FieldLock.</summary>
-    function ReactLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <summary>Grund, warum am Issue AKey bei ATarget mangels Recht niemand kommentieren und auf Kommentare reagieren
+    /// kann; '' = frei. Autor wie bei FieldLock.</summary>
+    function CommentLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
     procedure Stop;
   end;
@@ -183,7 +183,7 @@ begin
   Result := IssueReason(ATarget, AKey, mRight);
 end;
 
-function TAtlasIdeIssueLocks.ReactLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+function TAtlasIdeIssueLocks.CommentLock(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
 begin
   Result := IssueReason(ATarget, AKey, TAtlasTrackerRight.Comment);
 end;

@@ -6,6 +6,7 @@
 interface
 
 uses
+  Atlas.Common.CommitMessage.Progress,
   Atlas.Common.History.ChangedFiles,
   Core.VersionControlChanges;
 
@@ -29,6 +30,8 @@ type
     Unborn: Boolean;
     /// <summary>Zweige, die es gibt ("origin/main", "main"); die Suche nimmt den ersten aus den gefragten.</summary>
     Branches: TArray<string>;
+    /// <summary>Scheitert git bzw. svn beim Lesen der Basistexte (BaseTexts)?</summary>
+    Unreadable: Boolean;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
@@ -57,6 +60,9 @@ type
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     /// <inheritdoc/>
     function BaseText(const AFileName: string; out AText: string): Boolean; override;
+    /// <inheritdoc/>
+    function BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep = nil): TArray<TVcsBaseText>;
+      override;
   end;
 
 implementation
@@ -121,6 +127,23 @@ begin
     end;
   end;
   Result := False;
+end;
+
+function TVcsChangesFake.BaseTexts(const AFileNames: TArray<string>;
+  const AStep: TCommitStep): TArray<TVcsBaseText>;
+var
+  mIndex: Integer;
+begin
+  if Unreadable then
+  begin
+    raise EVcsChanges.Create('Zeitlimit');
+  end;
+  Result := nil;
+  SetLength(Result, Length(AFileNames));
+  for mIndex := 0 to High(AFileNames) do
+  begin
+    Result[mIndex].Found := BaseText(AFileNames[mIndex], Result[mIndex].Text);
+  end;
 end;
 
 procedure TVcsChangesFake.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted,

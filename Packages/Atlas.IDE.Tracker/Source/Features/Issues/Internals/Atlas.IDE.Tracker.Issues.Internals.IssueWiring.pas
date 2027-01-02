@@ -183,6 +183,11 @@ begin
     begin
       Result := ALocks.FieldLock(ATarget, AKey, AField);
     end;
+  mHooks.CommentLock :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): string
+    begin
+      Result := ALocks.CommentLock(ATarget, AKey);
+    end;
   AddFieldDialogs(AContext.Environment.Views, mHooks);
   Result := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, AContext.Environment.Files);
 end;
@@ -275,7 +280,7 @@ begin
   mHooks.ReactLock :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): string
     begin
-      Result := ALocks.ReactLock(ATarget, AKey);
+      Result := ALocks.CommentLock(ATarget, AKey);
     end;
   Result := TAtlasIdeIssueReactions.Create(mHooks);
 end;

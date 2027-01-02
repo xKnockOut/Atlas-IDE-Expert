@@ -24,6 +24,10 @@ type
     /// <summary>Von mehreren Mustern zählen nur die Stellen mit dem Muster des besten Treffers.</summary>
     [Test]
     procedure KeepsOnlySitesOfBestPattern;
+    /// <summary>Gibt es mehr Stellen, als gezeigt werden, bleibt genau eine weitere als Zeichen dafür (#4308).
+    /// </summary>
+    [Test]
+    procedure SixthSiteTellsThatThereAreMore;
     /// <summary>Datei mit Zeile, andere Art, leerer Text: nichts zu fragen; erzwungen trotz Datei mit Zeile.</summary>
     [Test]
     procedure SkipsLinesWithOwnTarget;
@@ -137,7 +141,7 @@ begin
   mSites.SetRoutines(' TLogger.Warn ; ;Log');
   Assert.IsTrue(mSites.Want(Entry('  Pfad "C:\Daten" fehlt '), False));
   Assert.IsTrue(mSites.NextRequest(mRequest));
-  Assert.AreEqual('[{"text":"Pfad \"C:\\Daten\" fehlt","limit":5,"outputRoutines":["TLogger.Warn","Log"]}]',
+  Assert.AreEqual('[{"text":"Pfad \"C:\\Daten\" fehlt","limit":6,"outputRoutines":["TLogger.Warn","Log"]}]',
     mRequest.ArgumentsJson);
 end;
 
@@ -183,6 +187,25 @@ begin
   Assert.AreEqual(2, Integer(Length(mFound)));
   Assert.AreEqual('A:2', mFound[0].Place);
   Assert.AreEqual('B:3', mFound[1].Place);
+end;
+
+procedure TAtlasEventSitesTests.SixthSiteTellsThatThereAreMore;
+var
+  mSites: IAtlasEventSites;
+  mFound: TArray<TAtlasEventSite>;
+  mMatches: string;
+  mIndex: Integer;
+begin
+  mSites := TAtlasEventSites.Create;
+  mSites.Want(Entry('Start'), False);
+  mMatches := Match('Start', 'A.pas', 1);
+  for mIndex := 2 to TAtlasEventSites.cLimit do
+  begin
+    mMatches := mMatches + ',' + Match('Start', 'A.pas', mIndex);
+  end;
+  Reply(mSites, 'Start', Answer('Start', mMatches));
+  Assert.IsTrue(mSites.TryGet(Entry('Start'), mFound));
+  Assert.AreEqual(cAtlasEventSiteMaxShown + 1, Integer(Length(mFound)));
 end;
 
 procedure TAtlasEventSitesTests.SkipsLinesWithOwnTarget;
@@ -242,7 +265,7 @@ begin
   Assert.IsFalse(mSites.NextRequest(mSecond), 'eine Anfrage läuft');
   mSites.Accept(mFirst.Id, Answer('Zeile 52', ''));
   Assert.IsTrue(mSites.NextRequest(mSecond));
-  Assert.AreEqual('[{"text":"Zeile 1\nZeile 2\nneu","limit":5,"outputRoutines":[]}]', mSecond.ArgumentsJson);
+  Assert.AreEqual('[{"text":"Zeile 1\nZeile 2\nneu","limit":6,"outputRoutines":[]}]', mSecond.ArgumentsJson);
 end;
 
 procedure TAtlasEventSitesTests.OldestWaitingTextsAreDropped;

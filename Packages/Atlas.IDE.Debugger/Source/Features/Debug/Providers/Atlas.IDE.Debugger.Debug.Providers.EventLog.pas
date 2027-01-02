@@ -59,13 +59,16 @@ type
   public
     /// <inheritdoc/>
     function NewEventSites: IAtlasEventSites;
+    /// <inheritdoc/>
+    function NewEventSiteWait: IAtlasEventSiteWait;
   end;
 
   /// <summary>Setzt IAtlasDebugLogTailLogic um.</summary>
   TAtlasDebugLogTailLogic = class(TInterfacedObject, IAtlasDebugLogTailLogic)
   public
     /// <inheritdoc/>
-    function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail;
+    function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen;
+      const ALook: TAtlasLogLook; ACodePage: Integer): IAtlasLogTail;
     /// <inheritdoc/>
     function NewReaders: IAtlasLogReaders;
   end;
@@ -77,6 +80,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.EventLog,
   Atlas.IDE.Debugger.Debug.Internals.EventLogFlow,
   Atlas.IDE.Debugger.Debug.Internals.EventSites,
+  Atlas.IDE.Debugger.Debug.Internals.EventSiteWait,
   Atlas.IDE.Debugger.Debug.Internals.LogReader,
   Atlas.IDE.Debugger.Debug.Internals.LogTail;
 
@@ -182,12 +186,17 @@ begin
   Result := TAtlasEventSites.Create;
 end;
 
+function TAtlasDebugEventSitesLogic.NewEventSiteWait: IAtlasEventSiteWait;
+begin
+  Result := TAtlasEventSiteWait.Create;
+end;
+
 { TAtlasDebugLogTailLogic }
 
 function TAtlasDebugLogTailLogic.NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen;
-  ACodePage: Integer): IAtlasLogTail;
+  const ALook: TAtlasLogLook; ACodePage: Integer): IAtlasLogTail;
 begin
-  Result := TAtlasLogTail.Create(AFileName, AOpen, ACodePage);
+  Result := TAtlasLogTail.Create(AFileName, AOpen, ALook, ACodePage);
 end;
 
 function TAtlasDebugLogTailLogic.NewReaders: IAtlasLogReaders;

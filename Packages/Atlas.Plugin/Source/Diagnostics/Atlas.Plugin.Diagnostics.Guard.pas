@@ -1365,6 +1365,8 @@ begin
     FReported := False;
   end;
   Inc(FDepth);
+  // Die Hänger-Sicherung schaltet wegen eines Befehls keine Funktion ab (#4345).
+  TAtlasRunningFeature.CommandBegin;
 end;
 
 class procedure TAtlasCommandScope.Leave;
@@ -1373,6 +1375,7 @@ begin
   begin
     Exit;
   end;
+  TAtlasRunningFeature.CommandEnd;
   Dec(FDepth);
   if FDepth = 0 then
   begin

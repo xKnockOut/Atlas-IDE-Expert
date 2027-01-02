@@ -76,9 +76,9 @@ begin
   Result.Container := AEnum.Name;
   Result.Ordinal := AIndex + 1;
   Result.Fits := True;
-  if AEnum.Scoped then
+  if AEnum.Prefix <> '' then
   begin
-    Result.InsertText := AEnum.Name + '.' + AEnum.Values[AIndex];
+    Result.InsertText := AEnum.Prefix + AEnum.Values[AIndex];
   end;
   if AEnum.Positions[AIndex].Line >= 0 then
   begin
@@ -93,7 +93,7 @@ function CaseItem(const AEnum: TEnumType; const AText: string; const ATokens: TA
 var
   mSlot: TCaseBranchSlot;
   mMissing: TArray<string>;
-  mPrefix, mLineBreak, mEndText: string;
+  mLineBreak, mEndText: string;
 begin
   AItem := Default(TCompletionItem);
   Result := TCaseCompletion.BranchSlot(AText, ATokens, APosition, mSlot) and
@@ -103,11 +103,6 @@ begin
     Exit;
   end;
   mLineBreak := TTextLines.LineBreakOf(AText);
-  mPrefix := '';
-  if AEnum.Scoped then
-  begin
-    mPrefix := AEnum.Name + '.';
-  end;
   AItem.Name := cTexts[TValuesText.FillMissing].Fmt([Length(mMissing)]);
   if mSlot.Labels = nil then
   begin
@@ -121,8 +116,8 @@ begin
   // Erzeugt Code: Atlas wertet die Zusatzänderung ("end;") nicht als uses-Ergänzung.
   AItem.Action := 'case';
   AItem.HasTextEdit := True;
-  AItem.TextEdit := TTextEdit.Create(mSlot.EditRange, TCaseCompletion.BranchesText(mSlot, mMissing, mPrefix,
-    mLineBreak));
+  AItem.TextEdit := TTextEdit.Create(mSlot.EditRange, TCaseCompletion.BranchesText(mSlot, mMissing,
+    AEnum.Prefix, mLineBreak));
   mEndText := TCaseCompletion.EndText(mSlot, mLineBreak);
   if mEndText <> '' then
   begin
@@ -182,8 +177,8 @@ var
   mItem: TCompletionItem;
 begin
   AItems := nil;
-  Result := SetElementType(ARequest, ASlot, mType) and TEnumTypes.EnumOf(EnumLookupOf(ARequest), mType,
-    ASlot.ElementOf = nil, mEnum) and TPascalEnumSlots.Checked(mEnum.Values, ASlot.Present, mChecked);
+  Result := SetElementType(ARequest, ASlot, mType) and TEnumTypes.EnumOf(EnumLookupOf(ARequest), ASlot.Offset,
+    mType, ASlot.ElementOf = nil, mEnum) and TPascalEnumSlots.Checked(mEnum.Values, ASlot.Present, mChecked);
   if not Result then
   begin
     Exit;
@@ -223,8 +218,8 @@ begin
     mExpected := TExpectedTypes.At(ARequest.Resolver, ARequest.Tree, ARequest.FileName,
       ARequest.Position);
   end;
-  Result := (mExpected <> '') and TEnumTypes.EnumOf(mLookup, TEnumTypes.TypeAt(mLookup, mContext.Offset, mExpected),
-    False, mEnum);
+  Result := (mExpected <> '') and TEnumTypes.EnumOf(mLookup, mContext.Offset,
+    TEnumTypes.TypeAt(mLookup, mContext.Offset, mExpected), False, mEnum);
   if not Result then
   begin
     Exit;
@@ -269,21 +264,15 @@ begin
 end;
 
 /// <summary>Vorgabe für eine Aufzählung: ihr erster Wert (mit Typpräfix bei {$SCOPEDENUMS ON}).</summary>
-function EnumDefault(ARequest: TCompletionRequest; const AType: TResolvedSymbol; const ATypeName: string;
-  out AValue: string): Boolean;
+function EnumDefault(ARequest: TCompletionRequest; AOffset: Integer; const AType: TResolvedSymbol;
+  const ATypeName: string; out AValue: string): Boolean;
 var
   mEnum: TEnumType;
-  mFirst: string;
 begin
-  Result := TEnumTypes.EnumOf(EnumLookupOf(ARequest), AType, False, mEnum);
+  Result := TEnumTypes.EnumOf(EnumLookupOf(ARequest), AOffset, AType, False, mEnum);
   if Result then
   begin
-    mFirst := mEnum.Values[0];
-    if mEnum.Scoped then
-    begin
-      mFirst := mEnum.Name + '.' + mFirst;
-    end;
-    AValue := TAssignFields.DefaultValue(TAssignValueKind.Enum, ATypeName, mFirst);
+    AValue := TAssignFields.DefaultValue(TAssignValueKind.Enum, ATypeName, mEnum.Prefix + mEnum.Values[0]);
   end;
 end;
 
@@ -309,8 +298,8 @@ end;
 
 /// <summary>Vorgabe für den aufgelösten Typ AType: Klasse und Interface nil, Aufzählung ihr erster Wert, Alias
 /// einer Menge deren Vorgabe. False, wenn sie sich daraus nicht ergibt.</summary>
-function ResolvedDefault(ARequest: TCompletionRequest; const AType: TResolvedSymbol; const ATypeName: string;
-  out AValue: string): Boolean;
+function ResolvedDefault(ARequest: TCompletionRequest; AOffset: Integer; const AType: TResolvedSymbol;
+  const ATypeName: string; out AValue: string): Boolean;
 begin
   if AType.SymbolKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType] then
   begin
@@ -318,7 +307,7 @@ begin
     Exit(True);
   end;
   Result := (AType.SymbolKind in [TIndexSymbolKind.EnumType, TIndexSymbolKind.TypeAlias]) and
-    EnumDefault(ARequest, AType, ATypeName, AValue);
+    EnumDefault(ARequest, AOffset, AType, ATypeName, AValue);
   Result := Result or (AType.SymbolKind = TIndexSymbolKind.TypeAlias) and
     AliasDefault(ARequest, AType, ATypeName, AValue);
 end;
@@ -350,7 +339,7 @@ begin
     begin
       Break;
     end;
-    if ResolvedDefault(ARequest, mType, ATypeName, Result) then
+    if ResolvedDefault(ARequest, AOffset, mType, ATypeName, Result) then
     begin
       Exit;
     end;

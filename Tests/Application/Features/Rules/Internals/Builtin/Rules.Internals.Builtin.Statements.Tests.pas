@@ -803,6 +803,13 @@ begin
   mFindings := TRuleAssert.Findings(TCaseMissingEnumValueRule.Create, mSource);
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.IsTrue(Pos('TAmpel.Gelb: ;', TTextChanges.Apply(mSource, mFindings[0].Fixes[0].Edits)) > 0);
+  // In einer Klasse deklariert (#4348): außerhalb mit der Klasse davor, wie an der vorhandenen Marke.
+  mSource := 'unit U;'#10'interface'#10'type'#10'  TFoo = class'#10'  public type'#10 +
+    '    TItem = (Rot, Gelb, Gruen);'#10'  end;'#10'implementation'#10'procedure Schalten(A: TFoo.TItem);'#10 +
+    'begin'#10'  case A of'#10'    TFoo.TItem.Rot, TFoo.TItem.Gelb: Halten;'#10'  end;'#10'end;'#10'end.';
+  mFindings := TRuleAssert.Findings(TCaseMissingEnumValueRule.Create, mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(TTextChanges.Apply(mSource, mFindings[0].Fixes[0].Edits), '    TFoo.TItem.Gruen: ;');
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TCaseMissingEnumValueRule.Create,
     Bestellung('  case Stand of'#10'    bsNeu: ;'#10'  end;'), '{"rules": {"case-missing-enum-value": "off"}}',
     'U.pas'))));

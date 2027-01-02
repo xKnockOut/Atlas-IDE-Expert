@@ -13,7 +13,8 @@
 /// - Klick auf einen Commit: Diff der Dateien (vorher/nachher) im Diff-Fenster
 ///   von Atlas; Doppelklick: erste geänderte Unit an der ersten geänderten
 ///   Zeile öffnen. Klick auf eine Unit öffnet sie.
-/// - „Wechseln“: mit lokalen Änderungen erst fragen; danach neu suchen.
+/// - „Wechseln“: nicht mit ungespeicherten Dateien im Editor (wie die Branch-Übersicht, #4304), mit lokalen
+///   Änderungen erst fragen; danach neu suchen.
 /// - issues.preview.development aus: Reiter fehlt, nichts wird abgefragt.
 /// - Eine Suche zur Zeit: Ein neuer Wunsch zählt, ältere Ergebnisse verfallen
 ///   (Generation); die Abfrage beim Tracker bricht „Abbrechen“ ab.
@@ -358,6 +359,7 @@ procedure TAtlasIdeIssueDevelopment.SwitchBranch(const ABranch: TAtlasIssueBranc
 var
   mFolder: string;
   mBranch: TAtlasIssueBranch;
+  mRoot: string;
   mChanges: Integer;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueDevelopment;
@@ -370,6 +372,7 @@ begin
     Exit;
   end;
   mBranch := ABranch;
+  mRoot := '';
   mChanges := 0;
   mKeep := Self;
   mOwner := Self;
@@ -381,14 +384,23 @@ begin
       mList: TArray<TAtlasVcsChange>;
     begin
       mVcs := mAccess.ForFolder(mFolder, cVcsTimeoutMs);
-      if (mVcs <> nil) and (mVcs.Changes(mList) = TAtlasVcsOutcome.Ok) then
+      mRoot := mVcs.WorkingCopy.Root;
+      if mVcs.Changes(mList) = TAtlasVcsOutcome.Ok then
       begin
         mChanges := Length(mList);
       end;
     end,
     procedure
     begin
-      if (mKeep <> nil) and mOwner.FStarted then
+      if (mKeep = nil) or not mOwner.FStarted then
+      begin
+        Exit;
+      end;
+      if mAccess.HasUnsaved(mRoot) then
+      begin
+        mOwner.Notice(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueDevSwitchUnsaved));
+      end
+      else
       begin
         mOwner.SwitchChecked(mBranch, mChanges);
       end;

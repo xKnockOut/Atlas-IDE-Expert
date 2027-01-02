@@ -59,10 +59,7 @@ type
     // Tests je Mutant (#2399).
     SettingsMutationTests, SettingsMutationTestsReaching, SettingsMutationTestsAll,
     // Test für eine überlebende Mutante (#2406).
-    SettingsMutantSuggest,
-    // Geänderter Code ohne Test (#2405).
-    SettingsNewCodeBase, SettingsNewCodeBaseBranch, SettingsNewCodeBaseUncommitted, SettingsNewCodeBaseDays,
-    SettingsNewCodeDays);
+    SettingsMutantSuggest);
 
   /// <summary>Zugang zu den Texten.</summary>
   TAtlasTestsSettingsTexts = class
@@ -144,12 +141,7 @@ const
      'Tests je Mutant',
      'Nur die erreichenden Tests',
      'Alle Tests',
-     'Tests zu überlebenden Mutanten vorschlagen',
-     'Neuer Code gegenüber',
-     'Abzweig vom Hauptzweig',
-     'Nicht übertragen',
-     'Letzte Tage',
-     'Tage für „Letzte Tage“'),
+     'Tests zu überlebenden Mutanten vorschlagen'),
     ('Code lens “Run test” at [TestFixture] and [Test]',
      'Run DUnitX tests (commands, code lens, failures as problems)',
      'Build before running tests (otherwise the existing test EXE runs)',
@@ -216,12 +208,7 @@ const
      'Tests per mutant',
      'Only the reaching tests',
      'All tests',
-     'Suggest tests for surviving mutants',
-     'New code compared with',
-     'Branch point from the main branch',
-     'Uncommitted',
-     'Last days',
-     'Days for "Last days"'));
+     'Suggest tests for surviving mutants'));
 
 { TAtlasTestsSettingsTexts }
 

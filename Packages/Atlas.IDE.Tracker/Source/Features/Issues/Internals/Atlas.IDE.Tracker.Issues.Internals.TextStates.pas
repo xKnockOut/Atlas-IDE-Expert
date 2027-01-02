@@ -9,7 +9,8 @@
 /// - ist ein Tracker nicht erreichbar oder ohne Zugang, fragt Atlas seine übrigen Kennungen nicht mehr; eine nicht
 ///   gefundene Kennung hält die anderen nicht auf;
 /// - erst am Ende meldet AOnChanged einmal, falls ein Zustand dazugekommen ist.
-/// Load eines anderen Issues und Cancel verwerfen, was noch wartet.</remarks>
+/// Load eines anderen Issues und Cancel verwerfen, was noch wartet. Hat Cancel ein laufendes Nachladen getroffen
+/// (Missed), holt CatchUp es nach, sobald das Fenster wieder zu sehen ist; Reset vergisst es.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TextStates;
 
 interface
@@ -34,6 +35,12 @@ type
     FRun: Integer;
     /// <summary>Seit Load ist ein Zustand dazugekommen.</summary>
     FFound: Boolean;
+    /// <summary>Eine Kurzabfrage dieses Durchgangs läuft.</summary>
+    FAsking: Boolean;
+    /// <summary>Schreibzugriff nur intern; siehe Missed.</summary>
+    FMissed: Boolean;
+    /// <summary>Kennungen ALinks nachladen, soweit nötig. AFound: am Ende auf jeden Fall melden.</summary>
+    procedure Start(const ALinks: TArray<TAtlasIssueTextLink>; AFound: Boolean);
     /// <summary>Nächste Kennung abfragen; ohne weitere Ende melden.</summary>
     procedure Next;
     /// <summary>Kurzabfrage zu ALink für den Durchgang ARun starten.</summary>
@@ -52,6 +59,12 @@ type
     procedure Load(const ALinks: TArray<TAtlasIssueTextLink>);
     /// <summary>Wartendes verwerfen; eine laufende Antwort zählt nicht mehr.</summary>
     procedure Cancel;
+    /// <summary>Nach einem Abbruch (Missed) die Kennungen ALinks nachholen; sonst nichts.</summary>
+    procedure CatchUp(const ALinks: TArray<TAtlasIssueTextLink>);
+    /// <summary>Wie Cancel, und nichts bleibt nachzuholen: Ein anderes Issue wird gezeigt.</summary>
+    procedure Reset;
+    /// <summary>Cancel hat ein Nachladen abgebrochen, das seither niemand nachgeholt hat.</summary>
+    property Missed: Boolean read FMissed;
   end;
 
 implementation
@@ -81,12 +94,26 @@ begin
 end;
 
 procedure TAtlasIssueTextStates.Load(const ALinks: TArray<TAtlasIssueTextLink>);
+begin
+  Start(ALinks, False);
+end;
+
+procedure TAtlasIssueTextStates.CatchUp(const ALinks: TArray<TAtlasIssueTextLink>);
+begin
+  if FMissed then
+  begin
+    // Was vor und kurz nach dem Abbruch ankam, steht im Zwischenspeicher, aber noch nicht im Fenster.
+    Start(ALinks, True);
+  end;
+end;
+
+procedure TAtlasIssueTextStates.Start(const ALinks: TArray<TAtlasIssueTextLink>; AFound: Boolean);
 var
   mLink: TAtlasIssueTextLink;
   mDetails: TAtlasTrackerDetails;
 begin
-  Cancel;
-  FFound := False;
+  Reset;
+  FFound := AFound;
   for mLink in ALinks do
   begin
     if (Length(FQueue) < cMaxLookups) and
@@ -102,6 +129,14 @@ procedure TAtlasIssueTextStates.Cancel;
 begin
   Inc(FRun);
   FQueue := nil;
+  FMissed := FMissed or FAsking;
+  FAsking := False;
+end;
+
+procedure TAtlasIssueTextStates.Reset;
+begin
+  Cancel;
+  FMissed := False;
 end;
 
 procedure TAtlasIssueTextStates.Next;
@@ -127,6 +162,7 @@ var
 begin
   // Eigene Routine: Die anonyme Methode fängt nur ihre Argumente.
   mLink := ALink;
+  FAsking := True;
   FLookups.Lookup(mLink.Target, mLink.Key,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
@@ -141,6 +177,7 @@ begin
   begin
     Exit;
   end;
+  FAsking := False;
   FFound := FFound or ASucceeded;
   if not ASucceeded and (AError <> TAtlasCiFetchError.NotFound) then
   begin

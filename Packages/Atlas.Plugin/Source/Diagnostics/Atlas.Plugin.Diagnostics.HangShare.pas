@@ -17,19 +17,26 @@ type
   TAtlasHangShare = record
   private
     FMs: array[TAtlasFeature] of Int64;
+    /// <summary>Davon in einem Befehl des Benutzers.</summary>
+    FCommandMs: array[TAtlasFeature] of Int64;
     FLastAt: Int64;
     /// <summary>Lief beim letzten Blick eine Funktion?</summary>
     FRuns: Boolean;
     /// <summary>Diese Funktion; nur mit FRuns.</summary>
     FFeature: TAtlasFeature;
+    /// <summary>Lief sie in einem Befehl des Benutzers?</summary>
+    FCommand: Boolean;
   public
     /// <summary>Hänger, der bei AAt begann.</summary>
     class function StartedAt(AAt: Int64): TAtlasHangShare; static;
-    /// <summary>Blick um AAt: Läuft eine Funktion (ARuns), gehört ihr die Zeit seit dem letzten Blick.</summary>
-    procedure Look(ARuns: Boolean; AFeature: TAtlasFeature; AAt: Int64);
+    /// <summary>Blick um AAt: Läuft eine Funktion (ARuns), gehört ihr die Zeit seit dem letzten Blick; ACommand: Sie
+    /// läuft in einem Befehl des Benutzers.</summary>
+    procedure Look(ARuns: Boolean; AFeature: TAtlasFeature; ACommand: Boolean; AAt: Int64);
     /// <summary>Funktion mit der längsten Zeit und diese Zeit; False, wenn keine lief. Der Hänger endet bei AAt, die
     /// Zeit seit dem letzten Blick gehört der Funktion, die dabei lief.</summary>
     function Largest(AAt: Int64; out AFeature: TAtlasFeature; out AMs: Int64): Boolean;
+    /// <summary>Lief AFeature während des Hängers überwiegend in einem Befehl des Benutzers? Nach Largest.</summary>
+    function MostlyCommand(AFeature: TAtlasFeature): Boolean;
   end;
 
 implementation
@@ -42,13 +49,18 @@ begin
   Result.FLastAt := AAt;
 end;
 
-procedure TAtlasHangShare.Look(ARuns: Boolean; AFeature: TAtlasFeature; AAt: Int64);
+procedure TAtlasHangShare.Look(ARuns: Boolean; AFeature: TAtlasFeature; ACommand: Boolean; AAt: Int64);
 begin
   FRuns := ARuns;
+  FCommand := ACommand;
   if ARuns then
   begin
     FFeature := AFeature;
     Inc(FMs[AFeature], AAt - FLastAt);
+    if ACommand then
+    begin
+      Inc(FCommandMs[AFeature], AAt - FLastAt);
+    end;
   end;
   FLastAt := AAt;
 end;
@@ -57,7 +69,7 @@ function TAtlasHangShare.Largest(AAt: Int64; out AFeature: TAtlasFeature; out AM
 var
   mFeature: TAtlasFeature;
 begin
-  Look(FRuns, FFeature, AAt);
+  Look(FRuns, FFeature, FCommand, AAt);
   AFeature := Low(TAtlasFeature);
   AMs := 0;
   for mFeature := Low(TAtlasFeature) to High(TAtlasFeature) do
@@ -69,6 +81,11 @@ begin
     end;
   end;
   Result := AMs > 0;
+end;
+
+function TAtlasHangShare.MostlyCommand(AFeature: TAtlasFeature): Boolean;
+begin
+  Result := FCommandMs[AFeature] > FMs[AFeature] div 2;
 end;
 
 end.

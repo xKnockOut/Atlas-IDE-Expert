@@ -631,6 +631,7 @@ contains
   Atlas.IDE.Tracker.Adapters.Tiles in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.Tiles.pas',
   Atlas.IDE.Tracker.Adapters.TileView in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.TileView.pas',
   Atlas.IDE.Tracker.Adapters.TestSummaries in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.TestSummaries.pas',
+  Atlas.IDE.Tracker.Core.TestNameWait in 'Source\Core\Atlas.IDE.Tracker.Core.TestNameWait.pas',
   Atlas.IDE.Tracker.Core.Texts in 'Source\Core\Atlas.IDE.Tracker.Core.Texts.pas',
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead.pas',
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar.pas',

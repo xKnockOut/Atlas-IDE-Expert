@@ -36,6 +36,8 @@ type
     /// <summary>Vorfahren und Typen der Unit; gehört dem Aufrufer.</summary>
     FAncestry: TAncestry;
     FGuards, FSafeCalls: TArray<string>;
+    /// <summary>cSafeRoutines als dynamisches Array.</summary>
+    FBuiltins: TArray<string>;
     /// <summary>Routinen der Unit, deren Rumpf werfen kann (True) bzw. nicht (False); nur endgültige Ergebnisse.
     /// </summary>
     FThrows: TDictionary<TSyntaxNode, Boolean>;
@@ -45,6 +47,9 @@ type
     /// <summary>Äußerste Routine in Arbeit, deren vorläufiges Ergebnis seit dem Beginn der laufenden Routine benutzt
     /// wurde; MaxInt ohne.</summary>
     FOutermostUsed: Integer;
+    /// <summary>Galt seit dem Beginn der laufenden Routine eine als werfend, nur weil die Suche nicht tiefer geht?
+    /// </summary>
+    FDepthReached: Boolean;
     FRisk: TThrowRisk;
     FRiskText: string;
     /// <summary>Aufrufe übergehen (Rumpf nur aus Zuweisungen: nur raise und as zählen).</summary>
@@ -56,9 +61,10 @@ type
     function IsGuardCall(ATarget: TSyntaxNode): Boolean;
     /// <summary>T(x): Typumwandlung mit einem eingebauten, bekannten oder nach Konvention benannten Typ?</summary>
     function IsCast(ATarget: TSyntaxNode): Boolean;
-    /// <summary>Ist ATarget eine der zusätzlichen sicheren Routinen: der bloße Name oder mit der Unit Windows davor,
-    /// nicht eine eigene Routine oder Methode gleichen Namens?</summary>
-    function IsSafeCall(ACaller, ATarget: TSyntaxNode): Boolean;
+    /// <summary>Ist ATarget eine der Routinen ANames: der bloße Name oder mit einer der Units AUnits davor, nicht eine
+    /// eigene Routine oder Methode gleichen Namens?</summary>
+    function IsSafeCall(ACaller, ATarget: TSyntaxNode; const ANames: TArray<string>;
+      const AUnits: array of string): Boolean;
     /// <summary>Typ von X in X.M: X selbst, wenn es ein Typ ist, sonst der Typ der Variablen, des Felds oder der
     /// Eigenschaft X dieser Unit; '' unbekannt oder mehrdeutig.</summary>
     function ReceiverType(ATarget: TSyntaxNode): string;
@@ -169,6 +175,9 @@ const
     'HBITMAP', 'HBRUSH', 'HFONT', 'HRGN', 'HMODULE', 'HINST', 'COLORREF');
   /// <summary>Unitnamen, mit denen eine Routine der Windows-API qualifiziert sein kann.</summary>
   cWindowsUnits: array[0..1] of string = ('Windows', 'Winapi.Windows');
+  /// <summary>Units der Routinen aus cSafeRoutines, mit und ohne Namespace.</summary>
+  cSafeUnits: array[0..6] of string = ('System', 'SysUtils', 'System.SysUtils', 'StrUtils', 'System.StrUtils', 'Math',
+    'System.Math');
   /// <summary>Wie tief die Bewertung Aufrufen von Routinen der Unit folgt.</summary>
   cMaxDepth = 4;
   /// <summary>So viele Vorfahren sieht die Suche nach dem Rumpf einer Methode höchstens an (Kreise bei falschem
@@ -215,6 +224,8 @@ end;
 
 constructor TThrowRiskScan.Create(const AContext: TRuleContext; const ARoutines: TArray<TSyntaxNode>;
   AAncestry: TAncestry; const AGuards, ASafeCalls: TArray<string>);
+var
+  mIndex: Integer;
 begin
   inherited Create;
   FContext := AContext;
@@ -222,6 +233,11 @@ begin
   FAncestry := AAncestry;
   FGuards := AGuards;
   FSafeCalls := ASafeCalls;
+  SetLength(FBuiltins, Length(cSafeRoutines));
+  for mIndex := 0 to High(cSafeRoutines) do
+  begin
+    FBuiltins[mIndex] := cSafeRoutines[mIndex];
+  end;
   FThrows := TDictionary<TSyntaxNode, Boolean>.Create;
   FOpen := TDictionary<TSyntaxNode, Integer>.Create;
   FOutermostUsed := MaxInt;
@@ -234,6 +250,7 @@ begin
   FRoutines := nil;
   FGuards := nil;
   FSafeCalls := nil;
+  FBuiltins := nil;
   FRiskText := '';
   inherited;
 end;
@@ -266,10 +283,11 @@ begin
     FAncestry.IsDeclaredType(ATarget.Name) or FAncestry.IsTypeAlias(ATarget.Name));
 end;
 
-function TThrowRiskScan.IsSafeCall(ACaller, ATarget: TSyntaxNode): Boolean;
+function TThrowRiskScan.IsSafeCall(ACaller, ATarget: TSyntaxNode; const ANames: TArray<string>;
+  const AUnits: array of string): Boolean;
 begin
-  Result := MatchText(ATarget.Name, FSafeCalls) and ((ATarget.Kind = TSyntaxKind.Identifier) or
-    ((ATarget.ChildCount = 1) and MatchText(TSyntaxNodes.DottedName(ATarget[0]), cWindowsUnits))) and
+  Result := MatchText(ATarget.Name, ANames) and ((ATarget.Kind = TSyntaxKind.Identifier) or
+    ((ATarget.ChildCount = 1) and MatchText(TSyntaxNodes.DottedName(ATarget[0]), AUnits))) and
     (UnitRoutine(ACaller, ATarget) = nil);
 end;
 
@@ -364,15 +382,21 @@ function TThrowRiskScan.CalleeThrows(ACaller, ATarget: TSyntaxNode; ADepth: Inte
 var
   mCallee, mBody: TSyntaxNode;
   mPosition, mOuterUsed: Integer;
+  mOuterDepth: Boolean;
 begin
   mCallee := UnitRoutine(ACaller, ATarget);
-  if (mCallee = nil) or (ADepth >= cMaxDepth) then
+  if mCallee = nil then
   begin
     Exit(True);
   end;
   if FThrows.TryGetValue(mCallee, Result) then
   begin
     Exit;
+  end;
+  if ADepth >= cMaxDepth then
+  begin
+    FDepthReached := True;
+    Exit(True);
   end;
   // Rekursion: in Arbeit gilt als sicher, der Rumpf entscheidet.
   if FOpen.TryGetValue(mCallee, mPosition) then
@@ -382,17 +406,21 @@ begin
   end;
   mOuterUsed := FOutermostUsed;
   FOutermostUsed := MaxInt;
+  mOuterDepth := FDepthReached;
+  FDepthReached := False;
   mPosition := FOpen.Count;
   FOpen.Add(mCallee, mPosition);
   mBody := mCallee.FindChild(TSyntaxKind.Block);
   Result := (mBody = nil) or (FindRisk(mCallee, mBody, ADepth + 1) <> nil);
   FOpen.Remove(mCallee);
-  // "Sicher" ist erst endgültig, wenn es nicht am vorläufigen Ergebnis einer Routine weiter außen hängt.
-  if Result or (FOutermostUsed >= mPosition) then
+  // "Sicher" ist erst endgültig, wenn es nicht am vorläufigen Ergebnis einer Routine weiter außen hängt, "werfend" erst,
+  // wenn es nicht an der Tiefenbegrenzung liegt.
+  if (Result and not FDepthReached) or (not Result and (FOutermostUsed >= mPosition)) then
   begin
     FThrows.Add(mCallee, Result);
     FOutermostUsed := MaxInt;
   end;
+  FDepthReached := FDepthReached or mOuterDepth;
   FOutermostUsed := Min(FOutermostUsed, mOuterUsed);
 end;
 
@@ -402,7 +430,8 @@ begin
     TSyntaxKind.InheritedExpr:
       Result := True;
     TSyntaxKind.Identifier, TSyntaxKind.MemberAccess:
-      Result := MatchText(ATarget.Name, cSafeRoutines) or IsSafeCall(ACaller, ATarget) or IsCast(ATarget) or
+      Result := IsSafeCall(ACaller, ATarget, FBuiltins, cSafeUnits) or
+        IsSafeCall(ACaller, ATarget, FSafeCalls, cWindowsUnits) or IsCast(ATarget) or
         not CalleeThrows(ACaller, ATarget, ADepth);
   else
     Result := False;

@@ -30,6 +30,10 @@ type
     /// <summary>Ohne Einträge bleibt der Umschalter: „Nur Felder“ kann der Grund sein.</summary>
     [Test]
     procedure EmptyHistoryKeepsTheFilter;
+    /// <summary>Sucht „nur Felder“ noch in älteren Seiten, steht „Wird geladen“ da, und der Filter lässt sich
+    /// zurückstellen (#4333).</summary>
+    [Test]
+    procedure SearchingOlderKeepsTheFilter;
     [Test]
     procedure RowsNameTheChange;
     /// <summary>Tooltip: genauer Zeitpunkt, Person und voller Text; „|“ schneidet ihn nicht ab.</summary>
@@ -183,6 +187,22 @@ begin
   Assert.IsTrue(FView.Parts.Message.Visible);
   Assert.IsTrue(FView.Parts.Filter.Visible);
   Assert.IsFalse(FView.Parts.Footer.Visible, 'nichts Älteres, kein Hinweis');
+end;
+
+procedure TAtlasIssueHistoryListTests.SearchingOlderKeepsTheFilter;
+var
+  mShown: TAtlasIssueHistoryShown;
+begin
+  FView.ShowLoading;
+  mShown := ShownWith(nil);
+  mShown.OnlyFields := True;
+  mShown.HasOlder := True;
+  mShown.Loading := True;
+  FView.ShowHistory(mShown);
+  Assert.AreEqual(UiText(TAtlasIssueHistoryTextId.Loading), FView.Parts.Message.Caption);
+  Assert.IsTrue(FView.Parts.Message.Visible);
+  Assert.IsTrue(FView.Parts.Filter.Visible);
+  Assert.IsTrue(FView.Parts.OnlyFields.Checked);
 end;
 
 procedure TAtlasIssueHistoryListTests.RowsNameTheChange;

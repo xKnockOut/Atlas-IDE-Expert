@@ -276,10 +276,11 @@ begin
   FParts.Checklists.Prepare(AView, AEntry);
   FParts.Tags.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
-  ShowOn(AView, ADetails, FParts.LinkWrites.TakeNotice(AEntry));
+  // Mit den gemerkten Stimmen: Ohne Kommentare gefragt, weiß der Tracker oft nichts von der eigenen.
+  ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice(AEntry));
   FParts.Comments.UpdateWrite;
   // Zustände der Kennungen im Text (#2645) erst nach dem Issue selbst: nie zwei Abfragen zugleich.
-  FParts.TextLinks.Load(ADetails);
+  FParts.TextLinks.Load(mDetails);
   if mNotice <> '' then
   begin
     AView.ShowError(mNotice, TAtlasIssueFix.None);

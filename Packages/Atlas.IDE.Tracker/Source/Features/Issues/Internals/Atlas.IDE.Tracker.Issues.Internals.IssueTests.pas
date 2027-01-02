@@ -136,6 +136,8 @@ begin
     function: TAtlasChecklistTestOptions
     begin
       Result := TAtlasIdeIssueTests.Options;
+      // Im geschlossenen Fenster bliebe das Abhaken unbemerkt.
+      Result.AutoCheck := Result.AutoCheck and FContext.Environment.Views.Issue.IsOpen;
     end;
   Result.Issue :=
     function(out AIssue: TAtlasChecklistTestIssue): Boolean

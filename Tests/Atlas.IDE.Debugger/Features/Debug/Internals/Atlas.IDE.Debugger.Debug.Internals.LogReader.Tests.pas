@@ -41,6 +41,13 @@ type
     /// <summary>StopAll leert die Liste, auch wenn ein Dateizugriff noch hängt.</summary>
     [Test]
     procedure ReadersStopAllLeavesNothing;
+    /// <summary>Liste im Dialog geändert: Die unveränderte Datei liest derselbe Thread weiter, die entfernte liest nur
+    /// noch ihren Rest (#4308).</summary>
+    [Test]
+    procedure KeepOnlyLeavesUnchangedReadersRunning;
+    /// <summary>Nach dem Ende des Programms liest der Thread auch eine Datei, die unverändert aussieht.</summary>
+    [Test]
+    procedure LastReadHappensAnyway;
   end;
 
 implementation
@@ -70,11 +77,15 @@ type
     FRest: string;
     FNext: Integer;
     FStarted: Boolean;
+    FFileName: string;
+    /// <summary>Anzahl der Aufrufe von ReadAnyway, die dem Test gehört; nil ohne.</summary>
+    FAnyway: PInteger;
   public
     /// <summary>Gruppen AParts mit durch „|“ getrennten Zeilen, dazu die angefangene Zeile ARest.</summary>
     constructor Create(const AParts: TArray<string>; const ARest: string);
     procedure Start;
     function Poll(out ALines: TArray<string>): Boolean;
+    procedure ReadAnyway;
     function Flush: TArray<string>;
     function FileName: string;
   end;
@@ -90,6 +101,7 @@ type
     destructor Destroy; override;
     procedure Start;
     function Poll(out ALines: TArray<string>): Boolean;
+    procedure ReadAnyway;
     function Flush: TArray<string>;
     function FileName: string;
     /// <summary>Gesetzt, sobald das Lesen begonnen hat.</summary>
@@ -122,6 +134,11 @@ begin
   FGate.WaitFor(10000);
 end;
 
+procedure THangingTail.ReadAnyway;
+begin
+  // Poll liest hier immer.
+end;
+
 function THangingTail.Flush: TArray<string>;
 begin
   Result := nil;
@@ -137,6 +154,7 @@ begin
   inherited Create;
   FParts := AParts;
   FRest := ARest;
+  FFileName := 'C:\Logs\app.log';
 end;
 
 procedure TFakeTail.Start;
@@ -163,6 +181,14 @@ begin
   Result := FNext < Length(FParts);
 end;
 
+procedure TFakeTail.ReadAnyway;
+begin
+  if FAnyway <> nil then
+  begin
+    Inc(FAnyway^);
+  end;
+end;
+
 function TFakeTail.Flush: TArray<string>;
 begin
   Result := nil;
@@ -174,7 +200,7 @@ end;
 
 function TFakeTail.FileName: string;
 begin
-  Result := 'C:\Logs\app.log';
+  Result := FFileName;
 end;
 
 /// <summary>Liest ATail bis zum Ende und liefert den Thread, der dann beendet ist.</summary>
@@ -394,6 +420,58 @@ begin
     mReaders := nil;
     mGate.Free;
   end;
+end;
+
+/// <summary>Logdatei AFileName mit der Zeile ALine.</summary>
+function NamedTail(const AFileName, ALine: string): IAtlasLogTail;
+var
+  mTail: TFakeTail;
+begin
+  mTail := TFakeTail.Create(TArray<string>.Create(ALine), '');
+  Result := mTail;
+  mTail.FFileName := AFileName;
+end;
+
+procedure TAtlasLogReaderTests.KeepOnlyLeavesUnchangedReadersRunning;
+var
+  mReaders: IAtlasLogReaders;
+  mLines: TArray<string>;
+  mTries: Integer;
+begin
+  mReaders := TAtlasLogReaders.Create;
+  mReaders.Add(NamedTail('C:\Logs\a.log', 'a'));
+  mReaders.Add(NamedTail('C:\Logs\b.log', 'b'));
+  Assert.IsTrue(mReaders.Follows('c:\logs\A.log'));
+  mReaders.KeepOnly(TArray<string>.Create('C:\Logs\A.log', 'C:\Logs\neu.log'));
+  Assert.IsTrue(mReaders.Follows('C:\Logs\a.log'), 'läuft weiter');
+  Assert.IsFalse(mReaders.Follows('C:\Logs\b.log'), 'entfernt: wieder eingetragen beginnt sie neu');
+  Assert.IsFalse(mReaders.Follows('C:\Logs\neu.log'), 'noch nicht begonnen');
+  mLines := nil;
+  mTries := 0;
+  while (Length(mLines) < 2) and (mTries < 1000) do
+  begin
+    Sleep(5);
+    mLines := mLines + mReaders.TakeLines;
+    Inc(mTries);
+  end;
+  TArray.Sort<string>(mLines);
+  Assert.AreEqual('a|b', string.Join('|', mLines), 'auch der Rest der entfernten, jede Zeile einmal');
+  mReaders.Finish;
+  Assert.IsFalse(mReaders.Follows('C:\Logs\a.log'), 'liest nur noch den Rest');
+end;
+
+procedure TAtlasLogReaderTests.LastReadHappensAnyway;
+var
+  mTail: TFakeTail;
+  mRead: IAtlasLogTail;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mTail := TFakeTail.Create(TArray<string>.Create('a'), '');
+  mRead := mTail;
+  mTail.FAnyway := @mCount;
+  FinishedReader(mRead).Free;
+  Assert.AreEqual(1, mCount);
 end;
 
 end.

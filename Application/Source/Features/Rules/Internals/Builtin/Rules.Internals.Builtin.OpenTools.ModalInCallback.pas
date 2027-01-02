@@ -14,8 +14,8 @@
 /// - Gemeldet wird jede Aufrufstelle im Einstiegspunkt, die einen Aufruf aus modalCalls erreicht, mit ihrer kürzesten
 ///   Kette; auch wenn mehrere Stellen über dieselbe Routine dorthin kommen.
 /// - Still: Aufrufe innerhalb des Aufrufs einer Routine aus deferrers (TAtlasMainThread.Queue, TThread.Queue …; dort
-///   übergebene anonyme Methoden und Methodenzeiger laufen nach dem Ereignis) und Routinen, die einem Ereignis (On…)
-///   oder Timer zugewiesen werden.
+///   übergebene anonyme Methoden und Methodenzeiger laufen nach dem Ereignis, auch eine anonyme Methode aus einer lokalen
+///   Variablen, die sonst nirgends gebraucht wird) und Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden.
 /// - Die Regel sieht keine Bedingungen (Parameter, die das Fragen abschalten): Konfidenz mittel.
 /// </remarks>
 unit Rules.Internals.Builtin.OpenTools.ModalInCallback;
@@ -65,6 +65,7 @@ uses
   Rules.Internals.Derived,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Concurrency.Syntax,
+  Rules.Internals.Builtin.Concurrency.Threads.Shared,
   Rules.Internals.Builtin.Unused.Shared;
 
 {$SCOPEDENUMS ON}
@@ -360,14 +361,72 @@ begin
   end;
 end;
 
+/// <summary>Name der Variablen, die die anonyme Methode AMethod bekommt (X := procedure … oder var X := …); '' sonst.
+/// </summary>
+function TargetVariable(AMethod: TSyntaxNode): string;
+var
+  mParent: TSyntaxNode;
+begin
+  Result := '';
+  mParent := AMethod.Parent;
+  if (mParent.Kind = TSyntaxKind.AssignStatement) and (mParent[0].Kind = TSyntaxKind.Identifier) then
+  begin
+    Result := mParent[0].Name;
+  end
+  else if mParent.Kind = TSyntaxKind.InlineVar then
+  begin
+    Result := mParent.Name;
+  end;
+end;
+
+/// <summary>Steht jede Verwendung von AName in ABlock (mindestens eine, außer als Ziel einer Zuweisung) in einem der
+/// Aufrufe ACalls?</summary>
+function OnlyUsedIn(ABlock: TSyntaxNode; const AName: string; const ACalls: TArray<TSyntaxNode>): Boolean;
+var
+  mUse: TSyntaxNode;
+begin
+  Result := False;
+  for mUse in TSyntaxNode.IdentifierUses(ABlock, AName) do
+  begin
+    if TSyntaxNodes.AnyAt(ACalls, mUse.StartOffset) then
+    begin
+      Result := True;
+    end
+    else if (mUse.Parent.Kind <> TSyntaxKind.AssignStatement) or (mUse.Parent[0] <> mUse) then
+    begin
+      Exit(False);
+    end;
+  end;
+end;
+
+/// <summary>Anonyme Methoden in ABlock, die nur in eine lokale Variable kommen, deren Verwendungen alle in den
+/// aufgeschobenen Aufrufen ACalls stehen.</summary>
+function DeferredVariables(ABlock: TSyntaxNode; const ACalls: TArray<TSyntaxNode>): TArray<TSyntaxNode>;
+var
+  mNode: TSyntaxNode;
+  mName: string;
+begin
+  Result := nil;
+  for mNode in TSyntaxNodes.OfKind(ABlock, TSyntaxKind.AnonymousMethod) do
+  begin
+    mName := TargetVariable(mNode);
+    if (mName <> '') and DeclaresLocalVariable(ABlock.Parent, mName) and OnlyUsedIn(ABlock, mName, ACalls) then
+    begin
+      Result := Result + [mNode];
+    end;
+  end;
+end;
+
 // Teile von ABlock, die nach dem Ereignis laufen: Aufrufe einer Routine aus deferrers samt Argumenten und Routinen,
-// die einem Ereignis (On…) oder Timer zugewiesen werden.
+// die einem Ereignis (On…) oder Timer zugewiesen werden; dazu anonyme Methoden über eine lokale Variable.
 function TModalScan.Deferred(ABlock: TSyntaxNode; const AText: string): TArray<TSyntaxNode>;
 var
   mNode: TSyntaxNode;
   mTarget: string;
+  mCalls: TArray<TSyntaxNode>;
 begin
   Result := nil;
+  mCalls := nil;
   for mNode in TSyntaxNode.PreOrder(ABlock) do
   begin
     if (mNode.Kind = TSyntaxKind.Call) and (mNode.ChildCount > 0) then
@@ -375,7 +434,7 @@ begin
       mTarget := StringReplace(SourceText(AText, mNode[0]), ' ', '', [rfReplaceAll]);
       if TargetMatches(mTarget, FDeferrers) then
       begin
-        Result := Result + [mNode];
+        mCalls := mCalls + [mNode];
       end;
     end
     else if (mNode.Kind = TSyntaxKind.AssignStatement) and (mNode.ChildCount = 2) and
@@ -385,6 +444,7 @@ begin
       Result := Result + [mNode[1]];
     end;
   end;
+  Result := Result + mCalls + DeferredVariables(ABlock, mCalls);
 end;
 
 // Trifft der Bezeichner AToken ein Muster aus modalCalls? ADisplay: Text für die Kette.

@@ -11,7 +11,8 @@
 ///   status=completed, bei Multibranch dazu branch=&lt;Branch&gt;. Es zählt der erste
 ///   aus dem Repository selbst: Der Filter trifft auch Pull Requests aus Forks.
 ///   Ohne Workflow im Job zählt vom neuesten Commit je Workflow der letzte Lauf und
-///   davon der schlechteste, sonst verdeckte ein beliebiger Workflow den roten Testlauf;
+///   davon der schlechteste, sonst verdeckte ein beliebiger Workflow den roten Testlauf.
+///   Läuft ein Workflow zu ihm noch, zählt sein letzter Lauf auf dem Branch, solange er rot ist;
 ///   übersprungene und neutrale Läufe sagen nichts aus. Workflow = name.
 ///   Nach einer Umbenennung nennt GitHub den neuen Namen, der Job noch den alten;
 ///   dann entscheidet die Kennung des Repositorys.
@@ -41,7 +42,7 @@ uses
   Atlas.Plugin.CiBuild.Contract;
 
 type
-  TAtlasGitHubActionsProvider = class(TInterfacedObject, IAtlasCiProvider)
+  TAtlasGitHubActionsProvider = class(TInterfacedObject, IAtlasCiProvider, IAtlasCiRefresh)
   public const
     cProviderName = TAtlasCiJob.cGitHub;
     /// <summary>Höchstens so viele Artefakte mit Testberichten werden geladen; bei mehr bleiben die Tests
@@ -59,8 +60,9 @@ type
     class function ParseRuns(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Wie ParseRuns, wenn der Job keinen Workflow nennt: vom neuesten Commit je Workflow der letzte Lauf und
-    /// davon der schlechteste (bei Gleichstand der neueste), mit dem Namen seines Workflows. Übersprungene und neutrale
-    /// Läufe zählen nur, wenn es keine anderen gibt.</summary>
+    /// davon der schlechteste (bei Gleichstand der neueste), mit dem Namen seines Workflows; ein roter Workflow, der
+    /// zum neuesten Commit noch keinen fertigen Lauf hat, zählt mit. Übersprungene und neutrale Läufe zählen nur,
+    /// wenn es keine anderen gibt.</summary>
     class function ParseAllWorkflows(const AJson, ARepository: string; out ABuild: TAtlasCiBuild;
       out AError: TAtlasCiFetchError): Boolean; static;
     /// <summary>Kennungen der Artefakte mit Testberichten aus der Antwort von .../artifacts, je Name das neueste (ein
@@ -78,6 +80,10 @@ type
     function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
     /// <inheritdoc/>
     function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
+    { IAtlasCiRefresh }
+    /// <inheritdoc/>
+    function Refresh(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
+      var ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
   end;
 
 implementation
@@ -85,8 +91,10 @@ implementation
 uses
   System.StrUtils,
   System.Diagnostics,
+  System.DateUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.CiTestArchive,
   Atlas.IDE.Tracker.Issues.Internals.CiReports;
 
@@ -293,17 +301,34 @@ begin
   end;
 end;
 
-/// <summary>Zum neuesten Commit in ARuns (neueste zuerst) je Workflow der letzte Lauf.</summary>
+/// <summary>Ist ARun fehlgeschlagen?</summary>
+function IsRed(ARun: TJSONObject): Boolean;
+begin
+  Result := OutcomeOfConclusion(TJsonRead.Text(ARun, 'conclusion')) = TAtlasCiOutcome.Failure;
+end;
+
+/// <summary>Zum neuesten Commit in ARuns (neueste zuerst) je Workflow der letzte Lauf. Für Workflows, die zu ihm noch
+/// keinen fertigen Lauf haben, der letzte davor auf demselben Branch, wenn er rot ist: Sonst verschwände der rote Stand
+/// nach jedem Push, bis die Tests durch sind (#4348).</summary>
 function LatestCommitRuns(const ARuns: TArray<TJSONObject>): TArray<TJSONObject>;
 var
   mRun: TJSONObject;
+  mSeen: TArray<TJSONObject>;
+  mLatest: Boolean;
 begin
   Result := nil;
+  mSeen := nil;
   for mRun in ARuns do
   begin
-    if (TJsonRead.Text(mRun, 'head_sha') = TJsonRead.Text(ARuns[0], 'head_sha')) and not HasWorkflow(Result, mRun) then
+    mLatest := TJsonRead.Text(mRun, 'head_sha') = TJsonRead.Text(ARuns[0], 'head_sha');
+    if (mLatest or (TJsonRead.Text(mRun, 'head_branch') = TJsonRead.Text(ARuns[0], 'head_branch'))) and
+      not HasWorkflow(mSeen, mRun) then
     begin
-      Result := Result + [mRun];
+      mSeen := mSeen + [mRun];
+      if mLatest or IsRed(mRun) then
+      begin
+        Result := Result + [mRun];
+      end;
     end;
   end;
 end;
@@ -535,6 +560,27 @@ begin
   end;
 end;
 
+/// <summary>Weiterlesen, solange von ATimeoutMs nach AWatch Zeit bleibt und die IDE nicht endet.</summary>
+function WhileInTime(ATimeoutMs: Integer; const AWatch: TStopwatch): TFunc<Boolean>;
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := AWatch;
+  Result :=
+    function: Boolean
+    begin
+      Result := not TAtlasShutdown.Signalled and (TAtlasCiReports.RestMs(ATimeoutMs, mWatch) > 0);
+    end;
+end;
+
+/// <summary>Ist ABuild noch der Lauf AKnown, dessen Tests bekannt sind? Ein wiederholter Lauf behält die Kennung und
+/// beginnt neu.</summary>
+function SameRun(const ABuild, AKnown: TAtlasCiBuild): Boolean;
+begin
+  Result := AKnown.TestsKnown and (ABuild.RunId > 0) and (ABuild.RunId = AKnown.RunId) and (ABuild.StartedUtc > 0) and
+    (Abs(ABuild.StartedUtc - AKnown.StartedUtc) < OneSecond / 2);
+end;
+
 /// <summary>Tests aus den Artefakten des Laufs ABuild.RunId in ABuild, in der Zeit, die von ATimeoutMs nach AWatch
 /// bleibt; ohne lesbaren Bericht bleibt ABuild unverändert.</summary>
 procedure ReadTests(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
@@ -557,7 +603,7 @@ begin
   if LoadArtifacts(mArtifacts, mApi, TAtlasGitHubActionsProvider.ReportArtifacts(mText), ATimeoutMs, AWatch,
     mZips) then
   begin
-    TAtlasCiTestArchive.Read(mZips, ABuild);
+    TAtlasCiTestArchive.Read(mZips, ABuild, WhileInTime(ATimeoutMs, AWatch));
   end;
 end;
 
@@ -568,12 +614,21 @@ end;
 
 function TAtlasGitHubActionsProvider.Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport;
   ATimeoutMs: Integer; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+begin
+  ABuild := TAtlasCiBuild.Empty;
+  Result := Refresh(AJob, ATransport, ATimeoutMs, ABuild, AError);
+end;
+
+function TAtlasGitHubActionsProvider.Refresh(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport;
+  ATimeoutMs: Integer; var ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
 var
+  mKnown: TAtlasCiBuild;
   mText: string;
   mWatch: TStopwatch;
   mRepository: TRepository;
 begin
   Result := False;
+  mKnown := ABuild;
   mWatch := TStopwatch.StartNew;
   if not TAtlasCiReports.CanFetch(AJob, ATransport, ABuild, AError) then
   begin
@@ -594,7 +649,16 @@ begin
       Result := ParseRuns(mText, mRepository.FullName, ABuild, AError);
     end;
   end;
-  if Result then
+  if Result and SameRun(ABuild, mKnown) then
+  begin
+    // Alle Artefakte noch einmal zu laden und zu lesen brächte dieselben Zahlen.
+    ABuild.TestsKnown := True;
+    ABuild.Passed := mKnown.Passed;
+    ABuild.Failed := mKnown.Failed;
+    ABuild.Skipped := mKnown.Skipped;
+    ABuild.Failures := mKnown.Failures;
+  end
+  else if Result then
   begin
     ReadTests(AJob, ATransport, ATimeoutMs, mWatch, ABuild);
   end;

@@ -181,6 +181,7 @@ type
     /// AStep (nil erlaubt) hört, wie viele gelesen sind. EVcsChanges, wenn git bzw. svn scheitert oder zu lange
     /// braucht.</summary>
     function BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep = nil): TArray<TVcsBaseText>;
+      virtual;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Vorgabe-Kodierungen aus TCoreVcsAccess; nil = UTF-8.</summary>

@@ -779,6 +779,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
   - dritter Hänger: Die Funktion ist bis zum Neustart der IDE abgeschaltet, die übrigen laufen weiter
   - jede Stufe steht in der Benachrichtigungszentrale mit Funktion, Dauer und Schwelle, dazu „Stapel kopieren“, „Normaler Takt“ bzw. „Wieder einschalten“ (beides beginnt die Zählung neu) und „Schwelle …“; Protokoll und Stabilitätsbuch halten sie fest (Bremsung und Abschaltung als eigene Ereignisarten)
   - nicht gezählt werden Zeit der IDE selbst, Übersetzen, modale Dialoge und Hänger ohne laufende Atlas-Funktion
+  - Hänger in einem Befehl, den der Benutzer selbst ausgelöst hat, stehen nur im Protokoll: Sie bremsen die Funktion nicht und schalten sie nicht ab
 - Speicher der IDE (#4010): Zeile „Speicher“ im Atlas-Statusfeld (Kennung `atlas.memory`, ausblendbar über `statusField.hidden`), alle 5 s neu gemessen
   - Tooltip: Adressraum (in der 32-Bit-IDE mit dem größten freien Block), GDI- und USER-Objekte mit Grenze, Anteil und Zuwachs seit Beginn der Sitzung. Die Grenze kommt aus der Registry von Windows (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), ohne Eintrag gilt 10 000
   - ab `diagnostics.handleWarnPercent` (Vorgabe 80 %, 0 = nie) rät Atlas einmal je Sitzung, zu speichern und die IDE neu zu starten: An der Grenze zeichnet sie schwarze Flächen und kann keine Fenster mehr anlegen

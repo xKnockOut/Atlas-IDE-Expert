@@ -318,6 +318,11 @@ begin
       mComment.Author := ADetails.Comments[mIndex].Author;
       mComment.Created := ADetails.Comments[mIndex].Created;
       mComment.Text := ADetails.Comments[mIndex].Text;
+      mComment.VisibleTo := ADetails.Comments[mIndex].Visibility.Names;
+      if ADetails.Comments[mIndex].Visibility.Limited and (mComment.VisibleTo = '') then
+      begin
+        mComment.VisibleTo := TAtlasCurrentIssueComment.cLimited;
+      end;
       Result := Result + [mComment];
     end;
   end;

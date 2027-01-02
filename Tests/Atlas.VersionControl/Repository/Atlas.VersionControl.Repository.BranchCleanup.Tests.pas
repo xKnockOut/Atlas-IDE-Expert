@@ -94,6 +94,9 @@ type
     /// SHA-1 nicht.</summary>
     [Test]
     procedure MergeTreeUsesEmptyTreeOfHashFormat;
+    /// <summary>Dateien, die der Branch gegenüber der gemeinsamen Herkunft ändert (#4304).</summary>
+    [Test]
+    procedure OwnFilesArguments;
   end;
 
 implementation
@@ -600,6 +603,14 @@ begin
   mRequest.SvnFolder := 'Kasse/branches';
   Assert.AreEqual('KASSE-41'#9'57'#9'svn copy "^/Kasse/branches/KASSE-41@57" "^/Kasse/branches/KASSE-41@" ' +
     '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'cmd schluckt ^ ohne Zeichen darum');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.OwnFilesArguments;
+begin
+  Assert.AreEqual('diff --name-only main...refs/heads/x --', string.Join(' ',
+    TAtlasVcsBranchCleanup.GitOwnFilesArguments('main', BranchStatus('x', TAtlasVcsBranchMergeState.Unknown))));
+  Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.GitOwnFilesArguments('-x', BranchStatus('x',
+    TAtlasVcsBranchMergeState.Unknown)))), 'unsichere Basis');
 end;
 
 procedure TAtlasVcsBranchCleanupTests.MergeTreeUsesEmptyTreeOfHashFormat;

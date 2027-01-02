@@ -145,7 +145,6 @@ uses
 const
   // Testberichte mit tree=… bleiben klein; mehr nimmt der Antwort-Stream nicht an.
   cMaxBytes = 8 * 1024 * 1024;
-  cMaxRedirects = 3;
 
 function IsRedirect(AStatus: Integer): Boolean;
 begin
@@ -419,36 +418,17 @@ begin
   AResponse := ResponseOf(mReply, Result);
 end;
 
-/// <summary>Ziel einer Weiterleitung in AUrl; False mit Status und Fehler in AReply, wenn ihr nicht gefolgt wird.
+/// <summary>Der Weiterleitung AResponse folgen; False mit Status und Fehler in AReply, wenn Atlas es nicht tut.
 /// </summary>
-function FollowRedirect(const AResponse: IHTTPResponse; const ARequest: TAtlasCiHttpTransport.TRequest;
-  var AUrl: string; var ARedirects: Integer; var AReply: TAtlasCiHttpTransport.TReply): Boolean;
-var
-  mNext: string;
-  mAllowed: Boolean;
+function FollowRedirect(const AResponse: IHTTPResponse; var ARedirects: TAtlasCiRedirects;
+  var AReply: TAtlasCiHttpTransport.TReply): Boolean;
 begin
-  Result := False;
-  AReply.Status := AResponse.StatusCode;
-  // Geschrieben wird nur an die eingetragene Adresse: Eine Weiterleitung ist ein Fehler, der Inhalt ginge sonst
-  // an ein anderes Ziel.
-  if ARequest.Method <> 'GET' then
-  begin
-    AReply.Error := TAtlasCiFetchError.Server;
-    Exit;
-  end;
-  Inc(ARedirects);
-  mNext := TAtlasCiAddresses.Resolve(AUrl, AResponse.HeaderValue['Location']);
-  mAllowed := TAtlasCiAddresses.RedirectAllowed(AUrl, mNext) or
-    (ARequest.Artifact and TAtlasCiAddresses.ArtifactRedirectAllowed(AUrl, mNext));
-  if (ARedirects > cMaxRedirects) or not mAllowed then
-  begin
-    // Fremdes Ziel (z. B. Anmeldeseite eines anderen Rechners): wie eine abgelehnte Anmeldung.
-    AReply.Error := TAtlasCiFetchError.Unauthorized;
-    Exit;
-  end;
+  Result := ARedirects.Follow(AResponse.HeaderValue['Location'], AReply.Error);
   AReply.Status := 0;
-  AUrl := mNext;
-  Result := True;
+  if not Result then
+  begin
+    AReply.Status := AResponse.StatusCode;
+  end;
 end;
 
 /// <summary>Status, Köpfe und Inhalt der letzten Antwort in AReply; die Größengrenze hat AContent schon beim Lesen
@@ -484,24 +464,21 @@ var
   mAsync: IAsyncResult;
   mResponse: IHTTPResponse;
   mDeadline: TAtlasDeadline;
-  mUrl: string;
-  mRedirects: Integer;
+  mRedirects: TAtlasCiRedirects;
 begin
   Result := False;
-  mUrl := ARequest.Url;
-  mRedirects := 0;
+  mRedirects := TAtlasCiRedirects.Create(ARequest.Method, ARequest.Url, ARequest.Artifact);
   mDeadline := TAtlasDeadline.After(Cardinal(Max(ARequest.TimeoutMs, 0)));
   try
     try
       repeat
-        mAsync := StartRequest(AClient, ARequest, mUrl, ASource, AContent);
+        mAsync := StartRequest(AClient, ARequest, mRedirects.Url, ASource, AContent);
         if not AwaitResponse(mAsync, mDeadline, AReply.Error) then
         begin
           Exit;
         end;
         mResponse := THTTPClient.EndAsyncHTTP(mAsync);
-        if IsRedirect(mResponse.StatusCode) and not FollowRedirect(mResponse, ARequest, mUrl, mRedirects,
-          AReply) then
+        if IsRedirect(mResponse.StatusCode) and not FollowRedirect(mResponse, mRedirects, AReply) then
         begin
           Exit;
         end;

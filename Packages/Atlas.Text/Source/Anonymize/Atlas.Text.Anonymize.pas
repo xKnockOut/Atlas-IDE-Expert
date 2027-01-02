@@ -13,7 +13,7 @@
 ///   einem / nur, wenn der Pfad davor schon einen hat), am Ende
 ///   der Rest eines Dateinamens bis zur Endung und unter \Users\ der Nachname. Im Zweifel verschwindet so eher ein
 ///   Wort zu viel als ein Name zu wenig.
-/// - Benutzer- und Rechnername zu &lt;benutzer&gt;; in Protokollzeilen zusätzlich
+/// - Benutzer- und Rechnername als ganzes Wort zu &lt;benutzer&gt;; in Protokollzeilen zusätzlich
 ///   Text in Anführungszeichen zu &lt;wert&gt;.
 /// - Einstellungen als JSON (AnonymizeJsonValues, #1478): Schlüssel, Zahlen und
 ///   Wahrheitswerte bleiben, Textwerte nur, wenn sie wie ein Schlüsselwort
@@ -102,6 +102,11 @@ const
   cBeforeNewPath: TSysCharSet = [' ', ',', ';', '(', '[', '{', ''''];
   /// <summary>Ordner, unter dem Windows die Benutzerordner führt.</summary>
   cUsersFolder = '\users';
+  /// <summary>Kleine Wörter zwischen Vor- und Nachname.</summary>
+  cNameParticles: array[0..11] of string = ('van', 'von', 'vom', 'de', 'der', 'den', 'del', 'della', 'di', 'da', 'la',
+    'ten');
+  /// <summary>Längste Abkürzung in Dateinamen mit Punkt („Prof.“).</summary>
+  cMaxAbbreviationLength = 5;
   /// <summary>Steht beim Ersetzen für ein Leerzeichen in einem Namen der Identität (Private Use Area), damit ein Pfad
   /// mit diesem Namen dort nicht endet.</summary>
   cNameSpace = #$F6FE;
@@ -266,6 +271,13 @@ begin
   Result := (mExtension <> '') and (LastDelimiter('0123456789', Copy(mExtension, 1, 2)) = 0);
 end;
 
+/// <summary>Ist AWord eine Abkürzung oder Ordnungszahl („Dr.“, „1.“), die in einem Dateinamen stehen kann?</summary>
+function IsAbbreviation(const AWord: string): Boolean;
+begin
+  Result := (Length(AWord) > 1) and (Length(AWord) <= cMaxAbbreviationLength) and AWord.EndsWith('.') and
+    (AWord[1].IsUpper or AWord[1].IsDigit);
+end;
+
 /// <summary>Stelle hinter dem ersten Wort mit Dateiendung ab AStop im selben Satzteil; sonst AStop.</summary>
 function BehindFileName(const AText: string; AStop: Integer): Integer;
 var
@@ -288,22 +300,39 @@ begin
     begin
       Exit(mIndex);
     end;
-  until (mWord = '') or mWord.EndsWith('.') or mWord.EndsWith('!');
+  until (mWord = '') or (mWord.EndsWith('.') and not IsAbbreviation(mWord)) or mWord.EndsWith('!');
   Result := AStop;
 end;
 
-/// <summary>Stelle hinter dem groß geschriebenen Wort, das bei AStop hinter einem Leerzeichen folgt („Vorname
-/// Nachname“); sonst AStop.</summary>
-function BehindSurname(const AText: string; AStop: Integer): Integer;
+/// <summary>Stelle hinter dem Wort, das bei AStop hinter einem Leerzeichen folgt; AStop, wenn keins folgt.</summary>
+function BehindWord(const AText: string; AStop: Integer): Integer;
 begin
-  if (AStop >= Length(AText)) or (AText[AStop] <> ' ') or not AText[AStop + 1].IsUpper then
+  Result := AStop;
+  if (AStop >= Length(AText)) or (AText[AStop] <> ' ') or IsPathEnd(AText[AStop + 1]) then
   begin
-    Exit(AStop);
+    Exit;
   end;
-  Result := AStop + 1;
+  Inc(Result);
   while (Result <= Length(AText)) and not IsPathEnd(AText[Result]) do
   begin
     Inc(Result);
+  end;
+end;
+
+/// <summary>Stelle hinter dem groß geschriebenen Wort, das bei AStop hinter einem Leerzeichen folgt („Vorname
+/// Nachname“), auch mit Namenszusätzen davor („Vorname van der Nachname“); sonst AStop.</summary>
+function BehindSurname(const AText: string; AStop: Integer): Integer;
+var
+  mFrom: Integer;
+begin
+  Result := AStop;
+  repeat
+    mFrom := Result;
+    Result := BehindWord(AText, mFrom);
+  until (Result = mFrom) or not MatchStr(Copy(AText, mFrom + 1, Result - mFrom - 1), cNameParticles);
+  if (Result = mFrom) or not AText[mFrom + 1].IsUpper then
+  begin
+    Result := AStop;
   end;
 end;
 
@@ -534,6 +563,42 @@ begin
   Result := LongestFirst(Result);
 end;
 
+/// <summary>Kann an AC ein längeres Wort weitergehen? Der Unterstrich trennt, sonst bliebe „name_alt“ stehen.</summary>
+function IsInWord(AC: Char): Boolean;
+begin
+  Result := AC.IsLetterOrDigit;
+end;
+
+/// <summary>AText mit AReplacement statt jedem ganzen Wort AName, ohne Rücksicht auf die Schreibweise; mitten in einem
+/// Wort bleibt es stehen („max“ in „Maximale“).</summary>
+function ReplaceWord(const AText, AName, AReplacement: string): string;
+var
+  mText, mName: string;
+  mFrom, mAt, mBehind: Integer;
+begin
+  Result := '';
+  mText := AnsiLowerCase(AText);
+  mName := AnsiLowerCase(AName);
+  mFrom := 1;
+  mAt := Pos(mName, mText);
+  while mAt > 0 do
+  begin
+    mBehind := mAt + Length(mName);
+    if ((mAt > 1) and IsInWord(mText[mAt - 1])) or ((mBehind <= Length(mText)) and IsInWord(mText[mBehind])) then
+    begin
+      mBehind := mAt + 1;
+      Result := Result + Copy(AText, mFrom, mBehind - mFrom);
+    end
+    else
+    begin
+      Result := Result + Copy(AText, mFrom, mAt - mFrom) + AReplacement;
+    end;
+    mFrom := mBehind;
+    mAt := PosEx(mName, mText, mFrom);
+  end;
+  Result := Result + Copy(AText, mFrom, MaxInt);
+end;
+
 /// <summary>AName mit cNameSpace statt der Leerzeichen.</summary>
 function JoinedName(const AName: string): string;
 begin
@@ -564,7 +629,7 @@ begin
   begin
     if mName.Contains(' ') then
     begin
-      Result := StringReplace(Result, mName, JoinedName(mName), [rfReplaceAll, rfIgnoreCase]);
+      Result := ReplaceWord(Result, mName, JoinedName(mName));
     end;
   end;
   Result := ReplaceAbsolutePaths(HideWorkspaceRest(Result));
@@ -611,7 +676,7 @@ begin
   Result := ReplacePaths(RedactMarks(AText, ARoots), ARoots, mNames);
   for mName in mNames do
   begin
-    Result := StringReplace(Result, JoinedName(mName), cUserLabel, [rfReplaceAll, rfIgnoreCase]);
+    Result := ReplaceWord(Result, JoinedName(mName), cUserLabel);
   end;
 end;
 

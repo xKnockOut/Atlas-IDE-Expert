@@ -23,6 +23,10 @@ type
     /// <summary>Was es vor den Änderungen schon gab, fehlt keinem Commit.</summary>
     [Test]
     procedure KnownNameIsNotNeeded;
+    /// <summary>Umlaute gehören zum Namen wie im Lexer, ohne Rücksicht auf Groß- und Kleinschreibung (#4304).
+    /// </summary>
+    [Test]
+    procedure NameWithUmlautIsNeeded;
     /// <summary>Wer den Bezeichner selbst einführt, braucht keinen anderen Commit.</summary>
     [Test]
     procedure OwnDeclarationNeedsNoOther;
@@ -90,6 +94,19 @@ procedure TCommitSplitNeedsTests.AssignmentIntroducesNothing;
 begin
   Assert.AreEqual(0, Integer(Length(NeedsOf([UseOf('Sleep(X);'), Changed('A.pas', 'unit A;|end.',
     'unit A;|  X := 5;|end.')])[0])));
+end;
+
+procedure TCommitSplitNeedsTests.NameWithUmlautIsNeeded;
+var
+  mLine: string;
+  mNeeds: TArray<TArray<TCommitSplitNeed>>;
+begin
+  for mLine in ['procedure PrüfeKunde;', 'procedure TKasse.Übertrag;', '  Überschuss: Integer;'] do
+  begin
+    mNeeds := NeedsOf([UseOf('PRÜFEKUNDE; X.übertrag; Y := überschuss;'), Changed('A.pas', 'unit A;|interface|end.',
+      'unit A;|interface|' + mLine + '|end.')]);
+    Assert.AreEqual(1, Integer(Length(mNeeds[0])), mLine);
+  end;
 end;
 
 procedure TCommitSplitNeedsTests.KnownNameIsNotNeeded;

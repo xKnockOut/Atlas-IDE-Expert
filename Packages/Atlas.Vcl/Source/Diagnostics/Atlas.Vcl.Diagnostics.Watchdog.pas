@@ -271,7 +271,7 @@ begin
   begin
     FOwner.FWake.WaitFor(cPollMs);
     mRuns := TAtlasRunningFeature.Current(mFeature);
-    mShare.Look(mRuns, mFeature, NowMs);
+    mShare.Look(mRuns, mFeature, TAtlasRunningFeature.InCommand, NowMs);
     if not Result and (NowMs - ASentAt >= TInterlocked.CompareExchange(FOwner.FThresholdMs, 0, 0)) and Running and
       not FOwner.Compiling then
     begin
@@ -285,6 +285,7 @@ begin
     end;
   end;
   AHang.HasFeature := mShare.Largest(NowMs, AHang.Feature, AHang.FeatureMs);
+  AHang.Command := AHang.HasFeature and mShare.MostlyCommand(AHang.Feature);
 end;
 
 { TAtlasWatchdog }

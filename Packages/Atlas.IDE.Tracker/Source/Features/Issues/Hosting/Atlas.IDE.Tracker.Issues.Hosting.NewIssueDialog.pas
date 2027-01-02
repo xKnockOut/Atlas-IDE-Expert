@@ -86,7 +86,8 @@ type
     /// <summary>Fenster um AMore höher machen, aber nicht über den Bildschirm hinaus: hochrücken, sonst weniger
     /// wachsen; dann rollen die Zeilen.</summary>
     procedure Grow(AMore: Integer);
-    /// <summary>Mausrad über den Zeilen, solange sie nicht alle ins Fenster passen.</summary>
+    /// <summary>Mausrad über den Zeilen, solange sie nicht alle ins Fenster passen; ein Textfeld mit der Schreibmarke
+    /// und eigener Bildlaufleiste rollt selbst.</summary>
     procedure BodyWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
   protected
@@ -478,6 +479,13 @@ begin
   Result := TTextLines.NormalizeLineBreaks(AText, #13#10);
 end;
 
+/// <summary>AControl ist ein Textfeld mit senkrechter Bildlaufleiste: Das Mausrad gehört ihm.</summary>
+function ScrollsItself(AControl: TWinControl): Boolean;
+begin
+  Result := (AControl is TMemo) and
+    (TMemo(AControl).ScrollBars in [ssVertical, ssBoth]);
+end;
+
 { TAtlasNewIssueLayout }
 
 constructor TAtlasNewIssueLayout.Create(AForm: TForm);
@@ -505,7 +513,7 @@ end;
 procedure TAtlasNewIssueLayout.BodyWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
   var Handled: Boolean);
 begin
-  Handled := FBody.VertScrollBar.IsScrollBarVisible;
+  Handled := FBody.VertScrollBar.IsScrollBarVisible and not ScrollsItself(FForm.ActiveControl);
   if Handled then
   begin
     FBody.VertScrollBar.Position := FBody.VertScrollBar.Position - WheelDelta div 2;

@@ -140,6 +140,9 @@ type
     /// <summary>Zwischen Planen und Anwenden getippt: Die Rücknahme verwirft nichts.</summary>
     [Test]
     procedure TextTypedMeanwhileStays;
+    /// <summary>Die Marke kann einen Inhalt mit Nullbyte nicht festhalten: Nichts wird zurückgenommen (#4346).</summary>
+    [Test]
+    procedure TextTheMarkCannotKeepStays;
     [Test]
     procedure FormInTheDesignerStopsEverything;
     [Test]
@@ -713,6 +716,23 @@ begin
   Restore('');
   Assert.AreEqual('eins', OnDisk('A.pas'));
   Assert.AreEqual('A.pas ist auf dem Stand ' + Stand(mStand) + '.', Notice, 'keine Marke, kein Weg zurück');
+end;
+
+procedure TAtlasLocalHistoryActionsTests.TextTheMarkCannotKeepStays;
+var
+  mStand: Integer;
+begin
+  Save('A.pas', 'a1', 1);
+  mStand := Save('B.pas', 'b1', 2);
+  Save('A.pas', 'a2', 3);
+  Save('B.pas', 'b2', 4);
+  FFolder.Write('B.pas', 'b2'#0, 5);
+  Show(mStand);
+  Restore('');
+  Assert.AreEqual('a2', OnDisk('A.pas'));
+  Assert.AreEqual('b2'#0, OnDisk('B.pas'));
+  Assert.AreEqual('!Der Verlauf konnte den jetzigen Inhalt nicht festhalten (gesperrt oder kein Text): B.pas. Atlas ' +
+    'hat nichts zurückgenommen.', Notice);
 end;
 
 procedure TAtlasLocalHistoryActionsTests.TextTypedMeanwhileStays;

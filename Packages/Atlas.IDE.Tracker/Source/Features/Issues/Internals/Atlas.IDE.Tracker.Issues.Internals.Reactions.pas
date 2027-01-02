@@ -64,6 +64,11 @@ type
     /// bleibt unverändert.</summary>
     class function Changed(const ADetails: TAtlasTrackerDetails; const AChange: TAtlasReactionChange;
       const AMe: string): TAtlasTrackerDetails; static;
+    /// <summary>Name des mit ALogin angemeldeten Benutzers, wie People ihn nennt: aus einer eigenen Reaktion oder einem
+    /// eigenen Kommentar in ADetails; sonst ALogin, wenn der Tracker Anmeldenamen zeigt (AShowsLogins), und ''.
+    /// </summary>
+    class function PersonName(const ADetails: TAtlasTrackerDetails; const ALogin: string;
+      AShowsLogins: Boolean): string; static;
     /// <summary>Stimmen für den Zwischenspeicher, in dem bisher ACached steht: die aus AFresh. Ohne Kommentare gefragt,
     /// weiß der Tracker oft weniger; was er dann nicht sicher sagt (OwnKnown, MineKnown), bleibt aus ACached.
     /// </summary>
@@ -186,6 +191,7 @@ begin
     Exit;
   end;
   AReaction.Own := True;
+  AReaction.OwnName := AMe;
   Inc(AReaction.Count);
   if AMe <> '' then
   begin
@@ -195,15 +201,23 @@ end;
 
 /// <summary>Eigene Reaktion aus AReaction nehmen; AMe wie bei Toggled.</summary>
 procedure RemoveOwn(var AReaction: TAtlasTrackerReaction; const AMe: string);
+var
+  mName: string;
 begin
   if not AReaction.Own then
   begin
     Exit;
   end;
+  mName := AReaction.OwnName;
+  if mName = '' then
+  begin
+    mName := AMe;
+  end;
   AReaction.Own := False;
   AReaction.OwnId := '';
+  AReaction.OwnName := '';
   Dec(AReaction.Count);
-  AReaction.People := NamesOf(AReaction.People, AMe, High(Integer));
+  AReaction.People := NamesOf(AReaction.People, mName, High(Integer));
 end;
 
 { TAtlasReactionChange }
@@ -384,6 +398,52 @@ begin
     // Eigene Kopie: Dieselben Kommentare halten Fenster und Zwischenspeicher.
     Result.Comments := Copy(ADetails.Comments);
     Result.Comments[mIndex].Reactions := Toggled(ADetails.Comments[mIndex].Reactions, AChange.Name, AChange.Adds, AMe);
+  end;
+end;
+
+/// <summary>Eigener Name aus den Reaktionen AReactions; '' ohne eigene.</summary>
+function OwnNameIn(const AReactions: TArray<TAtlasTrackerReaction>): string;
+var
+  mReaction: TAtlasTrackerReaction;
+begin
+  Result := '';
+  for mReaction in AReactions do
+  begin
+    if mReaction.Own and (mReaction.OwnName <> '') then
+    begin
+      Result := mReaction.OwnName;
+      Break;
+    end;
+  end;
+end;
+
+class function TAtlasReactions.PersonName(const ADetails: TAtlasTrackerDetails; const ALogin: string;
+  AShowsLogins: Boolean): string;
+var
+  mComment: TAtlasTrackerComment;
+  mReacted, mWrote: string;
+begin
+  mReacted := '';
+  mWrote := '';
+  for mComment in ADetails.Comments do
+  begin
+    if mReacted = '' then
+    begin
+      mReacted := OwnNameIn(mComment.Reactions);
+    end;
+    if (ALogin <> '') and SameText(mComment.User.Login, ALogin) then
+    begin
+      mWrote := mComment.Author;
+    end;
+  end;
+  Result := mReacted;
+  if Result = '' then
+  begin
+    Result := mWrote;
+  end;
+  if (Result = '') and AShowsLogins then
+  begin
+    Result := ALogin;
   end;
 end;
 
