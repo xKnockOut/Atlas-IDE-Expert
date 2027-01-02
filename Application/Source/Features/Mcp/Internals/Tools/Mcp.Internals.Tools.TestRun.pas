@@ -172,7 +172,8 @@ var
   mTimeout: Integer;
 begin
   mTarget := TMcpTestRuns.TargetOf(
-    TMcpTestRuns.ProjectOf(AContext.Root, TMcpArgs.OptionalString(AArguments, 'project'), AContext.Encodings),
+    TMcpTestRuns.ProjectOf(AContext.Guard, AContext.Root, TMcpArgs.OptionalString(AArguments, 'project'),
+      AContext.Encodings),
     TMcpArgs.OptionalString(AArguments, 'configuration'), TMcpArgs.OptionalString(AArguments, 'platform'),
     AContext.Encodings, mInfo);
   mTests := TMcpTestTools.TestsOf(AArguments);

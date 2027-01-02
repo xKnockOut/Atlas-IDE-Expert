@@ -161,6 +161,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.RegularExpressions,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Text.Json,
   Lsp.Internals.Hover.Raises,
   Lsp.Internals.Hover.Rationale,
@@ -344,10 +345,14 @@ end;
 function THoverSource.EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;
   const ARaises: TRaisedExceptions): TRoutineEffects;
 var
+  mSource: TEffectSource;
   mIndex: Integer;
 begin
-  Result := TEffectAnalysis.Collect(TEffectSource.Create(Resolver, Index, AReadText, EffectCache,
-    TEffectAnalysis.cDefaultDepth), ARoutine);
+  mSource := TEffectSource.Create(Resolver, Index, AReadText, EffectCache, TEffectAnalysis.cDefaultDepth);
+  mSource.Cancelled := TJsonRpcCurrentRequest.Cancelled();
+  Result := TEffectAnalysis.Collect(mSource, ARoutine);
+  // Ein abgebrochener Lauf ist unvollständig: kein Teilergebnis.
+  TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
   SetLength(Result.Raises, Length(ARaises.Items));
   for mIndex := 0 to High(ARaises.Items) do
   begin

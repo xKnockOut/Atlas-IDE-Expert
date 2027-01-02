@@ -21,7 +21,8 @@ type
   /// <summary>Laufender MCP-Dienst einer Sitzung.</summary>
   IMcpService = interface
     ['{7E0A5B1C-2C5E-4E4B-A6C1-93D1C2B7F508}']
-    /// <summary>Aufrufstatistik der Sitzung als JSON für die Statusdatei; '' ohne Statistik.</summary>
+    /// <summary>Aufrufstatistik der Sitzung als JSON für die Statusdatei; '' ohne mcp.statistics (nach dem Stand der
+    /// Einstellungen beim Aufruf).</summary>
     function StatisticsJson: string;
     /// <summary>Beendet die Aufrufstatistik und hängt sie im Ordner AStatusFolder für den Prozess APid an den Verlauf an.
     /// </summary>

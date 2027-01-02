@@ -135,6 +135,8 @@ type
     OnPromptsEnabled: TFunc<Boolean>;
     /// <summary>Name des Clients aus initialize (clientInfo.name, #1883); nicht bei leerem Namen.</summary>
     OnClientInfo: TProc<string>;
+    /// <summary>Gilt die Aufrufstatistik (mcp.statistics)? Je Zugriff gefragt; nil = ja.</summary>
+    OnStatisticsEnabled: TFunc<Boolean>;
   end;
 
   TMcpServer = class
@@ -148,6 +150,8 @@ type
     FStatistics: TMcpStatistics;
     FClientElicits: Boolean;
     FOutgoing: IJsonRpcOutgoing;
+    /// <summary>Statistik, wenn sie gilt (OnStatisticsEnabled); sonst nil.</summary>
+    function GetStatistics: TMcpStatistics;
     /// <summary>Text des Werkzeugs; True bei isError (abgeschaltet, eingeschränkt, EMcpToolError).</summary>
     function Execute(const ATool: TMcpTool; const AArguments: TJSONObject; out AText: string): Boolean;
   public
@@ -229,9 +233,13 @@ type
     property OnPromptsEnabled: TFunc<Boolean> read FEvents.OnPromptsEnabled write FEvents.OnPromptsEnabled;
     /// <summary>Meldet den Namen des Clients aus initialize.</summary>
     property OnClientInfo: TProc<string> read FEvents.OnClientInfo write FEvents.OnClientInfo;
-    /// <summary>Aufrufstatistik (#2611); nil = nicht zählen. Gehört dem Aufrufer und muss den Server überleben.
-    /// Vor dem ersten AddTool setzen: AddTool macht jedes Werkzeug bekannt (Zeilen ohne Aufruf).</summary>
-    property Statistics: TMcpStatistics read FStatistics write FStatistics;
+    /// <summary>Aufrufstatistik (#2611); nil = nicht zählen, auch wenn OnStatisticsEnabled sie abschaltet. Gehört dem
+    /// Aufrufer und muss den Server überleben. Vor dem ersten AddTool setzen: AddTool macht jedes Werkzeug bekannt
+    /// (Zeilen ohne Aufruf).</summary>
+    property Statistics: TMcpStatistics read GetStatistics write FStatistics;
+    /// <summary>Gilt Statistics? Wird bei jedem Zugriff gefragt: Beim Anlegen des Servers sind die Einstellungen noch
+    /// nicht geladen (#3099). nil = ja.</summary>
+    property OnStatisticsEnabled: TFunc<Boolean> read FEvents.OnStatisticsEnabled write FEvents.OnStatisticsEnabled;
     /// <summary>Der Client hat bei initialize die Fähigkeit elicitation gemeldet (#2620): Der Server darf ihn mit
     /// elicitation/create den Menschen fragen lassen.</summary>
     property ClientElicits: Boolean read FClientElicits;
@@ -357,6 +365,15 @@ begin
   FCatalog.Resources := TList<TMcpResource>.Create;
   FCatalog.Prompts := TList<TMcpPrompt>.Create;
   FCatalog.Templates := TList<TMcpResourceTemplate>.Create;
+end;
+
+function TMcpServer.GetStatistics: TMcpStatistics;
+begin
+  Result := FStatistics;
+  if Assigned(FEvents.OnStatisticsEnabled) and not FEvents.OnStatisticsEnabled() then
+  begin
+    Result := nil;
+  end;
 end;
 
 destructor TMcpServer.Destroy;
@@ -1002,7 +1019,7 @@ begin
   ARegistrar.RegisterRequest(AMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
-      Result := Counted(AServer.FStatistics, AKind, StatisticsName(AServer.FCatalog, AKind, AParams), AParams, ACall);
+      Result := Counted(AServer.Statistics, AKind, StatisticsName(AServer.FCatalog, AKind, AParams), AParams, ACall);
     end);
 end;
 

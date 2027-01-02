@@ -3,7 +3,8 @@
 /// Legt die Dienste hinter den Werkzeugen an: Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur
 /// (#1118), Hotspots (#1354), Suche nach Bedeutung (#2294) und den Uses-Graph für find_path (#1117), und meldet damit
 /// Werkzeuge, batch (#2638), Konventionen, Prompts und Ressourcenvorlagen (#1357, abschaltbar mit mcp.prompts) am Server
-/// an. Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung.</remarks>
+/// an. Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung. Der Lauf entsteht vor dem Laden der Einstellungen;
+/// deshalb gibt es sie immer, und jeder Zugriff fragt die Einstellung.</remarks>
 unit Mcp.Internals.Runtime;
 
 interface
@@ -47,6 +48,8 @@ type
     FTools: TMcpWorkspaceTools;
     FServices: TMcpRuntimeServices;
     FServer: TMcpServer;
+    /// <summary>Aufrufstatistik, auch ohne mcp.statistics; nil nach ReleaseStatistics. Ob sie gilt, sagt
+    /// Statistics.</summary>
     FStatistics: TMcpStatistics;
     FPrompts: TMcpPrompts;
     FContext: TMcpToolContext;
@@ -58,6 +61,8 @@ type
     procedure RegisterTools;
     /// <summary>Meldet die Prompts am Server an.</summary>
     procedure RegisterPrompts;
+    /// <summary>Statistik, wenn mcp.statistics jetzt an ist; sonst nil.</summary>
+    function GetStatistics: TMcpStatistics;
   public
     /// <summary>Server mit Werkzeugen und Prompts über AHost.</summary>
     constructor Create(const AHost: TMcpHost);
@@ -72,7 +77,7 @@ type
     /// <summary>Kontext, mit dem die Werkzeuge laufen.</summary>
     property Context: TMcpToolContext read FContext;
     /// <summary>Aufrufstatistik der Sitzung; nil, wenn mcp.statistics aus ist.</summary>
-    property Statistics: TMcpStatistics read FStatistics;
+    property Statistics: TMcpStatistics read GetStatistics;
   end;
 
 implementation
@@ -183,7 +188,20 @@ begin
     end;
 end;
 
-/// <summary>Name des Clients an AHost (nil = keiner) und die Statistik (nil = aus).</summary>
+/// <summary>Ist mcp.statistics an? Nach dem Stand von AWorkspace beim Aufruf.</summary>
+function StatisticsEnabledOf(const AWorkspace: IMcpWorkspace): TFunc<Boolean>;
+var
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := AWorkspace;
+  Result :=
+    function: Boolean
+    begin
+      Result := TMcpSettings.From(mWorkspace.Settings).Statistics;
+    end;
+end;
+
+/// <summary>Name des Clients an AHost (nil = keiner) und die Statistik.</summary>
 function ClientInfoOf(const AHost: TProc<string>; AStatistics: TMcpStatistics): TProc<string>;
 var
   mHost: TProc<string>;
@@ -196,10 +214,7 @@ begin
       begin
         mHost(AClient);
       end;
-      if AStatistics <> nil then
-      begin
-        AStatistics.SetClient(AClient);
-      end;
+      AStatistics.SetClient(AClient);
     end;
 end;
 
@@ -242,10 +257,7 @@ begin
   FTools := TMcpWorkspaceTools.Create(AHost);
   FServices := TMcpRuntimeServices.Create(AHost);
   FServer := TMcpServer.Create(AHost.Name, AHost.Version);
-  if TMcpSettings.From(AHost.Workspace.Settings).Statistics then
-  begin
-    FStatistics := TMcpStatistics.Create(AHost.Root, Now);
-  end;
+  FStatistics := TMcpStatistics.Create(AHost.Root, Now);
   PrepareServer;
   FContext := NewContext;
   RegisterTools;
@@ -267,6 +279,7 @@ begin
   FServer.Instructions := cTexts[TMcpRuntimeText.Instructions].Fmt([FHost.Root]);
   // Vor den Werkzeugen, damit AddTool jedes bekannt macht.
   FServer.Statistics := FStatistics;
+  FServer.OnStatisticsEnabled := StatisticsEnabledOf(FHost.Workspace);
   FServer.Restricted := FHost.Restricted;
   FServer.OnDisabledTools := FHost.DisabledTools;
   FServer.OnAudit := FHost.Audit;
@@ -316,11 +329,20 @@ begin
   FPrompts.Register;
 end;
 
+function TMcpRuntime.GetStatistics: TMcpStatistics;
+begin
+  Result := FServer.Statistics;
+end;
+
 function TMcpRuntime.ReleaseStatistics: TMcpStatistics;
 begin
-  Result := FStatistics;
+  Result := Statistics;
   FServer.Statistics := nil;
   FServer.OnClientInfo := FHost.ClientInfo;
+  if Result = nil then
+  begin
+    FStatistics.Free;
+  end;
   FStatistics := nil;
 end;
 

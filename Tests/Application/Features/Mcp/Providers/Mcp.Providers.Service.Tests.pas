@@ -22,6 +22,9 @@ type
     /// <summary>Ohne mcp.statistics wird nicht gezählt.</summary>
     [Test]
     procedure WithoutStatisticsNothingIsCounted;
+    /// <summary>Der Dienst entsteht vor dem Laden der Einstellungen: mcp.statistics gilt trotzdem (#4339).</summary>
+    [Test]
+    procedure StatisticsFollowSettingsLoadedLater;
   end;
 
 implementation
@@ -49,9 +52,12 @@ type
     FDispatcher: TJsonRpcDispatcher;
     FService: IMcpService;
   public
-    /// <summary>AConfig: Text der atlas.json; '' = keine.</summary>
-    constructor Create(const AConfig: string);
+    /// <summary>AConfig: Text der atlas.json; '' = keine. ALoadFirst: vor dem Dienst laden; sonst lädt ihn
+    /// Load.</summary>
+    constructor Create(const AConfig: string; ALoadFirst: Boolean = True);
     destructor Destroy; override;
+    /// <summary>Lädt die Gruppe mit AConfig.</summary>
+    procedure Load(const AConfig: string);
     /// <summary>Antwort auf die Methode AMethod mit AParams (JSON) als Text.</summary>
     function Answer(const AMethod, AParams: string): string;
     property Folder: string read FFolder;
@@ -60,7 +66,7 @@ type
 
 { TServiceBench }
 
-constructor TServiceBench.Create(const AConfig: string);
+constructor TServiceBench.Create(const AConfig: string; ALoadFirst: Boolean);
 begin
   inherited Create;
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-mcpservice-' + TGUID.NewGuid.ToString.Substring(1, 8));
@@ -68,9 +74,17 @@ begin
   FLogger := TLogger.Create;
   FServices := TMcpServices.Create(FFolder, FLogger);
   FServices.Group.CacheRoot := TPath.Combine(FFolder, 'Cache');
-  FServices.Group.Load(AConfig);
+  if ALoadFirst then
+  begin
+    Load(AConfig);
+  end;
   FDispatcher := TJsonRpcDispatcher.Create;
   FService := TMcpServiceProvider.Create(FServices.Host, FDispatcher);
+end;
+
+procedure TServiceBench.Load(const AConfig: string);
+begin
+  FServices.Group.Load(AConfig);
 end;
 
 destructor TServiceBench.Destroy;
@@ -149,6 +163,22 @@ var
 begin
   mBench := TServiceBench.Create('{"mcp": {"statistics": false}}');
   try
+    mBench.Answer('tools/call', '{"name":"find_symbol","arguments":{"name":"TNix"}}');
+    Assert.AreEqual('', mBench.Service.StatisticsJson);
+    Assert.IsFalse(mBench.Service.FinishStatistics(mBench.Folder, 4711).Counted);
+    Assert.IsFalse(TFile.Exists(TMcpStatisticsHistory.FileIn(mBench.Folder)), 'kein Verlauf');
+  finally
+    mBench.Free;
+  end;
+end;
+
+procedure TMcpServiceProviderTests.StatisticsFollowSettingsLoadedLater;
+var
+  mBench: TServiceBench;
+begin
+  mBench := TServiceBench.Create('', False);
+  try
+    mBench.Load('{"mcp": {"statistics": false}}');
     mBench.Answer('tools/call', '{"name":"find_symbol","arguments":{"name":"TNix"}}');
     Assert.AreEqual('', mBench.Service.StatisticsJson);
     Assert.IsFalse(mBench.Service.FinishStatistics(mBench.Folder, 4711).Counted);

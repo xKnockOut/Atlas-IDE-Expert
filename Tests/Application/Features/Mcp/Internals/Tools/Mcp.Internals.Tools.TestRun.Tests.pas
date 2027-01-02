@@ -30,7 +30,8 @@ type
     /// <summary>Das einzige DUnitX-Projekt wird gewählt; ohne gebaute EXE nennt der Fehler ihren Pfad.</summary>
     [Test]
     procedure PicksOnlyTestProjectAndNeedsExe;
-    /// <summary>project als Pfad mit Ordner; unbekannte Plattform und unlesbares Projekt sind Fehler.</summary>
+    /// <summary>project als Pfad mit Ordner; unbekannte Plattform, ein Projekt ohne DUnitX und ein unlesbares sind
+    /// Fehler.</summary>
     [Test]
     procedure ProjectPathPlatformAndUnreadableProject;
   end;
@@ -140,9 +141,11 @@ end;
 procedure TMcpTestRunToolTests.ProjectPathPlatformAndUnreadableProject;
 begin
   FProject.WriteFile('Kaputt.dproj', 'kein XML');
+  FProject.WriteFile('Tests/Pruefung.dproj', cTestDproj);
+  FProject.WriteFile('Tests/Pruefung.dpr', cTestProgram);
   FProject.Start;
-  Assert.Contains(FProject.Error('run_tests', '{"project":"Lauf.dproj"}'), 'Lauf');
-  Assert.Contains(FProject.Error('run_tests', '{"project":"./Lauf.dproj","platform":"Win99"}'), 'Win99');
+  Assert.Contains(FProject.Error('run_tests', '{"project":"./Lauf.dproj"}'), 'Lauf');
+  Assert.Contains(FProject.Error('run_tests', '{"project":"./Tests/Pruefung.dproj","platform":"Win99"}'), 'Win99');
   Assert.Contains(FProject.Error('run_tests', '{"project":"Kaputt.dproj"}'), 'Kaputt');
 end;
 

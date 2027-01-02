@@ -125,6 +125,7 @@ implementation
 uses
   System.StrUtils,
   System.Math,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Rationale.Contract,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.NameResolver,
@@ -530,6 +531,7 @@ procedure AddEffects(ALines: TStrings; const AIndex: ISymbolIndex; const AReadTe
 var
   mUnit: TUnitIndex;
   mResolver: TNameResolver;
+  mSource: TEffectSource;
   mEffects: TRoutineEffects;
 begin
   if not (ALocation.Symbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_,
@@ -539,11 +541,14 @@ begin
   end;
   mResolver := TNameResolver.Create(AIndex);
   try
-    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AReadText, nil,
-      TEffectAnalysis.cDefaultDepth), TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol));
+    mSource := TEffectSource.Create(mResolver, AIndex, AReadText, nil, TEffectAnalysis.cDefaultDepth);
+    mSource.Cancelled := TJsonRpcCurrentRequest.Cancelled();
+    mEffects := TEffectAnalysis.Collect(mSource, TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol));
   finally
     mResolver.Free;
   end;
+  // Ein abgebrochener Lauf ist unvollständig: kein Teilergebnis, und die übrigen Treffer entfallen.
+  TJsonRpcCurrentRequest.ThrowIfCancellationRequested;
   if not mEffects.IsEmpty then
   begin
     ALines.Add(mEffects.ToPlainText);

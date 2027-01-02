@@ -26,7 +26,8 @@
 ///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
 /// - Methodenzeiger werden nicht geraten, sondern gezählt, mit und ohne Klammern (AProc(); AProc; FProcs[0]();
 ///   if FFilter then).
-/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Die Zeit gilt vor jedem Rumpf, vor jedem
+/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated, ebenso sobald Cancelled True liefert (die
+///   Anfrage ist abgebrochen). Zeit und Abbruch gelten vor jedem Rumpf, vor jedem
 ///   Zugriff, der aufzulösen ist (gleiche Namen je Rumpf einmal), und vor jeder Suche nach Umsetzungen, die je Methode
 ///   nur einmal läuft. Bleibt unterhalb von Depth eine Routine ungelesen, die auch kein kürzerer Weg erreicht:
 ///   DepthReached. Was je Rumpf gefunden wurde, hält TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
@@ -35,6 +36,7 @@ unit Atlas.Common.Semantics.EffectAnalysis;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -64,7 +66,7 @@ type
     Calls: TArray<TEffectCallFact>;
     Pointers: Integer;
     Unresolved: Integer;
-    /// <summary>Die Zeitgrenze endete mitten im Rumpf: Was danach kommt, fehlt. Kommt nicht in den Zwischenspeicher.
+    /// <summary>Zeitgrenze oder Abbruch mitten im Rumpf: Was danach kommt, fehlt. Kommt nicht in den Zwischenspeicher.
     /// </summary>
     Cut: Boolean;
   end;
@@ -87,6 +89,8 @@ type
     TimeLimitMs: Integer;
     /// <summary>Uhr für TimeLimitMs; nil = eigene Stoppuhr je Lauf.</summary>
     Clock: TEffectClock;
+    /// <summary>Ist die Anfrage abgebrochen? Der Lauf endet dann wie an der Zeitgrenze; nil = nie.</summary>
+    Cancelled: TFunc<Boolean>;
     /// <summary>Mit den Grenzen aus TEffectAnalysis; ADepth wird auf cMinDepth..cMaxDepth begrenzt.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
       ACache: TEffectCache; ADepth: Integer): TEffectSource; static;
@@ -109,7 +113,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   System.StrUtils,
   System.Math,
   System.Generics.Collections,
@@ -220,6 +223,8 @@ type
     FIndex: ISymbolIndex;
     FClock: TEffectClock;
     FTimeLimitMs: Integer;
+    /// <summary>Abbruch aus TEffectSource; nil = nie.</summary>
+    FCancelled: TFunc<Boolean>;
     /// <summary>Umsetzungen je Methode (TRoutineBodies.RoutineKey): Die Suche geht über alle Nachfahren.</summary>
     FTargets: TDictionary<string, TEffectTargets>;
     /// <summary>„THANDLEOBJECT.WAITFOR“, „TIDCUSTOMHTTP.*“: Methoden von Vorfahren der Klassen aus der Tabelle.
@@ -231,7 +236,7 @@ type
   public
     constructor Create(const ASource: TEffectSource);
     destructor Destroy; override;
-    /// <summary>Ist die Zeit des Laufs abgelaufen?</summary>
+    /// <summary>Ist die Zeit des Laufs abgelaufen oder die Anfrage abgebrochen?</summary>
     function IsTimeUp: Boolean;
     /// <summary>Schon gesuchte Umsetzungen je Methode.</summary>
     property Targets: TDictionary<string, TEffectTargets> read FTargets;
@@ -247,6 +252,7 @@ begin
   inherited Create;
   FIndex := ASource.Index;
   FTimeLimitMs := ASource.TimeLimitMs;
+  FCancelled := ASource.Cancelled;
   FClock := ASource.Clock;
   if not Assigned(FClock) then
   begin
@@ -267,7 +273,7 @@ end;
 
 function TEffectLookup.IsTimeUp: Boolean;
 begin
-  Result := FClock() > FTimeLimitMs;
+  Result := (Assigned(FCancelled) and FCancelled()) or (FClock() > FTimeLimitMs);
 end;
 
 procedure TEffectLookup.FillInherited;

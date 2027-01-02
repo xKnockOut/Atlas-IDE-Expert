@@ -42,6 +42,9 @@ type
     procedure DeclarationShowsBodyDoc;
     [Test]
     procedure DeclarationShowsEffects;
+    /// <summary>notifications/cancelled beendet auch die Suche nach Wirkungen (#4339).</summary>
+    [Test]
+    procedure CancelledRequestEndsEffects;
     /// <summary>#2426: Doku an Deklaration und Rumpf: der Rumpf erscheint als Anmerkung zur Umsetzung.</summary>
     [Test]
     procedure DeclarationShowsImplementationNote;
@@ -59,6 +62,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.CustomCancellation,
   Atlas.Common.Semantics.Rationale,
   Mcp.Internals.IndexTools,
   Atlas.Common.Localization.Texts;
@@ -519,6 +525,48 @@ begin
       AText := AUnit;
       Result := SameText(AFileName, AFile);
     end);
+end;
+
+procedure TMcpIndexToolsTests.CancelledRequestEndsEffects;
+const
+  cFile = 'C:\P\Warten.pas';
+  cUnit =
+    'unit Warten;'#10 +
+    'interface'#10 +
+    'procedure Warte;'#10 +
+    'implementation'#10 +
+    'procedure Warte;'#10 +
+    'begin'#10 +
+    '  Sleep(10);'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTools: TMcpIndexTools;
+  mToken: IJsonRpcCancellationToken;
+  mPrevious: Pointer;
+begin
+  mToken := TJsonRpcCancellations.WithReason(nil,
+    function(out AClass: ExceptClass): string
+    begin
+      AClass := EJsonRpcRequestCancelled;
+      Result := 'abgebrochen';
+    end);
+  mTools := SingleUnitTools(cUnit, cFile);
+  try
+    mPrevious := TJsonRpcCurrentRequest.Enter(mToken);
+    try
+      Assert.WillRaise(
+        procedure
+        begin
+          mTools.Declaration('Warte');
+        end, EJsonRpcRequestCancelled);
+    finally
+      TJsonRpcCurrentRequest.Leave(mPrevious);
+    end;
+    Assert.Contains(mTools.Declaration('Warte'), 'Sleep', 'ohne Anfrage');
+  finally
+    mTools.Free;
+  end;
 end;
 
 procedure TMcpIndexToolsTests.DeclarationShowsImplementationNote;
