@@ -5,6 +5,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Tests.VcsTools,
   Atlas.IDE.VersionControl.Repository.Internals.SettingsCache;
 
 type
@@ -13,6 +14,7 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasVcsSettingsCacheTests = class
   private
+    FTools: TKeptVcsTools;
     FFolder: string;
     /// <summary>Ordner mit der .atlas.</summary>
     FTeamFolder: string;
@@ -68,6 +70,7 @@ const
 
 procedure TAtlasVcsSettingsCacheTests.Setup;
 begin
+  FTools.Keep;
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-vcscache-' + TGUID.NewGuid.ToString.Substring(1, 8));
   FTeamFolder := TPath.Combine(FFolder, 'Kasse');
   TDirectory.CreateDirectory(FTeamFolder);
@@ -81,8 +84,7 @@ end;
 procedure TAtlasVcsSettingsCacheTests.TearDown;
 begin
   FreeAndNil(FCache);
-  TAtlasVcsTools.Configure(TAtlasVcsKind.Git, '');
-  TAtlasVcsTools.Configure(TAtlasVcsKind.Svn, '');
+  FTools.Restore;
   TTestTempFolder.Remove(FFolder);
   FTeamFolder := '';
 end;

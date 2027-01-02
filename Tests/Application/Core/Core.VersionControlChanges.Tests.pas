@@ -9,6 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools;
 
@@ -18,7 +19,7 @@ type
   private
     FFolder: string;
     /// <summary>Echter Fund von git und svn vor dem Test; TearDown stellt ihn nach Preset wieder her.</summary>
-    FFound: array[TAtlasVcsKind] of TAtlasVcsToolLocation;
+    FTools: TKeptVcsTools;
   public
     [Setup]
     procedure Setup;
@@ -435,27 +436,15 @@ end;
 { TCoreVcsChangesTests }
 
 procedure TCoreVcsChangesTests.Setup;
-var
-  mKind: TAtlasVcsKind;
 begin
-  for mKind := Low(TAtlasVcsKind) to High(TAtlasVcsKind) do
-  begin
-    FFound[mKind] := TAtlasVcsTools.Where(mKind);
-  end;
+  FTools.Keep;
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-ShellVcs-' + IntToStr(Random(MaxInt)));
   ForceDirectories(TPath.Combine(FFolder, 'Sub'));
 end;
 
 procedure TCoreVcsChangesTests.TearDown;
-var
-  mKind: TAtlasVcsKind;
 begin
-  // Den echten Fund zurück statt Forget: Sonst legte ihn der nächste Test, der git oder svn sucht, neu an.
-  for mKind := Low(TAtlasVcsKind) to High(TAtlasVcsKind) do
-  begin
-    TAtlasVcsTools.Remember(mKind, FFound[mKind]);
-    FFound[mKind] := TAtlasVcsToolLocation.Empty;
-  end;
+  FTools.Restore;
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);

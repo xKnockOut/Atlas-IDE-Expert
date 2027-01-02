@@ -60,8 +60,9 @@ procedure TAtlasFileInboxTests.ListsOnlyWaitingRequests;
 var
   mPending: TArray<string>;
 begin
-  Put(FFolder, 'b.json', '{}');
+  // a vor b anlegen: Pending ordnet nach der Zeit der Datei, nur bei gleicher Zeit nach dem Namen.
   Put(FFolder, 'a.json', '{}');
+  Put(FFolder, 'b.json', '{}');
   Put(FFolder, 'c.json.tmp', '{}');
   Put(FFolder, 'd.taken', '{}');
   Put(FFolder, 'e.result.json', '{}');

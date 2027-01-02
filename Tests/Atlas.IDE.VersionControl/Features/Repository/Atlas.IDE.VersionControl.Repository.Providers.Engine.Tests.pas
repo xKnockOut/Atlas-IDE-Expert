@@ -7,6 +7,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  Atlas.Tests.VcsTools,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Repository.Contract;
 
@@ -38,6 +39,7 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasVcsEngineTests = class
   private
+    FTools: TKeptVcsTools;
     FFolder: string;
     FProbe: TVcsBackendProbe;
     FEngine: IAtlasVcsEngine;
@@ -100,7 +102,6 @@ uses
   Atlas.Tests.LifeToken,
   Atlas.Tests.TempFolder,
   Atlas.VersionControl.Repository.Composition,
-  Atlas.VersionControl.Repository.Tools,
   Atlas.IDE.VersionControl.Repository.Providers.Engine;
 
 type
@@ -184,6 +185,7 @@ end;
 
 procedure TAtlasVcsEngineTests.Setup;
 begin
+  FTools.Keep;
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-vcsengine-' + TGUID.NewGuid.ToString.Substring(1, 8));
   TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Kasse'));
   FProbe := TVcsBackendProbe.Create;
@@ -194,8 +196,7 @@ procedure TAtlasVcsEngineTests.TearDown;
 begin
   FEngine := nil;
   FreeAndNil(FProbe);
-  TAtlasVcsTools.Configure(TAtlasVcsKind.Git, '');
-  TAtlasVcsTools.Configure(TAtlasVcsKind.Svn, '');
+  FTools.Restore;
   TTestTempFolder.Remove(FFolder);
 end;
 

@@ -246,7 +246,8 @@ end;
 
 procedure TDocumentationCommandsTests.HeaderAuthorComesFromGit;
 const
-  cUri = 'file:///repo/src/U.pas';
+  // Unter Windows mit Laufwerk: Ohne bleibt der Pfad bei '/', und ExtractFileDir trennt dort nur an '\'.
+  cUri = 'file:///' + {$IFDEF MSWINDOWS}'c:/' +{$ENDIF} 'repo/src/U.pas';
   cText = 'unit U;'#10'/header'#10'interface'#10'implementation'#10'end.';
 var
   mHost: TRecordingSlashHost;
