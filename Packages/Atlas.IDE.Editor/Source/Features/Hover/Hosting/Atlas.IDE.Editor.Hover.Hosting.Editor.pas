@@ -203,7 +203,6 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Atlas.Plugin.Hover.DebugValue,
-  Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
   Atlas.ToolsApi.Editor.Buffer,
