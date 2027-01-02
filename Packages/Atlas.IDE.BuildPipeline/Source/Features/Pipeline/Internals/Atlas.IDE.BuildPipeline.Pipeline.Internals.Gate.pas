@@ -18,7 +18,8 @@
 /// - warn meldet und lässt den Compile laufen, block bricht ab. Ein zweiter Compile mit denselben Treffern und
 ///   unveränderten Units binnen cOverrideMs läuft trotzdem (bewusst übergehen, wie beim Release-Wächter #533).
 /// - Zeitlimit build.gateTimeoutMs für die ganze Prüfung: Jede Unit bekommt nur die verbleibende Zeit; reicht sie
-///   nicht, läuft der Compile ungehindert, und Atlas meldet das einmal je Sitzung.
+///   nicht, läuft der Compile ungehindert, und Atlas meldet das einmal je Sitzung. Nur ein Fehler aus den
+///   Begleitänderungen (unten) blockiert auch dann.
 /// - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
 ///   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
 ///   nutzen dieselbe. Der Bericht nennt den Branch.

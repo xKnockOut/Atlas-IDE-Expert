@@ -39,6 +39,8 @@ type
       StartedAt: Int64;
       /// <summary>Begleitänderungen, die nur gemeldet werden, und ob ihre Prüfung ausfiel (#3921).</summary>
       CoChange: TAtlasGateCoChangeInfo;
+      /// <summary>Fehlende Begleitänderungen, die als Fehler zählen; auch in Findings.</summary>
+      CoChangeErrors: TAtlasGateFindings;
     end;
   private
     FSettings: TAtlasGateConfigFunc;
@@ -79,7 +81,7 @@ type
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
     /// <summary>Fehlende Begleitänderungen dazunehmen (#3921), mit dem, was von ihrem eigenen Zeitlimit für diesen Lauf
-    /// übrig ist, mindestens der Restzeit der Prüfung (#4320); nach überschrittenem Zeitlimit nicht.</summary>
+    /// übrig ist, mindestens der Restzeit der Prüfung (#4320); auch nach überschrittenem Zeitlimit der Units.</summary>
     procedure RunCoChange(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       var ARun: TGateRun);
     function BlockOutcome(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
@@ -418,7 +420,7 @@ procedure TAtlasBuildGateParticipant.RunCoChange(const AProject: TAtlasCompilePr
 var
   mStarted: Int64;
 begin
-  if (FCoChange = nil) or not ASettings.CoChange or ARun.TimedOut then
+  if (FCoChange = nil) or not ASettings.CoChange then
   begin
     Exit;
   end;
@@ -427,9 +429,10 @@ begin
     FCoChangeSpent := 0;
   end;
   mStarted := Now_;
-  ARun.Findings := ARun.Findings + FCoChange.Check(AProject,
+  ARun.CoChangeErrors := FCoChange.Check(AProject,
     Integer(ASettings.TimeoutMs - (mStarted - ARun.StartedAt)),
     Integer(TAtlasBuildGateCheck.cCoChangeTimeoutMs - FCoChangeSpent), ARun.CoChange);
+  ARun.Findings := ARun.Findings + ARun.CoChangeErrors;
   Inc(FCoChangeSpent, Now_ - mStarted);
 end;
 
@@ -461,7 +464,14 @@ function TAtlasBuildGateParticipant.Decide(const AProject: TAtlasCompileProject;
   var ARun: TGateRun): Boolean;
 begin
   Result := True;
-  if ARun.TimedOut then
+  if ARun.TimedOut and (ASettings.Gate = TAtlasBuildGate.Block) and (Length(ARun.CoChangeErrors) > 0) then
+  begin
+    // Nur die Units sind unvollständig geprüft, die Begleitänderungen nicht (#4320). Der Schlüssel nennt nur sie: Wie
+    // weit die Units kamen, ist beim nächsten Versuch anders.
+    ARun.Outcome := BlockOutcome(AProject, ASettings,
+      TAtlasBuildGateCheck.Key(AProject.FileName, nil, ARun.CoChangeErrors));
+  end
+  else if ARun.TimedOut then
   begin
     // Zeitlimit: Der Compile läuft ungehindert; was bis dahin gefunden wurde, steht trotzdem da.
     ARun.Outcome := TAtlasGateOutcome.TimedOut;

@@ -55,6 +55,9 @@ type
     /// </summary>
     [Test]
     procedure FollowsMapBesideProgram;
+    /// <summary>Auch eine jüngere .dpr macht die Map-Datei ungültig, bei gleichem Inhalt.</summary>
+    [Test]
+    procedure NewerMainSourceOutdatesMap;
     /// <summary>Eine .dproj, die sich nicht auswerten lässt, stört den Stand der übrigen nicht.</summary>
     [Test]
     procedure BrokenProjectDoesNotCount;
@@ -278,6 +281,20 @@ begin
   TFile.SetLastWriteTime(Path('Eigen/Aus/App.map'), Now - 1);
   Assert.AreNotEqual(mAfter, LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), Path('Eigen/App/U.pas')),
     'älter als eine Quelldatei');
+end;
+
+procedure TCoreFindingsLibrariesTests.NewerMainSourceOutdatesMap;
+var
+  mBefore: string;
+begin
+  Put('Eigen/App/App.dproj', ProjectText('<MainSource>App.dpr</MainSource>', 'U.pas'));
+  Put('Eigen/App/App.dpr', 'program App;');
+  Put('Eigen/App/App.map', 'Alt');
+  TFile.SetLastWriteTime(Path('Eigen/App/App.dpr'), Now - 1);
+  mBefore := LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), '');
+  Assert.Contains(mBefore, Path('Eigen/App/App.map'));
+  TFile.SetLastWriteTime(Path('Eigen/App/App.dpr'), Now + 1);
+  Assert.AreNotEqual(mBefore, LinesOfProject(Path('Eigen'), Path('Eigen/App/App.dproj'), ''));
 end;
 
 procedure TCoreFindingsLibrariesTests.BrokenProjectDoesNotCount;

@@ -562,6 +562,7 @@ var
   mText: TStringBuilder;
   mOld, mNew: Integer;
   mKind: Char;
+  mLine: string;
 begin
   mParts := ALines[AIndex].Split([' ']);
   mOld := 0;
@@ -577,7 +578,8 @@ begin
     begin
       Inc(AIndex);
       // Mit diff.suppressBlankEmpty steht für eine leere gemeinsame Zeile gar kein Zeichen.
-      mKind := (ALines[AIndex] + ' ')[1];
+      mLine := ALines[AIndex] + ' ';
+      mKind := mLine[1];
       if CharInSet(mKind, ['-', ' ']) then
       begin
         mText.Append(Copy(ALines[AIndex], 2, MaxInt)).Append(#10);

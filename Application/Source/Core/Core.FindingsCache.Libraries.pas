@@ -57,6 +57,9 @@ type
     FProjects: TDictionary<string, Boolean>;
     /// <summary>Quelldateien der Projekte, für das Alter der Map-Dateien.</summary>
     FSources: TDictionary<string, Boolean>;
+    /// <summary>Dateien aus FSources mit ihrer Änderungszeit, erst für die erste Map-Datei gelesen; nil = noch nicht.
+    /// </summary>
+    FSourceTimes: TArray<TPair<string, TDateTime>>;
     FVariables: TArray<TPair<string, string>>;
     FCheckpoint: TProc;
     /// <summary>Kennzeichen des Ordners AFolder.</summary>
@@ -69,8 +72,11 @@ type
     /// <summary>Wertet die Projektdateien aus: nimmt ihre Suchpfade und die Ordner ihrer Units auf und den Stand ihrer
     /// Map-Dateien in ALines.</summary>
     procedure AddProjects(ALines: TStrings);
-    /// <summary>Stand der Map-Datei AMapFile in ALines; ohne Datei nichts.</summary>
-    procedure AddMap(const AMapFile: string; ALines: TStrings);
+    /// <summary>Änderungszeiten der Dateien aus FSources.</summary>
+    function SourceTimes: TArray<TPair<string, TDateTime>>;
+    /// <summary>Stand der Map-Datei AMapFile in ALines, dazu AMainSource (.dpr, .dpk) und die Quellen, die jünger sind
+    /// (dann gilt sie für die Stückliste nicht); ohne Datei nichts.</summary>
+    procedure AddMap(const AMapFile, AMainSource: string; ALines: TStrings);
     /// <summary>Stand des Bibliotheksordners AFolder: Kennzeichen, Lizenztexte und Git-Stand.</summary>
     procedure AddLines(const AFolder: string; ALines: TStrings);
     /// <summary>Ausgecheckter Commit und Tags der Arbeitskopie in AFolder.</summary>
@@ -249,6 +255,7 @@ end;
 procedure TCoreFindingsLibraries.AddSource(const AFileName: string);
 begin
   FSources.AddOrSetValue(AFileName, True);
+  FSourceTimes := nil;
 end;
 
 procedure TCoreFindingsLibraries.AddVariables(const AVariables: TArray<TPair<string, string>>);
@@ -259,9 +266,33 @@ begin
   end;
 end;
 
-procedure TCoreFindingsLibraries.AddMap(const AMapFile: string; ALines: TStrings);
+function TCoreFindingsLibraries.SourceTimes: TArray<TPair<string, TDateTime>>;
 var
-  mStamp, mSource: string;
+  mSource: string;
+  mTime: TDateTime;
+  mCount: Integer;
+begin
+  if FSourceTimes = nil then
+  begin
+    SetLength(FSourceTimes, FSources.Count);
+    mCount := 0;
+    for mSource in FSources.Keys do
+    begin
+      if TTextFiles.LastWriteUtc(mSource, mTime) then
+      begin
+        FSourceTimes[mCount] := TPair<string, TDateTime>.Create(mSource, mTime);
+        Inc(mCount);
+      end;
+    end;
+    SetLength(FSourceTimes, mCount);
+  end;
+  Result := FSourceTimes;
+end;
+
+procedure TCoreFindingsLibraries.AddMap(const AMapFile, AMainSource: string; ALines: TStrings);
+var
+  mStamp: string;
+  mSource: TPair<string, TDateTime>;
   mMapTime, mTime: TDateTime;
 begin
   mStamp := FStamps.StampOf(AMapFile);
@@ -271,11 +302,15 @@ begin
   end;
   ALines.Add(AMapFile + '|' + mStamp);
   TTextFiles.LastWriteUtc(AMapFile, mMapTime);
-  for mSource in FSources.Keys do
+  if TTextFiles.LastWriteUtc(AMainSource, mTime) and (mTime > mMapTime) then
   begin
-    if TTextFiles.LastWriteUtc(mSource, mTime) and (mTime > mMapTime) then
+    ALines.Add(AMapFile + '|' + AMainSource);
+  end;
+  for mSource in SourceTimes do
+  begin
+    if mSource.Value > mMapTime then
     begin
-      ALines.Add(AMapFile + '|' + mSource);
+      ALines.Add(AMapFile + '|' + mSource.Key);
     end;
   end;
 end;
@@ -304,7 +339,8 @@ begin
     begin
       AddFolder(TProjectPaths.DirectoryOf(mUnit.FileName));
     end;
-    AddMap(TProjectPaths.Combine(TSbom.OutputFolder(mProject), TProjectPaths.BaseName(mFile) + cMapExtension), ALines);
+    AddMap(TProjectPaths.Combine(TSbom.OutputFolder(mProject), TProjectPaths.BaseName(mFile) + cMapExtension),
+      mProject.MainSource, ALines);
   end;
 end;
 

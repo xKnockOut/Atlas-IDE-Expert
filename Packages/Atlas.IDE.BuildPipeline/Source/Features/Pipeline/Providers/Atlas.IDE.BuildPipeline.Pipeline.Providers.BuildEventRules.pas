@@ -26,7 +26,7 @@ type
     cCommand = 'atlas.server.ruleOptions';
     /// <summary>Höchstens so lange wartet der Build auf die Optionen, in ms; sie stehen im Speicher des Servers.
     /// </summary>
-    cTimeoutMs = 3000;
+    cTimeoutMs = 500;
   private
     /// <summary>Liefert die laufende Sitzung oder nil.</summary>
     FSession: TFunc<TLspSession>;

@@ -65,7 +65,11 @@ type
     procedure CoChangeErrorBlocksWithoutChangedUnits;
     /// <summary>#3921: Schalter aus, Clean oder Zeitlimit verbraucht: keine Frage an den Server.</summary>
     [Test]
-    procedure CoChangeNotAskedWhenOffOrTimedOut;
+    procedure CoChangeNotAskedWhenOff;
+    /// <summary>Reicht die Zeit schon für die Units nicht, prüft Atlas die Begleitänderungen trotzdem mit ihrem
+    /// eigenen Zeitlimit, und ein Fehler blockiert (#4320); der zweite Versuch läuft durch.</summary>
+    [Test]
+    procedure CoChangeBlocksAlthoughUnitsTimedOut;
     /// <summary>#2302: Hat ein Teilnehmer davor abgebrochen, steht die Prüfung als nicht gelaufen im Ablauf.</summary>
     [Test]
     procedure StepAfterEarlierCancelIsSkipped;
@@ -782,7 +786,32 @@ begin
   end;
 end;
 
-procedure TAtlasBuildGateParticipantTests.CoChangeNotAskedWhenOffOrTimedOut;
+procedure TAtlasBuildGateParticipantTests.CoChangeBlocksAlthoughUnitsTimedOut;
+var
+  mRun: TGateRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGateRun.Create;
+  try
+    mRun.CoChange := True;
+    mRun.AddCoChange('C:\P\schema.json', TAtlasProblemSeverity.Error);
+    mRun.CheckMs := 900;
+    mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
+    mEvents := mRun.Make;
+    try
+      Assert.IsTrue(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'blockiert');
+      Assert.AreEqual('3000 ', mRun.CoChangeAsked);
+      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'bewusst übergangen');
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
+procedure TAtlasBuildGateParticipantTests.CoChangeNotAskedWhenOff;
 var
   mRun: TGateRun;
   mEvents: TAtlasCompileEvents;
@@ -796,9 +825,6 @@ begin
       Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'build.gateCoChange aus');
       mRun.CoChange := True;
       Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Clean), False, mReason), 'Clean prüft nie');
-      mRun.CheckMs := 900;
-      mRun.Units := [UnitOf(cMainUnit, 'b:1', 100)];
-      Assert.IsFalse(mEvents.BeforeCompile(Project(TAtlasCompileKind.Make), False, mReason), 'Zeitlimit verbraucht');
       Assert.AreEqual('', mRun.CoChangeAsked);
     finally
       mEvents.Free;

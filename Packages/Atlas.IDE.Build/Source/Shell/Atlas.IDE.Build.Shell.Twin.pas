@@ -236,6 +236,24 @@ begin
   Result := (GBackground <> nil) and GBackground.RunAndDeliver(AWork, ADone);
 end;
 
+/// <summary>Wie RunInBackground für Kopie und Tests: Hat die Sicherung die Funktion inzwischen abgeschaltet, endet der
+/// Lauf hier. Den nächsten Schritt überwachte sonst niemand, weil auch der Zeitgeber ruht.</summary>
+function RunJob(const AWork, ADone: TProc): Boolean;
+var
+  mDone: TProc;
+begin
+  mDone := ADone;
+  Result := RunInBackground(AWork,
+    procedure
+    begin
+      if TAtlasGuard.Disabled(TAtlasFeature.Build) and (GFlow <> nil) then
+      begin
+        GFlow.Cancel;
+      end;
+      mDone();
+    end);
+end;
+
 /// <summary>Dienste für Kopie und Tests.</summary>
 function JobsHost: TAtlasTwinJobsHost;
 begin
@@ -243,7 +261,7 @@ begin
   Result.Snapshot := Snapshot;
   Result.CopiesFolder := TPath.Combine(TAppData.Local, cCopiesFolder);
   Result.Buffers := TAtlasTwinIdeBuffers.Create;
-  Result.Background := RunInBackground;
+  Result.Background := RunJob;
   Result.OpenCopy := TAtlasBuildShellTwinCopies.OpenCancellable;
   Result.NewRunner := TAtlasBuildShellTwinCopies.NewTestRunner;
   Result.Message := HostMessage;

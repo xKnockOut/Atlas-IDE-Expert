@@ -1408,7 +1408,7 @@ begin
     Assert.IsTrue(mEffects.Truncated, 'vor dem ersten Rumpf');
     Assert.AreEqual(0, Integer(Length(mEffects.Sites)));
     Assert.AreEqual('blockiert (Warten: Sleep) · unvollständig',
-      StoppableEffects(mIndex, nil, CancelAfter(1), mCache).Summary, 'mitten im Rumpf');
+      StoppableEffects(mIndex, nil, CancelAfter(2), mCache).Summary, 'mitten im Rumpf');
     Assert.AreEqual(0, Integer(mCache.Count));
   finally
     mCache.Free;

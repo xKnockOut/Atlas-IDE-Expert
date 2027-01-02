@@ -366,12 +366,12 @@ begin
   AddRunLine('language', TAtlasLocale.Code(TAtlasLocale.Language));
   for mUnit in AUnits do
   begin
-    // Bibliotheks-Units nicht: Der Server lädt einen Teil davon erst während der Prüfung. Ihre Ordner nennt
-    // TCoreFindingsWorkspace.LibraryFolders.
+    // Bibliotheks-Units zählen nur für das Alter der Map-Dateien: Der Server lädt einen Teil davon erst während der
+    // Prüfung. Ihre Ordner nennt TCoreFindingsWorkspace.LibraryFolders.
+    FLibraries.AddSource(mUnit.FileName);
     if not mUnit.Library_ then
     begin
       FLibraries.AddFolder(TProjectPaths.DirectoryOf(mUnit.FileName));
-      FLibraries.AddSource(mUnit.FileName);
     end;
   end;
 end;
