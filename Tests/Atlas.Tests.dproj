@@ -6301,6 +6301,8 @@
         <DCCReference Include="Support\Atlas.Tests.TrackerVersions.pas"/>
         <DCCReference Include="Support\Atlas.Tests.UpdateFakes.pas"/>
         <DCCReference Include="Support\Atlas.Tests.VcsChangesFake.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.VcsTools.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.VcsTools.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Wait.pas"/>
         <DCCReference Include="Support\Atlas.Tests.WorkspaceSources.pas"/>
         <DCCReference Include="Text\Atlas.Text.Anchors.Contract.Tests.pas"/>

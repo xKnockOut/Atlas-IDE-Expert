@@ -6110,6 +6110,8 @@ uses
   Atlas.Tests.TrackerVersions in 'Support\Atlas.Tests.TrackerVersions.pas',
   Atlas.Tests.UpdateFakes in 'Support\Atlas.Tests.UpdateFakes.pas',
   Atlas.Tests.VcsChangesFake in 'Support\Atlas.Tests.VcsChangesFake.pas',
+  Atlas.Tests.VcsTools in 'Support\Atlas.Tests.VcsTools.pas',
+  Atlas.Tests.VcsTools.Tests in 'Support\Atlas.Tests.VcsTools.Tests.pas',
   Atlas.Tests.Wait in 'Support\Atlas.Tests.Wait.pas',
   Atlas.Tests.WorkspaceSources in 'Support\Atlas.Tests.WorkspaceSources.pas',
   Atlas.Text.Anchors.Contract.Tests in 'Text\Atlas.Text.Anchors.Contract.Tests.pas',
