@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Notifications.Center,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Base.Core.Diagnostics.HangGuard,
@@ -159,6 +160,10 @@ end;
 
 procedure StopHangGuard;
 begin
+  if ThrottleWatch <> nil then
+  begin
+    ThrottleWatch.Revoke;
+  end;
   ThrottleWatch := nil;
   if GuardInstance <> nil then
   begin
