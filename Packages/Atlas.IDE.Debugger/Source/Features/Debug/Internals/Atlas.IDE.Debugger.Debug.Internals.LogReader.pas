@@ -27,6 +27,8 @@ type
   private
     /// <summary>Die Datei mit ihrer Leseposition; nur im Thread benutzt.</summary>
     FTail: IAtlasLogTail;
+    /// <summary>Voller Pfad der Datei, für den Hauptthread.</summary>
+    FFileName: string;
     /// <summary>Schützt FLines.</summary>
     FLock: TCriticalSection;
     /// <summary>Gelesene Zeilen, noch nicht abgeholt.</summary>
@@ -58,6 +60,10 @@ type
     class procedure StopAll(const AReaders: TArray<TAtlasLogReader>; AModule: HMODULE); static;
     /// <summary>Neue Zeilen seit dem letzten Aufruf.</summary>
     function TakeLines: TArray<string>;
+    /// <summary>Liest der Thread AFileName noch mit? Nach Finish und nach einem Lesefehler nicht mehr.</summary>
+    function Follows(const AFileName: string): Boolean;
+    /// <summary>Voller Pfad der Datei.</summary>
+    property FileName: string read FFileName;
   end;
 
   /// <summary>Lesende Threads: je Datei einer, auch solche, die nur noch ihren Rest lesen. Die Freigabe ohne StopAll
@@ -73,6 +79,10 @@ type
     /// <inheritdoc/>
     procedure Add(const ATail: IAtlasLogTail);
     /// <inheritdoc/>
+    function Follows(const AFileName: string): Boolean;
+    /// <inheritdoc/>
+    procedure KeepOnly(const AFileNames: TArray<string>);
+    /// <inheritdoc/>
     procedure Finish;
     /// <inheritdoc/>
     function TakeLines: TArray<string>;
@@ -86,6 +96,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
@@ -95,6 +106,7 @@ uses
 constructor TAtlasLogReader.Create(const ATail: IAtlasLogTail);
 begin
   FTail := ATail;
+  FFileName := ATail.FileName;
   FLock := TCriticalSection.Create;
   FLines := TList<string>.Create;
   FWake := TEvent.Create(nil, False, False, '');
@@ -118,6 +130,11 @@ begin
   begin
     FWake.SetEvent;
   end;
+end;
+
+function TAtlasLogReader.Follows(const AFileName: string): Boolean;
+begin
+  Result := not FFinishing and not Finished and SameText(FFileName, AFileName);
 end;
 
 procedure TAtlasLogReader.Finish;
@@ -189,6 +206,10 @@ begin
   begin
     // Vor dem Lesen gemerkt: Was bis zum Ende des Programms geschrieben wurde, kommt so noch mit.
     mLast := FFinishing;
+    if mLast then
+    begin
+      FTail.ReadAnyway;
+    end;
     // Bis die Datei zu Ende gelesen ist.
     repeat
       mMore := FTail.Poll(mLines);
@@ -230,6 +251,30 @@ end;
 procedure TAtlasLogReaders.Add(const ATail: IAtlasLogTail);
 begin
   FReaders.Add(TAtlasLogReader.Create(ATail));
+end;
+
+function TAtlasLogReaders.Follows(const AFileName: string): Boolean;
+var
+  mReader: TAtlasLogReader;
+begin
+  Result := False;
+  for mReader in FReaders do
+  begin
+    Result := Result or mReader.Follows(AFileName);
+  end;
+end;
+
+procedure TAtlasLogReaders.KeepOnly(const AFileNames: TArray<string>);
+var
+  mReader: TAtlasLogReader;
+begin
+  for mReader in FReaders do
+  begin
+    if not MatchText(mReader.FileName, AFileNames) then
+    begin
+      mReader.Finish;
+    end;
+  end;
 end;
 
 procedure TAtlasLogReaders.Finish;

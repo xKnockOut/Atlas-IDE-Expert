@@ -50,6 +50,9 @@ type
     /// </summary>
     [Test]
     procedure IdentifyTellsRewrittenAndNewFiles;
+    /// <summary>Look nennt Größe und Schreibzeit, auch wenn ein anderer die Datei ohne Freigabe offen hält.</summary>
+    [Test]
+    procedure LookWorksOnExclusivelyOpenedFile;
   end;
 
   [TestFixture]
@@ -490,6 +493,27 @@ begin
   finally
     mStream.Free;
   end;
+end;
+
+procedure TAtlasSharedReadTests.LookWorksOnExclusivelyOpenedFile;
+var
+  mHandle: THandle;
+  mSize: Int64;
+  mFileId, mWritten, mLooked: UInt64;
+begin
+  IdentifyFile(FFile, mFileId, mWritten);
+  mHandle := CreateFile(PChar(FFile), GENERIC_READ or GENERIC_WRITE, 0, nil, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  try
+    Assert.AreNotEqual<THandle>(INVALID_HANDLE_VALUE, mHandle, 'ohne Freigabe geöffnet');
+    Assert.IsNull(TAtlasSharedRead.OpenStream(FFile), 'nicht zu öffnen');
+    Assert.IsTrue(TAtlasSharedRead.Look(FFile, mSize, mLooked));
+    Assert.AreEqual<Int64>(2, mSize);
+    Assert.IsTrue(mWritten = mLooked, 'dieselbe Zeit wie Identify');
+  finally
+    CloseHandle(mHandle);
+  end;
+  Assert.IsFalse(TAtlasSharedRead.Look(TPath.Combine(FDir, 'fehlt.log'), mSize, mLooked), 'fehlt');
+  Assert.IsFalse(TAtlasSharedRead.Look(FDir, mSize, mLooked), 'Ordner');
 end;
 
 procedure TAtlasSharedReadTests.IdentifyTellsRewrittenAndNewFiles;

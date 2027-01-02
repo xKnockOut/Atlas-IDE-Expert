@@ -37,10 +37,6 @@ const
   cMaxUndoDepth = 200;
   cMinUndoMaxSizeMb = 1;
   cMaxUndoMaxSizeMb = 1024;
-  /// <summary>problems.newCode.days (#2405): Tage für die Basis „letzte Tage“.</summary>
-  cMinNewCodeDays = 1;
-  cMaxNewCodeDays = 365;
-  cDefaultNewCodeDays = 30;
   cDefaultSearchKeptResults = 5;
   cMaxSearchKeptResults = 20;
   /// <summary>Vorgabe für designer.showInDesigner.key (#511): Umschalt+F12 (cKeyShift + VK_F12).</summary>
@@ -162,11 +158,6 @@ type
     /// Zeile mit Code ein Balken, grün durchlaufen, rot nicht; dazu die Befehle „Testabdeckung laden …“ und
     /// „Testabdeckung ausblenden“.</summary>
     TestCoverage: Boolean;
-    /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
-    /// uncommitted (nicht übertragen) oder days (letzte problems.newCode.days Tage). Gemeinsame Wahl für „Geänderter
-    /// Code ohne Test“ und, mit #2374, für „Nur neuer Code“ in der Atlas-Prüfung.</summary>
-    ProblemsNewCodeBase: string;
-    ProblemsNewCodeDays: Integer;
     /// <summary>Befehl „Metrikbericht des Projekts“ (#66, Atlas.MetricsReport) in der Befehlspalette; aus = der
     /// Befehl verschwindet. Die Zusammenfassung nach dem Build hängt an der Willkommensseite.</summary>
     MetricsReport: Boolean;
@@ -477,8 +468,6 @@ begin
   Result.CodeLensMetrics := True;
   Result.Metrics := True;
   Result.TestCoverage := True;
-  Result.ProblemsNewCodeBase := 'branch';
-  Result.ProblemsNewCodeDays := cDefaultNewCodeDays;
   Result.MetricsReport := True;
   Result.DfmPropertyRules := True;
   Result.XmlDocExpand := 'last';
@@ -497,8 +486,6 @@ procedure TAtlasPluginEditorInsightSettings.Normalize;
 begin
   XmlDocMaxLines := EnsureRange(XmlDocMaxLines, 0, cMaxXmlDocLines);
   XmlDocExpand := Choice(XmlDocExpand, ['last', 'collapsed', 'expanded']);
-  ProblemsNewCodeBase := Choice(ProblemsNewCodeBase, ['branch', 'uncommitted', 'days']);
-  ProblemsNewCodeDays := EnsureRange(ProblemsNewCodeDays, cMinNewCodeDays, cMaxNewCodeDays);
   UndoMultiFileDepth := EnsureRange(UndoMultiFileDepth, cMinUndoDepth, cMaxUndoDepth);
   UndoMultiFileMaxSizeMb := EnsureRange(UndoMultiFileMaxSizeMb, cMinUndoMaxSizeMb, cMaxUndoMaxSizeMb);
   if SameText(Trim(UndoMultiFileOnConflict), 'abort') then
@@ -538,8 +525,6 @@ begin
   AIo.Flag('CodeLensMetrics', CodeLensMetrics);
   AIo.Flag('Metrics', Metrics);
   AIo.Flag('TestCoverage', TestCoverage);
-  AIo.Text('ProblemsNewCodeBase', ProblemsNewCodeBase);
-  AIo.Number('ProblemsNewCodeDays', ProblemsNewCodeDays);
   AIo.Flag('MetricsReport', MetricsReport);
   AIo.Flag('DfmPropertyRules', DfmPropertyRules);
   if AIo.Writing then

@@ -40,6 +40,9 @@ type
     FileName: string;
     /// <summary>{$SCOPEDENUMS ON} an der Deklaration: Werte nur mit Typpräfix.</summary>
     Scoped: Boolean;
+    /// <summary>Was an der Stelle der Frage vor jeden Wert gehört: '', „TModus.“ oder „TFoo.TModus.“
+    /// (ValuePrefix).</summary>
+    Prefix: string;
   end;
 
   TEnumTypes = class
@@ -50,8 +53,14 @@ type
     /// <summary>Typ ATypeName, wie er an AOffset stünde; sonst ein gleichnamiger Typ aus dem Index.</summary>
     class function TypeAt(const ALookup: TEnumLookup; AOffset: Integer; const ATypeName: string): TResolvedSymbol;
       static;
-    /// <summary>Aufzählung zu AType, Aliase verfolgt; mit AAllowSet auch der Elementtyp einer Menge.</summary>
-    class function EnumOf(const ALookup: TEnumLookup; AType: TResolvedSymbol; AAllowSet: Boolean;
+    /// <summary>Präfix vor den Werten der Aufzählung AType an AOffset: bei {$SCOPEDENUMS ON} (AScoped) der Typname; ist
+    /// der Typ in einer Klasse deklariert und sein Name dort allein nicht sichtbar, der volle Name mit der
+    /// Klasse.</summary>
+    class function ValuePrefix(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string; AOffset: Integer;
+      const AType: TResolvedSymbol; AScoped: Boolean): string; static;
+    /// <summary>Aufzählung zu AType für die Stelle AOffset, Aliase verfolgt; mit AAllowSet auch der Elementtyp einer
+    /// Menge.</summary>
+    class function EnumOf(const ALookup: TEnumLookup; AOffset: Integer; AType: TResolvedSymbol; AAllowSet: Boolean;
       out AEnum: TEnumType): Boolean; static;
     /// <summary>Quelltext der Datei von ASymbol: das offene Dokument oder über ReadText.</summary>
     class function SourceOf(const ALookup: TEnumLookup; const ASymbol: TResolvedSymbol; out ASource: string): Boolean;
@@ -59,8 +68,9 @@ type
     /// <summary>Text ab dem Anfang von ARange bis zum Ende ihrer letzten Zeile, über höchstens cMaxRangeLines
     /// Zeilen.</summary>
     class function RangeText(const AText: string; const ARange: TTextRange): string; static;
-    /// <summary>„case vervollständigen“ (#50): Werte der Aufzählung, über die die case-Anweisung verzweigt, deren
-    /// "of" vor APosition endet; APrefix ist "TAlign." bei {$SCOPEDENUMS ON}. False ohne Aufzählungstyp.</summary>
+    /// <summary>„case vervollständigen“ (#50): Werte der Aufzählung, über die die case-Anweisung verzweigt, deren "of"
+    /// vor APosition endet; APrefix ist "TAlign." bei {$SCOPEDENUMS ON} (siehe ValuePrefix). False ohne
+    /// Aufzählungstyp.</summary>
     class function CaseValues(const ALookup: TEnumLookup; const APosition: TTextPosition;
       out AValues: TArray<string>; out APrefix: string): Boolean; static;
     /// <summary>Muster fortsetzen (#671): alle Werte des Aufzählungstyps, zu dem der Wert an APosition gehört, in
@@ -265,8 +275,29 @@ begin
   end;
 end;
 
-class function TEnumTypes.EnumOf(const ALookup: TEnumLookup; AType: TResolvedSymbol; AAllowSet: Boolean;
-  out AEnum: TEnumType): Boolean;
+class function TEnumTypes.ValuePrefix(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
+  AOffset: Integer; const AType: TResolvedSymbol; AScoped: Boolean): string;
+var
+  mShort: TResolvedSymbol;
+begin
+  Result := '';
+  if AScoped then
+  begin
+    Result := AType.Name + '.';
+  end;
+  if (AType.Container = '') or (ATree = nil) then
+  begin
+    Exit;
+  end;
+  mShort := AResolver.ResolveChain(ATree, AFileName, [AType.Name], AOffset);
+  if not mShort.Found or not mShort.IsType or not SameText(mShort.QualifiedName, AType.QualifiedName) then
+  begin
+    Result := AType.QualifiedName + '.';
+  end;
+end;
+
+class function TEnumTypes.EnumOf(const ALookup: TEnumLookup; AOffset: Integer; AType: TResolvedSymbol;
+  AAllowSet: Boolean; out AEnum: TEnumType): Boolean;
 var
   mSource, mDeclaration: string;
 begin
@@ -282,6 +313,7 @@ begin
     AEnum.Name := AType.Name;
     AEnum.FileName := AType.FileName;
     AEnum.Scoped := TPascalEnumSlots.ScopedAt(mSource, OffsetOf(mSource, AType.Range.StartPos));
+    AEnum.Prefix := ValuePrefix(ALookup.Resolver, ALookup.Tree, ALookup.FileName, AOffset, AType, AEnum.Scoped);
     FindEnumPositions(ALookup, AType, AEnum);
   end;
 end;
@@ -293,6 +325,7 @@ class function TEnumTypes.CaseValues(const ALookup: TEnumLookup; const APosition
 var
   mExpected: string;
   mEnum: TEnumType;
+  mOffset: Integer;
 begin
   AValues := nil;
   APrefix := '';
@@ -302,15 +335,12 @@ begin
   begin
     mExpected := TExpectedTypes.At(ALookup.Resolver, ALookup.Tree, ALookup.FileName, APosition);
   end;
-  Result := (mExpected <> '') and EnumOf(ALookup, TypeAt(ALookup, OffsetOf(ALookup.Text, APosition), mExpected),
-    False, mEnum);
+  mOffset := OffsetOf(ALookup.Text, APosition);
+  Result := (mExpected <> '') and EnumOf(ALookup, mOffset, TypeAt(ALookup, mOffset, mExpected), False, mEnum);
   if Result then
   begin
     AValues := mEnum.Values;
-    if mEnum.Scoped then
-    begin
-      APrefix := mEnum.Name + '.';
-    end;
+    APrefix := mEnum.Prefix;
   end;
 end;
 
@@ -337,7 +367,7 @@ begin
   begin
     ALookup.Resolver.ResolveTypeFrom(mOwner, mMember.Container, mType);
   end;
-  Result := EnumOf(ALookup, mType, False, mEnum);
+  Result := EnumOf(ALookup, OffsetOf(ALookup.Text, APosition), mType, False, mEnum);
   if Result then
   begin
     AValues := mEnum.Values;
@@ -356,15 +386,12 @@ begin
   begin
     Exit(False);
   end;
-  Result := EnumOf(ALookup, TypeAt(ALookup, AOffset, ATypeName), True, mEnum);
+  Result := EnumOf(ALookup, AOffset, TypeAt(ALookup, AOffset, ATypeName), True, mEnum);
   if Result then
   begin
     AValues := mEnum.Values;
     AIsSet := mEnum.SetName <> '';
-    if mEnum.Scoped then
-    begin
-      APrefix := mEnum.Name + '.';
-    end;
+    APrefix := mEnum.Prefix;
   end;
 end;
 

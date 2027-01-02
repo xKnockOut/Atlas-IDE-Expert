@@ -856,6 +856,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
   - third hang: the feature is switched off until the IDE is restarted, the others keep running
   - every step appears in the notification center with feature, duration and threshold, plus “Copy stack”, “Normal interval” or “Switch back on” (both start counting anew) and “Threshold …”; log and stability log record it (slowdown and switch-off are separate kinds of event)
   - time of the IDE itself, compiling, modal dialogs and hangs without a running Atlas feature do not count
+  - hangs in a command the user started are only logged: they neither slow the feature down nor switch it off
 - Memory of the IDE (#4010): row “Memory” in the Atlas status field (ID `atlas.memory`, can be hidden with `statusField.hidden`), measured every 5 s
   - tooltip: address space (in the 32-bit IDE with the largest free block), GDI and USER objects with limit, share and growth since the start of the session. The limit comes from the Windows registry (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), 10,000 without an entry
   - from `diagnostics.handleWarnPercent` on (default 80 %, 0 = never) Atlas advises once per session to save and restart the IDE: at the limit it paints black areas and can no longer create windows

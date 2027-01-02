@@ -6,6 +6,9 @@
 /// - Erster und zweiter Hänger ab der Schwelle innerhalb von zehn Minuten: Die Funktion verlängert ihren Takt
 ///   (IAtlasThrottle). Ohne diesen Vertrag wird nur gezählt.
 /// - Dritter Hänger: Die Funktion ist bis zum Neustart abgeschaltet, über dieselbe Sicherung wie nach Ausnahmen (#493).
+/// - Ein Hänger in einem ausdrücklichen Befehl (TAtlasCommandScope) steht nur im Protokoll: Menü, Palette und
+///   Kontextmenü führen Befehle jeder Art unter je einer Funktion aus, abgeschaltet fielen auch unbeteiligte weg.
+/// - Meldet sich ein Modul neu an, beginnt seine Bremse im normalen Takt; Reapply zieht die geltende Stufe nach.
 /// - Die Bremse bleibt nach Ablauf des Zeitfensters bestehen, bis der Benutzer „Normaler Takt“ wählt (Release); ein
 ///   späterer Hänger lockert sie nicht.
 /// - Schaltet der Benutzer eine abgeschaltete Funktion an anderer Stelle wieder ein, beginnt ihre Zählung neu.
@@ -66,6 +69,11 @@ type
     /// <summary>Bremst nach der Zahl der Hänger, wenn die Funktion eine Bremse hat, und trägt den Takt in AVerdict ein.
     /// </summary>
     procedure Brake(var AVerdict: TAtlasHangVerdict);
+    /// <summary>Hält einen Hänger fest, der zu einem Befehl des Benutzers gehört; er zählt nicht gegen die Funktion.
+    /// </summary>
+    procedure NoteCommand(const AHang: TAtlasHang; const AReport: string);
+    /// <summary>Schreibt AVerdict ins Protokoll und meldet es.</summary>
+    procedure Announce(const AVerdict: TAtlasHangVerdict);
     /// <summary>Schaltet die Funktion von AVerdict ab.</summary>
     procedure SwitchOff(var AVerdict: TAtlasHangVerdict);
     /// <summary>Bremse von AFeature lösen, wenn es eine gibt.</summary>
@@ -75,6 +83,9 @@ type
     constructor Create(const AHost: TAtlasHangGuardHost);
     /// <summary>Beendeter Hänger des Wächters mit seinem Bericht AReport.</summary>
     procedure Hang(const AHang: TAtlasHang; const AReport: string);
+    /// <summary>Neue Bremsen in der Registry (Modul neu angemeldet): gebremste Funktionen wieder auf ihre Stufe
+    /// stellen.</summary>
+    procedure Reapply;
     /// <summary>Zählung und Bremse von AFeature zurücknehmen („Normaler Takt“, „Wieder einschalten“).</summary>
     procedure Release(AFeature: TAtlasFeature);
     /// <summary>Release für alle Funktionen (Einstellung aus, Abbau).</summary>
@@ -178,6 +189,43 @@ begin
   end;
 end;
 
+procedure TAtlasHangGuard.Announce(const AVerdict: TAtlasHangVerdict);
+begin
+  TAtlasGuard.Log(TAtlasHangGuardTexts.LogLine(AVerdict));
+  if Assigned(FHost.Judged) then
+  begin
+    FHost.Judged(AVerdict);
+  end;
+end;
+
+procedure TAtlasHangGuard.NoteCommand(const AHang: TAtlasHang; const AReport: string);
+var
+  mVerdict: TAtlasHangVerdict;
+begin
+  mVerdict := Default(TAtlasHangVerdict);
+  mVerdict.Feature := AHang.Feature;
+  mVerdict.Command := True;
+  mVerdict.Durations := [AHang.FeatureMs];
+  mVerdict.At := AHang.At;
+  mVerdict.Stacks := AReport;
+  Announce(mVerdict);
+end;
+
+procedure TAtlasHangGuard.Reapply;
+var
+  mFeature: TAtlasFeature;
+  mThrottle: IAtlasThrottle;
+begin
+  for mFeature in Braked do
+  begin
+    mThrottle := FHost.Throttle(mFeature);
+    if mThrottle <> nil then
+    begin
+      mThrottle.Slow(FStates[mFeature].Level);
+    end;
+  end;
+end;
+
 procedure TAtlasHangGuard.Hang(const AHang: TAtlasHang; const AReport: string);
 var
   mVerdict: TAtlasHangVerdict;
@@ -185,6 +233,11 @@ begin
   // Abgeschaltet und noch nicht wieder an: Der Hänger begann vorher und ändert nichts mehr.
   if not Counts(AHang) or TAtlasGuard.Disabled(AHang.Feature) then
   begin
+    Exit;
+  end;
+  if AHang.Command then
+  begin
+    NoteCommand(AHang, AReport);
     Exit;
   end;
   if FStates[AHang.Feature].SwitchedOff then
@@ -201,11 +254,7 @@ begin
   begin
     SwitchOff(mVerdict);
   end;
-  TAtlasGuard.Log(TAtlasHangGuardTexts.LogLine(mVerdict));
-  if Assigned(FHost.Judged) then
-  begin
-    FHost.Judged(mVerdict);
-  end;
+  Announce(mVerdict);
 end;
 
 procedure TAtlasHangGuard.Release(AFeature: TAtlasFeature);

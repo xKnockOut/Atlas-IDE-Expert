@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Bookmarks.Marks.Internals.NoteActions.Tests;
 
-// Notizen neu anheften und umziehen (#3334): Einträge im Kontextmenü der Liste, Suche nach der verschobenen Methode über
-// den Server, Befehle der Palette. Notizbuch, Editor und Server sind Ersatz im Speicher.
+// Notizen neu anheften und umziehen (#3334): Einträge im Kontextmenü der Liste, Suche nach der verschobenen Methode
+// über den Server, Befehle der Palette. Notizbuch, Editor und Server sind Ersatz im Speicher.
 
 interface
 
@@ -34,6 +34,8 @@ type
     /// <summary>Offene Antwort des Servers.</summary>
     FAnswer: TProc<TArray<string>>;
     FMessage: string;
+    /// <summary>Uhr der Suche in Millisekunden.</summary>
+    FNow: UInt64;
     FChanges: Integer;
     /// <summary>Dienste der Tests; AWithServer: mit Symbolsuche.</summary>
     function Base(AWithServer: Boolean): TAtlasMarksBase;
@@ -81,6 +83,16 @@ type
     procedure PaletteCommandsReportNothingToDo;
     [Test]
     procedure PaletteCommandsChooseNote;
+    /// <summary>Öffnet jemand während der Suche des Befehls die Liste, kommt die Auswahl trotzdem (#4308).</summary>
+    [Test]
+    procedure ListSearchDoesNotStopTheCommand;
+    /// <summary>Wer inzwischen weiterschreibt, bekommt statt der Auswahl eine Meldung mit einem Knopf dafür (#4308).
+    /// </summary>
+    [Test]
+    procedure TypingOnTurnsTheChoiceIntoAMessage;
+    /// <summary>Der Befehl meldet den Beginn und fragt nach der Zeitgrenze nicht weiter (#4308).</summary>
+    [Test]
+    procedure CommandSearchIsLimited;
     /// <summary>Nach dem Abmelden erreicht keine Antwort mehr das Modul (Regel 3).</summary>
     [Test]
     procedure AnswerAfterReleaseIsIgnored;
@@ -90,6 +102,9 @@ implementation
 
 uses
   Atlas.Text.Anchors.Line,
+  Atlas.Plugin.Notifications.Center,
+  Atlas.Plugin.Notifications.Contract,
+  Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Base.Foundation.Results;
 
 const
@@ -135,7 +150,12 @@ end;
 
 procedure TAtlasNoteActionsTests.Setup;
 begin
-  FActions := TAtlasIdeNoteActions.Create;
+  FNow := 1000;
+  FActions := TAtlasIdeNoteActions.Create(
+    function: UInt64
+    begin
+      Result := FNow;
+    end);
   FKeep := FActions;
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
@@ -166,6 +186,7 @@ begin
   FAsked := '';
   FMessage := '';
   FreeAndNil(FTexts);
+  TAtlasNotificationCenter.ReleaseDefault;
   TAtlasStrings.Language := FLanguage;
 end;
 
@@ -455,6 +476,67 @@ begin
   FFake.Choose(0);
   Assert.AreEqual(2, FBook.Notes[0].Line, 'Zeile beim Aufruf, nicht bei der Auswahl');
   Assert.AreEqual(cNewFile, FBook.Notes[0].FileName);
+end;
+
+procedure TAtlasNoteActionsTests.ListSearchDoesNotStopTheCommand;
+var
+  mChoice: TProc<TArray<string>>;
+  mId: string;
+begin
+  mId := AddNote;
+  FBook.OrphanFile(cFile);
+  FTexts.Add(cNewFile, UnitText('Runden', 'Double', True));
+  FFake.Active(cFile, 2);
+  FActions.MoveOrphan;
+  mChoice := FAnswer;
+  FActions.FindMoves(cProject, nil);
+  FAnswer([cNewFile]);
+  mChoice([cNewFile]);
+  Assert.AreEqual(1, Integer(Length(FFake.Picks)), 'Auswahl des Befehls');
+  Assert.AreEqual('Nach Runden.pas umziehen (TKunde.Runde)|An Cursorzeile heften|', Captions(mId), 'Liste einmal');
+  mChoice := nil;
+end;
+
+procedure TAtlasNoteActionsTests.TypingOnTurnsTheChoiceIntoAMessage;
+var
+  mItems: TArray<IAtlasNotification>;
+begin
+  TAtlasNotificationCenter.ReleaseDefault;
+  TAtlasNotificationCenter.DefaultCenter.Enabled := True;
+  AddNote;
+  FBook.OrphanFile(cFile);
+  FTexts.Add(cNewFile, UnitText('Runden', 'Double', True));
+  FFake.Active(cFile, 2);
+  FActions.MoveOrphan;
+  FFake.Active(cFile, 3);
+  FAnswer([cNewFile]);
+  Assert.AreEqual(0, Integer(Length(FFake.Picks)), 'nimmt keine Tasten an');
+  mItems := TAtlasNotificationCenter.Default.Items(TAtlasNotificationSources.cNotes);
+  Assert.AreEqual(1, Integer(Length(mItems)));
+  TAtlasNotificationCenter.Default.RunAction(mItems[0].Id, 0);
+  Assert.AreEqual(1, Integer(Length(FFake.Picks)), 'auf Knopfdruck');
+  FFake.Choose(0);
+  Assert.AreEqual(cNewFile, FBook.Notes[0].FileName);
+  FFake.Picks := nil;
+  FActions.Release;
+  TAtlasNotificationCenter.Default.RunAction(mItems[0].Id, 0);
+  Assert.AreEqual(0, Integer(Length(FFake.Picks)), 'nach dem Abmelden wirkungslos');
+  mItems := nil;
+end;
+
+procedure TAtlasNoteActionsTests.CommandSearchIsLimited;
+begin
+  AddNote;
+  AddNote;
+  FBook.OrphanFile(cFile);
+  FBook.Notes[1].Method := 'TKunde.Andere';
+  FActions.MoveOrphan;
+  Assert.AreEqual('Suche nach den Methoden der verwaisten Notizen in Demo.dproj …', FMessage);
+  FNow := FNow + TAtlasIdeNoteActions.cChoiceMs;
+  FAnswer(nil);
+  Assert.AreEqual('TKunde.Runde;', FAsked, 'nicht weiter gefragt');
+  Assert.AreEqual('Der Atlas-Server antwortet zu langsam, die Suche nach umgezogenen Methoden wurde abgebrochen.',
+    FMessage);
 end;
 
 procedure TAtlasNoteActionsTests.AnswerAfterReleaseIsIgnored;

@@ -48,6 +48,10 @@ type
     /// <summary>Kennung der offenen Datei AStream (aus OpenStream) auf ihrem Datenträger und Zeit des letzten
     /// Schreibens (FILETIME als Zahl, nur zum Vergleichen); beides 0, wenn Windows nichts dazu sagt.</summary>
     class procedure Identify(AStream: TStream; out AFileId, AWritten: UInt64); static;
+    /// <summary>Größe und Zeit des letzten Schreibens (wie Identify) von AFileName, ohne den Inhalt zu öffnen: Das
+    /// stört auch ein Programm nicht, das die Datei ohne Freigabe öffnet. False, wenn Windows nichts dazu sagt.
+    /// </summary>
+    class function Look(const AFileName: string; out ASize: Int64; out AWritten: UInt64): Boolean; static;
   end;
 
 {$SCOPEDENUMS ON}
@@ -545,6 +549,21 @@ begin
   begin
     AFileId := Combined(mInfo.nFileIndexHigh, mInfo.nFileIndexLow);
     AWritten := Combined(mInfo.ftLastWriteTime.dwHighDateTime, mInfo.ftLastWriteTime.dwLowDateTime);
+  end;
+end;
+
+class function TAtlasSharedRead.Look(const AFileName: string; out ASize: Int64; out AWritten: UInt64): Boolean;
+var
+  mData: TWin32FileAttributeData;
+begin
+  ASize := 0;
+  AWritten := 0;
+  Result := GetFileAttributesEx(PChar(AFileName), GetFileExInfoStandard, @mData) and
+    (mData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY = 0);
+  if Result then
+  begin
+    ASize := Int64(Combined(mData.nFileSizeHigh, mData.nFileSizeLow));
+    AWritten := Combined(mData.ftLastWriteTime.dwHighDateTime, mData.ftLastWriteTime.dwLowDateTime);
   end;
 end;
 

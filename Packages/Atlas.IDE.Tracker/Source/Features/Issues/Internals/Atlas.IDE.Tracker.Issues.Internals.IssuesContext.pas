@@ -284,6 +284,7 @@ uses
   Winapi.Windows,
   System.DateUtils,
   System.IOUtils,
+  Atlas.Text.AppData,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json,
@@ -301,7 +302,6 @@ uses
 const
   cAppFolder = 'Atlas';
   cIssuesFolder = 'issues';
-  cLocalAppData = 'LOCALAPPDATA';
   /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
   cTargetCacheMs = 5000;
 
@@ -385,7 +385,7 @@ end;
 
 class function TAtlasIdeIssuesTargets.IssuesFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable(cLocalAppData), cAppFolder), cIssuesFolder);
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, cAppFolder), cIssuesFolder);
 end;
 
 class function TAtlasIdeIssuesTargets.Active: Boolean;

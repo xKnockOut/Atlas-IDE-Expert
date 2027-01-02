@@ -26,6 +26,8 @@ type
   public
     Feature: TAtlasFeature;
     Stage: TAtlasHangStage;
+    /// <summary>Der Hänger gehört zu einem Befehl des Benutzers: nur gezählt, ohne Folge.</summary>
+    Command: Boolean;
     /// <summary>Dauer der Hänger im Zeitfenster in ms, ältester zuerst.</summary>
     Durations: TArray<Int64>;
     /// <summary>Zeitpunkt des letzten Hängers.</summary>

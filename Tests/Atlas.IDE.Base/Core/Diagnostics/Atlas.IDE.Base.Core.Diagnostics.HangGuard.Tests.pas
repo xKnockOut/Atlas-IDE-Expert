@@ -80,6 +80,14 @@ type
     /// <summary>Braked nennt nur Funktionen mit verlängertem Takt, keine bloß gezählten oder abgeschalteten.</summary>
     [Test]
     procedure BrakedNamesSlowedFeaturesOnly;
+    /// <summary>Langsame Befehle des Benutzers schalten ihre Sammelfunktion nicht ab und zählen auch nicht mit, wenn
+    /// sie danach ohne Befehl hängt (#4345).</summary>
+    [Test]
+    procedure CommandHangsHaveNoConsequence;
+    /// <summary>Ein neu angemeldetes Modul bringt eine frische Bremse mit: Die gemerkte Stufe gilt auch für sie.
+    /// </summary>
+    [Test]
+    procedure NewThrottleTakesTheLevel;
     [Test]
     procedure VerdictCarriesDurationsPaceAndStacks;
     [Test]
@@ -399,6 +407,41 @@ begin
   Assert.AreEqual(3, Integer(Length(mLines)));
   Assert.EndsWith('Hänger-Sicherung: Designer-Leiste 1/3 (640 ms in 10 min) → gebremst, Takt 200 → 400 ms', mLines[0]);
   Assert.EndsWith('Hänger-Sicherung: Designer-Leiste 3/3 (640 ms, 1,4 s, 2,1 s in 10 min) → abgeschaltet', mLines[2]);
+end;
+
+procedure TAtlasHangGuardTests.CommandHangsHaveNoConsequence;
+var
+  mHang: TAtlasHang;
+  mIndex: Integer;
+  mLog: string;
+begin
+  mHang := Sample(TAtlasFeature.DesignerBar, cHangMs);
+  mHang.Command := True;
+  for mIndex := 1 to TAtlasHangVerdict.cLimit do
+  begin
+    FGuard.Hang(mHang, 'Stapel');
+  end;
+  Assert.AreEqual(3, Integer(Length(FVerdicts)));
+  Assert.AreEqual<TAtlasHangStage>(TAtlasHangStage.Counted, Last.Stage);
+  Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.DesignerBar));
+  Assert.AreEqual(cTickMs, FThrottle.Stretched(cTickMs), 'auch nicht gebremst');
+  mLog := TFile.ReadAllLines(TAtlasGuard.RotatingLog.FileName, TEncoding.UTF8)[0];
+  Assert.EndsWith('Hänger-Sicherung: Designer-Leiste (640 ms) in einem Befehl des Benutzers → nur gezählt', mLog);
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  Assert.AreEqual(1, Last.Count);
+end;
+
+procedure TAtlasHangGuardTests.NewThrottleTakesTheLevel;
+begin
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  Hang(TAtlasFeature.DesignerBar, cHangMs);
+  FThrottle := TAtlasTickThrottle.Create(TAtlasFeature.DesignerBar, cTickMs);
+  FGuard.Reapply;
+  Assert.AreEqual(800, FThrottle.Stretched(cTickMs));
+  FGuard.Release(TAtlasFeature.DesignerBar);
+  FThrottle := TAtlasTickThrottle.Create(TAtlasFeature.DesignerBar, cTickMs);
+  FGuard.Reapply;
+  Assert.AreEqual(cTickMs, FThrottle.Stretched(cTickMs), 'ohne Bremse der normale Takt');
 end;
 
 initialization

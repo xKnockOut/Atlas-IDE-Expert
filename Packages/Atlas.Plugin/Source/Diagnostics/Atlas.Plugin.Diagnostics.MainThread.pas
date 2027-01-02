@@ -92,7 +92,8 @@ type
     FNextId: UInt64;
     /// <summary>Abgemeldete Module: Einträge mit Code darin werden nicht mehr angenommen.</summary>
     FClosed: TList<NativeUInt>;
-    /// <summary>AProc als Prozedur, die über TAtlasGuard.Run für AFeature geschützt läuft.</summary>
+    /// <summary>AProc als Prozedur, die als laufende Funktion AFeature gilt (Hänger-Sicherung) und deren Ausnahmen für
+    /// AFeature zählen.</summary>
     class function Guarded(AFeature: TAtlasFeature; const AProc: TThreadProcedure): TThreadProcedure; static;
     /// <summary>AProc einreihen (AForce: auch aus dem Hauptthread), dem Modul seines Codes zugeordnet.</summary>
     class procedure Post(AFeature: TAtlasFeature; const AProc: TThreadProcedure; AForce: Boolean); static;
@@ -146,6 +147,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract.LateCalls,
   Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleTime,
+  Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
@@ -269,9 +271,16 @@ begin
   mProc := AProc;
   Result :=
     procedure
+    var
+      mRunning: Integer;
     begin
+      mRunning := TAtlasRunningFeature.Enter(mFeature);
       try
-        mProc();
+        try
+          mProc();
+        finally
+          TAtlasRunningFeature.Leave(mRunning);
+        end;
       except
         on EAbort do
           ;

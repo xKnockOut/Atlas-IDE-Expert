@@ -6,7 +6,7 @@
 /// teuersten cTopModules einzeln und die übrigen in einer Sammelzeile. Ein Klick
 /// auf eine Überschrift sortiert, ein zweiter kehrt um; Doppelklick auf ein
 /// Modul zeigt unten (mit Teiler) seine Einträge seit dem Start der Messung.
-/// Die Fußzeile nennt die Zeit von Atlas insgesamt. Wahl und gezeigte Einträge
+/// Die Fußzeile nennt die Zeit von Atlas insgesamt, ohne das Zeichnen im Editor. Wahl und gezeigte Einträge
 /// folgen dem Modul bzw. der Methode, nicht der Zeilennummer. Ist die Seite zu
 /// niedrig für beide Tabellen, wird die obere kleiner; mit Platz bekommt sie
 /// ihre Höhe (Vorgabe oder am Teiler gezogen) zurück. Ist die Messung aus
@@ -84,7 +84,7 @@ type
     property EntriesCaption: TLabel read FEntriesCaption;
     /// <summary>Tabelle der Einträge.</summary>
     property Entries: TAtlasDiagnosticGrid read FEntries;
-    /// <summary>Fußzeile mit der Zeit von Atlas insgesamt.</summary>
+    /// <summary>Fußzeile mit der Zeit von Atlas insgesamt und dem, was die Messung nicht enthält.</summary>
     property Total: TLabel read FTotal;
   end;
 
@@ -282,7 +282,7 @@ begin
   FBody.Visible := AOn;
   FillModules;
   FillEntries;
-  FTotal.Caption := TAtlasModuleLoadReport.TotalLine(FSnapshot);
+  FTotal.Caption := TAtlasModuleLoadReport.TotalLine(FSnapshot) + ' ' + TAtlasModuleLoadReport.DrawingNote;
 end;
 
 procedure TAtlasModulePage.SetColors(const AColors: TAtlasColors);

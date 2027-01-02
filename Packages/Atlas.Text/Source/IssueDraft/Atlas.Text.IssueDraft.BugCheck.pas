@@ -5,7 +5,8 @@
 /// - Abschnitte erkennt die Prüfung an Markdown-Überschriften (#…), fett gesetzten Zeilen (**…**) und bekannten
 ///   Bezeichnern mit Doppelpunkt („Erwartet: …“), deutsch und englisch („Schritte“/„Steps“, „Erwartet“/„Expected“,
 ///   „Tatsächlich“/„Actual“). Überschriften und Versionen in Codeblöcken zählen nicht.
-/// - Eine tiefere fremde Überschrift gliedert ihren Abschnitt („## Schritte“, „### Vorbereitung“). Zwei Kopfzeilen
+/// - Eine tiefere fremde Überschrift gliedert ihren Abschnitt („## Schritte“, „### Vorbereitung“), außer bei
+///   üblichen Abschnittsnamen wie „Umgebung“: Die beenden ihn. Zwei Kopfzeilen
 ///   derselben Art ohne Inhalt dazwischen sind ein Abschnitt, wie in der Standardvorlage von GitHub („**To
 ///   Reproduce**“, „Steps to reproduce the behavior:“).
 /// - Leer ist ein Abschnitt, der nur Platzhalter enthält: „…“ aus dem Entwurf (#2643), „_No response_“ aus
@@ -84,6 +85,7 @@ implementation
 
 uses
   System.Character,
+  System.StrUtils,
   System.SysUtils,
   Atlas.Text.Anonymize,
   Atlas.Text.Lines;
@@ -103,6 +105,9 @@ type
     Head: Integer;
     /// <summary>Text hinter „Bezeichner:“ in der Zeile vor First.</summary>
     Rest: string;
+    /// <summary>Die Überschrift beendet den Abschnitt davor auf jeder Ebene: einer der drei bekannten Abschnitte oder
+    /// einer aus cOtherSections.</summary>
+    Ends: Boolean;
     /// <summary>Erste und letzte Zeile des Inhalts (ab 0); Last &lt; First ohne Inhalt. Davor steht die Kopfzeile, bei
     /// zweien derselben Art die zweite.</summary>
     First: Integer;
@@ -162,6 +167,12 @@ const
     'tatsächliches verhalten', // german-ok: Erkennungswort, kein angezeigter Text
     'tatsächliches ergebnis', // german-ok: Erkennungswort, kein angezeigter Text
     'ist-verhalten', 'actual', 'actual behavior', 'actual behaviour', 'actual result');
+  /// <summary>Weitere übliche Abschnitte eines Fehlerberichts (klein geschrieben): Sie gliedern die Schritte nie, auch
+  /// fett gesetzt oder tiefer (#4348). Nur der ganze Kopftext zählt, „Umgebung einrichten“ ist ein Schritt.</summary>
+  cOtherSections: array[0..21] of string = ('umgebung', 'environment', 'version', 'versionen', 'versions', 'system',
+    'betriebssystem', 'operating system', 'kontext', 'context', 'weiterer kontext', 'zusätzlicher kontext',
+    'additional context', 'additional information', 'weitere informationen', 'screenshots', 'protokoll', 'logs',
+    'anmerkungen', 'hinweise', 'notes', 'workaround');
   /// <summary>Platzhalter leerer Formularfelder und Vorlagen (klein geschrieben).</summary>
   cPlaceholders: array[0..5] of string = ('...', '_no response_', '_keine antwort_', 'todo', 'n/a', '-');
   /// <summary>Wörter, hinter denen eine Zahl als Version gilt (klein geschrieben).</summary>
@@ -291,7 +302,8 @@ begin
 end;
 
 /// <summary>Beginnt ALine eine Überschrift: markiert (siehe IsMarkedHeading) oder ein bekannter Bezeichner mit
-/// Doppelpunkt? Setzt Kind, Level und Rest von ASpan; Rest ist noch der ganze Text hinter dem Doppelpunkt.</summary>
+/// Doppelpunkt? Setzt Kind, Level, Ends und Rest von ASpan; Rest ist noch der ganze Text hinter dem
+/// Doppelpunkt.</summary>
 function HeadingAt(const ALine: string; var ASpan: TSectionSpan): Boolean;
 var
   mName: string;
@@ -301,6 +313,7 @@ begin
   if IsMarkedHeading(ALine, mName, ASpan.Level) then
   begin
     ASpan.Kind := SectionOf(mName);
+    ASpan.Ends := (ASpan.Kind <> TSectionKind.None) or MatchStr(NormalName(mName), cOtherSections);
     Exit(True);
   end;
   mColon := Pos(':', ALine);
@@ -311,7 +324,8 @@ begin
     ASpan.Kind := SectionOf(Copy(ALine, 1, mColon - 1));
     ASpan.Rest := Copy(ALine, mColon + 1, MaxInt).Trim;
   end;
-  Result := ASpan.Kind <> TSectionKind.None;
+  ASpan.Ends := ASpan.Kind <> TSectionKind.None;
+  Result := ASpan.Ends;
 end;
 
 /// <summary>AInline (Text hinter dem Doppelpunkt einer Überschrift) ohne das Ende ihrer Fettschrift („**Schritte:**“)
@@ -466,7 +480,7 @@ begin
   begin
     AReport.Heading[mIndex] := not AReport.Code[mIndex] and HeadingAt(AReport.Lines[mIndex], mSpan);
     // Eine tiefere fremde Überschrift gliedert den Abschnitt nur.
-    if AReport.Heading[mIndex] and ((mSpan.Kind <> TSectionKind.None) or (Length(AReport.Sections) = 0) or
+    if AReport.Heading[mIndex] and (mSpan.Ends or (Length(AReport.Sections) = 0) or
       (mSpan.Level <= AReport.Sections[High(AReport.Sections)].Level)) then
     begin
       mSpan.Rest := RestOf(mSpan.Rest);

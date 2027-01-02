@@ -40,6 +40,8 @@ type
     [Test]
     procedure HoldersOfNamesOtherRowsOnly;
     [Test]
+    procedure HoldersOfAsksTheEditorForFreeKeys;
+    [Test]
     procedure CommandItemHoldsFreeKey;
     [Test]
     procedure UnitSearchActionNotAssignable;
@@ -257,6 +259,36 @@ begin
   mItem := TAtlasKeyScan.UnitSearchItem($407B, 'Ctrl+F12', 'Units', 'Atlas', 3);
   Assert.IsFalse(mItem.Assignable, 'Strg+F12 ist die Aktion der IDE');
   Assert.IsFalse(TAtlasKeyMap.FunctionOfCommand('Unbekannt', mFunc));
+end;
+
+procedure TAtlasCommandKeyRowsTests.HoldersOfAsksTheEditorForFreeKeys;
+const
+  cCtrlT = $4054;
+var
+  mItems: TArray<TAtlasKeyItem>;
+  mOwn: TAtlasKeyItem;
+  mEditor: TFunc<Word, string>;
+begin
+  mOwn := TAtlasKeyScan.CommandItem(TAtlasCommandKey.Create('Atlas.FindMethod', $4044), 'Ctrl+D', 'Methode suchen',
+    False, NoOwner());
+  mItems := TArray<TAtlasKeyItem>.Create(mOwn, TAtlasKeyItem.Create(cCtrlAltM, 'Ctrl+Alt+M', 'Gliederung',
+    TAtlasKeyProvenance.Create(TAtlasKeyOrigin.Ide, TAtlasKeyMap.cIdeName, TAtlasKeyContext.Global,
+    TAtlasKeySource.Action, 'OutlineAction', 1)));
+  mEditor :=
+    function(AKey: Word): string
+    begin
+      Result := '';
+      if (AKey = cCtrlT) or (AKey = cCtrlAltM) then
+      begin
+        Result := 'Editor der IDE';
+      end;
+    end;
+  Assert.AreEqual('Editor der IDE', TAtlasKeyMap.HoldersOf(mItems, mOwn, cCtrlT, mEditor));
+  Assert.AreEqual('Gliederung (IDE)', TAtlasKeyMap.HoldersOf(mItems, mOwn, cCtrlAltM, mEditor), 'schon in den Zeilen');
+  Assert.AreEqual('', TAtlasKeyMap.HoldersOf(mItems, mOwn, $4055, mEditor), 'frei');
+  Assert.AreEqual('', TAtlasKeyMap.HoldersOf(mItems, mOwn, 0, mEditor), 'keine Taste');
+  mOwn.Context := TAtlasKeyContext.Designer;
+  Assert.AreEqual('', TAtlasKeyMap.HoldersOf(mItems, mOwn, cCtrlT, mEditor), 'im Designer stört sie nicht');
 end;
 
 initialization

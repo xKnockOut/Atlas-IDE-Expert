@@ -159,13 +159,6 @@ begin
     TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsTestsUntestedWarnPercent));
   Switch('tests.coverage', TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsTestCoverage));
   Switch('tests.coverage.branches', TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsBranches));
-  // Basis für „Geänderter Code ohne Test“ (#2405); Reihenfolge wie die Werte (branch, uncommitted, days).
-  Choice('problems.newCode.base', TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsNewCodeBase),
-    [TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsNewCodeBaseBranch),
-    TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsNewCodeBaseUncommitted),
-    TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsNewCodeBaseDays)],
-    ['branch', 'uncommitted', 'days']);
-  Number('problems.newCode.days', TAtlasTestsSettingsTexts.Text(TAtlasTestsSettingsTextId.SettingsNewCodeDays));
 end;
 
 function TAtlasTestsEditorSection.AreaId: string;

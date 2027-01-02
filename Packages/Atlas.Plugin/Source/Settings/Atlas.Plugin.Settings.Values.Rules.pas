@@ -11,6 +11,12 @@ interface
 uses
   Atlas.Plugin.Settings.Exchange;
 
+const
+  /// <summary>Kleinster Wert von problems.newCode.days (#2405).</summary>
+  cMinNewCodeDays = 1;
+  /// <summary>Größter Wert von problems.newCode.days.</summary>
+  cMaxNewCodeDays = 365;
+
 type
   /// <summary>Plugin-Einstellungen: Prüfregeln und Problemliste.</summary>
   TAtlasPluginRulesSettings = record
@@ -49,6 +55,12 @@ type
     /// <summary>Schalter „Nur neu“ im Fenster (#2374, problems.newCode): nur Befunde in geänderten Zeilen gegenüber
     /// problems.newCode.base; Vorgabe aus, wird gemerkt.</summary>
     ProblemsNewCode: Boolean;
+    /// <summary>Was als neuer Code gilt (#2405, problems.newCode.base): branch (Abzweig vom Hauptzweig, Vorgabe),
+    /// uncommitted (nicht übertragen) oder days (letzte ProblemsNewCodeDays Tage). Gemeinsame Wahl für „Nur neuer
+    /// Code“ und „Geänderter Code ohne Test“.</summary>
+    ProblemsNewCodeBase: string;
+    /// <summary>Tage für die Basis days (#2405, problems.newCode.days, 1 bis 365).</summary>
+    ProblemsNewCodeDays: Integer;
     /// <summary>Bestätigt der Build einen Atlas-Befund (gleiche Zeile, gleicher Code, #1024): 'merge' (Vorgabe)
     /// zeigt nur den Atlas-Befund mit Marke „Atlas + dcc“, 'both' beide Meldungen.</summary>
     ProblemsCompilerMerge: string;
@@ -111,6 +123,8 @@ const
   cUnitSummaryMinLow = 1;
   cUnitSummaryMinHigh = 9999;
   cUnitSummaryMinDefault = 1;
+  /// <summary>Vorgabe von problems.newCode.days (#2405).</summary>
+  cDefaultNewCodeDays = 30;
 
 { TAtlasPluginRulesSettings }
 
@@ -130,6 +144,8 @@ begin
   Result.ProblemsWindowShowCleanActive := True;
   Result.ProblemsWindowHints := True;
   Result.ProblemsNewCode := False;
+  Result.ProblemsNewCodeBase := 'branch';
+  Result.ProblemsNewCodeDays := cDefaultNewCodeDays;
   Result.ProblemsCompilerMerge := 'merge';
   Result.ProblemsShowCompilerCode := True;
   Result.ProblemsFindingPath := True;
@@ -152,6 +168,8 @@ begin
   ProblemsWindowGroupBy := Choice(ProblemsWindowGroupBy, ['file', 'none', 'rule', 'category']);
   ProblemsWindowHiddenControls := TAtlasProblemsBar.Normalize(ProblemsWindowHiddenControls);
   ProblemsWindowClosedUnits := Choice(ProblemsWindowClosedUnits, ['dimmed', 'normal', 'hidden']);
+  ProblemsNewCodeBase := Choice(ProblemsNewCodeBase, ['branch', 'uncommitted', 'days']);
+  ProblemsNewCodeDays := EnsureRange(ProblemsNewCodeDays, cMinNewCodeDays, cMaxNewCodeDays);
   ProblemsCompilerMerge := Choice(ProblemsCompilerMerge, ['merge', 'both']);
   ProblemsUpdate := TAtlasProblemsUpdateSetting.Normalize(ProblemsUpdate);
   ProblemsLiveDelayMs := TAtlasProblemsUpdateSetting.ClampDelay(ProblemsLiveDelayMs);
@@ -176,6 +194,8 @@ begin
   AIo.Flag('ProblemsWindowShowCleanActive', ProblemsWindowShowCleanActive);
   AIo.Flag('ProblemsWindowHints', ProblemsWindowHints);
   AIo.Flag('ProblemsNewCode', ProblemsNewCode);
+  AIo.Text('ProblemsNewCodeBase', ProblemsNewCodeBase);
+  AIo.Number('ProblemsNewCodeDays', ProblemsNewCodeDays);
   AIo.Text('ProblemsCompilerMerge', ProblemsCompilerMerge);
   AIo.Flag('ProblemsShowCompilerCode', ProblemsShowCompilerCode);
   AIo.Flag('ProblemsFindingPath', ProblemsFindingPath);

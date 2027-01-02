@@ -12,19 +12,17 @@ interface
 
 uses
   System.SysUtils,
+  ToolsAPI,
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.NoticeBar,
+  Atlas.Plugin.Editor.NoticeFlow,
   Atlas.Vcl.Controls.NoticeBar,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
-  /// <summary>Hinweis zur Datei AFileName; False: keine Leiste. Läuft bei jedem Takt, darf also nichts Langsames tun.
-  /// </summary>
-  TAtlasNoticeSource = reference to function(const AFileName: string; out AView: TAtlasNoticeView): Boolean;
-
   /// <summary>Was die Leisten vom Dienst dahinter brauchen.</summary>
   TAtlasNoticeHooks = record
     /// <summary>Hinweis zur Datei im vordersten Editor.</summary>
@@ -41,17 +39,16 @@ type
     FHooks: TAtlasNoticeHooks;
     FHost: TAtlasEditorBarHost;
     FTimer: TTimer;
-    /// <summary>Wartender Klick: Schlüssel und Knopf; Knopf TAtlasNoticeLayout.cNoPart ohne.</summary>
-    FClickedKey: string;
-    FClickedButton: Integer;
+    /// <summary>Wartender Klick und Entscheidung, ob eine Leiste steht.</summary>
+    FFlow: TAtlasNoticeFlow;
     /// <summary>Neue Leiste mit Farben und Rückrufen.</summary>
     function CreateBar: TControl;
     /// <summary>Takt: wartenden Klick ausführen, dann die Leiste im vordersten Fenster nachführen.</summary>
     procedure Tick(ASender: TObject);
     /// <summary>Klick vormerken und den nächsten Takt vorziehen.</summary>
     procedure Clicked(const AKey: string; AButton: Integer);
-    /// <summary>Führt den vorgemerkten Klick einmal aus.</summary>
-    procedure RunClick;
+    /// <summary>AView in der Leiste des Editorfensters AWindow zeigen.</summary>
+    procedure Show(const AWindow: INTAEditWindow; const AView: TAtlasNoticeView);
     /// <summary>Leiste im vordersten Editorfenster zeigen, auffrischen oder entfernen.</summary>
     procedure Refresh;
   public
@@ -66,7 +63,6 @@ type
 implementation
 
 uses
-  ToolsAPI,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows;
 
@@ -83,7 +79,7 @@ constructor TAtlasNoticeBars.Create(const AName: string; AFeature: TAtlasFeature
 begin
   inherited Create;
   FHooks := AHooks;
-  FClickedButton := TAtlasNoticeLayout.cNoPart;
+  FFlow := TAtlasNoticeFlow.Create(AHooks.Source, AHooks.Click);
   FHost := TAtlasEditorBarHost.Create(AName, AFeature,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -100,6 +96,7 @@ destructor TAtlasNoticeBars.Destroy;
 begin
   FreeAndNil(FTimer);
   FreeAndNil(FHost);
+  FreeAndNil(FFlow);
   FHooks := Default(TAtlasNoticeHooks);
   inherited Destroy;
 end;
@@ -135,7 +132,7 @@ begin
     TAtlasGuard.Run(FHost.Feature,
       procedure
       begin
-        RunClick;
+        FFlow.RunClick;
         Refresh;
       end);
   end;
@@ -143,21 +140,23 @@ end;
 
 procedure TAtlasNoticeBars.Clicked(const AKey: string; AButton: Integer);
 begin
-  FClickedKey := AKey;
-  FClickedButton := AButton;
+  FFlow.Clicked(AKey, AButton);
   FTimer.Interval := cClickMs;
 end;
 
-procedure TAtlasNoticeBars.RunClick;
+procedure TAtlasNoticeBars.Show(const AWindow: INTAEditWindow; const AView: TAtlasNoticeView);
 var
-  mButton: Integer;
+  mBar: TControl;
 begin
-  mButton := FClickedButton;
-  // Vor dem Ausführen vergessen: Eine Rückfrage lässt weitere Takte zu.
-  FClickedButton := TAtlasNoticeLayout.cNoPart;
-  if mButton <> TAtlasNoticeLayout.cNoPart then
+  mBar := FHost.EnsureFor(AWindow);
+  if mBar is TAtlasNoticeBar then
   begin
-    FHooks.Click(FClickedKey, mButton);
+    TAtlasNoticeBar(mBar).SetView(AView);
+  end;
+  // Erst mit aktivem Editor: Während die IDE ihre Editoren schließt, gilt ihre Sperre noch.
+  if TAtlasEditorBuffer.ActiveView <> nil then
+  begin
+    FHost.Enable;
   end;
 end;
 
@@ -165,8 +164,6 @@ procedure TAtlasNoticeBars.Refresh;
 var
   mWindow: INTAEditWindow;
   mEditor: TWinControl;
-  mBar: TControl;
-  mView: TAtlasNoticeView;
 begin
   mWindow := TAtlasIdeEditorWindows.TopWindow;
   mEditor := TAtlasIdeEditorWindows.EditorOf(mWindow);
@@ -174,21 +171,15 @@ begin
   begin
     Exit;
   end;
-  if not FHooks.Source(TAtlasEditorBuffer.TopFileName, mView) then
-  begin
-    FHost.Release(FHost.BarOf(mEditor.Parent));
-    Exit;
-  end;
-  mBar := FHost.EnsureFor(mWindow);
-  if mBar is TAtlasNoticeBar then
-  begin
-    TAtlasNoticeBar(mBar).SetView(mView);
-  end;
-  // Erst mit aktivem Editor: Während die IDE ihre Editoren schließt, gilt ihre Sperre noch.
-  if TAtlasEditorBuffer.ActiveView <> nil then
-  begin
-    FHost.Enable;
-  end;
+  FFlow.Refresh(TAtlasEditorBuffer.TopFileName,
+    procedure(const AView: TAtlasNoticeView)
+    begin
+      Show(mWindow, AView);
+    end,
+    procedure
+    begin
+      FHost.Release(FHost.BarOf(mEditor.Parent));
+    end);
 end;
 
 procedure TAtlasNoticeBars.ApplyTheme;

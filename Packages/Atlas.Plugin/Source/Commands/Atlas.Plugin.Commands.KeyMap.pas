@@ -233,7 +233,11 @@ type
     /// <summary>Wer AKey im Kontext von AItem schon belegt, außer AItem selbst: „Befehl (Herkunft)“ durch
     /// „, “ getrennt; '' = frei.</summary>
     class function HoldersOf(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem;
-      AKey: Word): string; static;
+      AKey: Word): string; overload; static;
+    /// <summary>Wie oben; nennt keine Zeile die Taste, fragt AEditorHolder nach der Tastaturbelegung des Editors
+    /// ('' = frei): Die Zeilen führen dessen Tasten nur, soweit sie schon jemandem gehören (#4345).</summary>
+    class function HoldersOf(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem; AKey: Word;
+      const AEditorHolder: TFunc<Word, string>): string; overload; static;
     /// <summary>Druckbare HTML-Seite: Titel, Unterzeile, Knopf „Drucken“, Tabelle; Zeilen mit Konflikt rot.</summary>
     class function Html(const ALanguage, ATitle, ASubtitle, APrint: string; const AHeaders: TArray<string>;
       const ARows: TArray<TAtlasKeyHtmlRow>): string; static;
@@ -656,6 +660,16 @@ begin
       Result := Result + ', ';
     end;
     Result := Result + mOther.Holder;
+  end;
+end;
+
+class function TAtlasKeyMap.HoldersOf(const AItems: TArray<TAtlasKeyItem>; const AItem: TAtlasKeyItem; AKey: Word;
+  const AEditorHolder: TFunc<Word, string>): string;
+begin
+  Result := HoldersOf(AItems, AItem, AKey);
+  if (Result = '') and (AKey <> 0) and Overlaps(TAtlasKeyContext.Editor, AItem.Context) then
+  begin
+    Result := AEditorHolder(AKey);
   end;
 end;
 

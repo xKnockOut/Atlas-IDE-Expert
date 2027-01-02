@@ -25,7 +25,8 @@ type
     LinkDiffNotSaved, HeldTitle, HeldText, HeldSaveApply, HeldCompare, HeldDiscard, HeldStatusOne, HeldStatusMany,
     HeldStatusHint, HeldApplied, HeldOverlaps, HeldNotOpen, HeldDiscarded, HeldCompareTitle, HeldFailed,
     QuestionCaption, QuestionCaptionClient, QuestionStatusOne, QuestionStatusMany, QuestionStatusHint,
-    QuestionUnreadable, QuestionNoText, LogAnswered, LogDeclined, LogTimedOut, LogBuildResult, AssistantUnknown);
+    QuestionUnreadable, QuestionNoText, LogAnswered, LogDeclined, LogTimedOut, LogBuildResult, AssistantUnknown,
+    BuildsStopped);
 
   TAtlasAssistantsStrings = class
   public
@@ -136,7 +137,8 @@ const
      '%s → abgelehnt',
      '%s → Zeit abgelaufen',
      '%s: %d Fehler, %d Warnungen',
-     'unbekannter Assistent'),
+     'unbekannter Assistent',
+     'Die IDE nimmt keine Build-Aufträge mehr an (abgeschaltet oder Modul beendet), bevor das Ergebnis da war'),
     ('AI assistant %s is building %s in the IDE …',
      'Build for %s finished: %s, %d errors',
      'Build for %s refused: %s (%s)',
@@ -224,7 +226,8 @@ const
      '%s → declined',
      '%s → time ran out',
      '%s: %d errors, %d warnings',
-     'unknown assistant'));
+     'unknown assistant',
+     'The IDE stopped accepting build requests (switched off or module closed) before the result was there'));
 
 { TAtlasAssistantsStrings }
 

@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Notifications.Center,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Base.Core.Diagnostics.HangGuard,
   Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice,
@@ -43,6 +44,7 @@ uses
   Atlas.IDE.Base.Core.Diagnostics.Throttle,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Shell.Composition.Stability;
@@ -50,6 +52,8 @@ uses
 var
   // Lebt mit dem Einfrier-Wächter; nil ohne ihn.
   GuardInstance: TAtlasHangGuard;
+  // Hört auf neue Bremsen, solange die Sicherung lebt.
+  ThrottleWatch: IAtlasRegistration;
 
 procedure ReleaseFeature(AFeature: TAtlasFeature);
 begin
@@ -135,16 +139,27 @@ begin
   Result.Judged := HangJudged;
 end;
 
+/// <summary>Ein Modul stellt seine Bremse (wieder) bereit: gebremste Funktionen bleiben gebremst (#4345).</summary>
+procedure ThrottlesChanged(const AChange: TAtlasRegistryChange);
+begin
+  if (GuardInstance <> nil) and (AChange.Kind = rcProvided) and IsEqualGUID(AChange.IID, IAtlasThrottle) then
+  begin
+    GuardInstance.Reapply;
+  end;
+end;
+
 procedure StartHangGuard;
 begin
   if GuardInstance = nil then
   begin
     GuardInstance := TAtlasHangGuard.Create(GuardHost);
+    ThrottleWatch := TAtlasRegistryWatch.Subscribe(AtlasModuleRegistry, ThrottlesChanged);
   end;
 end;
 
 procedure StopHangGuard;
 begin
+  ThrottleWatch := nil;
   if GuardInstance <> nil then
   begin
     GuardInstance.ReleaseAll;

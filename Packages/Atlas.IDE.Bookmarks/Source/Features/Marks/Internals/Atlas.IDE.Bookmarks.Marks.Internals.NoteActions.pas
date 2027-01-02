@@ -7,6 +7,10 @@
 ///   den Server je Methode einmal (TAtlasMarksBase.FindMethod), eine nach der anderen; als Ziel zählt eine Datei nur,
 ///   wenn der Methodenanker die Methode darin findet (TAtlasNoteBook.MoveTo). Ohne Server fehlt nur dieser Eintrag;
 ///   der Befehl der Palette sagt dann, dass niemand gesucht hat.
+/// - Liste und Befehl der Palette suchen getrennt (#4308): Öffnet jemand während der Suche die Liste, läuft die des
+///   Befehls weiter. Der Befehl fragt nach cChoiceMs keine weitere Methode mehr. Steht die Schreibmarke bei seiner
+///   Antwort woanders, arbeitet der Benutzer schon weiter: Dann öffnet ein Knopf in der Benachrichtigungszentrale die
+///   Auswahl, statt dass sie die nächsten Tasten annimmt.
 /// Jede Änderung speichert sofort über den Dienst der Notizen (TAtlasNoteActionHooks). Nach Release bleibt eine späte
 /// Antwort des Servers ohne Wirkung (Regel 3). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Internals.NoteActions;
@@ -77,7 +81,37 @@ type
   public const
     /// <summary>So viele Methoden fragt FindMoves höchstens beim Server an.</summary>
     cMaxSearches = 50;
+    /// <summary>So lange fragt MoveOrphan nach weiteren Methoden; eine laufende Anfrage antwortet noch.</summary>
+    cChoiceMs = 10000;
   private type
+    {$SCOPEDENUMS ON}
+    /// <summary>Wofür gesucht wird.</summary>
+    TSearchKind = (
+      /// <summary>Einträge im Kontextmenü der Liste.</summary>
+      List,
+      /// <summary>Auswahl des Befehls in der Palette.</summary>
+      Choice);
+    {$SCOPEDENUMS OFF}
+    /// <summary>Eine Suche und ihr Ergebnis.</summary>
+    TSearch = record
+      /// <summary>Nummer der Suche; eine Antwort zu einer anderen zählt nicht.</summary>
+      Number: Integer;
+      /// <summary>Gefundene Ziele.</summary>
+      Moves: TArray<TAtlasNoteMove>;
+      /// <summary>Der Server läuft nicht; übrige Methoden sind nicht gefragt.</summary>
+      Unasked: Boolean;
+      /// <summary>Die Zeit war um; übrige Methoden sind nicht gefragt.</summary>
+      TooSlow: Boolean;
+    end;
+    /// <summary>Stelle der Schreibmarke.</summary>
+    TPlace = record
+      /// <summary>Datei im Editor; '' ohne.</summary>
+      FileName: string;
+      /// <summary>Zeile, 0-basiert.</summary>
+      Line: Integer;
+      /// <summary>Spalte, 0-basiert.</summary>
+      Column: Integer;
+    end;
     /// <summary>Zustand zwischen Start und Release.</summary>
     TState = record
       /// <summary>Dienste von Base.</summary>
@@ -88,16 +122,20 @@ type
       Hooks: TAtlasNoteActionHooks;
       /// <summary>Zwischen Start und Release.</summary>
       Running: Boolean;
-      /// <summary>Gefundene Ziele der letzten Suche.</summary>
-      Moves: TArray<TAtlasNoteMove>;
-      /// <summary>Die letzte Suche endete, weil der Server nicht läuft; übrige Methoden sind nicht gefragt.</summary>
-      Unasked: Boolean;
+      /// <summary>Letzte Suche je Zweck.</summary>
+      Searches: array[TSearchKind] of TSearch;
+      /// <summary>Ab hier (FTicks) fragt MoveOrphan nicht weiter.</summary>
+      ChoiceEnds: UInt64;
     end;
   private
     /// <summary>Dienste und Ergebnisse; leer ohne Start.</summary>
     FState: TState;
-    /// <summary>Nummer der letzten Suche; eine Antwort zu einer älteren zählt nicht.</summary>
-    FSearch: Integer;
+    /// <summary>Nummer der zuletzt begonnenen Suche, auch über Start und Release hinweg.</summary>
+    FLastNumber: Integer;
+    /// <summary>Uhr in Millisekunden.</summary>
+    FTicks: TFunc<UInt64>;
+    /// <summary>Stelle der Schreibmarke, ohne Meldung.</summary>
+    function Place: TPlace;
     /// <summary>Zeigt den Text AId mit AArgs in der Meldungsansicht.</summary>
     procedure Say(AId: TAtlasMarksTextId; const AArgs: array of const);
     /// <summary>Zeilen des aktuellen Texts von AFileName; nil ohne Text.</summary>
@@ -124,19 +162,32 @@ type
     function TargetsOf(const AProject: string; const ABook: TAtlasNoteBook; const ANote: TAtlasNote;
       const AFiles: TArray<string>): TArray<TAtlasNoteMove>;
     /// <summary>Antwort AFiles zur Methode AMethod: Ziele aller verwaisten Notizen dieser Methode merken.</summary>
-    procedure TakeFiles(const AProject, AMethod: string; const AFiles: TArray<string>);
+    procedure TakeFiles(AKind: TSearchKind; const AProject, AMethod: string; const AFiles: TArray<string>);
     /// <summary>Methoden der verwaisten Notizen von AProject, jede einmal, höchstens cMaxSearches.</summary>
     function OrphanedMethods(const AProject: string): TArray<string>;
+    /// <summary>Beginnt die Suche AKind nach AMethods in AProject; die vorige dieser Art endet ohne ADone.</summary>
+    procedure Search(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
+      const ADone: TProc);
     /// <summary>Fragt den Server nach der ersten Methode aus AMethods; ohne weitere ruft es ADone.</summary>
-    procedure AskNext(const AProject: string; const AMethods: TArray<string>; ASearch: Integer; const ADone: TProc);
+    procedure AskNext(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
+      const ADone: TProc);
     /// <summary>Antwort zur ersten Methode aus AMethods, danach die nächste; nichts, wenn inzwischen eine neue Suche
-    /// läuft oder das Modul gestoppt ist.</summary>
-    function AnswerTo(const AProject: string; const AMethods: TArray<string>; ASearch: Integer;
+    /// dieser Art läuft oder das Modul gestoppt ist.</summary>
+    function AnswerTo(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
       const ADone: TProc): TProc<TArray<string>>;
-    /// <summary>Suche beendet: Ziele von AProject zur Auswahl zeigen, ohne Ziel eine Meldung (auch, wenn der Server
-    /// nicht läuft und deshalb niemand gesucht hat).</summary>
-    procedure ChooseMove(const AProject: string);
+    /// <summary>Suche von MoveOrphan beendet: Ziele von AProject zur Auswahl zeigen, ohne Ziel eine Meldung (auch, wenn
+    /// der Server nicht läuft und deshalb niemand gesucht hat). Steht die Schreibmarke nicht mehr an APlace, kommt die
+    /// Auswahl erst auf Knopfdruck.</summary>
+    procedure ChooseMove(const AProject: string; const APlace: TPlace);
+    /// <summary>Meldung mit dem Knopf „Auswählen …“ für AMoves in AProject.</summary>
+    procedure OfferMoves(const AProject: string; const AMoves: TArray<TAtlasNoteMove>);
+    /// <summary>Auswahl unter AMoves; die gewählte Notiz von AProject zieht um.</summary>
+    procedure ShowMoves(const AProject: string; const AMoves: TArray<TAtlasNoteMove>);
   public
+    /// <summary>Befehle mit der Uhr von Windows.</summary>
+    constructor Create; overload;
+    /// <summary>Befehle mit der Uhr ATicks (Millisekunden).</summary>
+    constructor Create(const ATicks: TFunc<UInt64>); overload;
     /// <inheritdoc/>
     procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde; const AHooks: TAtlasNoteActionHooks);
     /// <inheritdoc/>
@@ -158,14 +209,48 @@ type
 implementation
 
 uses
+  System.Classes,
   Atlas.Text.Anchors.Line,
   Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths,
   Atlas.Text.Uris,
   Atlas.Plugin.Calls.Optional,
+  Atlas.Plugin.Notifications.Center,
+  Atlas.Plugin.Notifications.Contract,
+  Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Bookmarks.Marks.Internals.Paths;
 
+/// <summary>Uhr von Windows in Millisekunden.</summary>
+function SystemTicks: TFunc<UInt64>;
+begin
+  Result :=
+    function: UInt64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
+end;
+
 { TAtlasIdeNoteActions }
+
+constructor TAtlasIdeNoteActions.Create;
+begin
+  Create(SystemTicks());
+end;
+
+constructor TAtlasIdeNoteActions.Create(const ATicks: TFunc<UInt64>);
+begin
+  inherited Create;
+  FTicks := ATicks;
+end;
+
+function TAtlasIdeNoteActions.Place: TPlace;
+begin
+  Result := Default(TPlace);
+  if (FState.Ide <> nil) and FState.Ide.ActiveFile(Result.FileName, Result.Line) then
+  begin
+    Result.Column := FState.Ide.ActiveColumn;
+  end;
+end;
 
 procedure TAtlasIdeNoteActions.Say(AId: TAtlasMarksTextId; const AArgs: array of const);
 begin
@@ -349,7 +434,8 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNoteActions.TakeFiles(const AProject, AMethod: string; const AFiles: TArray<string>);
+procedure TAtlasIdeNoteActions.TakeFiles(AKind: TSearchKind; const AProject, AMethod: string;
+  const AFiles: TArray<string>);
 var
   mBook: TAtlasNoteBook;
   mNote: TAtlasNote;
@@ -363,7 +449,8 @@ begin
   begin
     if mNote.Orphaned and SameText(mNote.Method, AMethod) then
     begin
-      FState.Moves := FState.Moves + TargetsOf(AProject, mBook, mNote, AFiles);
+      FState.Searches[AKind].Moves := FState.Searches[AKind].Moves +
+        TargetsOf(AProject, mBook, mNote, AFiles);
     end;
   end;
 end;
@@ -393,36 +480,51 @@ begin
   end;
 end;
 
-function TAtlasIdeNoteActions.AnswerTo(const AProject: string; const AMethods: TArray<string>; ASearch: Integer;
+procedure TAtlasIdeNoteActions.Search(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
+  const ADone: TProc);
+begin
+  Inc(FLastNumber);
+  FState.Searches[AKind] := Default(TSearch);
+  FState.Searches[AKind].Number := FLastNumber;
+  AskNext(AKind, AProject, AMethods, ADone);
+end;
+
+function TAtlasIdeNoteActions.AnswerTo(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
   const ADone: TProc): TProc<TArray<string>>;
 var
   mKeep: IInterface;
+  mNumber: Integer;
 begin
   // Der Rückruf kann das Abmelden überleben; er hält den Dienst fest und bleibt dann ohne Wirkung.
   mKeep := Self;
+  mNumber := FState.Searches[AKind].Number;
   Result :=
     procedure(AFiles: TArray<string>)
     begin
-      if (mKeep <> nil) and FState.Running and (ASearch = FSearch) then
+      if (mKeep <> nil) and FState.Running and (mNumber = FState.Searches[AKind].Number) then
       begin
-        TakeFiles(AProject, AMethods[0], AFiles);
-        AskNext(AProject, Copy(AMethods, 1, MaxInt), ASearch, ADone);
+        TakeFiles(AKind, AProject, AMethods[0], AFiles);
+        AskNext(AKind, AProject, Copy(AMethods, 1, MaxInt), ADone);
       end;
     end;
 end;
 
-procedure TAtlasIdeNoteActions.AskNext(const AProject: string; const AMethods: TArray<string>; ASearch: Integer;
+procedure TAtlasIdeNoteActions.AskNext(AKind: TSearchKind; const AProject: string; const AMethods: TArray<string>;
   const ADone: TProc);
 begin
-  if Length(AMethods) > 0 then
+  if (Length(AMethods) > 0) and (AKind = TSearchKind.Choice) and (FTicks() >= FState.ChoiceEnds) then
+  begin
+    FState.Searches[AKind].TooSlow := True;
+  end
+  else if Length(AMethods) > 0 then
   begin
     if Assigned(FState.Base.FindMethod) and
-      FState.Base.FindMethod(AMethods[0], AnswerTo(AProject, AMethods, ASearch, ADone)) then
+      FState.Base.FindMethod(AMethods[0], AnswerTo(AKind, AProject, AMethods, ADone)) then
     begin
       Exit;
     end;
     // Ohne laufenden Server gibt es keine Antwort; dann ist die Suche zu Ende.
-    FState.Unasked := True;
+    FState.Searches[AKind].Unasked := True;
   end;
   if Assigned(ADone) then
   begin
@@ -475,21 +577,65 @@ begin
   end;
 end;
 
-procedure TAtlasIdeNoteActions.ChooseMove(const AProject: string);
+procedure TAtlasIdeNoteActions.ChooseMove(const AProject: string; const APlace: TPlace);
+var
+  mSearch: TSearch;
+  mNow: TPlace;
+begin
+  mSearch := FState.Searches[TSearchKind.Choice];
+  if (mSearch.Moves <> nil) and (FState.Ide <> nil) then
+  begin
+    mNow := Place;
+    if SameText(mNow.FileName, APlace.FileName) and (mNow.Line = APlace.Line) and (mNow.Column = APlace.Column) then
+    begin
+      ShowMoves(AProject, mSearch.Moves);
+    end
+    else
+    begin
+      OfferMoves(AProject, mSearch.Moves);
+    end;
+  end
+  else if mSearch.Unasked then
+  begin
+    Say(TAtlasMarksTextId.NotesNotSearched, []);
+  end
+  else if mSearch.TooSlow then
+  begin
+    Say(TAtlasMarksTextId.NotesSearchTooSlow, []);
+  end
+  else
+  begin
+    Say(TAtlasMarksTextId.NotesNoMoves, [TTextUris.FileNameOf(AProject)]);
+  end;
+end;
+
+procedure TAtlasIdeNoteActions.OfferMoves(const AProject: string; const AMoves: TArray<TAtlasNoteMove>);
+var
+  mKeep: IInterface;
+  mNumber: Integer;
+  mAction: TAtlasNotificationAction;
+begin
+  mKeep := Self;
+  mNumber := FState.Searches[TSearchKind.Choice].Number;
+  mAction := TAtlasNotificationCenter.Action(TAtlasMarksTexts.Text(TAtlasMarksTextId.NotesChooseMove),
+    procedure
+    begin
+      // Nach dem Abmelden und nach einem neuen Aufruf des Befehls gelten die Ziele nicht mehr.
+      if (mKeep <> nil) and FState.Running and (mNumber = FState.Searches[TSearchKind.Choice].Number) then
+      begin
+        ShowMoves(AProject, AMoves);
+      end;
+    end);
+  TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cNotes, TAtlasNotificationSeverity.Info,
+    TAtlasMarksTexts.Fmt(TAtlasMarksTextId.NotesMovesFound, [TTextUris.FileNameOf(AProject)]), AMoves[0].Caption,
+    TArray<TAtlasNotificationAction>.Create(mAction));
+end;
+
+procedure TAtlasIdeNoteActions.ShowMoves(const AProject: string; const AMoves: TArray<TAtlasNoteMove>);
 var
   mMoves: TArray<TAtlasNoteMove>;
 begin
-  mMoves := FState.Moves;
-  if (Length(mMoves) = 0) and FState.Unasked then
-  begin
-    Say(TAtlasMarksTextId.NotesNotSearched, []);
-    Exit;
-  end;
-  if (Length(mMoves) = 0) or (FState.Ide = nil) then
-  begin
-    Say(TAtlasMarksTextId.NotesNoMoves, [TTextUris.FileNameOf(AProject)]);
-    Exit;
-  end;
+  mMoves := AMoves;
   FState.Ide.ShowPalette(MovePicks(FState.Hooks.Book(AProject), mMoves),
     procedure(AId: string)
     var
@@ -511,13 +657,11 @@ begin
   FState.Ide := AIde;
   FState.Hooks := AHooks;
   FState.Running := True;
-  Inc(FSearch);
 end;
 
 procedure TAtlasIdeNoteActions.Release;
 begin
   FState := Default(TState);
-  Inc(FSearch);
 end;
 
 function TAtlasIdeNoteActions.Menu(const AId: string): TArray<TAtlasResultsItemCommand>;
@@ -539,7 +683,7 @@ begin
   end;
   if mBook.Notes[mIndex].Orphaned then
   begin
-    for mMove in FState.Moves do
+    for mMove in FState.Searches[TSearchKind.List].Moves do
     begin
       if SameText(mMove.NoteId, AId) then
       begin
@@ -557,14 +701,10 @@ end;
 
 procedure TAtlasIdeNoteActions.FindMoves(const AProject: string; const ADone: TProc);
 begin
-  if not FState.Running or (AProject = '') then
+  if FState.Running and (AProject <> '') then
   begin
-    Exit;
+    Search(TSearchKind.List, AProject, OrphanedMethods(AProject), ADone);
   end;
-  Inc(FSearch);
-  FState.Moves := nil;
-  FState.Unasked := False;
-  AskNext(AProject, OrphanedMethods(AProject), FSearch, ADone);
 end;
 
 procedure TAtlasIdeNoteActions.ConfirmAtCursor;
@@ -618,16 +758,26 @@ end;
 procedure TAtlasIdeNoteActions.MoveOrphan;
 var
   mProject: string;
+  mMethods: TArray<string>;
+  mPlace: TPlace;
 begin
   mProject := CursorProject;
-  if mProject <> '' then
+  if mProject = '' then
   begin
-    FindMoves(mProject,
-      procedure
-      begin
-        ChooseMove(mProject);
-      end);
+    Exit;
   end;
+  mMethods := OrphanedMethods(mProject);
+  if mMethods <> nil then
+  begin
+    Say(TAtlasMarksTextId.NotesSearching, [TTextUris.FileNameOf(mProject)]);
+  end;
+  mPlace := Place;
+  FState.ChoiceEnds := FTicks() + cChoiceMs;
+  Search(TSearchKind.Choice, mProject, mMethods,
+    procedure
+    begin
+      ChooseMove(mProject, mPlace);
+    end);
 end;
 
 end.

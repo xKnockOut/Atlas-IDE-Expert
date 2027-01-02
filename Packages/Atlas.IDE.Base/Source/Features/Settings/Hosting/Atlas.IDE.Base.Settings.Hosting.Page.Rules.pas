@@ -21,6 +21,8 @@ type
     FProblemsWindowScope: TAtlasChoiceBox;
     FProblemsWindowGroupBy: TAtlasChoiceBox;
     FProblemsWindowClosedUnits: TAtlasChoiceBox;
+    FProblemsNewCodeBase: TAtlasChoiceBox;
+    FProblemsNewCodeDays: TEdit;
     FProblemsCompilerMerge: TAtlasChoiceBox;
     FProblemsUpdate: TAtlasChoiceBox;
     FProblemsLiveDelay: TEdit;
@@ -42,6 +44,10 @@ type
     property ProblemsWindowGroupByChoice: TAtlasChoiceBox read FProblemsWindowGroupBy;
     /// <summary>Umgang mit nicht geöffneten Units.</summary>
     property ProblemsWindowClosedUnitsChoice: TAtlasChoiceBox read FProblemsWindowClosedUnits;
+    /// <summary>Basis für „neuer Code“ (#2405).</summary>
+    property ProblemsNewCodeBaseChoice: TAtlasChoiceBox read FProblemsNewCodeBase;
+    /// <summary>Tage für die Basis „Letzte Tage“.</summary>
+    property ProblemsNewCodeDaysEdit: TEdit read FProblemsNewCodeDays;
     /// <summary>Zusammenführen mit Compilermeldungen.</summary>
     property ProblemsCompilerMergeChoice: TAtlasChoiceBox read FProblemsCompilerMerge;
     /// <summary>Wann die Prüfung läuft.</summary>
@@ -75,6 +81,8 @@ const
   cGroupByValues: array[0..3] of string = ('none', 'file', 'rule', 'category');
   /// <summary>Werte von problems.window.closedUnits in der Reihenfolge der Auswahl (#1108).</summary>
   cClosedUnitsValues: array[0..2] of string = ('dimmed', 'normal', 'hidden');
+  /// <summary>Werte von problems.newCode.base in der Reihenfolge der Auswahl (#2405).</summary>
+  cNewCodeBaseValues: array[0..2] of string = ('branch', 'uncommitted', 'days');
   /// <summary>Werte von problems.compilerMerge in der Reihenfolge der Auswahl (#1024).</summary>
   cCompilerMergeValues: array[0..1] of string = ('merge', 'both');
   /// <summary>Werte von problems.update in der Reihenfolge der Auswahl (wie TAtlasProblemsRefresh).</summary>
@@ -87,6 +95,7 @@ begin
   FProblemsWindowScope.Choice := Max(0, IndexText(ASettings.ProblemsWindowScope, cScopeValues));
   FProblemsWindowGroupBy.Choice := Max(0, IndexText(ASettings.ProblemsWindowGroupBy, cGroupByValues));
   FProblemsWindowClosedUnits.Choice := Max(0, IndexText(ASettings.ProblemsWindowClosedUnits, cClosedUnitsValues));
+  FProblemsNewCodeBase.Choice := Max(0, IndexText(ASettings.ProblemsNewCodeBase, cNewCodeBaseValues));
   FProblemsCompilerMerge.Choice := Max(0, IndexText(ASettings.ProblemsCompilerMerge, cCompilerMergeValues));
   FProblemsUpdate.Choice := Max(0, IndexText(ASettings.ProblemsUpdate, cProblemsUpdateValues));
   FProblemsTypingHoldSeverity.Choice := Max(0, IndexText(ASettings.ProblemsTypingHoldSeverity,
@@ -107,6 +116,10 @@ begin
   if (FProblemsWindowClosedUnits.Choice >= 0) and (FProblemsWindowClosedUnits.Choice <= High(cClosedUnitsValues)) then
   begin
     ASettings.ProblemsWindowClosedUnits := cClosedUnitsValues[FProblemsWindowClosedUnits.Choice];
+  end;
+  if (FProblemsNewCodeBase.Choice >= 0) and (FProblemsNewCodeBase.Choice <= High(cNewCodeBaseValues)) then
+  begin
+    ASettings.ProblemsNewCodeBase := cNewCodeBaseValues[FProblemsNewCodeBase.Choice];
   end;
   if (FProblemsCompilerMerge.Choice >= 0) and (FProblemsCompilerMerge.Choice <= High(cCompilerMergeValues)) then
   begin
@@ -132,6 +145,7 @@ begin
   FPage.Marks.Bind(FProblemsWindowScope, ['ProblemsWindowScope']);
   FPage.Marks.Bind(FProblemsWindowGroupBy, ['ProblemsWindowGroupBy']);
   FPage.Marks.Bind(FProblemsWindowClosedUnits, ['ProblemsWindowClosedUnits']);
+  FPage.Marks.Bind(FProblemsNewCodeBase, ['ProblemsNewCodeBase']);
   FPage.Marks.Bind(FProblemsCompilerMerge, ['ProblemsCompilerMerge']);
   FPage.Marks.Bind(FProblemsUpdate, ['ProblemsUpdate']);
   FPage.Marks.Bind(FProblemsTypingHoldSeverity, ['ProblemsTypingHoldSeverity']);
@@ -158,6 +172,13 @@ begin
   // „Nur neuer Code“ (#2374): derselbe Wert wie der Schalter „Nur neu“ im Fenster.
   BindCheck('ProblemsNewCode',
     AddCheck(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SettingsProblemsNewCode)));
+  // Basis für neuen Code (#2405), auch für „Geänderter Code ohne Test“.
+  FProblemsNewCodeBase := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeBase),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseBranch),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseUncommitted),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseDays)]);
+  FProblemsNewCodeDays := BindText('ProblemsNewCodeDays',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeDays)));
   // Offene Units zuerst (#1108); der Hauptschalter sperrt die beiden Zeilen darunter (x-parent).
   BindCheck('ProblemsWindowOpenFirst',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowOpenFirst)));

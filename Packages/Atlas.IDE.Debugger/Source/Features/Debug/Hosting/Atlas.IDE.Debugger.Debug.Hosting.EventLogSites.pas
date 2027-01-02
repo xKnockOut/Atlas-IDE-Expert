@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.EventSites,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow;
 
 type
@@ -38,9 +39,6 @@ type
     cRetryMs = 5000;
     /// <summary>Die erste Anfrage liest alle Projekt-Units.</summary>
     cTimeoutMs = 60000;
-    /// <summary>Kommt die Antwort später, springt ein wartendes Open nicht mehr: Der Cursor ist dann woanders.
-    /// </summary>
-    cJumpWithinMs = 5000;
   private type
     /// <summary>Ziel für die Ereignisse von Zeitgeber und Menü.</summary>
     TEvents = class
@@ -69,10 +67,8 @@ type
     FMenu: TPopupMenu;
     /// <summary>Stellen im Menü, in der Reihenfolge der Einträge.</summary>
     FChoices: TArray<TAtlasEventSite>;
-    /// <summary>Eintrag, zu dem Open auf die Antwort wartet, seit FWaitingSince (0 = keiner).</summary>
-    FWaiting: TAtlasEventEntry;
-    /// <summary>Beginn des Wartens (GetTickCount64); 0 ohne wartendes Open.</summary>
-    FWaitingSince: UInt64;
+    /// <summary>Open, das auf die Antwort wartet.</summary>
+    FWait: IAtlasEventSiteWait;
     /// <summary>Startet den Zeitgeber, wenn er nicht schon läuft.</summary>
     procedure Schedule;
     /// <summary>Schickt die vorgemerkten Texte an den Server, wenn keine Anfrage läuft; bei verborgenem Fenster erst,
@@ -82,9 +78,11 @@ type
     function Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>;
     /// <summary>Übernimmt die Antwort AJson zur Anfrage AId ('' = keine) und zeichnet neue Stellen.</summary>
     procedure Answered(AId: Integer; const AJson: string);
-    /// <summary>Beendet ein wartendes Open, wenn seine Stelle bekannt ist, sonst mit dem Hinweis ANotFound ('' = weiter
-    /// warten, der Text war noch nicht in der Anfrage).</summary>
-    procedure FinishWaiting(const ANotFound: string);
+    /// <summary>Was die Antwort AAnswer für ein wartendes Open heißt: springen, melden oder weiter warten. AReplied:
+    /// Der Server hat geantwortet.</summary>
+    procedure FinishWaiting(const AAnswer: TAtlasEventSiteAnswer; AReplied: Boolean);
+    /// <summary>Zeile AId in der Meldungsansicht.</summary>
+    procedure Tell(AId: TAtlasEventLogTextId);
     /// <summary>Springt zur einzigen Stelle, zeigt das Menü bei mehreren, meldet, wenn es keine gibt.</summary>
     procedure Choose(const ASites: TArray<TAtlasEventSite>);
     /// <summary>Menü mit ASites und Vorschau der Quelltextzeilen am gewählten Eintrag.</summary>
@@ -122,7 +120,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Vcl.Controls.Menus,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
@@ -191,6 +188,7 @@ begin
   if FSites = nil then
   begin
     FSites := FDebug.StopLogic.EventSites.NewEventSites();
+    FWait := FDebug.StopLogic.EventSites.NewEventSiteWait();
     FEvents := TEvents.Create(Self);
     FTimer := TTimer.Create(nil);
     FTimer.Enabled := False;
@@ -207,8 +205,7 @@ begin
   FreeAndNil(FEvents);
   FSites := nil;
   FChoices := nil;
-  FWaiting := Default(TAtlasEventEntry);
-  FWaitingSince := 0;
+  FWait := nil;
   FAsk := nil;
   FMessage := nil;
 end;
@@ -231,8 +228,8 @@ begin
   if FSites <> nil then
   begin
     FSites.Clear;
+    FWait.Stop;
   end;
-  FWaitingSince := 0;
 end;
 
 function TAtlasIdeEventLogSites.CellText(const AEntry: TAtlasEventEntry): string;
@@ -254,6 +251,10 @@ begin
   else if Length(mSites) = 1 then
   begin
     Result := mSites[0].Place;
+  end
+  else if Length(mSites) > cAtlasEventSiteMaxShown then
+  begin
+    Result := TAtlasEventLogStrings.Fmt(TAtlasEventLogTextId.DebugEventLogMoreSites, [cAtlasEventSiteMaxShown]);
   end
   else if Length(mSites) > 1 then
   begin
@@ -286,8 +287,7 @@ begin
     Choose(mSites);
     Exit;
   end;
-  FWaiting := AEntry;
-  FWaitingSince := GetTickCount64;
+  FWait.Start(AEntry, GetTickCount64);
   FSites.Want(AEntry, True);
   AskServer;
 end;
@@ -332,7 +332,6 @@ procedure TAtlasIdeEventLogSites.Answered(AId: Integer; const AJson: string);
 var
   mFrame: TAtlasDebugEventLogFrame;
   mAnswer: TAtlasEventSiteAnswer;
-  mNotFound: string;
 begin
   mAnswer := FSites.Accept(AId, AJson);
   if not mAnswer.Current then
@@ -344,47 +343,35 @@ begin
   begin
     mFrame.RedrawSites;
   end;
-  mNotFound := '';
   FTimer.Interval := cDelayMs;
   if not mAnswer.Complete then
   begin
     FTimer.Interval := cRetryMs;
-    mNotFound := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSiteIndexing);
-    if AJson = '' then
-    begin
-      mNotFound := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSiteNoServer);
-    end;
   end;
   // Texte, die noch warten oder während der Anfrage dazugekommen sind.
   Schedule;
-  FinishWaiting(mNotFound);
+  FinishWaiting(mAnswer, AJson <> '');
 end;
 
-procedure TAtlasIdeEventLogSites.FinishWaiting(const ANotFound: string);
+procedure TAtlasIdeEventLogSites.FinishWaiting(const AAnswer: TAtlasEventSiteAnswer; AReplied: Boolean);
 var
-  mSites: TArray<TAtlasEventSite>;
-  mInTime: Boolean;
+  mFound: TArray<TAtlasEventSite>;
 begin
-  if FWaitingSince = 0 then
-  begin
-    Exit;
+  case FWait.Answered(FSites, AAnswer.Complete, AReplied, GetTickCount64, mFound) of
+    TAtlasEventSiteOutcome.Choose:
+      Choose(mFound);
+    TAtlasEventSiteOutcome.Indexing:
+      Tell(TAtlasEventLogTextId.DebugEventLogSiteIndexing);
+    TAtlasEventSiteOutcome.NoServer:
+      Tell(TAtlasEventLogTextId.DebugEventLogSiteNoServer);
   end;
-  mInTime := GetTickCount64 - FWaitingSince <= cJumpWithinMs;
-  if FSites.TryGet(FWaiting, mSites) then
+end;
+
+procedure TAtlasIdeEventLogSites.Tell(AId: TAtlasEventLogTextId);
+begin
+  if Assigned(FMessage) then
   begin
-    FWaitingSince := 0;
-    if mInTime then
-    begin
-      Choose(mSites);
-    end;
-  end
-  else if ANotFound <> '' then
-  begin
-    FWaitingSince := 0;
-    if Assigned(FMessage) then
-    begin
-      FMessage(ANotFound);
-    end;
+    FMessage(TAtlasEventLogStrings.Text(AId));
   end;
 end;
 
@@ -398,9 +385,9 @@ begin
   begin
     ShowMenu(ASites);
   end
-  else if Assigned(FMessage) then
+  else
   begin
-    FMessage(TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogNoSite));
+    Tell(TAtlasEventLogTextId.DebugEventLogNoSite);
   end;
 end;
 
@@ -420,12 +407,17 @@ begin
     FMenu := TPopupMenu.Create(nil);
   end;
   FMenu.Items.Clear;
-  FChoices := ASites;
-  for mIndex := 0 to High(ASites) do
+  FChoices := Copy(ASites, 0, cAtlasEventSiteMaxShown);
+  for mIndex := 0 to High(FChoices) do
   begin
     // „&“ im Quelltext ist keine Zugriffstaste.
     TAtlasMenus.Add(FMenu, ASites[mIndex].MenuText(SourceLine(ASites[mIndex])).Replace('&', '&&'), mIndex,
       FEvents.SiteClick);
+  end;
+  if Length(ASites) > cAtlasEventSiteMaxShown then
+  begin
+    TAtlasMenus.Add(FMenu, TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogSitesLeftOut), nil).Enabled :=
+      False;
   end;
   mPoint := mFrame.SelectedPoint;
   FMenu.Popup(mPoint.X, mPoint.Y);
