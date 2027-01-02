@@ -95,16 +95,6 @@ const
      En: 'The search in the history needs Git, this is an SVN working copy.'),
     (De: '%s liegt nicht in der Arbeitskopie %s'; En: '%s is not in the working copy %s'));
 
-/// <summary>Erstes Argument als Objekt; nil ohne.</summary>
-function FirstObject(const AArguments: TJSONArray): TJSONObject;
-begin
-  Result := nil;
-  if (AArguments <> nil) and (AArguments.Count > 0) then
-  begin
-    Result := TJsonRead.AsObject(AArguments.Items[0]);
-  end;
-end;
-
 /// <summary>Suchart aus "mode"; unbekannt oder ohne Angabe = Text.</summary>
 function ModeOf(const AText: string): TTextHistoryMode;
 var
@@ -148,7 +138,7 @@ var
   mObject: TJSONObject;
 begin
   Result := Default(TLspHistoryRequest);
-  mObject := FirstObject(AArguments);
+  mObject := TJsonRead.FirstObject(AArguments);
   Result.Query.Text := TJsonRead.Text(mObject, 'text');
   Result.Query.Mode := ModeOf(TJsonRead.Text(mObject, 'mode'));
   Result.Query.IgnoreCase := TJsonRead.Flag(mObject, 'ignoreCase');
@@ -295,7 +285,7 @@ begin
   begin
     Exit(NoVcs(mError));
   end;
-  mObject := FirstObject(AArguments);
+  mObject := TJsonRead.FirstObject(AArguments);
   mPath := TJsonRead.Text(mObject, 'path');
   mFound := ReadChange(mVcs, TJsonRead.Text(mObject, 'revision'), mPath, mOldPath, mBefore, mAfter);
   mLines := TTextDiff.Unified(IfThen(mOldPath = '', mPath, mOldPath), mPath, TTextLines.SplitLines(mBefore),

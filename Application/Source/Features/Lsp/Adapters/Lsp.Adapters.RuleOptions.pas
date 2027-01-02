@@ -74,11 +74,7 @@ var
   mRequest, mAnswer: TJSONObject;
   mProject, mRule, mOptions: string;
 begin
-  mRequest := nil;
-  if (AArguments <> nil) and (AArguments.Count > 0) then
-  begin
-    mRequest := TJsonRead.AsObject(AArguments.Items[0]);
-  end;
+  mRequest := TJsonRead.FirstObject(AArguments);
   mProject := TJsonRead.Text(mRequest, 'project');
   mRule := TJsonRead.Text(mRequest, 'rule');
   if (mProject = '') or (mRule = '') then

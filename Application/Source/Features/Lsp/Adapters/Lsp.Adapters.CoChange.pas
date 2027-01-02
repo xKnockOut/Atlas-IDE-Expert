@@ -87,16 +87,6 @@ begin
   FCheck := ACheck;
 end;
 
-/// <summary>Das erste Argument als Objekt; nil ohne. Es gehört AArguments.</summary>
-function RequestOf(const AArguments: TJSONArray): TJSONObject;
-begin
-  Result := nil;
-  if (AArguments <> nil) and (AArguments.Count > 0) then
-  begin
-    Result := TJsonRead.AsObject(AArguments.Items[0]);
-  end;
-end;
-
 /// <summary>Eine Datei mit ihren Befunden als Diagnosen.</summary>
 function FileJson(const AFile: TCheckedFile): TJSONObject;
 var
@@ -121,7 +111,7 @@ var
   mFile: TCheckedFile;
   mItems: TJSONArray;
 begin
-  mRequest := RequestOf(AArguments);
+  mRequest := TJsonRead.FirstObject(AArguments);
   mProject := TJsonRead.Text(mRequest, 'project');
   if mProject = '' then
   begin
