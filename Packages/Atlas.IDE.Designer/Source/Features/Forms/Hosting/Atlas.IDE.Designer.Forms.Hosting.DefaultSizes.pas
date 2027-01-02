@@ -27,7 +27,6 @@ uses
   System.SysUtils,
   System.Classes,
   System.Types,
-  System.Generics.Collections,
   Vcl.Controls,
   Vcl.ExtCtrls,
   DesignIntf,
@@ -69,16 +68,12 @@ type
     FTimer: TTimer;
     FNotification: TNotification;
     FNotificationRef: IDesignNotification;
-    /// <summary>Größe, die eine Klasse im Konstruktor setzt.</summary>
-    FClassSizes: TDictionary<TClass, TSize>;
     /// <summary>Takt: blendet die Markierungen aus.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Abgelegte Komponente AItem: Standardgröße nach dem Ereignis setzen, wenn eingestellt.</summary>
     procedure Inserted(AItem: TPersistent);
     /// <summary>Setzt die Standardgröße der Komponente AName in ARoot.</summary>
     procedure ApplyInserted(ARoot: TComponent; const AName: string);
-    /// <summary>Größe einer frisch angelegten Instanz der Klasse von AControl (gemerkt je Klasse).</summary>
-    function ClassSize(AControl: TControl): TSize;
     /// <summary>Meldet die wegen AutoSize übergangenen Steuerelemente ANames; nichts bei leerer Liste.</summary>
     procedure SaySkipped(const ANames: TArray<string>);
     /// <summary>Setzt die Standardgrößen für AControls in ARoot, je Parent als Gruppe, und hält den Stand für
@@ -225,6 +220,21 @@ begin
   end;
 end;
 
+/// <summary>Größe einer frisch angelegten Instanz der Klasse von AControl. Jedes Mal neu gemessen: Gemerkte Werte
+/// gälten nach einem Wechsel auf einen Bildschirm mit anderer Skalierung und für ein neu geladenes Package nicht
+/// mehr.</summary>
+function ClassSize(AControl: TControl): TSize;
+var
+  mFresh: TControl;
+begin
+  mFresh := TControlClass(AControl.ClassType).Create(nil);
+  try
+    Result := TSize.Create(mFresh.Width, mFresh.Height);
+  finally
+    mFresh.Free;
+  end;
+end;
+
 { TAtlasIdeDefaultSizes.TNotification }
 
 procedure TAtlasIdeDefaultSizes.TNotification.ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
@@ -263,7 +273,6 @@ begin
   inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
-  FClassSizes := TDictionary<TClass, TSize>.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cShowMilliseconds;
@@ -287,7 +296,6 @@ begin
     FNotificationRef := nil;
   end;
   FTimer.Free;
-  FClassSizes.Free;
   FSnapshot.Free;
   inherited Destroy;
 end;
@@ -362,23 +370,6 @@ begin
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesInserted, [mControl.Name, mControl.Width,
       mControl.Height]));
   end;
-end;
-
-function TAtlasIdeDefaultSizes.ClassSize(AControl: TControl): TSize;
-var
-  mFresh: TControl;
-begin
-  if FClassSizes.TryGetValue(AControl.ClassType, Result) then
-  begin
-    Exit;
-  end;
-  mFresh := TControlClass(AControl.ClassType).Create(nil);
-  try
-    Result := TSize.Create(mFresh.Width, mFresh.Height);
-  finally
-    mFresh.Free;
-  end;
-  FClassSizes.Add(AControl.ClassType, Result);
 end;
 
 procedure TAtlasIdeDefaultSizes.SaySkipped(const ANames: TArray<string>);

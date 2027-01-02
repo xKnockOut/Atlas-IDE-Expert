@@ -485,7 +485,7 @@ begin
     if (mAnchor >= 0) and PropertyHit(Scan, mProp, mHit) then
     begin
       Report.Add(TTextRange.Create(Tokens[mAnchor].StartPos, Tokens[mAnchor].EndPos),
-        cTexts[TCredentialText.InForm].Fmt([mHit.Message, AObject.Name, mProp.Name]), mHit.Confidence);
+        cTexts[TCredentialText.InForm].Fmt([mHit.Message, AObject.DisplayName, mProp.Name]), mHit.Confidence);
     end;
   end;
   for mChild in AObject.Children do

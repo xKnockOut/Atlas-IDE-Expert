@@ -196,6 +196,18 @@ begin
   end;
 end;
 
+/// <summary>Enthält AControl ein Steuerelement, in das Tab führen kann?</summary>
+function HasWindowedChild(AControl: TWinControl): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AControl.ControlCount - 1 do
+  begin
+    Result := Result or (AControl.Controls[mIndex] is TWinControl);
+  end;
+end;
+
 /// <summary>Steuerelemente mit TabOrder (TWinControl mit Namen und Elternelement) des Formulars.</summary>
 function TabStopsOf(ARoot: TComponent): TArray<TAtlasTabStop>;
 var
@@ -220,7 +232,7 @@ begin
     mStop := TAtlasTabStop.Create(mControl.Name, TAtlasDesignerAccess.ParentNameOf(mControl, ARoot),
       mControl.TabOrder, TAtlasDesignerAccess.BoundsInRoot(mControl, TWinControl(ARoot)));
     mStop.Focusable := mControl.TabStop;
-    mStop.Container := csAcceptsControls in mControl.ControlStyle;
+    mStop.Container := (csAcceptsControls in mControl.ControlStyle) and HasWindowedChild(mControl);
     // Showing: auch Elternelemente sichtbar; falsch auf verborgenen Registerseiten.
     mStop.Shown := mControl.Showing;
     Result := Result + [mStop];

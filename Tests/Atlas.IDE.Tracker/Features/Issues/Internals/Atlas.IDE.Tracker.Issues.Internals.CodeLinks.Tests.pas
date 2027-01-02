@@ -50,6 +50,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure RecognitionOverLargeUnitIsFast;
+    /// <summary>#4629: Mehrzeilige Zeichenketten (Delphi 12): Ihr Text ist weder Kommentar noch Code.</summary>
+    [Test]
+    procedure MultilineStringIsNoCode;
   end;
 
 implementation
@@ -297,6 +300,30 @@ begin
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, 'Dauer ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
   mLines := nil;
   mFound := nil;
+end;
+
+procedure TAtlasCodeLinksTests.MultilineStringIsNoCode;
+var
+  mLines: TArray<string>;
+  mFound: string;
+  mMatch: TAtlasIssueKeyLineMatch;
+begin
+  mLines := TArray<string>.Create('X := ''''''', '  // ATL-1', '  it''s { ATL-2', '  '''''' + Y; // ATL-3',
+    'Z := 1; // ATL-4',
+    'Q := '''''''''' ', ' (* ATL-5', '''''''''''; { ATL-6 }');
+  mFound := '';
+  for mMatch in TAtlasCodeLinks.Find(YouTrack('ATL'), mLines, cCommit) do
+  begin
+    mFound := mFound + mMatch.Match.Key + ';';
+  end;
+  Assert.AreEqual('ATL-3;ATL-4;ATL-6;', mFound);
+  // Kein Anfang: verdoppelte Hochkommas und Text dahinter.
+  Assert.AreEqual<TAtlasCodeLinkState>(TAtlasCodeLinkState.Code,
+    TAtlasCodeLinks.NextState('X := ''''''''', TAtlasCodeLinkState.Code));
+  Assert.AreEqual<TAtlasCodeLinkState>(TAtlasCodeLinkState.Code,
+    TAtlasCodeLinks.NextState('X := ''''''a'';', TAtlasCodeLinkState.Code));
+  Assert.AreEqual<TAtlasCodeLinkState>(TAtlasCodeLinkState.Code,
+    TAtlasCodeLinks.NextState('X := ''a''''''', TAtlasCodeLinkState.Code));
 end;
 
 initialization

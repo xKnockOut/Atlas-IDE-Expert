@@ -55,6 +55,9 @@ type
     procedure ResizesForHosting;
     [Test]
     procedure HandlesSitOnEdges;
+    /// <summary>Ecke bei ungleichem Raster: waagerecht GridSizeX, senkrecht GridSizeY (#4606).</summary>
+    [Test]
+    procedure CornerUsesBothGrids;
   end;
 
 implementation
@@ -72,7 +75,7 @@ begin
   Result.Edge := AEdge;
   Result.Delta := ADelta;
   Result.Mode := AMode;
-  Result.Grid := AGrid;
+  Result.Grid := Point(AGrid, AGrid);
   Result.Follow := AFollow;
 end;
 
@@ -279,6 +282,20 @@ begin
     Assert.AreEqual(cPoints[mEdge].X, mPoint.X);
     Assert.AreEqual(cPoints[mEdge].Y, mPoint.Y);
   end;
+end;
+
+procedure TAtlasMultiResizeTests.CornerUsesBothGrids;
+var
+  mDrag: TAtlasResizeDrag;
+  mResult: TAtlasResizeResult;
+begin
+  // Linke Kante 10, obere 20: Die Ecke folgt je Richtung ihrem eigenen Raster.
+  mDrag := Drag(0, TAtlasResizeEdge.Corner, Point(13, 14), TAtlasResizeMode.Delta, 0, False);
+  mDrag.Grid := Point(8, 5);
+  mResult := MultiResizeLogic.Apply(FColumn, nil, mDrag);
+  Assert.AreEqual(200, mResult.Items[0].Right, 'waagerecht');
+  Assert.AreEqual(0, mResult.Items[0].Bottom mod 5, 'senkrecht');
+  Assert.AreNotEqual(0, mResult.Items[0].Bottom mod 8, 'nicht am waagerechten Raster');
 end;
 
 initialization

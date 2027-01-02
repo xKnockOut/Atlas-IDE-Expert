@@ -76,6 +76,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxTree,
@@ -168,7 +169,8 @@ begin
       AHandler.Container := mContainer;
       if (mNext = '') and (Length(mLocation.Symbol.Ancestors) > 0) then
       begin
-        mNext := mLocation.Symbol.Ancestors[0];
+        // Der Index kennt nur einfache Namen, der Vorfahr kann Basis.TfrmBasis heißen.
+        mNext := TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]);
       end;
     end;
     mClassName := mNext;

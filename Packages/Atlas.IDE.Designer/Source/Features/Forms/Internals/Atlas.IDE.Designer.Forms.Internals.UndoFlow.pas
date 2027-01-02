@@ -198,7 +198,7 @@ var
   mSurface: IAtlasDesignSurface;
   mRoot: TComponent;
   mHistory: IAtlasFormUndoHistory;
-  mText: string;
+  mText, mCaption: string;
 begin
   FQueued := False;
   mSurface := FPending;
@@ -218,10 +218,17 @@ begin
   if mHistory.Count = 0 then
   begin
     mHistory.Add(mText, '');
+    Exit;
+  end;
+  mCaption := TAtlasFormUndo.Describe(mHistory.State(mHistory.Index).Text, mText, FWords);
+  if mCaption <> '' then
+  begin
+    mHistory.Add(mText, mCaption);
   end
   else
   begin
-    mHistory.Add(mText, TAtlasFormUndo.Describe(mHistory.State(mHistory.Index).Text, mText, FWords));
+    // Nur Reihenfolge oder Hilfswerte anders: kein Schritt, aber der nächste vergleicht mit dem heutigen Stand.
+    mHistory.MoveTo(mHistory.Index, mText);
   end;
 end;
 

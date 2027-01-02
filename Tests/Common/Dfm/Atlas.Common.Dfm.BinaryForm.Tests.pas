@@ -32,6 +32,16 @@ type
     procedure RejectsDamagedData;
     [Test]
     procedure ParserReadsDecodedBinaryText;
+    /// <summary>Unsinnig große Längen von Texten und Binärdaten gelten als Dateiende (#4605).</summary>
+    [Test]
+    procedure RejectsHugeLengths;
+    /// <summary>Ungültiges UTF-8 in einem Namen: Delphi meldet „nicht lesbar“, FPC ersetzt die Zeichen
+    /// (#4605).</summary>
+    [Test]
+    procedure InvalidUtf8IsNoException;
+    /// <summary>Zehntausende geöffnete Listen gelten als beschädigt statt den Stapel zu sprengen (#4605).</summary>
+    [Test]
+    procedure RejectsExtremeNesting;
   end;
 
 implementation
@@ -83,6 +93,12 @@ begin
     S('OnClick') + Ident('Button1Click') +
     TBytes.Create(0, 0) +
     TBytes.Create(0);
+end;
+
+/// <summary>Formular mit der Eigenschaft Caption aus den Bytes AValue, danach ordentlich beendet.</summary>
+function WithCaption(const AValue: TBytes): TBytes;
+begin
+  Result := Header + S('TForm1') + S('Form1') + S('Caption') + AValue + TBytes.Create(0, 0);
 end;
 
 { TDfmBinaryTests }
@@ -246,6 +262,46 @@ begin
   finally
     mDocument.Free;
   end;
+end;
+
+procedure TDfmBinaryTests.RejectsHugeLengths;
+var
+  mText: string;
+begin
+  Assert.IsFalse(TDfmBinary.ToText(WithCaption(TBytes.Create(20, $F0, $FF, $FF, $7F)), mText), 'UTF-8');
+  Assert.IsFalse(TDfmBinary.ToText(WithCaption(TBytes.Create(18, $01, $00, $00, $40)), mText), 'UTF-16');
+  Assert.IsFalse(TDfmBinary.ToText(WithCaption(TBytes.Create(10, $FF, $FF, $FF, $7F)), mText), 'Binärdaten');
+  Assert.IsFalse(TDfmBinary.ToText(WithCaption(TBytes.Create(12, $FF, $FF, $FF, $FF)), mText), 'negativ');
+end;
+
+procedure TDfmBinaryTests.InvalidUtf8IsNoException;
+var
+  mBytes: TBytes;
+  mText: string;
+begin
+  mBytes := Header + S('TForm1') + TBytes.Create(3, $C3, $28, $FF) + TBytes.Create(0, 0);
+{$IFDEF FPC}
+  Assert.IsTrue(TDfmBinary.ToText(mBytes, mText));
+{$ELSE}
+  Assert.IsFalse(TDfmBinary.ToText(mBytes, mText));
+{$ENDIF}
+end;
+
+procedure TDfmBinaryTests.RejectsExtremeNesting;
+var
+  mLists, mClosed: TBytes;
+  mIndex: Integer;
+  mText: string;
+begin
+  mLists := nil;
+  mClosed := nil;
+  SetLength(mClosed, 20000);
+  SetLength(mLists, 20000);
+  for mIndex := 0 to High(mLists) do
+  begin
+    mLists[mIndex] := 1;
+  end;
+  Assert.IsFalse(TDfmBinary.ToText(WithCaption(mLists + mClosed), mText));
 end;
 
 initialization

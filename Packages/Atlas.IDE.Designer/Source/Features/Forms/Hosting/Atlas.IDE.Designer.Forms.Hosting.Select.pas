@@ -72,7 +72,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.Plugin.Settings.Access;
 
-/// <summary>Beschriftung im Menü: lange Werte (Hint, Text) gekürzt.</summary>
+/// <summary>Beschriftung im Menü: lange Werte (Hint, Text) gekürzt, „&amp;“ verdoppelt.</summary>
 function MenuText(const AText: string): string;
 const
   cMaxLength = 60;
@@ -82,6 +82,8 @@ begin
   begin
     Result := Copy(Result, 1, cMaxLength - 1) + '…';
   end;
+  // Ein einzelnes & würde im Menü zum Zugriffsbuchstaben.
+  Result := Result.Replace('&', '&&');
 end;
 
 /// <summary>Gespeicherte Werte und Handler (jeder einmal) aus dem Formulartext.</summary>

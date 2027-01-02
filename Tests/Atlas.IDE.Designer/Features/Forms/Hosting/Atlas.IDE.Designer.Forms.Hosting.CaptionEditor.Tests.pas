@@ -19,6 +19,10 @@ type
     procedure KeepsNameAndSizeOfComponentFont;
     [Test]
     procedure ThemeChangeRecolorsText;
+    /// <summary>Ein Umbruch am Ende öffnet eine zweite Zeile: Das Feld ist so hoch wie mit zwei Zeilen
+    /// (#4605).</summary>
+    [Test]
+    procedure TrailingBreakNeedsSecondLine;
   end;
 
 implementation
@@ -96,6 +100,28 @@ begin
   finally
     mDark.Free;
     mLight.Free;
+  end;
+end;
+
+procedure TAtlasCaptionEditorTests.TrailingBreakNeedsSecondLine;
+var
+  mEditor: TAtlasCaptionEditor;
+  mOne, mTwo: Integer;
+begin
+  mEditor := NewEditor(TAtlasColors.Light);
+  try
+    mEditor.Memo.Text := 'eins';
+    TEditorAccess(mEditor).Grow;
+    mOne := mEditor.ClientHeight;
+    mEditor.Memo.Text := 'eins' + sLineBreak + 'zwei';
+    TEditorAccess(mEditor).Grow;
+    mTwo := mEditor.ClientHeight;
+    mEditor.Memo.Text := 'eins' + sLineBreak;
+    TEditorAccess(mEditor).Grow;
+    Assert.IsTrue(mTwo > mOne, 'zwei Zeilen sind höher');
+    Assert.AreEqual(mTwo, mEditor.ClientHeight);
+  finally
+    mEditor.Free;
   end;
 end;
 

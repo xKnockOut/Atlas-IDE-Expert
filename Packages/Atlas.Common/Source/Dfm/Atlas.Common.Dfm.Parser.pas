@@ -89,6 +89,8 @@ type
     procedure ReadCharCode;
     procedure ReadString;
     procedure ReadBracketed(AOpen, AClose: Char);
+    /// <summary>Ist cMaxDepth erreicht? Dann mit Meldung, und der Rest der Zeile entfällt.</summary>
+    function TooDeep: Boolean;
     procedure ReadCollection(AOwner: TDfmObject);
     procedure ReadValue(AOwner: TDfmObject);
     procedure ReadChild(AObject: TDfmObject);
@@ -283,6 +285,16 @@ begin
   until not CharInSet(Current, ['''', '#']);
 end;
 
+function TScanner.TooDeep: Boolean;
+begin
+  Result := FDepth >= cMaxDepth;
+  if Result then
+  begin
+    Error(cTexts[TDfmParserText.NestedTooDeeply].Text);
+    SkipLine;
+  end;
+end;
+
 procedure TScanner.ReadBracketed(AOpen, AClose: Char);
 begin
   // ( 'a' 'b' ), [fsBold, fsItalic], { 0A0B }: bis zur passenden Klammer, Strings überspringen.
@@ -295,7 +307,12 @@ begin
     end
     else if (Current = '(') and (AOpen = '(') then
     begin
-      ReadBracketed('(', ')');
+      if not TooDeep then
+      begin
+        Inc(FDepth);
+        ReadBracketed('(', ')');
+        Dec(FDepth);
+      end;
     end
     else
     begin
@@ -321,21 +338,21 @@ begin
   SkipBlanks;
   while not AtEnd and (Current <> '>') do
   begin
-    if PeekWord = 'item' then
+    if PeekWord <> 'item' then
+    begin
+      Error(cTexts[TDfmParserText.ItemOrExpected].Text);
+      SkipLine;
+    end
+    else if not TooDeep then
     begin
       mItem := TDfmObject.Create;
       AOwner.Children.Add(mItem);
       mItem.Kind := TDfmObjectKind.Item;
       mItem.Range.StartPos := Position;
       mItem.NameRange.StartPos := Position;
-      mItem.Name := ReadWord;
+      ReadWord;
       mItem.NameRange.EndPos := Position;
       ReadBody(mItem, 'end');
-    end
-    else
-    begin
-      Error(cTexts[TDfmParserText.ItemOrExpected].Text);
-      SkipLine;
     end;
     SkipBlanks;
   end;
@@ -375,10 +392,8 @@ procedure TScanner.ReadChild(AObject: TDfmObject);
 var
   mChild: TDfmObject;
 begin
-  if FDepth >= cMaxDepth then
+  if TooDeep then
   begin
-    Error(cTexts[TDfmParserText.NestedTooDeeply].Text);
-    SkipLine;
     Exit;
   end;
   mChild := ReadObject;

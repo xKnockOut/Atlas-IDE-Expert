@@ -37,6 +37,24 @@ uses
   Atlas.Text.Chars,
   Atlas.Text.Entities;
 
+/// <summary>Attributwert ohne Anführungszeichen ab AStart: bis zum Leerraum oder „>“; der Schrägstrich eines leeren
+/// Elements („/>“, im Fließtext kommt ATag ohne „>“) gehört nicht dazu.</summary>
+function UnquotedValue(const ATag: string; AStart: Integer): string;
+var
+  mStop: Integer;
+begin
+  mStop := AStart;
+  while (mStop <= Length(ATag)) and not CharInSet(ATag[mStop], [' ', #9, #10, #13, '>']) do
+  begin
+    Inc(mStop);
+  end;
+  Result := Copy(ATag, AStart, mStop - AStart);
+  if Result.EndsWith('/') and ((mStop > Length(ATag)) or (ATag[mStop] = '>')) then
+  begin
+    SetLength(Result, Length(Result) - 1);
+  end;
+end;
+
 /// <summary>Wert des Attributs AName in einem HTML-Tag (src="…" bzw. alt='…'); '' ohne.</summary>
 function AttributeOf(const ATag, AName: string): string;
 var
@@ -65,12 +83,7 @@ begin
   end
   else
   begin
-    mStop := mPos;
-    while (mStop <= Length(ATag)) and not CharInSet(ATag[mStop], [' ', '>', '/']) do
-    begin
-      Inc(mStop);
-    end;
-    Result := Copy(ATag, mPos, mStop - mPos);
+    Result := UnquotedValue(ATag, mPos);
   end;
 end;
 

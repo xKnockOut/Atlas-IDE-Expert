@@ -240,7 +240,7 @@ begin
   mPlan.Creates[1].ParentKey := 'pnlWeg';
   mPlan.Creates[2].TypeName := 'TAtlasUndoBroken';
   mPlan.Creates[3].TypeName := 'TCollectionItem';
-  Assert.AreEqual('wdgA (class TAtlasGibtEsNicht)|wdgB (class TAtlasUndoWidget)|wdgC (broken)|'
+  Assert.AreEqual('wdgA (class TAtlasGibtEsNicht)|wdgB (pnlWeg: missing)|wdgC (broken)|'
     + 'wdgD (class TCollectionItem)', Run(mPlan), 'unbekannt, Eltern fehlt, Konstruktor scheitert, keine Komponente');
   Assert.AreEqual(1, FSurface.Root.ComponentCount, 'nichts angelegt');
 end;

@@ -408,8 +408,7 @@ begin
   begin
     Exit;
   end;
-  FClock.Discard;
-  // Genau die gezeigte Zeit abziehen; was währenddessen dazukam, bleibt.
+  // Genau die gezeigte Zeit abziehen; was währenddessen dazukam, schreibt Subtract vorher und bleibt.
   FStore.Subtract(mIssue, mTotal);
   UpdateStatus;
 end;

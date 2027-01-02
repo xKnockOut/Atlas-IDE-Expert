@@ -77,7 +77,7 @@ type
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
       /// <summary>Ohne Wirkung.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
-      /// <summary>Designer schließt: Rahmen ausblenden.</summary>
+      /// <summary>Designer schließt: gemerkte Komponenten vergessen, dann Abgleich einreihen.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
   private
@@ -99,8 +99,8 @@ type
     function Store(const AFormFile: string): IAtlasDesignerGroups;
     /// <summary>Speichert die Gruppen von AFormFile, wenn sie geändert sind.</summary>
     procedure Save(const AFormFile: string);
-    /// <summary>Merkt die Gruppen von AFormFile für Rückgängig.</summary>
-    procedure KeepUndo(const AFormFile: string);
+    /// <summary>Heutiger Stand der Gruppen von AFormFile für Rückgängig.</summary>
+    function UndoOf(const AFormFile: string): TAtlasGroupUndo;
     /// <summary>Reiht den Abgleich nach dem laufenden Ereignis ein.</summary>
     procedure Queue;
     /// <summary>Abgleich mit dem aktuellen Designer: Umbenennungen, Kopien, Auswahl und Rahmen.</summary>
@@ -124,6 +124,8 @@ type
     procedure Deleted(AComponent: TComponent);
     /// <summary>Komponente AComponent eingefügt: als mögliche Kopie merken.</summary>
     procedure Inserted(AComponent: TComponent);
+    /// <summary>Ein Designer schließt: Rahmen ausblenden und die gemerkten Komponenten vergessen.</summary>
+    procedure Closed;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
@@ -309,9 +311,10 @@ end;
 
 procedure TAtlasIdeDesignerGroups.TNotification.DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
 begin
-  if (FOwner <> nil) and (FOwner.HasOutlines) then
+  if FOwner <> nil then
   begin
-    FOwner.Outlines.HideOutlines;
+    FOwner.Closed;
+    FOwner.Queue;
   end;
 end;
 
@@ -398,11 +401,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDesignerGroups.KeepUndo(const AFormFile: string);
+function TAtlasIdeDesignerGroups.UndoOf(const AFormFile: string): TAtlasGroupUndo;
 begin
-  FUndo.FormFile := AFormFile;
-  FUndo.Groups := Store(AFormFile).GroupsOf(FormKey(Context, AFormFile));
-  FUndo.Has := True;
+  Result.FormFile := AFormFile;
+  Result.Groups := Store(AFormFile).GroupsOf(FormKey(Context, AFormFile));
+  Result.Has := True;
 end;
 
 procedure TAtlasIdeDesignerGroups.Queue;
@@ -637,6 +640,18 @@ begin
   end;
 end;
 
+procedure TAtlasIdeDesignerGroups.Closed;
+begin
+  if HasOutlines then
+  begin
+    Outlines.HideOutlines;
+  end;
+  // Nicht jede Komponente meldet beim Schließen ihr Löschen. Eine neue an derselben Adresse gälte sonst als umbenannt.
+  // Das Formular, das offen bleibt, trägt der Abgleich gleich danach wieder ein.
+  FSeen.Clear;
+  FInserted.Clear;
+end;
+
 procedure TAtlasIdeDesignerGroups.Group;
 var
   mEditor: IOTAFormEditor;
@@ -670,7 +685,7 @@ begin
     Say(TAtlasDesignerKept.LostText);
     Exit;
   end;
-  KeepUndo(mEditor.FileName);
+  FUndo := UndoOf(mEditor.FileName);
   Store(mEditor.FileName).Add(FormKey(Context, mEditor.FileName), Trim(mName),
     Context.Model.DesignerNames.NamesOf(mSelected));
   Save(mEditor.FileName);
@@ -684,13 +699,14 @@ var
   mRoot: TComponent;
   mName: string;
   mGroups: IAtlasDesignerGroups;
+  mBefore: TAtlasGroupUndo;
   mDone: Boolean;
 begin
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
-  KeepUndo(mEditor.FileName);
+  mBefore := UndoOf(mEditor.FileName);
   mGroups := Store(mEditor.FileName);
   mDone := False;
   for mName in Context.Model.DesignerNames.NamesOf(TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
@@ -699,10 +715,10 @@ begin
   end;
   if not mDone then
   begin
-    FUndo.Has := False;
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsNone));
     Exit;
   end;
+  FUndo := mBefore;
   Save(mEditor.FileName);
   Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerGroupsUngrouped));
   Refresh(mRoot, mEditor);

@@ -27,7 +27,7 @@ type
     cModeAlign = 'align';
   private
     /// <summary>Versatz der gezogenen Kante nach dem Raster: (dx, dy) und Zielkanten (tx, ty) für Align.</summary>
-    procedure DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta: TPoint; AGrid: Integer;
+    procedure DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta, AGrid: TPoint;
       out AMove, ATarget: TPoint);
     /// <summary>Neue Lage von AItem; feste Steuerelemente bleiben.</summary>
     function ResizeOne(const AItem: TAtlasResizeItem; AEdge: TAtlasResizeEdge; AMode: TAtlasResizeMode;
@@ -102,8 +102,8 @@ end;
 
 { TAtlasMultiResize }
 
-procedure TAtlasMultiResize.DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta: TPoint;
-  AGrid: Integer; out AMove, ATarget: TPoint);
+procedure TAtlasMultiResize.DraggedEdge(const ARect: TRect; AEdge: TAtlasResizeEdge; const ADelta,
+  AGrid: TPoint; out AMove, ATarget: TPoint);
 var
   mSnap: IAtlasGridSnap;
 begin
@@ -114,12 +114,12 @@ begin
   begin
     if AEdge = TAtlasResizeEdge.Left then
     begin
-      ATarget.X := mSnap.Snap(ARect.Left + ADelta.X, AGrid);
+      ATarget.X := mSnap.Snap(ARect.Left + ADelta.X, AGrid.X);
       AMove.X := ATarget.X - ARect.Left;
     end
     else
     begin
-      ATarget.X := mSnap.Snap(ARect.Right + ADelta.X, AGrid);
+      ATarget.X := mSnap.Snap(ARect.Right + ADelta.X, AGrid.X);
       AMove.X := ATarget.X - ARect.Right;
     end;
   end;
@@ -127,12 +127,12 @@ begin
   begin
     if AEdge = TAtlasResizeEdge.Top then
     begin
-      ATarget.Y := mSnap.Snap(ARect.Top + ADelta.Y, AGrid);
+      ATarget.Y := mSnap.Snap(ARect.Top + ADelta.Y, AGrid.Y);
       AMove.Y := ATarget.Y - ARect.Top;
     end
     else
     begin
-      ATarget.Y := mSnap.Snap(ARect.Bottom + ADelta.Y, AGrid);
+      ATarget.Y := mSnap.Snap(ARect.Bottom + ADelta.Y, AGrid.Y);
       AMove.Y := ATarget.Y - ARect.Bottom;
     end;
   end;

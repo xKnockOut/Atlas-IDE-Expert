@@ -234,7 +234,8 @@ begin
     mCheck.Top := ATop + mIndex * Scaled(cCheckHeight);
     mCheck.Width := ARow.ClientWidth - Scaled(cGap);
     mCheck.Anchors := [akLeft, akTop, akRight];
-    mCheck.Caption := AOptions[mIndex];
+    // „&“ gilt in der Beschriftung sonst als Tastenkürzel.
+    mCheck.Caption := AOptions[mIndex].Replace('&', '&&');
     AInput.Checks := AInput.Checks + [mCheck];
   end;
   if Length(AInput.Checks) > 0 then
@@ -511,17 +512,16 @@ end;
 
 procedure TAtlasNewIssueFormPanel.MarkEmpty(const ACaptions: TArray<string>);
 var
-  mIndex: Integer;
-  mCheck: TCheckBox;
+  mIndex, mOption: Integer;
   mEmpty: Boolean;
   mColor: TColor;
 begin
   for mIndex := 0 to Min(High(FInputs), High(FForm.Fields)) do
   begin
     mEmpty := MatchText(FForm.Fields[mIndex].Caption, ACaptions);
-    for mCheck in FInputs[mIndex].Checks do
+    for mOption := 0 to High(FInputs[mIndex].Checks) do
     begin
-      mEmpty := mEmpty or MatchText(mCheck.Caption, ACaptions);
+      mEmpty := mEmpty or MatchText(FForm.Fields[mIndex].Options[mOption], ACaptions);
     end;
     mColor := clDefault;
     if mEmpty then
@@ -560,7 +560,7 @@ begin
     end;
     for mOption := 0 to High(FInputs[mIndex].Checks) do
     begin
-      if (mTarget = nil) and SameText(FInputs[mIndex].Checks[mOption].Caption, ACaption) then
+      if (mTarget = nil) and SameText(FForm.Fields[mIndex].Options[mOption], ACaption) then
       begin
         mTarget := FInputs[mIndex].Checks[mOption];
       end;

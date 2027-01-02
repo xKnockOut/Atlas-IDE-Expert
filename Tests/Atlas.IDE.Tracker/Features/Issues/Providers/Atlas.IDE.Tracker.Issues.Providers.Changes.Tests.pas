@@ -51,6 +51,10 @@ type
     /// eigenen Anmeldenamen und fallen weg, andere Felder meldet Atlas nie; fremde Änderungen bleiben.</summary>
     [Test]
     procedure OwnFieldChangesAreNoNotice;
+    /// <summary>#4629: Nennt GitHub den Zuweisenden getrennt vom Handelnden, ist er der Urheber (wie im
+    /// Verlauf).</summary>
+    [Test]
+    procedure AssignerIsTheAuthor;
   end;
 
 implementation
@@ -559,6 +563,26 @@ begin
   Assert.IsTrue(TAtlasGitHubParse.ParseEventChanges(mJson, GitHubThread('beispiel/atlas', 12), 'marco', Since,
     mChanges));
   Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Foreign(mChanges, 'Marco'))), 'fremd');
+end;
+
+procedure TAtlasTrackerChangesTests.AssignerIsTheAuthor;
+var
+  mJson: string;
+  mThread: TAtlasGitHubThread;
+  mChanges: TArray<TAtlasTrackerChange>;
+begin
+  mThread := GitHubThread('beispiel/atlas', 12);
+  mThread.Server := 'https://github.com';
+  mJson := '[{"event": "assigned", "created_at": "2026-01-01T00:00:10Z", "actor": {"login": "marco"}, ' +
+    '"assigner": {"login": "ben", "avatar_url": "https://avatars.githubusercontent.com/u/7"}, ' +
+    '"assignee": {"login": "marco"}}, {"event": "closed", "created_at": "2026-01-01T00:00:20Z", ' +
+    '"actor": {"login": "marco"}, "assigner": {"login": "ben"}}]';
+  Assert.IsTrue(TAtlasGitHubParse.ParseEventChanges(mJson, mThread, 'marco', Since, mChanges));
+  Assert.AreEqual(Integer(2), Integer(Length(mChanges)));
+  Assert.AreEqual('ben', mChanges[0].Author);
+  Assert.AreEqual('https://avatars.githubusercontent.com/u/7', mChanges[0].AuthorAvatar);
+  Assert.IsTrue(mChanges[0].ToMe);
+  Assert.AreEqual('marco', mChanges[1].Author, 'nur bei Zuweisungen');
 end;
 
 initialization

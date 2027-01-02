@@ -273,8 +273,6 @@ Atlas.IDE.Designer.Forms.Hosting.ScalePreview
 Atlas.IDE.Designer.Forms.Hosting.SearchItems
 Atlas.IDE.Designer.Forms.Hosting.Select
 Atlas.IDE.Designer.Forms.Hosting.SelectionBar
-Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues
-Atlas.IDE.Designer.Forms.Hosting.SelectionBarView
 Atlas.IDE.Designer.Forms.Hosting.SelectionSets
 Atlas.IDE.Designer.Forms.Hosting.ShowComponent
 Atlas.IDE.Designer.Forms.Hosting.Structure
@@ -417,7 +415,6 @@ Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections
 Atlas.IDE.Tracker.Issues.Hosting.MentionBar
 Atlas.IDE.Tracker.Issues.Hosting.MentionMarks
 Atlas.IDE.Tracker.Issues.Hosting.MyIssues.MenuItems
-Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm
 Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace
 Atlas.IDE.Tracker.Issues.Hosting.NewIssueRows
 Atlas.IDE.Tracker.Issues.Hosting.Prompts

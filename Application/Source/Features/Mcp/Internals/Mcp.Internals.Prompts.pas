@@ -419,7 +419,7 @@ begin
     if mProperty.IsEvent and (Trim(mProperty.Value) <> '') then
     begin
       mKey := Trim(mProperty.Value);
-      mWhere := AObject.Name + '.' + mProperty.Name;
+      mWhere := AObject.DisplayName + '.' + mProperty.Name;
       if AUses.TryGetValue(LowerCase(mKey), mKnown) then
       begin
         AUses[LowerCase(mKey)] := mKnown + ', ' + mWhere;
@@ -552,7 +552,7 @@ begin
   end;
   if mLine <> '' then
   begin
-    ABuilder.Append(Format('- %s: %s – %s', [AObject.Name, AObject.TypeName, mLine])).Append(sLineBreak);
+    ABuilder.Append(Format('- %s: %s – %s', [AObject.DisplayName, AObject.TypeName, mLine])).Append(sLineBreak);
   end;
   for mChild in AObject.Children do
   begin

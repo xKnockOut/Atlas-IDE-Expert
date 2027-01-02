@@ -23,9 +23,9 @@ const
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Zustand am Anfang einer Zeile: im Code oder in einem mehrzeiligen Kommentar bzw. einer
-  /// mehrzeiligen Direktive.</summary>
-  TAtlasCodeLinkState = (Code, BraceComment, ParenComment, BraceDirective, ParenDirective);
+  /// <summary>Zustand am Anfang einer Zeile: im Code oder in einem mehrzeiligen Kommentar, einer mehrzeiligen
+  /// Direktive bzw. einer mehrzeiligen Zeichenkette.</summary>
+  TAtlasCodeLinkState = (Code, BraceComment, ParenComment, BraceDirective, ParenDirective, MultilineText);
   /// <summary>Wo eine Kennung steht: Kommentar oder String-Literal.</summary>
   TAtlasCodeLinkPlace = (Comment, Literal);
 {$SCOPEDENUMS OFF}
