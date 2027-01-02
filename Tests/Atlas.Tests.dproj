@@ -6186,6 +6186,10 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Install.pas"/>
         <DCCReference Include="Atlas.Plugin\Updates\Atlas.Plugin.Updates.Install.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Internals\Atlas.Plugin.Updates.Internals.Attempts.pas"/>
+        <DCCReference Include="Atlas.Plugin\Updates\Atlas.Plugin.Updates.Internals.Attempts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.NetFailure.pas"/>
+        <DCCReference Include="Atlas.Plugin\Updates\Atlas.Plugin.Updates.NetFailure.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Texts.pas"/>
         <DCCReference Include="..\Setup\Vorlagen\Atlas.Testing.Approval.pas"/>
