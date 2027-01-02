@@ -22,6 +22,7 @@ uses
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.QueryDialog,
@@ -203,6 +204,15 @@ type
     FHooks: TAtlasTrackerSettingsHooks;
     FTables: IAtlasTrackerSettingsTables;
     FFilling: Boolean;
+    /// <summary>Zuletzt geladene Werte vom Tracker.</summary>
+    FLoaded: TAtlasTrackerValueSet;
+    /// <summary>Name der Verbindung, von der FLoaded stammt.</summary>
+    FLoadedFrom: string;
+    /// <summary>Werte AValues der Verbindung AConnection für LoadedOf merken.</summary>
+    procedure KeepLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
+    /// <summary>Geladene Werte der Verbindung AConnection; leer, wenn die geladenen von einer anderen stammen.
+    /// </summary>
+    function LoadedOf(const AConnection: string): TAtlasTrackerValueSet;
     /// <summary>In der Liste gewählte Zeile AItem in ATable wählen, dann AFill. Nicht beim Füllen und nicht
     /// beim Abwählen.</summary>
     procedure TakeSelection(AItem: TListItem; ASelected: Boolean; const ATable: IAtlasTrackerSettingsTable;
@@ -460,6 +470,21 @@ begin
   FRows := ARows;
   FHooks := AHooks;
   FTables := ATables;
+end;
+
+procedure TAtlasTrackerSettingsPart.KeepLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
+begin
+  FLoaded := AValues;
+  FLoadedFrom := AConnection;
+end;
+
+function TAtlasTrackerSettingsPart.LoadedOf(const AConnection: string): TAtlasTrackerValueSet;
+begin
+  Result := Default(TAtlasTrackerValueSet);
+  if SameText(AConnection, FLoadedFrom) then
+  begin
+    Result := FLoaded;
+  end;
 end;
 
 procedure TAtlasTrackerSettingsPart.TakeSelection(AItem: TListItem; ASelected: Boolean;

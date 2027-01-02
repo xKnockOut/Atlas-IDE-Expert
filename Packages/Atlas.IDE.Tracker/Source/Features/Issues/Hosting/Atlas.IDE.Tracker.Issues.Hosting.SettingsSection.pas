@@ -73,8 +73,10 @@ type
     procedure SetTrackerProviders(const ANames, ACaptions: TArray<string>);
     /// <summary>Prüfung einer Verbindung ist fertig (Zustand über Hooks.OnState).</summary>
     procedure TrackerCheckDone(const AConnection: TAtlasTrackerConnection);
-    /// <summary>Werte vom Tracker sind da (#1266): AError '' = geladen, sonst der Grund.</summary>
-    procedure TrackerValuesDone(const AValues: TAtlasTrackerValueSet; const AError: string);
+    /// <summary>Werte vom Tracker der Verbindung AConnection sind da (#1266): AError '' = geladen, sonst der
+    /// Grund.</summary>
+    procedure TrackerValuesDone(const AConnection: string; const AValues: TAtlasTrackerValueSet;
+      const AError: string);
     /// <summary>„zuordnen …“ aus „Meine Issues“ (#1261): Zeile für AMatch anlegen bzw. wählen und zeigen.</summary>
     procedure AssignTrackerProject(const AMatch: string);
     /// <summary>Schalter des Moduls (issues.enabled); früher in Base (#1456).</summary>
@@ -283,7 +285,8 @@ begin
   FConnections.Refresh;
 end;
 
-procedure TAtlasTrackerSettingsSection.TrackerValuesDone(const AValues: TAtlasTrackerValueSet; const AError: string);
+procedure TAtlasTrackerSettingsSection.TrackerValuesDone(const AConnection: string;
+  const AValues: TAtlasTrackerValueSet; const AError: string);
 begin
   // Späte Antwort nach dem Schließen: verfällt (Regel 3).
   if not Active then
@@ -293,8 +296,8 @@ begin
   FWorkflow.ValuesDone(AValues, AError);
   if AError = '' then
   begin
-    FConnections.ValuesLoaded(AValues);
-    FProjects.ValuesLoaded(AValues);
+    FConnections.ValuesLoaded(AConnection, AValues);
+    FProjects.ValuesLoaded(AConnection, AValues);
   end;
 end;
 

@@ -266,6 +266,8 @@ end;
 
 procedure TAtlasIdeIssuesServices.AccessChanged;
 begin
+  // Eigene Kacheln der Willkommensseite, die ohne Zugang scheiterten, fragen wieder.
+  FContext.AccessNumber := FContext.AccessNumber + 1;
   // Sterne, Gruppen und Anmeldename des alten Benutzers gelten nicht mehr.
   if FSet.Notify <> nil then
   begin

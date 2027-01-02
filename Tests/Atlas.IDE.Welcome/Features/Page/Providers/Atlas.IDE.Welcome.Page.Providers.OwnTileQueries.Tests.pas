@@ -68,6 +68,12 @@ type
     /// gehören noch zum alten.</summary>
     [Test]
     procedure TrackerLeavesBeforeTheNewTargetAnswers;
+    /// <summary>Token nach einem Fehler eingetragen: gleich wieder fragen, danach wieder im Takt.</summary>
+    [Test]
+    procedure NewTokenRetriesTheFailedTile;
+    /// <summary>Ein neues Token macht eine geladene Kachel nicht fällig.</summary>
+    [Test]
+    procedure NewTokenLeavesALoadedTile;
     [Test]
     procedure RaisingFingerprintChangesNothing;
     [Test]
@@ -396,6 +402,31 @@ begin
   FTracker := FFake;
   FFake.Target := 'Type: Task';
   FQueries.ProviderChanged;
+  FQueries.LoadIfDue(cBugs);
+  Assert.AreEqual(1, Integer(Length(FFake.Requests)));
+end;
+
+procedure TAtlasOwnTileQueriesTests.NewTokenRetriesTheFailedTile;
+begin
+  FQueries.Define(cBugs, Tile('Firma', 'Bugs'), cProject);
+  FQueries.LoadIfDue(cBugs);
+  FFake.Answer(1, TFakeIssueQueries.Failure(TAtlasIssueQueryOutcome.Unauthorized, 'kein Token'));
+  FQueries.LoadIfDue(cBugs);
+  Assert.AreEqual(1, Integer(Length(FFake.Requests)), 'ohne neues Token im Takt');
+  FFake.Access := 1;
+  FQueries.LoadIfDue(cBugs);
+  Assert.AreEqual(2, Integer(Length(FFake.Requests)), 'neues Token');
+  FFake.Answer(2, TFakeIssueQueries.Failure(TAtlasIssueQueryOutcome.Unauthorized, 'abgelehnt'));
+  FQueries.LoadIfDue(cBugs);
+  Assert.AreEqual(2, Integer(Length(FFake.Requests)), 'dasselbe Token nicht im Dauerlauf');
+end;
+
+procedure TAtlasOwnTileQueriesTests.NewTokenLeavesALoadedTile;
+begin
+  FQueries.Define(cBugs, Tile('Firma', 'Bugs'), cProject);
+  FQueries.LoadIfDue(cBugs);
+  FFake.Answer(1, TFakeIssueQueries.Loaded(1, 1));
+  FFake.Access := 1;
   FQueries.LoadIfDue(cBugs);
   Assert.AreEqual(1, Integer(Length(FFake.Requests)));
 end;

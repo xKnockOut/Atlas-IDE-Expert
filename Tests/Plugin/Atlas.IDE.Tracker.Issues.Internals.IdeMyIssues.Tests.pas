@@ -100,6 +100,9 @@ type
     /// <summary>„Nach Stimmen sortieren“ gilt auch, solange der Filter einer Kachel gilt.</summary>
     [Test]
     procedure TileFilterIsSortedByVotes;
+    /// <summary>Ein neues Token gibt den Zugängen eine andere Nummer; eigene Kacheln fragen dann wieder.</summary>
+    [Test]
+    procedure NewTokenChangesTheAccessNumber;
   end;
 
 implementation
@@ -349,6 +352,16 @@ begin
   Assert.AreEqual('KASSE-2', mView.Items[0].Key);
   Assert.AreEqual('KASSE-3', mView.Items[1].Key);
   Assert.AreEqual('KASSE-1', mView.Items[2].Key);
+end;
+
+procedure TAtlasIdeMyIssuesTests.NewTokenChangesTheAccessNumber;
+var
+  mBefore: Integer;
+begin
+  FIssues.Start;
+  mBefore := FIssues.Context.AccessNumber;
+  FIssues.Services.AccessChanged;
+  Assert.AreNotEqual(mBefore, FIssues.Context.AccessNumber);
 end;
 
 initialization

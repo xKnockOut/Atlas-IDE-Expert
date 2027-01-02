@@ -35,6 +35,9 @@ type
     /// <summary>Versionsfeld der gewählten Zeile: zeigen, ändern, speichern; bei GitHub gesperrt.</summary>
     [Test]
     procedure TrackerProjectVersionField;
+    /// <summary>Zwei Verbindungen: Vorschläge gibt es nur zu der, deren Werte geladen sind.</summary>
+    [Test]
+    procedure TrackerValuesBelongToTheirConnection;
     [Test]
     procedure TrackerQueryEditAndLanguage;
     [Test]
@@ -558,6 +561,54 @@ begin
   mMappings := nil;
 end;
 
+procedure TTrackerSettingsSectionTests.TrackerValuesBelongToTheirConnection;
+var
+  mHost: TForm;
+  mPage: TAtlasSettingsPage;
+  mSettings: TAtlasPluginSettings;
+  mValues: TAtlasTrackerValueSet;
+  mProjects: TAtlasTrackerProjectsView;
+  mConnections: TAtlasTrackerConnectionsView;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mPage := TAtlasSettingsPage.Create(mHost);
+    mPage.Parent := mHost;
+    mPage.HandleNeeded;
+    mSettings := TAtlasPluginSettings.Defaults;
+    PutSetting(mSettings, 'IssuesConnections', '[{"name": "Firma", "provider": "youtrack", ' +
+      '"url": "https://youtrack.firma.local"}, {"name": "Kunde", "provider": "youtrack", ' +
+      '"url": "https://youtrack.kunde.local"}]');
+    PutSetting(mSettings, 'IssuesProjects', '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE"}, ' +
+      '{"match": "C:\\Portal", "connection": "Kunde", "project": "PORTAL"}]');
+    mPage.LoadFrom(mSettings);
+    mProjects := FSection.Projects.View;
+    mConnections := FSection.Connections.View;
+    mValues := Default(TAtlasTrackerValueSet);
+    mValues.VersionFields := TArray<string>.Create('Fix versions');
+    mValues.StateFields := TArray<string>.Create('Status');
+    FSection.TrackerValuesDone('Firma', mValues, '');
+    Assert.AreEqual(1, Integer(Length(mProjects.VersionField.Values)), 'Zeile mit Firma');
+    Assert.AreEqual(1, Integer(Length(mConnections.StateField.Values)), 'Verbindung Firma');
+    mProjects.List.Items[1].Selected := True;
+    Assert.AreEqual(0, Integer(Length(mProjects.VersionField.Values)), 'Zeile mit Kunde');
+    mConnections.List.Items[1].Selected := True;
+    Assert.AreEqual(0, Integer(Length(mConnections.StateField.Values)), 'Verbindung Kunde');
+    // Die Zeile wechselt die Verbindung.
+    mProjects.Connection.Choice := 0;
+    mProjects.Connection.OnChange(mProjects.Connection);
+    Assert.AreEqual(1, Integer(Length(mProjects.VersionField.Values)), 'Zeile jetzt mit Firma');
+    // Die Antwort kommt erst, wenn schon eine andere Zeile gewählt ist.
+    mProjects.Connection.Choice := 1;
+    mProjects.Connection.OnChange(mProjects.Connection);
+    FSection.TrackerValuesDone('Firma', mValues, '');
+    Assert.AreEqual(0, Integer(Length(mProjects.VersionField.Values)), 'späte Antwort zu Firma');
+  finally
+    mHost.Free;
+  end;
+  mValues := Default(TAtlasTrackerValueSet);
+end;
+
 /// <summary>Abbrechen im Abfrage-Dialog ändert nichts.</summary>
 procedure AssertQueryEditCancelled(ASection: TAtlasTrackerSettingsSection);
 begin
@@ -785,7 +836,7 @@ begin
   mValues.StateFields := TArray<string>.Create('Status');
   mValues.UserFields := TArray<string>.Create('Zuständig');
   mValues.VersionFields := TArray<string>.Create('Fix versions');
-  ASection.TrackerValuesDone(mValues, '');
+  ASection.TrackerValuesDone('Firma', mValues, '');
   Assert.IsTrue(ASection.Workflow.View.LoadValues.Enabled);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)));
   Assert.AreEqual('Zuständig', ASection.Workflow.View.AssigneeField.Values[0]);
@@ -794,7 +845,7 @@ begin
   Assert.AreEqual('Status', ASection.Workflow.View.StateField.Value, 'eingegebener Text bleibt');
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesLoaded, [2, 2]),
     ASection.Workflow.View.ValuesNote.Caption);
-  ASection.TrackerValuesDone(Default(TAtlasTrackerValueSet), 'Keine Rechte');
+  ASection.TrackerValuesDone('Firma', Default(TAtlasTrackerValueSet), 'Keine Rechte');
   Assert.AreEqual(TAtlasOptionsStrings.Fmt(TAtlasOptionsTextId.SettingsIssuesValuesFailed, ['Keine Rechte']),
     ASection.Workflow.View.ValuesNote.Caption);
   Assert.AreEqual(2, Integer(Length(ASection.Workflow.View.StartState.Values)), 'Fehler lässt die Vorschläge');
@@ -827,6 +878,7 @@ begin
     PutSetting(mSettings, 'IssuesConnections',
       '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local",' +
       ' "stateField": "Status", "endStates": ["Geprüft"], "reviewStates": ["Im Review"]}]');
+    PutSetting(mSettings, 'IssuesProjects', '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE"}]');
     mPage.LoadFrom(mSettings);
     AssertWorkflowLoaded(FSection);
     // Speichern.

@@ -39,6 +39,8 @@ type
     /// <summary>Netz mit dem Zugang zu ATarget; nil ohne Token.</summary>
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
       IAtlasCiTransport;
+    /// <summary>Änderungsnummer der Zugänge.</summary>
+    function AccessNumber: Integer;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread, auch bei abgeschaltetem Tracker; wie
     /// TAtlasIssueQueryRunner.</summary>
     function Run(const AWork, ADone: TProc): Boolean;
@@ -76,6 +78,8 @@ type
     procedure Open(const ARequest: TAtlasIssueQueryRequest; const AKey: string);
     /// <inheritdoc/>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <inheritdoc/>
+    function AccessNumber: Integer;
   end;
 
 implementation
@@ -532,6 +536,15 @@ begin
   begin
     Result := TAtlasIssueQueryPlan.FingerprintOf(TAtlasIssueQueryPlan.RouteOf(FSource.Book(ARequest.Project),
       ARequest.Query));
+  end;
+end;
+
+function TAtlasTrackerIssueQueries.AccessNumber: Integer;
+begin
+  Result := 0;
+  if FSource <> nil then
+  begin
+    Result := FSource.AccessNumber;
   end;
 end;
 

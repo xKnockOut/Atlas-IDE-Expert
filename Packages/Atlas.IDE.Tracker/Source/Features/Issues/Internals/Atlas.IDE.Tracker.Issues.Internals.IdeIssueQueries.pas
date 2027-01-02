@@ -45,6 +45,8 @@ type
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
       IAtlasCiTransport;
     /// <inheritdoc/>
+    function AccessNumber: Integer;
+    /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
     /// <inheritdoc/>
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -102,6 +104,11 @@ function TAtlasIdeIssueQuerySource.TransportOf(const AProvider: IAtlasTrackerPro
   const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
 begin
   Result := FContext.TransportOf(AProvider, ATarget);
+end;
+
+function TAtlasIdeIssueQuerySource.AccessNumber: Integer;
+begin
+  Result := FContext.AccessNumber;
 end;
 
 function TAtlasIdeIssueQuerySource.Run(const AWork, ADone: TProc): Boolean;

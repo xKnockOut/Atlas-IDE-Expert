@@ -215,6 +215,8 @@ type
     FSelection: TAtlasIdeIssuesSelection;
     /// <summary>Suchlimit von GitHub für alle Zählungen.</summary>
     FCounting: TAtlasCountBudget;
+    /// <summary>Wert von AccessNumber.</summary>
+    FAccessNumber: Integer;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer). AMessage:
     /// Zeile in die Meldungsansicht. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
@@ -273,6 +275,8 @@ type
     property Selection: TAtlasIdeIssuesSelection read FSelection;
     /// <summary>Suchlimit von GitHub für Trefferzahlen und Hinweise zur Unit (#4343).</summary>
     property Counting: TAtlasCountBudget read FCounting;
+    /// <summary>Änderungsnummer der Zugänge: wächst, wenn ein Token gespeichert oder entfernt ist.</summary>
+    property AccessNumber: Integer read FAccessNumber write FAccessNumber;
     /// <summary>Zeile in die Meldungsansicht (Messages.Say).</summary>
     property Messages: TAtlasMessageSink read FMessage;
   end;
