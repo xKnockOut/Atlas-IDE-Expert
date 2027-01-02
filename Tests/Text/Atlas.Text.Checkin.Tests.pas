@@ -22,6 +22,10 @@ type
     /// <summary>In Fließtext und JSON zählt jede Adresse für sich.</summary>
     [Test]
     procedure TextIsCheckedWordByWord;
+    /// <summary>#4347: Ein Kennwort mit Leerzeichen zerfällt nicht in unverdächtige Wörter; Port, Doppelpunkt am
+    /// Satzende und eine E-Mail-Adresse dahinter sind keins.</summary>
+    [Test]
+    procedure PasswordWithSpacesIsFound;
     [Test]
     procedure MachinePathsAreDrivesAndUnc;
     [Test]
@@ -94,6 +98,28 @@ begin
   Assert.IsTrue(TTextCheckin.HasCredentialsInText('https://ci.example.com/api?q=Offene Fehler;api_key=abc'));
   Assert.IsFalse(TTextCheckin.HasCredentialsInText('Login & Token stehen im Tresor; Benutzer nicht'));
   Assert.IsFalse(TTextCheckin.HasCredentialsInText(''));
+end;
+
+procedure TTextCheckinTests.PasswordWithSpacesIsFound;
+const
+  cFound: array[0..3] of string = ('Bau: https://name:mein kennwort@server/job',
+    'https://wiki.example.com'#10'https://name:mein geheimes kennwort@server',
+    'https://wiki.example.com:8080 und https://name:mein kennwort@server', 'https://name:mein kennwort@server');
+  cClean: array[0..7] of string = ('http://ci:8080 Fragen an max@example.com',
+    'https://wiki.example.com: Fragen an max@example.com', 'https://wiki.example.com/a:b Fragen an max@example.com',
+    'https://wiki.example.com Mail:max@example.com', 'https://ci:abc def'#13#10'max@example.com',
+    'https://wiki.example.com?a:b c max@example.com', '"https://ci:a b", "max@example.com"', 'https://');
+var
+  mText: string;
+begin
+  for mText in cFound do
+  begin
+    Assert.IsTrue(TTextCheckin.HasCredentialsInText(mText), mText);
+  end;
+  for mText in cClean do
+  begin
+    Assert.IsFalse(TTextCheckin.HasCredentialsInText(mText), mText);
+  end;
 end;
 
 procedure TTextCheckinTests.MachinePathsAreDrivesAndUnc;
