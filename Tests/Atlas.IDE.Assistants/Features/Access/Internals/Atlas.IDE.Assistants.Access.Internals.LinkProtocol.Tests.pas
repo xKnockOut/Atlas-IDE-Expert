@@ -94,6 +94,19 @@ type
     procedure UrisOfCarelessClients;
     [Test]
     procedure NotificationsCarryFields;
+    /// <summary>Dieselbe Datei in zwei Schreibweisen (Editor und Compiler) ist ein Eintrag, und jede Meldung steht
+    /// einmal da.</summary>
+    [Test]
+    procedure DiagnosticsIgnoreSpellingOfFile;
+    /// <summary>Offene Dateien mit Sprache, aktivem Reiter und ungespeicherten Änderungen.</summary>
+    [Test]
+    procedure OpenEditorsDescribeTabs;
+    /// <summary>Ordner der Projektgruppe; der erste ist die Wurzel.</summary>
+    [Test]
+    procedure WorkspaceFoldersNameRoot;
+    /// <summary>Leere Listen, fehlender Pfad, Nachricht ohne Methode, Antwort des Clients.</summary>
+    [Test]
+    procedure IncompleteRequestsAreAnswered;
   end;
 
 implementation
@@ -434,6 +447,77 @@ begin
   Assert.Contains(mText, '"isEmpty":true');
   Assert.AreEqual('{"jsonrpc":"2.0","method":"at_mentioned","params":{"filePath":"C:\\Q\\A.pas","lineStart":4,' +
     '"lineEnd":9}}', TAtlasLinkMessages.AtMentioned('C:\Q\A.pas', 4, 9));
+end;
+
+procedure TAtlasLinkProtocolTests.DiagnosticsIgnoreSpellingOfFile;
+var
+  mItem: TAtlasLinkDiagnostic;
+  mText: string;
+begin
+  mItem := Default(TAtlasLinkDiagnostic);
+  mItem.FileName := 'C:\Q\Kunde.pas';
+  mItem.Message := 'erste';
+  FIde.Items := [mItem];
+  mItem.FileName := 'c:\q\kunde.pas';
+  mItem.Message := 'zweite';
+  FIde.Items := FIde.Items + [mItem];
+  mText := ToolText(Call('getDiagnostics', '{}'));
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"uri":']))) - 1, 'ein Eintrag je Datei');
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"message":"erste"']))) - 1);
+  Assert.AreEqual(1, Integer(Length(mText.Split(['"message":"zweite"']))) - 1);
+end;
+
+procedure TAtlasLinkProtocolTests.OpenEditorsDescribeTabs;
+
+  function Tab(const AFileName: string; AActive, ADirty: Boolean): TAtlasLinkTab;
+  begin
+    Result := Default(TAtlasLinkTab);
+    Result.FileName := AFileName;
+    Result.Active := AActive;
+    Result.Dirty := ADirty;
+  end;
+
+begin
+  Assert.AreEqual('{"tabs":[]}', ToolText(Call('getOpenEditors', '{}')));
+  FIde.Tabs := [Tab('/q/Kunde.PAS', True, False), Tab('/q/App.dproj', False, True)];
+  Assert.AreEqual('{"tabs":[{"uri":"file:///q/Kunde.PAS","isActive":true,"label":"Kunde.PAS","languageId":"pascal",' +
+    '"isDirty":false,"fileName":"/q/Kunde.PAS"},{"uri":"file:///q/App.dproj","isActive":false,"label":"App.dproj",' +
+    '"languageId":"xml","isDirty":true,"fileName":"/q/App.dproj"}]}', ToolText(Call('getOpenEditors', '{}')));
+  Assert.AreEqual('json', TAtlasLinkMessages.LanguageOf('atlas.json'));
+  Assert.AreEqual('markdown', TAtlasLinkMessages.LanguageOf('LIESMICH.MD'));
+  Assert.AreEqual('plaintext', TAtlasLinkMessages.LanguageOf('Main.dfm'));
+end;
+
+procedure TAtlasLinkProtocolTests.WorkspaceFoldersNameRoot;
+begin
+  Assert.AreEqual('{"success":true,"folders":[],"rootPath":""}', ToolText(Call('getWorkspaceFolders', '{}')));
+  FIde.Folders := [IncludeTrailingPathDelimiter('/q/App'), '/q/Lib'];
+  Assert.Contains(ToolText(Call('getWorkspaceFolders', '{}')), '{"name":"App","uri":"file:///q/App');
+  Assert.Contains(ToolText(Call('getWorkspaceFolders', '{}')), '{"name":"Lib","uri":"file:///q/Lib","path":"/q/Lib"}]');
+  Assert.EndsWith('"rootPath":' + TJsonText.Quote(FIde.Folders[0]) + '}', ToolText(Call('getWorkspaceFolders', '{}')));
+end;
+
+procedure TAtlasLinkProtocolTests.IncompleteRequestsAreAnswered;
+var
+  mCount: Integer;
+begin
+  FSession.Handle('{"jsonrpc":"2.0","id":1,"method":"resources/list"}');
+  Assert.AreEqual('{"jsonrpc":"2.0","id":1,"result":{"resources":[]}}', FPeer.Last);
+  FSession.Handle('{"jsonrpc":"2.0","id":2,"method":"prompts/list"}');
+  Assert.AreEqual('{"jsonrpc":"2.0","id":2,"result":{"prompts":[]}}', FPeer.Last);
+  FSession.Handle('{"jsonrpc":"2.0"}');
+  Assert.Contains(FPeer.Last, '"id":null,"error":{"code":-32600');
+  mCount := Length(FPeer.Sent);
+  FSession.Handle('{"jsonrpc":"2.0","id":9,"result":{}}');
+  Assert.AreEqual(mCount, Integer(Length(FPeer.Sent)), 'Antwort des Clients bleibt ohne Antwort');
+  Assert.Contains(Call('openFile', '{}'), '"isError":true');
+  Assert.AreEqual('Missing filePath', ToolText(FPeer.Last));
+  Assert.AreEqual('', FIde.LastOpen.FileName);
+  Call('openDiff', '{"new_file_contents":"x","tab_name":"t"}');
+  Assert.AreEqual('Missing new_file_path', ToolText(FPeer.Last));
+  Assert.IsFalse(Assigned(FIde.DiffDone));
+  Assert.Contains(ToolText(Call('saveDocument', '{"filePath":"/q/Zu.pas"}')), 'Document not open: /q/Zu.pas');
+  Assert.AreEqual('', FIde.Saved);
 end;
 
 initialization

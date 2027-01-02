@@ -1950,6 +1950,9 @@ Atlas.IDE.Assistants.Instructions.Internals.Protocol.Tests
 Atlas.IDE.Assistants.Ai.Internals.Anthropic.Tests
 Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible.Tests
 Atlas.IDE.Assistants.Ai.Internals.Ghost.Tests
+Atlas.IDE.Assistants.Ai.Internals.DailyCount.Tests
+Atlas.IDE.Assistants.Ai.Internals.Errors.Tests
+Atlas.IDE.Assistants.Ai.Internals.Probe.Tests
 Atlas.IDE.Assistants.Access.Internals.DebugInbox.Tests
 Atlas.IDE.Assistants.Access.Internals.DebugGate.Tests
 Atlas.IDE.Assistants.Access.Internals.Activity.Tests

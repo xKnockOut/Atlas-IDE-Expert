@@ -373,6 +373,18 @@ begin
   Result := Result + '],"rootPath":' + TJsonText.Quote(mRoot) + '}';
 end;
 
+/// <summary>Steht AFileName in AFiles, gleich in welcher Schreibweise?</summary>
+function ContainsFile(const AFiles: TArray<string>; const AFileName: string): Boolean;
+var
+  mFile: string;
+begin
+  Result := False;
+  for mFile in AFiles do
+  begin
+    Result := Result or TPathKeys.Same(mFile, AFileName);
+  end;
+end;
+
 class function TAtlasLinkMessages.DiagnosticsResult(const AItems: TArray<TAtlasLinkDiagnostic>): string;
 var
   mFiles: TArray<string>;
@@ -385,7 +397,7 @@ begin
   mFiles := nil;
   for mItem in AItems do
   begin
-    if IndexStr(mItem.FileName, mFiles) < 0 then
+    if not ContainsFile(mFiles, mItem.FileName) then
     begin
       mFiles := mFiles + [mItem.FileName];
     end;
