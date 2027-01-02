@@ -19,7 +19,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.NoticeBar,
   Atlas.Plugin.Editor.NoticeFlow,
-  Atlas.Vcl.Controls.NoticeBar,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -63,6 +62,7 @@ type
 implementation
 
 uses
+  Atlas.Vcl.Controls.NoticeBar,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows;
 
