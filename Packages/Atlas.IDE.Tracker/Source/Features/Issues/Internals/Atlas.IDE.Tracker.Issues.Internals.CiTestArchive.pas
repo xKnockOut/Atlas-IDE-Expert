@@ -31,7 +31,9 @@ type
     /// Teilsumme falsch wäre, ebenso, sobald AContinue vor einem Bericht False liefert (nil = nie); ABuild bleibt dann
     /// unverändert.</summary>
     class function Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild;
-      const AContinue: TFunc<Boolean> = nil): Boolean; static;
+      const AContinue: TFunc<Boolean>): Boolean; overload; static;
+    /// <summary>Dasselbe, ohne abzubrechen.</summary>
+    class function Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild): Boolean; overload; static;
   end;
 
 implementation
@@ -194,6 +196,11 @@ begin
 end;
 
 { TAtlasCiTestArchive }
+
+class function TAtlasCiTestArchive.Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild): Boolean;
+begin
+  Result := Read(AZips, ABuild, nil);
+end;
 
 class function TAtlasCiTestArchive.Read(const AZips: TArray<TBytes>; var ABuild: TAtlasCiBuild;
   const AContinue: TFunc<Boolean>): Boolean;

@@ -32,8 +32,8 @@ type
   /// <summary>Texte der Prüfung.</summary>
   TAtlasFinishText = (Caption, ChecklistTitle, ChecklistNone, ChecklistDone, ChecklistOpen, TestsTitle, TestsNone,
     TestsCount, TestsAll, TestsOutdated, TestsOutside, FindingsTitle, FindingsNone, FindingsCount, FindingsIncludes,
-    OnlyUncommitted, OtherCopies, Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking,
-    GuessCount, GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
+    OnlyUncommitted, OtherCopies, Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen,
+    GuessTitle, GuessAsking, GuessCount, GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Einstellungen der Prüfung (issues.finishCheck*).</summary>

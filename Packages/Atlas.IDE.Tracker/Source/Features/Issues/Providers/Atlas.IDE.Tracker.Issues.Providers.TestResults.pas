@@ -77,7 +77,8 @@ type
     Keep: IInterface;
     Owner: TAtlasIdeTestResults;
     /// <summary>Ein Job; Ausnahmen gelten als Netzfehler (kein Dialog, kein Fehler an die IDE).</summary>
-    function FetchOne(const AFetch: TAtlasTestResultsFetch; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    function FetchOne(const AFetch: TAtlasTestResultsFetch; out ABuild: TAtlasCiBuild;
+      out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Builds der Aufträge im Hintergrund abfragen; bricht beim Entladen ab.</summary>
     procedure Execute;
     /// <summary>Ergebnis eines Jobs an den Hauptthread; eigene Prozedur, damit jede Rückgabe ihre eigenen Werte

@@ -113,7 +113,8 @@ type
     procedure Clicked(const APoint: TPoint);
     /// <summary>Menü an APoint zeigen (Übergänge, Kommentar, Beenden).</summary>
     procedure ShowMenu(const APoint: TPoint);
-    /// <summary>Einstellungen zum Schreiben nach ATarget; der Zustand geht dorthin, woher die Einträge kommen.</summary>
+    /// <summary>Einstellungen zum Schreiben nach ATarget;
+    /// der Zustand geht dorthin, woher die Einträge kommen.</summary>
     function WriteOptions(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
     /// <summary>Was am Issue mangels Recht gesperrt ist (#2437).</summary>
     function Locks: TAtlasIssueStateLocks;

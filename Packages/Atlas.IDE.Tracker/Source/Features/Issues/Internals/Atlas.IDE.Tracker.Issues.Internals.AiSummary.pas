@@ -118,6 +118,7 @@ const
     'Write the texts in %s. Do not invent facts, names or units.';
   /// <summary>Leser eines beschränkten Kommentars, die der Tracker nicht nennt.</summary>
   cRestricted = 'restricted group';
+  cVisibleTo = ' (only visible to: %s)';
   cOmitted = '[%d comments omitted]';
   cLinkedHead = 'Linked issues:';
   cCommentsHead = 'Comments (%d, oldest first):';
@@ -152,8 +153,8 @@ begin
   end;
   if AComment.Visibility.Limited then
   begin
-    mHead := mHead + ' (only visible to: ' + IfThen(AComment.Visibility.Names <> '', AComment.Visibility.Names,
-      cRestricted) + ')';
+    mHead := mHead + Format(cVisibleTo, [IfThen(AComment.Visibility.Names <> '', AComment.Visibility.Names,
+      cRestricted)]);
   end;
   Result := mHead + sLineBreak + Shortened(AComment.Text, TAtlasIssueSummaries.cMaxComment) + sLineBreak;
 end;

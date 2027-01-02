@@ -78,6 +78,8 @@ type
     /// <summary>Issue neu laden, nach einem Projektwechsel unter der neuen Kennung; nil = nur die Felder neu
     /// lesen.</summary>
     Reload: TProc<TAtlasIssueHistoryEntry>;
+    /// <summary>Grund, warum am Issue AEntry niemand kommentieren darf; '' = frei.</summary>
+    function CommentReason(const AEntry: TAtlasIssueHistoryEntry): string;
   end;
 
   /// <summary>Steuerung der Feldleiste. Rückrufe des Fensters und des Hintergrunds halten sie am Leben: Der Besitzer
@@ -168,8 +170,6 @@ type
     /// Stand.</summary>
     function Allowed(const AEntry: TAtlasIssueHistoryEntry; const AChange: TAtlasIssueFieldChange;
       AWithComment: Boolean): Boolean;
-    /// <summary>Grund, warum am gezeigten Issue niemand kommentieren darf; '' = frei.</summary>
-    function CommentReason: string;
     /// <summary>AChange am gezeigten Issue im Hintergrund schreiben.</summary>
     procedure Send(const AChange: TAtlasIssueFieldChange);
     /// <summary>Ergebnis eines Schreibens, im Hauptthread.</summary>
@@ -448,7 +448,7 @@ begin
       mBar := mOwner.Bar;
       if mBar <> nil then
       begin
-        if mOwner.CommentReason <> '' then
+        if mOwner.FHooks.CommentReason(mOwner.FState.Entry) <> '' then
         begin
           APrompt.CommentCaption := '';
         end;
@@ -833,12 +833,12 @@ begin
   FPrompts.Open(FState.Entry.Target, FState.Sheet, mField);
 end;
 
-function TAtlasIdeIssueFields.CommentReason: string;
+function TAtlasIssueFieldsHooks.CommentReason(const AEntry: TAtlasIssueHistoryEntry): string;
 begin
   Result := '';
-  if Assigned(FHooks.CommentLock) then
+  if Assigned(CommentLock) then
   begin
-    Result := FHooks.CommentLock(FState.Entry.Target, FState.Entry.Key);
+    Result := CommentLock(AEntry.Target, AEntry.Key);
   end;
 end;
 
@@ -854,7 +854,7 @@ begin
     mReason := FState.Blocked(AChange.Field.Id, FHooks.LockReason);
     if (mReason = '') and AWithComment then
     begin
-      mReason := CommentReason;
+      mReason := FHooks.CommentReason(AEntry);
     end;
     if mReason <> '' then
     begin

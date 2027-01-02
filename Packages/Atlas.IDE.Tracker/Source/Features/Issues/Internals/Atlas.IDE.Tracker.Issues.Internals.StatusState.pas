@@ -147,7 +147,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.SyncPlan,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
