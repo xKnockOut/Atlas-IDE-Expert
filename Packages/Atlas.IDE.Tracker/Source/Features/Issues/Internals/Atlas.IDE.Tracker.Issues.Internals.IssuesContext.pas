@@ -283,7 +283,6 @@ implementation
 uses
   Winapi.Windows,
   System.DateUtils,
-  System.IOUtils,
   Atlas.Text.AppData,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Contract.Summary,
@@ -385,7 +384,7 @@ end;
 
 class function TAtlasIdeIssuesTargets.IssuesFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, cAppFolder), cIssuesFolder);
+  Result := IncludeTrailingPathDelimiter(TAppData.Local) + cAppFolder + PathDelim + cIssuesFolder;
 end;
 
 class function TAtlasIdeIssuesTargets.Active: Boolean;

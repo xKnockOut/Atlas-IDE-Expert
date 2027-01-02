@@ -220,21 +220,18 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Bookmarks.Marks.Internals.Paths;
 
-/// <summary>Uhr von Windows in Millisekunden.</summary>
-function SystemTicks: TFunc<UInt64>;
+{ TAtlasIdeNoteActions }
+
+constructor TAtlasIdeNoteActions.Create;
+var
+  mTicks: TFunc<UInt64>;
 begin
-  Result :=
+  mTicks :=
     function: UInt64
     begin
       Result := TThread.GetTickCount64;
     end;
-end;
-
-{ TAtlasIdeNoteActions }
-
-constructor TAtlasIdeNoteActions.Create;
-begin
-  Create(SystemTicks());
+  Create(mTicks);
 end;
 
 constructor TAtlasIdeNoteActions.Create(const ATicks: TFunc<UInt64>);

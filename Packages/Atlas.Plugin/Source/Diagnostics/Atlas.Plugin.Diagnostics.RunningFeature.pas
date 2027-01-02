@@ -36,8 +36,8 @@ type
     class function Push(AEntry: Integer): Integer; static;
     /// <summary>Nimmt den obersten Eintrag AEntry samt allem darüber vom Stapel; ohne ihn geschieht nichts.</summary>
     class procedure Pop(AEntry: Integer); static;
-    /// <summary>Oberster Eintrag, der nicht in ASkip steht; cNone ohne.</summary>
-    class function Top(const ASkip: array of Integer): Integer; static;
+    /// <summary>Oberster Eintrag außer Befehlen, mit ASkipModal auch außer modalen Dialogen; cNone ohne.</summary>
+    class function Top(ASkipModal: Boolean): Integer; static;
     /// <summary>Zahl der lesbaren Einträge; tiefere Aufrufe als cMax stehen nicht im Stapel.</summary>
     class function Count: Integer; static;
     /// <summary>AEntry als Funktion; False für die IDE, den Dialog, den Befehl und cNone.</summary>
@@ -72,18 +72,6 @@ implementation
 uses
   System.Classes,
   System.Math;
-
-/// <summary>Steht AValue in AValues?</summary>
-function MatchInt(AValue: Integer; const AValues: array of Integer): Boolean;
-var
-  mValue: Integer;
-begin
-  Result := False;
-  for mValue in AValues do
-  begin
-    Result := Result or (mValue = AValue);
-  end;
-end;
 
 { TAtlasRunningFeature }
 
@@ -190,14 +178,14 @@ begin
   end;
 end;
 
-class function TAtlasRunningFeature.Top(const ASkip: array of Integer): Integer;
+class function TAtlasRunningFeature.Top(ASkipModal: Boolean): Integer;
 var
   mIndex: Integer;
 begin
   for mIndex := Count - 1 downto 0 do
   begin
     Result := FEntries[mIndex];
-    if not MatchInt(Result, ASkip) then
+    if (Result <> cCommand) and not (ASkipModal and (Result = cModal)) then
     begin
       Exit;
     end;
@@ -207,12 +195,12 @@ end;
 
 class function TAtlasRunningFeature.Current(out AFeature: TAtlasFeature): Boolean;
 begin
-  Result := ToFeature(Top([cCommand]), AFeature);
+  Result := ToFeature(Top(False), AFeature);
 end;
 
 class function TAtlasRunningFeature.Named(out AFeature: TAtlasFeature): Boolean;
 begin
-  Result := ToFeature(Top([cCommand, cModal]), AFeature);
+  Result := ToFeature(Top(True), AFeature);
 end;
 
 end.

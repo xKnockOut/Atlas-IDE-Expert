@@ -32,6 +32,8 @@ type
     FProblemsIdeErrors: TCheckBox;
     /// <summary>problems.ideErrors beim Laden: Wer es wieder einschaltet, will Error Insight neu versuchen.</summary>
     FIdeErrorsWasOn: Boolean;
+    /// <summary>Zeilen für „Nur neuer Code“: Schalter, Basis und Tage.</summary>
+    procedure BuildNewCode;
   public
     /// <summary>Baut den Bereich.</summary>
     procedure Build;
@@ -151,6 +153,20 @@ begin
   FPage.Marks.Bind(FProblemsTypingHoldSeverity, ['ProblemsTypingHoldSeverity']);
 end;
 
+procedure TAtlasSettingsRulesPart.BuildNewCode;
+begin
+  // „Nur neuer Code“ (#2374): derselbe Wert wie der Schalter „Nur neu“ im Fenster.
+  BindCheck('ProblemsNewCode',
+    AddCheck(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SettingsProblemsNewCode)));
+  // Basis für neuen Code (#2405), auch für „Geänderter Code ohne Test“.
+  FProblemsNewCodeBase := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeBase),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseBranch),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseUncommitted),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseDays)]);
+  FProblemsNewCodeDays := BindText('ProblemsNewCodeDays',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeDays)));
+end;
+
 procedure TAtlasSettingsRulesPart.Build;
 begin
   // Prüfregeln (#909): das Fenster „Atlas-Prüfung“ und die laufende Prüfung. Den Weg zu den Regeln (sie stehen in
@@ -169,16 +185,7 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowCompiler)));
   BindCheck('ProblemsWindowFollowCursor',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowFollowCursor)));
-  // „Nur neuer Code“ (#2374): derselbe Wert wie der Schalter „Nur neu“ im Fenster.
-  BindCheck('ProblemsNewCode',
-    AddCheck(TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SettingsProblemsNewCode)));
-  // Basis für neuen Code (#2405), auch für „Geänderter Code ohne Test“.
-  FProblemsNewCodeBase := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeBase),
-    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseBranch),
-    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseUncommitted),
-    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.NewCodeBaseDays)]);
-  FProblemsNewCodeDays := BindText('ProblemsNewCodeDays',
-    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsNewCodeDays)));
+  BuildNewCode;
   // Offene Units zuerst (#1108); der Hauptschalter sperrt die beiden Zeilen darunter (x-parent).
   BindCheck('ProblemsWindowOpenFirst',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProblemsWindowOpenFirst)));
