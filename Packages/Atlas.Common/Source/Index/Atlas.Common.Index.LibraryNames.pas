@@ -267,7 +267,6 @@ begin
     Result := TakeFile(AFile, AIo, ASource, AKnown, AUnit);
   except
     // Eine unlesbare Datei nähme sonst der ganzen Bibliothek die Namen; der Aufrufer versucht sie später noch einmal.
-    // lsp-ignore: catch-all-without-raise -- gezählt in Failed, gemeldet vom Aufrufer
     on E: Exception do
     begin
       if AStats.Failed = 0 then

@@ -41,6 +41,9 @@ type
     /// <summary>Hatte das Projekt (groß) bei seiner letzten Antwort Regeln? Fehlt, solange es nie geantwortet hat.
     /// </summary>
     FRules: TDictionary<string, Boolean>;
+    /// <summary>Läuft ein Gruppenlauf, und wie viele ms gingen darin schon an die Begleitänderungen (#4320)?</summary>
+    FInGroup: Boolean;
+    FSpentMs: Int64;
     /// <summary>Hat AProject in dieser Sitzung geantwortet, zuletzt mit Regeln (ARules True) bzw. ohne?</summary>
     function Answered(const AProject: TAtlasCompileProject; ARules: Boolean): Boolean;
     /// <summary>Was AProject zuletzt offen hatte und nicht mehr unter AKeys steht, ist behoben: Taucht es wieder auf,
@@ -55,6 +58,14 @@ type
     constructor Create(const AQuery: TAtlasGateCoChangeFunc; const AReport: TAtlasGateCoChangeReport);
     /// <summary>Gibt die gemerkten Meldungen frei.</summary>
     destructor Destroy; override;
+    /// <summary>Ein Gruppenlauf beginnt: Seine Projekte teilen sich das eigene Zeitlimit.</summary>
+    procedure GroupStarted;
+    /// <summary>Der Gruppenlauf ist zu Ende.</summary>
+    procedure GroupFinished;
+    /// <summary>Was vom eigenen Zeitlimit (cCoChangeTimeoutMs) für diesen Lauf übrig ist, in ms.</summary>
+    function OwnMs: Integer;
+    /// <summary>AMs Millisekunden gingen an eine Prüfung.</summary>
+    procedure Spend(AMs: Int64);
     /// <summary>Fragt nach den Begleitänderungen zu AProject und meldet die offenen; liefert die Befunde mit
     /// Schweregrad Fehler, in AInfo die Zahl der übrigen und ob die Prüfung ausfiel. Gewartet wird bis zum größeren
     /// Wert aus der Restzeit ATimeoutMs und dem eigenen Zeitlimit AOwnMs, bei einem Projekt ohne Regeln nur die
@@ -70,7 +81,8 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Text.PathKeys,
-  Atlas.Plugin.Lsp.Contract;
+  Atlas.Plugin.Lsp.Contract,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.Gate;
 
 /// <summary>Schlüssel der Befunde aus Datei (voller Pfad) und Meldung.</summary>
 function KeysOf(const AFindings: TAtlasGateFindings): TArray<string>;
@@ -104,6 +116,31 @@ begin
   FOpen.Free;
   FReported.Free;
   inherited;
+end;
+
+procedure TAtlasGateCoChange.GroupStarted;
+begin
+  FInGroup := True;
+  FSpentMs := 0;
+end;
+
+procedure TAtlasGateCoChange.GroupFinished;
+begin
+  FInGroup := False;
+end;
+
+function TAtlasGateCoChange.OwnMs: Integer;
+begin
+  Result := TAtlasBuildGateCheck.cCoChangeTimeoutMs;
+  if FInGroup then
+  begin
+    Result := Integer(Max(0, Result - FSpentMs));
+  end;
+end;
+
+procedure TAtlasGateCoChange.Spend(AMs: Int64);
+begin
+  Inc(FSpentMs, AMs);
 end;
 
 function TAtlasGateCoChange.Answered(const AProject: TAtlasCompileProject; ARules: Boolean): Boolean;

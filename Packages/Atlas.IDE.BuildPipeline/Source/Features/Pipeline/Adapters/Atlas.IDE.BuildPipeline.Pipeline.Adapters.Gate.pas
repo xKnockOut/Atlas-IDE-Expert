@@ -65,9 +65,6 @@ type
     FTicket: TAtlasGateOverrideTicket;
     /// <summary>Prüfung der Begleitänderungen (#3921), im Besitz; nil = keine.</summary>
     FCoChange: TAtlasGateCoChange;
-    /// <summary>Läuft ein Gruppenlauf, und wie viele ms gingen darin schon an die Begleitänderungen (#4320)?</summary>
-    FInGroup: Boolean;
-    FCoChangeSpent: Int64;
     /// <summary>Jetzt in Millisekunden nach der Uhr des Teilnehmers (in Tests ersetzbar).</summary>
     function Now_: Int64;
     /// <summary>Index des vorgemerkten Stands zum Projekt AFileName; -1 ohne.</summary>
@@ -154,13 +151,18 @@ end;
 
 procedure TAtlasBuildGateParticipant.GroupStarted(AKind: TAtlasCompileKind);
 begin
-  FInGroup := True;
-  FCoChangeSpent := 0;
+  if FCoChange <> nil then
+  begin
+    FCoChange.GroupStarted;
+  end;
 end;
 
 procedure TAtlasBuildGateParticipant.GroupFinished(ASucceeded: Boolean; ADurationMs: Int64);
 begin
-  FInGroup := False;
+  if FCoChange <> nil then
+  begin
+    FCoChange.GroupFinished;
+  end;
 end;
 
 procedure TAtlasBuildGateParticipant.UseCoChange(const AQuery: TAtlasGateCoChangeFunc;
@@ -424,16 +426,11 @@ begin
   begin
     Exit;
   end;
-  if not FInGroup then
-  begin
-    FCoChangeSpent := 0;
-  end;
   mStarted := Now_;
-  ARun.CoChangeErrors := FCoChange.Check(AProject,
-    Integer(ASettings.TimeoutMs - (mStarted - ARun.StartedAt)),
-    Integer(TAtlasBuildGateCheck.cCoChangeTimeoutMs - FCoChangeSpent), ARun.CoChange);
+  ARun.CoChangeErrors := FCoChange.Check(AProject, Integer(ASettings.TimeoutMs - (mStarted - ARun.StartedAt)),
+    FCoChange.OwnMs, ARun.CoChange);
   ARun.Findings := ARun.Findings + ARun.CoChangeErrors;
-  Inc(FCoChangeSpent, Now_ - mStarted);
+  FCoChange.Spend(Now_ - mStarted);
 end;
 
 /// <summary>Ausgang bei block: Eine Erlaubnis lässt den Build durch (#2639); sonst bricht er ab. Ohne
