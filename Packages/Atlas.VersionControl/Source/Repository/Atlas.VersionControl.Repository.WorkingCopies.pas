@@ -471,7 +471,8 @@ begin
   Result := TArray<TAtlasVcsWorkingCopyRow>.Create(mRow);
   for mLine in StringReplace(AStatus, #13, '', [rfReplaceAll]).Split([#10]) do
   begin
-    // "<Zustand><Hash> <Pfad>[ (<Beschreibung>)]"; Zustand ' ', '+', '-' oder 'U'.
+    // "<Zustand><Hash> <Pfad>[ (<Beschreibung>)]"; Zustand ' ', '+', '-' oder 'U', bei den letzten
+    // beiden schreibt git keine Beschreibung. Auch der Pfad darf Klammern haben.
     if Length(mLine) < cMinStatusLine then
     begin
       Continue;
@@ -485,9 +486,9 @@ begin
     end;
     mHash := Copy(mText, 1, mSpace - 1);
     mPath := Copy(mText, mSpace + 1, MaxInt);
-    if (Length(mPath) > 1) and (mPath[Length(mPath)] = ')') and (Pos(' (', mPath) > 0) then
+    if CharInSet(mState, [' ', '+']) and mPath.EndsWith(')') and (mPath.LastIndexOf(' (') > 0) then
     begin
-      mPath := Copy(mPath, 1, Pos(' (', mPath) - 1);
+      mPath := Copy(mPath, 1, mPath.LastIndexOf(' ('));
     end;
     mPath := Slashed(mPath);
     if (mPath = '') or (RowOf(Result, mPath) >= 0) then

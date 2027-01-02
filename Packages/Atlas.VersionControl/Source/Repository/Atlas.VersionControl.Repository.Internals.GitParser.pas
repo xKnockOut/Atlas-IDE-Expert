@@ -112,7 +112,8 @@ uses
   Atlas.VersionControl.Repository.Internals.Text;
 
 const
-  cNullCommit = '0000000000000000000000000000000000000000';
+  /// <summary>Länge eines Hashs mit SHA-1, die kürzere der beiden; mit SHA-256 sind es 64 Zeichen.</summary>
+  cMinHashLength = 40;
   /// <summary>Kürzester abgekürzter Hash, den git ausgibt (core.abbrev).</summary>
   cShortHashLength = 7;
   /// <summary>Felder eines Eintrags von git status --porcelain=v2 (durch Leerzeichen getrennt): XY bei allen,
@@ -1051,6 +1052,12 @@ type
     function Next(out AItem: TAtlasVcsBlameLine): Boolean;
   end;
 
+/// <summary>Besteht AHash nur aus Nullen? So nennt git eine Zeile, die noch in keinem Commit ist.</summary>
+function IsNullCommit(const AHash: string): Boolean;
+begin
+  Result := AHash = StringOfChar(Char('0'), Length(AHash));
+end;
+
 { TGitBlameReader }
 
 constructor TGitBlameReader.Create(const AText: string);
@@ -1140,7 +1147,7 @@ begin
   end;
   // Kopfzeile: <hash> <ursprüngliche Zeile> <Zeile> [<Anzahl>]
   mHash := Field(mLine, 0, False);
-  if (Length(mHash) < Length(cNullCommit)) or not TryStrToInt(Field(mLine, 2, False), mFinal) then
+  if (Length(mHash) < cMinHashLength) or not TryStrToInt(Field(mLine, 2, False), mFinal) then
   begin
     raise EAtlasVcsParse.Create(cBlameHeaderMissing);
   end;
@@ -1148,7 +1155,7 @@ begin
   ReadCommitInfo(FCommits[mCommit]);
   AItem.Line := mFinal;
   // Noch nicht übernommen: git nennt "Not Committed Yet" und die Uhrzeit von jetzt.
-  if mHash <> cNullCommit then
+  if not IsNullCommit(mHash) then
   begin
     AItem.Revision := mHash;
     AItem.Author := FCommits[mCommit].Author;

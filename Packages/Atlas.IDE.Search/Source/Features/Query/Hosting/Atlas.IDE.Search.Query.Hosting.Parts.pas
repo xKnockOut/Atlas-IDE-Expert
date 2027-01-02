@@ -776,6 +776,8 @@ begin
   UpdateLines;
   FillColumns;
   FillRows;
+  // Die Spalten sind neu und haben keinen Pfeil; -1 = Reihenfolge des Servers, ohne Pfeil.
+  MarkSorted(FSortColumn, FSortDescending);
 end;
 
 procedure TAtlasQueryResults.ClearAnswer;

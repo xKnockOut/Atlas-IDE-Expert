@@ -43,6 +43,8 @@ type
     /// <summary>Zeilen für das Meldungsfenster, höchstens cMaxEntries.</summary>
     class function Entries(const ALines: TArray<string>; const AHits: TArray<TAtlasSearchHit>;
       ATabWidth: Integer): TArray<TAtlasSearchEntry>; static;
+    /// <summary>Gehört AWord zum Kopf einer Routine? Schlüsselwörter und operator hinter class (APrevious).</summary>
+    class function IsHeaderWord(const AWord, APrevious: string): Boolean; static;
     /// <summary>„TFoo.Bar“ aus „class function TFoo.Bar(const A: Integer): Boolean;“; ohne Namen die Zeile.
     /// </summary>
     class function RoutineName(const ACaption: string): string; static;
@@ -138,13 +140,39 @@ begin
   end;
 end;
 
+/// <summary>Stelle hinter dem Namen ab AFrom: Parameterliste, Ergebnistyp oder Leerzeichen; in Typparametern
+/// (&lt;TKey, TValue&gt;) gehören sie zum Namen.</summary>
+function NameStop(const AText: string; AFrom: Integer): Integer;
+var
+  mDepth: Integer;
+begin
+  Result := AFrom;
+  mDepth := 0;
+  while (Result <= Length(AText)) and ((mDepth > 0) or not CharInSet(AText[Result], ['(', ':', ';', ' '])) do
+  begin
+    case AText[Result] of
+      '<':
+        Inc(mDepth);
+      '>':
+        Dec(mDepth);
+    end;
+    Inc(Result);
+  end;
+end;
+
+class function TAtlasSearchResults.IsHeaderWord(const AWord, APrevious: string): Boolean;
+begin
+  Result := TAtlasTextSearch.IsReserved(AWord) or (SameText(AWord, 'operator') and SameText(APrevious, 'class'));
+end;
+
 class function TAtlasSearchResults.RoutineName(const ACaption: string): string;
 var
-  mText: string;
+  mText, mWord, mPrevious: string;
   mStart, mStop: Integer;
 begin
   mText := Trim(ACaption);
-  // Schlüsselwörter vorn überspringen: class, procedure, function, constructor, destructor, operator.
+  mWord := '';
+  // Schlüsselwörter vorn überspringen: class, procedure, function, constructor, destructor, class operator.
   mStart := 1;
   repeat
     while (mStart <= Length(mText)) and (mText[mStart] = ' ') do
@@ -156,19 +184,16 @@ begin
     begin
       Inc(mStop);
     end;
-    if not TAtlasTextSearch.IsReserved(Copy(mText, mStart, mStop - mStart)) then
+    mPrevious := mWord;
+    mWord := Copy(mText, mStart, mStop - mStart);
+    if not IsHeaderWord(mWord, mPrevious) then
     begin
       Break;
     end;
     mStart := mStop;
   until mStart > Length(mText);
   // Name mit Punkten und Typparametern bis zur Parameterliste bzw. zum Ergebnistyp.
-  mStop := mStart;
-  while (mStop <= Length(mText)) and not CharInSet(mText[mStop], ['(', ':', ';', ' ']) do
-  begin
-    Inc(mStop);
-  end;
-  Result := Copy(mText, mStart, mStop - mStart);
+  Result := Copy(mText, mStart, NameStop(mText, mStart) - mStart);
   if Result = '' then
   begin
     Result := mText;

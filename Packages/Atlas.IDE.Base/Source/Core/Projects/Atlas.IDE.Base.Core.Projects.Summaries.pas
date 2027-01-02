@@ -424,7 +424,7 @@ begin
   FStopped := False;
   if not Assigned(FUnwatch) then
   begin
-    FUnwatch := TAtlasHostIdeAccess.WatchFiles(FileOpened, FileClosing);
+    FUnwatch := TAtlasHostIdeAccess.WatchFiles(TAtlasFeature.WelcomePage, FileOpened, FileClosing);
   end;
 end;
 

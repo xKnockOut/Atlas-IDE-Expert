@@ -93,12 +93,12 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Uses-Graph mit Bibliotheks-Units: Sie sind Start oder Ziel eines Wegs.</summary>
-function GraphOptions(const ANamespaces: TArray<string>): TUsesGraphOptions;
+/// <summary>Uses-Graph mit Bibliotheks-Units: Sie sind Start oder Ziel eines Wegs. Die Namensräume setzt jede Suche
+/// selbst.</summary>
+function GraphOptions: TUsesGraphOptions;
 begin
   Result := TUsesGraphOptions.Default;
   Result.IncludeLibrary := True;
-  Result.Namespaces := ANamespaces;
 end;
 
 { TLspSymbolPath }
@@ -115,7 +115,7 @@ begin
   FSourceOf := ASourceOf;
   FEnsureUnit := AEnsureUnit;
   FSourceFor := ASourceFor;
-  FGraphs := TUsesGraphService.Create(AIndex, GraphOptions(nil));
+  FGraphs := TUsesGraphService.Create(AIndex, GraphOptions());
   mReadText := AReadText;
   FLocator := TUsesLocator.Create(
     function(const AFileName: string; out AText: string): Boolean
@@ -220,11 +220,6 @@ begin
     begin
       mSearch := TSymbolPathRequests.Read(mParams);
       mSearch.TimeoutMs := mSettings.RequestTimeoutMs div 5 * 4;
-      // Namensräume des Projekts: neuer Graph nur, wenn sie sich ändern.
-      if string.Join(',', FGraphs.Options.Namespaces) <> string.Join(',', mNamespaces) then
-      begin
-        FGraphs.SetOptions(GraphOptions(mNamespaces));
-      end;
       mToken := ACancellation;
       mFound := TSymbolPathSearch.Run(SourcesOf(FIndex, FGraphs, FLocator, FReadText, FSourceOf, FEnsureUnit,
         mNamespaces),

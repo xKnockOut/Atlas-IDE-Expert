@@ -4,7 +4,7 @@
 /// die Shell.
 ///
 /// Befehl atlas.server.boundaryCases [uri, zeile, max?]: zeile 0-basiert irgendwo in der Routine (bei
-/// verschachtelten gewinnt die innerste), max 1 bis 200 (Vorgabe 20).
+/// verschachtelten gewinnt die innerste), max 1 bis 200 (ohne Angabe und bei 0: 20).
 /// Antwort: null ohne Routine mit Rumpf an der Zeile, sonst
 ///   { uri, routine, resultType, line, truncated,
 ///     parameters: [{name, type, kind, neutral}],     kind: unknown, text, ordinal, float, logical, enum, reference
@@ -60,8 +60,7 @@ begin
   Result := TBoundaryCaseReports.cDefaultMax;
   if (AArguments.Count > 2) and (AArguments.Items[2] is TJSONNumber) then
   begin
-    Result := EnsureRange(TJSONNumber(AArguments.Items[2]).AsInt, TBoundaryCaseReports.cMinMax,
-      TBoundaryCaseReports.cMaxMax);
+    Result := TBoundaryCaseReports.MaxCases(TJSONNumber(AArguments.Items[2]).AsInt);
   end;
 end;
 

@@ -62,6 +62,10 @@ type
     /// Doppelklick.</summary>
     [Test]
     procedure ClicksOnTheArrowNeverOpen;
+    /// <summary>Eine neue Antwort legt die Spalten neu an: Der Pfeil steht wieder auf der sortierten Spalte; ohne
+    /// Sortierung (Reihenfolge des Servers) steht keiner.</summary>
+    [Test]
+    procedure NewAnswerKeepsTheSortMark;
   end;
 
 implementation
@@ -406,6 +410,20 @@ begin
   mList.DblClick;
   Assert.IsFalse(mList.IsExpanded(0));
   Assert.AreEqual('C:\P\A.pas', FOpened);
+end;
+
+procedure TAtlasCodeQueryFrameTests.NewAnswerKeepsTheSortMark;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  TAtlasQueryAnswer.Parse(QuerySampleAnswer, mAnswer);
+  FFrame.ResultList.SortBy(3);
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual(3, TAtlasListView(FFrame.ResultList).SortColumn, 'sortiert wie vorher');
+  Assert.IsTrue(TAtlasListView(FFrame.ResultList).SortDescending);
+  FFrame.ResultList.SortBy(4);
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual(-1, TAtlasListView(FFrame.ResultList).SortColumn, 'Reihenfolge des Servers');
 end;
 
 initialization

@@ -106,13 +106,15 @@ const
 {$SCOPEDENUMS OFF}
 
 const
-  cIntegerTypes: array[0..15] of string = ('Integer', 'Cardinal', 'Int64', 'UInt64', 'NativeInt', 'NativeUInt',
-    'Byte', 'Word', 'LongInt', 'LongWord', 'ShortInt', 'SmallInt', 'FixedInt', 'FixedUInt', 'Int32', 'UInt32');
-  cFloatTypes: array[0..5] of string = ('Double', 'Single', 'Extended', 'Real', 'Currency', 'TDateTime');
+  cIntegerTypes: array[0..19] of string = ('Integer', 'Cardinal', 'Int64', 'UInt64', 'NativeInt', 'NativeUInt',
+    'Byte', 'Word', 'LongInt', 'LongWord', 'ShortInt', 'SmallInt', 'FixedInt', 'FixedUInt', 'Int32', 'UInt32',
+    'Int8', 'Int16', 'UInt8', 'UInt16');
+  cFloatTypes: array[0..8] of string = ('Double', 'Single', 'Extended', 'Real', 'Currency', 'TDateTime', 'TDate',
+    'TTime', 'Comp');
   cStringTypes: array[0..7] of string = ('string', 'AnsiString', 'UnicodeString', 'WideString', 'RawByteString',
     'UTF8String', 'ShortString', 'TFileName');
   cCharTypes: array[0..2] of string = ('Char', 'WideChar', 'AnsiChar');
-  cBooleanTypes: array[0..1] of string = ('Boolean', 'LongBool');
+  cBooleanTypes: array[0..3] of string = ('Boolean', 'LongBool', 'ByteBool', 'WordBool');
   cReferenceTypes: array[0..4] of string = ('TObject', 'Pointer', 'IInterface', 'IUnknown', 'TComponent');
 
 { TTestCommandTexts }

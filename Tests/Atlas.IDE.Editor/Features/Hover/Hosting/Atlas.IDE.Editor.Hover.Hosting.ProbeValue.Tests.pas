@@ -28,6 +28,9 @@ type
     /// <summary>Show und Hide melden über den gesetzten Weg; danach ohne Weg nichts.</summary>
     [Test]
     procedure ReportsThroughThePublishWay;
+    /// <summary>Der Wert aus dem Debugger steht unter dem Wert der Konstante, beide wie im Tooltip.</summary>
+    [Test]
+    procedure ShowsTheValueOfTheDebugger;
   end;
 
 implementation
@@ -37,6 +40,7 @@ uses
   Atlas.IDE.Editor.Hover.Contract,
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue,
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Problems.Contract;
 
 function Problem(ASeverity: TAtlasProblemSeverity; const ACode, AMessage: string): TAtlasProblem;
@@ -120,6 +124,19 @@ begin
   // Ohne Meldeweg nichts.
   TAtlasHoverProbe.Hide(nil);
   Assert.AreEqual(2, mCalls);
+end;
+
+procedure TAtlasHoverProbeTests.ShowsTheValueOfTheDebugger;
+var
+  mData: TAtlasHoverData;
+  mView: TAtlasHoverView;
+begin
+  mData := Default(TAtlasHoverData);
+  mData.Declaration := 'const cMax = 7';
+  mData.Value := '7';
+  mView := TAtlasHoverView.Create(mData);
+  mView.DebugValue := TAtlasDebugValue.Evaluated('cMax', '7');
+  Assert.AreEqual('const cMax = 7' + #10 + '7' + #10 + 'cMax = 7', TAtlasHoverProbe.Shown(mView).Text);
 end;
 
 end.

@@ -100,18 +100,21 @@ end;
 class function TConflictFiles.Beside(const AUnits: TArray<string>; const AEncodings: IFileEncodings): TArray<string>;
 var
   mUnit, mFolder: string;
-  mForms, mFolders: THashSet<string>;
+  mForms: THashSet<string>;
+  // Schlüssel des Ordners und seine Schreibweise: Derselbe Ordner zählt einmal.
+  mFolders: TDictionary<string, string>;
 begin
   Result := nil;
   mForms := THashSet<string>.Create;
-  mFolders := THashSet<string>.Create;
+  mFolders := TDictionary<string, string>.Create;
   try
     for mUnit in AUnits do
     begin
       mForms.Add(TPathKeys.KeyOf(ChangeFileExt(mUnit, '')));
-      mFolders.Add(ExtractFileDir(mUnit));
+      mFolder := ExtractFileDir(mUnit);
+      mFolders.TryAdd(TPathKeys.KeyOf(mFolder), mFolder);
     end;
-    for mFolder in mFolders do
+    for mFolder in mFolders.Values do
     begin
       if TDirectory.Exists(mFolder) then
       begin

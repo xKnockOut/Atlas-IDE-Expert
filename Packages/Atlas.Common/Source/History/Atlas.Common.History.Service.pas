@@ -525,11 +525,12 @@ begin
     not FollowPredecessor(AVcs, ARequest, mStopped, mSegment, Result);
 end;
 
-/// <summary>Schlüssel von ARequest im Zwischenspeicher, ohne den Stand.</summary>
-function CacheKey(const ARequest: TSymbolHistoryRequest): string;
+/// <summary>Schlüssel von ARequest in der Arbeitskopie ARoot im Zwischenspeicher, ohne den Stand.</summary>
+function CacheKey(const ARoot: string; const ARequest: TSymbolHistoryRequest): string;
 begin
-  Result := LowerCase(ARequest.Symbol) + #1 + TPathKeys.KeyOf(ARequest.Path) + #1 + IntToStr(ARequest.FirstLine) + #1 +
-    IntToStr(ARequest.LastLine) + #1 + IntToStr(ARequest.Limit) + #1 + BoolToStr(ARequest.FollowMoves, True);
+  Result := TPathKeys.KeyOf(ARoot) + #1 + LowerCase(ARequest.Symbol) + #1 + TPathKeys.KeyOf(ARequest.Path) + #1 +
+    IntToStr(ARequest.FirstLine) + #1 + IntToStr(ARequest.LastLine) + #1 + IntToStr(ARequest.Limit) + #1 +
+    BoolToStr(ARequest.FollowMoves, True);
 end;
 
 function TSymbolHistoryService.Run(const AVcs: ISymbolHistoryVcs;
@@ -538,7 +539,7 @@ var
   mHead, mKey: string;
 begin
   mHead := AVcs.Head;
-  mKey := CacheKey(ARequest);
+  mKey := CacheKey(AVcs.Root, ARequest);
   System.TMonitor.Enter(FLock);
   try
     if FHead <> mHead then

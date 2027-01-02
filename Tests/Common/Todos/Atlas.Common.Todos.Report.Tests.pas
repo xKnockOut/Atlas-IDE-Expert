@@ -24,12 +24,16 @@ type
     procedure MarkdownWithoutEntries;
     [Test]
     procedure CaptionShowsDetails;
+    /// <summary>Auf Englisch steht kein deutsches Wort im Bericht.</summary>
+    [Test]
+    procedure MarkdownInEnglish;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Localization.Texts,
   Atlas.Common.Todos.Contract,
   Atlas.Common.Todos.Scanner,
   Atlas.Common.Todos.Report;
@@ -135,6 +139,24 @@ begin
   Assert.AreEqual('TODO 2 [GUI, Marco]: Fokus setzen', TTodoReport.Caption(mEntries[2]));
   Assert.AreEqual('FIXME', TTodoReport.Caption(TTodoScanner.ForText('// FIXME')[0]));
   Assert.AreEqual('TODO [Marco]: x', TTodoReport.Caption(TTodoScanner.ForText('// TODO -oMarco : x')[0]));
+end;
+
+procedure TTodoReportTests.MarkdownInEnglish;
+var
+  mText: string;
+  mLanguage: TTextLanguage;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mText := TTodoReport.Markdown(TTodoScanner.Filter(SampleFiles, TTodoFilter.Default), '');
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.Contains(mText, '4 open entries in 2 files (FIXME 1, TODO 3).');
+  Assert.Contains(mText, '| (none) | 2 |');
+  Assert.DoesNotContain(mText, 'Dateien');
+  Assert.DoesNotContain(mText, '(ohne)');
 end;
 
 initialization

@@ -848,12 +848,14 @@ begin
       if FReadText(mUnit.FileName, mText) then
       begin
         FSources.AddFile(mText, mUnit.FileName, mUnit.Symbols);
+        FStamps.AddOrSetValue(mUnit.FileName, mUnit.Stamp);
       end
       else
       begin
+        // Ohne gemerkten Stand liest der nächste Abgleich die Datei wieder, etwa nach einer kurzen Sperre.
         FSources.RemoveFile(mUnit.FileName);
+        FStamps.Remove(mUnit.FileName);
       end;
-      FStamps.AddOrSetValue(mUnit.FileName, mUnit.Stamp);
     end;
     for mFile in FSources.Files do
     begin

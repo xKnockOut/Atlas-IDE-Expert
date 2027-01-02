@@ -36,6 +36,9 @@ type
     procedure AssertInTestUnitUsesDUnitX;
     [Test]
     procedure AssertWithoutAssignmentFails;
+    /// <summary>/dump und /assert kennen auch die selteneren einfachen Typen.</summary>
+    [Test]
+    procedure KnowsAllSimpleTypes;
   end;
 
 implementation
@@ -306,6 +309,22 @@ begin
   mSource := StringReplace(InRoutine('/assert'), '  Liste := TStringList.Create;', '  Liste.Clear;', []);
   Assert.IsFalse(Run(mSource, 13, mEdits));
   Assert.IsTrue(ContainsStr(Problem(mSource), 'Variable'), Problem(mSource));
+end;
+
+procedure TTestCommandsTests.KnowsAllSimpleTypes;
+var
+  mType, mSource, mText, mLine: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  for mType in TArray<string>.Create('Int8', 'Int16', 'UInt8', 'UInt16', 'TDate', 'TTime', 'Comp', 'ByteBool',
+    'WordBool') do
+  begin
+    mSource := StringReplace(InRoutine('/dump'), 'Summe: Double', 'Summe: ' + mType, []);
+    Assert.IsTrue(Run(mSource, 13, mEdits), Problem(mSource));
+    mText := TTextChanges.Apply(mSource, mEdits);
+    Assert.IsTrue(ContainsStr(mText, 'Summe=%'), mType + ': ' + mText);
+    Assert.IsTrue(TTestCommandTexts.AssertLine('Summe', mType, False, False, mLine), mType);
+  end;
 end;
 
 initialization

@@ -91,7 +91,8 @@ implementation
 
 uses
   System.StrUtils,
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.Encoding;
 
 const
   /// <summary>Beginn der Zeile, mit der git den Unterschied einer Datei einleitet.</summary>
@@ -214,7 +215,15 @@ begin
     end;
     Inc(mIndex);
   end;
-  Result := TEncoding.UTF8.GetString(mBytes);
+  // Ein Name in der Codepage des Systems ist kein UTF-8; Delphi bräche mit EEncodingError ab.
+  if TTextEncodingProbe.IsValidUtf8(mBytes, 0) then
+  begin
+    Result := TEncoding.UTF8.GetString(mBytes);
+  end
+  else
+  begin
+    Result := TEncoding.ANSI.GetString(mBytes);
+  end;
 end;
 
 function TDiffReader.OldPath: string;

@@ -465,10 +465,18 @@ begin
 end;
 
 procedure TAtlasIdeCodeQuery.ApplySettings;
+var
+  mFrame: TAtlasCodeQueryFrame;
 begin
   if not Enabled then
   begin
-    // Laufende Anfrage abbrechen und das Fenster schließen.
+    // Laufende Anfrage abbrechen und das Fenster schließen. Das Fenster muss das Ende erfahren, sonst steht es nach
+    // dem Einschalten weiter auf „läuft“; ein fertiges Ergebnis bleibt ohne Meldung stehen.
+    mFrame := FWindow.QueryFrame;
+    if (mFrame <> nil) and mFrame.Running then
+    begin
+      Cancel;
+    end;
     Stop(FRun);
     FWindow.Hide;
   end;

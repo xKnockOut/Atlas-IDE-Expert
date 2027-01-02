@@ -36,6 +36,8 @@ type
     FRun: TAtlasSelfTestRun;
     FRunning: Boolean;
     FStopped: Boolean;
+    /// <summary>Sätze schon gelesen (Reload).</summary>
+    FLoaded: Boolean;
     FTimes: TTimes;
     FOnFinished: TProc;
     /// <summary>Ein leeres Ergebnis je Szenario des gewählten Satzes; Zeiten und „angehalten“ zurücksetzen.</summary>
@@ -58,7 +60,8 @@ type
     constructor Create(const AService: IAtlasScenarioService; const AHost: IAtlasScenarioHost;
       const AEnv: IAtlasSelfTestEnvironment);
     destructor Destroy; override;
-    /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung.</summary>
+    /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung. Das erste liest die Sätze,
+    /// wenn es noch niemand getan hat (die IDE stellt es mit dem Desktop wieder her).</summary>
     procedure AttachView(const AView: IAtlasSelfTestView);
     /// <summary>Fenster AView lösen (es wird zerstört); der Lauf geht weiter. Ist ein anderes Fenster angeschlossen,
     /// bleibt es.</summary>
@@ -219,7 +222,14 @@ begin
   begin
     FView.SetHandlers(Handlers);
   end;
-  Show;
+  if FLoaded then
+  begin
+    Show;
+  end
+  else
+  begin
+    Reload;
+  end;
 end;
 
 procedure TAtlasSelfTestSession.DetachView(const AView: IAtlasSelfTestView);
@@ -261,6 +271,7 @@ begin
   mResults := FResults;
   mTimes := FTimes;
   mStopped := FStopped;
+  FLoaded := True;
   FSets.Load(FEnv.ScenarioFolder, FHost.Disruption.Modules);
   ResetResults;
   // Anderer Satz (der gewählte ist weg): Gleiche Kennungen gehören dort zu anderen Szenarien.

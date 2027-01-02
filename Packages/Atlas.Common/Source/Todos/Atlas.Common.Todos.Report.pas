@@ -79,7 +79,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TTodosReportText = (Entries, OpenEntriesIn, LineMarkerPriorityCategoryPerson, NoEntries, ByCategory, ByPerson, Done,
-    Done2, Category);
+    Done2, Category, Files, None);
 
 const
   cTexts: array[TTodosReportText] of TAtlasText = (
@@ -92,7 +92,9 @@ const
     (De: 'Nach Person'; En: 'By person'),
     (De: ' erledigt'; En: ' done'),
     (De: ' (erledigt)'; En: ' (done)'),
-    (De: 'Kategorie'; En: 'Category'));
+    (De: 'Kategorie'; En: 'Category'),
+    (De: ' Dateien'; En: ' files'),
+    (De: '(ohne)'; En: '(none)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -307,7 +309,7 @@ begin
       end;
       if mValue = '' then
       begin
-        mValue := '(ohne)';
+        mValue := cTexts[TTodosReportText.None].Text;
       end;
       CountKey(ACounts, mValue);
     end;
@@ -340,7 +342,7 @@ begin
   try
     CountValues(mCounts, AFiles, AOwner);
     // Nur ein Wert „(ohne)“: die Tabelle sagt nichts.
-    if (mCounts.Count = 0) or ((mCounts.Count = 1) and mCounts.ContainsKey('(ohne)')) then
+    if (mCounts.Count = 0) or ((mCounts.Count = 1) and mCounts.ContainsKey(cTexts[TTodosReportText.None].Text)) then
     begin
       Exit;
     end;
@@ -370,7 +372,7 @@ begin
   ABuilder.Append(cLineBreak).Append(cLineBreak);
   ABuilder.Append(IntToStr(ASummary.Open)).Append(cTexts[TTodosReportText.OpenEntriesIn].Text)
     .Append(IntToStr(ASummary.Files))
-    .Append(' Dateien');
+    .Append(cTexts[TTodosReportText.Files].Text);
   if ASummary.Done > 0 then
   begin
     ABuilder.Append(', ').Append(IntToStr(ASummary.Done)).Append(cTexts[TTodosReportText.Done].Text);

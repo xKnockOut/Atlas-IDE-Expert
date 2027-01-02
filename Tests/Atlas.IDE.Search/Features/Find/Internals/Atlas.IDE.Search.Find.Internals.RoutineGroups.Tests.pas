@@ -47,6 +47,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyEntriesStayFast;
+    /// <summary>Eine Routine namens Operator ist benannt; nur hinter class gehört das Wort zum Kopf (#4625).</summary>
+    [Test]
+    procedure RoutineNamedOperator;
   end;
 
 implementation
@@ -356,6 +359,18 @@ begin
   mWatch.Stop;
   Assert.AreEqual(100, TAtlasSearchRoutineGroups.RoutineCount(mGroups));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 2000, 'Gruppieren dauert zu lange');
+end;
+
+procedure TAtlasSearchRoutineGroupsTests.RoutineNamedOperator;
+const
+  cText = 'implementation'#10 + // 1
+    'function Operator: string;'#10 + // 2
+    'begin'#10 + // 3
+    '  Foo;'#10 + // 4
+    'end;'#10 + // 5
+    'end.'#10;
+begin
+  Assert.AreEqual('Operator@2:1[1]', Describe(TAtlasSearchRoutineGroups.Group(cText, [Entry(4, 3)], 4)));
 end;
 
 end.

@@ -145,7 +145,8 @@ type
     destructor Destroy; override;
     /// <summary>Sucht den Weg nach ARequest; ACancelled bricht ab. Legt die Aufrufkanten beim ersten Mal an.</summary>
     function Find(const ARequest: TSymbolPathRequest; const ACancelled: TSymbolPathCancelled): TSymbolPathResult;
-    /// <summary>Find über den Graphen des Dienstes (unter seiner Sperre).</summary>
+    /// <summary>Find über den Graphen des Dienstes mit den Namensräumen aus ASources (unter seiner Sperre); die
+    /// Optionen des Dienstes bleiben.</summary>
     class function Run(const ASources: TSymbolPathSources; const ARequest: TSymbolPathRequest;
       const ACancelled: TSymbolPathCancelled): TSymbolPathResult; static;
     /// <summary>Name der Kantenart in via ("uses", "hasField" …).</summary>
@@ -170,6 +171,7 @@ uses
   System.Math,
   System.Diagnostics,
   System.Generics.Collections,
+  Atlas.Common.Architecture.Contract,
   Atlas.Common.Localization.Texts;
 
 type
@@ -846,10 +848,14 @@ class function TSymbolPathSearch.Run(const ASources: TSymbolPathSources; const A
 var
   mAnswer: TSymbolPathResult;
   mSources: TSymbolPathSources;
+  mOptions: TUsesGraphOptions;
 begin
   mAnswer := Default(TSymbolPathResult);
   mSources := ASources;
-  ASources.Graphs.Read(
+  // Optionen nur für diesen Aufruf: Eine gleichzeitige Anfrage mit anderen Namensräumen behält ihren Graphen.
+  mOptions := ASources.Graphs.Options;
+  mOptions.Namespaces := ASources.Namespaces;
+  ASources.Graphs.ReadWith(mOptions,
     procedure(const AGraph: TUsesGraph)
     var
       mSearch: TSymbolPathSearch;

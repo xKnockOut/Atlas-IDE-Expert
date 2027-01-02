@@ -47,6 +47,9 @@ type
     procedure PageNameFindsItsOptions;
     [Test]
     procedure NoHitForNonsense;
+    /// <summary>„{$WARN SYMBOL_DEPRECATED OFF}“ findet die Warnung; ohne Kennung bleibt es beim Wort WARN.</summary>
+    [Test]
+    procedure SwitchQueryFindsWarning;
   end;
 
 implementation
@@ -254,6 +257,21 @@ end;
 procedure TProjectOptionSearchTests.NoHitForNonsense;
 begin
   Assert.AreEqual(0, Integer(Length(TProjectOptionSearch.Find(SampleTable, 'xyzzyplugh', 23))));
+end;
+
+procedure TProjectOptionSearchTests.SwitchQueryFindsWarning;
+var
+  mSwitch: string;
+  mHits: TProjectOptionHits;
+begin
+  Assert.IsTrue(TProjectOptionSearch.SwitchOf('{$warn  symbol_deprecated off}', mSwitch));
+  Assert.AreEqual('WARN SYMBOL_DEPRECATED', mSwitch);
+  Assert.IsTrue(TProjectOptionSearch.SwitchOf('$WARN', mSwitch));
+  Assert.AreEqual('WARN', mSwitch);
+  mHits := TProjectOptionSearch.Find(SampleTable, '{$WARN SYMBOL_DEPRECATED OFF}', 23);
+  Assert.AreEqual(1, Integer(Length(mHits)));
+  Assert.IsTrue(mHits[0].Match = TProjectOptionMatch.Switch);
+  Assert.Contains(mHits[0].Name, 'SYMBOL_DEPRECATED');
 end;
 
 initialization

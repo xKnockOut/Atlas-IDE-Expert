@@ -61,7 +61,7 @@ type
     procedure Show(AEdit: TEdit);
     /// <summary>Gewählten Vorschlag ins Feld übernehmen.</summary>
     procedure Take;
-    /// <summary>Schließt die Liste der Vorschläge.</summary>
+    /// <summary>Schließt die Liste der Vorschläge; noch ausstehende Vorschläge entfallen.</summary>
     procedure Hide;
     /// <summary>AText in AEdit setzen, ohne dass es als Tippen gilt.</summary>
     procedure Fill(AEdit: TEdit; const AText: string);
@@ -281,6 +281,8 @@ end;
 
 procedure TAtlasSymbolPathSuggestions.Hide;
 begin
+  // Sonst öffnet die Pause nach dem Tippen die Liste gleich wieder.
+  FTimer.Enabled := False;
   FList.Visible := False;
 end;
 

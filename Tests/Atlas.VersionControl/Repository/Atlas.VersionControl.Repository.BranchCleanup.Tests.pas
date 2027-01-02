@@ -90,6 +90,10 @@ type
     /// keinen Befehl.</summary>
     [Test]
     procedure RestoreListQuotesNames;
+    /// <summary>Der leere Baum passt zum Format der Hashes: In einem Repository mit SHA-256 kennt git den mit
+    /// SHA-1 nicht.</summary>
+    [Test]
+    procedure MergeTreeUsesEmptyTreeOfHashFormat;
   end;
 
 implementation
@@ -262,13 +266,13 @@ begin
   Assert.AreEqual('-c core.attributesFile= --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree ' +
     '--write-tree --no-messages main refs/heads/x',
     string.Join(' ', TAtlasVcsBranchCleanup.GitMergeTreeArguments('main', BranchStatus('x',
-    TAtlasVcsBranchMergeState.Unknown))));
+    TAtlasVcsBranchMergeState.Unknown), cTree + #10)));
   Assert.AreEqual('rev-parse --verify --quiet main^{tree}',
     string.Join(' ', TAtlasVcsBranchCleanup.GitBaseTreeArguments('main')));
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.GitDistanceArguments('--all',
     BranchStatus('x', TAtlasVcsBranchMergeState.Unknown)))), 'Basis als Option');
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.GitMergeTreeArguments('main',
-    BranchStatus('-x', TAtlasVcsBranchMergeState.Unknown)))), 'Branch als Option');
+    BranchStatus('-x', TAtlasVcsBranchMergeState.Unknown), cTree))), 'Branch als Option');
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.GitBaseTreeArguments('a b'))));
 end;
 
@@ -596,6 +600,15 @@ begin
   mRequest.SvnFolder := 'Kasse/branches';
   Assert.AreEqual('KASSE-41'#9'57'#9'svn copy "^/Kasse/branches/KASSE-41@57" "^/Kasse/branches/KASSE-41@" ' +
     '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'cmd schluckt ^ ohne Zeichen darum');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.MergeTreeUsesEmptyTreeOfHashFormat;
+var
+  mArguments: TArray<string>;
+begin
+  mArguments := TAtlasVcsBranchCleanup.GitMergeTreeArguments('main', BranchStatus('x',
+    TAtlasVcsBranchMergeState.Unknown), StringOfChar(Char('a'), 64) + #10);
+  Assert.AreEqual('--attr-source=6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321', mArguments[2]);
 end;
 
 initialization

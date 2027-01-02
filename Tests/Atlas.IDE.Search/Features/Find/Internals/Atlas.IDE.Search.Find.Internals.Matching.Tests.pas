@@ -60,6 +60,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure ManyHitsStayFast;
+    /// <summary>operator ist nur hinter class ein Schlüsselwort, als Name findet ihn der Bezeichner-Modus.</summary>
+    [Test]
+    procedure IdentifierModeFindsOperatorAsName;
   end;
 
 implementation
@@ -582,6 +585,11 @@ begin
   // „Ergebnis“ (2), „Wert“, „Eintrag“: vier e je Zeile, Groß-/Kleinschreibung egal.
   Assert.AreEqual(80000, Integer(Length(mHits)));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, 'Dauer ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
+end;
+
+procedure TAtlasSearchTests.IdentifierModeFindsOperatorAsName;
+begin
+  Assert.AreEqual('0:4+8', Find('var Operator: Integer;', 'operator', False, False, True));
 end;
 
 initialization

@@ -26,6 +26,9 @@ type
     procedure ParsesNameStatus;
     [Test]
     procedure ParsesLineLog;
+    /// <summary>git setzt Pfade mit Umlauten in Anführungszeichen und schreibt sie oktal.</summary>
+    [Test]
+    procedure NameStatusReadsQuotedPaths;
   end;
 
 implementation
@@ -113,6 +116,17 @@ begin
   Assert.AreEqual('#4 Erste'#10#10'Rest', mCommits[0].Message);
   Assert.AreEqual(3, Integer(Length(mCommits[0].Patch)));
   Assert.AreEqual('+x', mCommits[0].Patch[2]);
+end;
+
+procedure TSymbolCommitsTests.NameStatusReadsQuotedPaths;
+var
+  mFiles: TArray<THotspotFileChange>;
+begin
+  mFiles := TSymbolCommits.ParseNameStatus('M'#9'"Src/Men\303\274.pas"'#10'R100'#9'"Alt\303\244.pas"'#9'Neu.pas'#10);
+  Assert.AreEqual(2, Integer(Length(mFiles)));
+  Assert.AreEqual('Src/Menü.pas', mFiles[0].Path);
+  Assert.AreEqual('Neu.pas', mFiles[1].Path);
+  Assert.AreEqual('Altä.pas', mFiles[1].OldPath);
 end;
 
 initialization

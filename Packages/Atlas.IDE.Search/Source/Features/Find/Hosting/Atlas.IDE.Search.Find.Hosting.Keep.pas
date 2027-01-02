@@ -364,7 +364,8 @@ begin
   begin
     mName := mLists[mIndex].Name;
     mItem := TMenuItem.Create(mMenu);
-    mItem.Caption := mName;
+    // Der Name enthält den Suchtext: Ein „&“ darin ist keine Zugriffstaste.
+    mItem.Caption := mName.Replace('&', '&&');
     mMenu.Items.Add(mItem);
     AddItem(mItem, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeptRenew), Ord(TKeepAction.Renew), mName,
       ItemClick);
