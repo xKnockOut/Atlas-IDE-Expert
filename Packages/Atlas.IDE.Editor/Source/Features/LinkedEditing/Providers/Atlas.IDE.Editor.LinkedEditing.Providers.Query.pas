@@ -87,12 +87,18 @@ end;
 
 /// <summary>Fragt ASession nach den Vorkommen an der Stelle und trägt sie in ACandidate ein; ohne Antwort bleibt es
 /// ungültig.</summary>
-procedure Fetch(ASession: TLspSession; ALine, ACharacter: Integer; var ACandidate: TAtlasLinkedCandidate);
+procedure Fetch(ASession: TLspSession; const AUse: ILspSessionUse; ALine, ACharacter: Integer;
+  var ACandidate: TAtlasLinkedCandidate);
 var
   mAnswer: TJSONValue;
 begin
   try
-    mAnswer := ASession.LinkedLocals(ACandidate.FileName, ALine, ACharacter);
+    AUse.Enter;
+    try
+      mAnswer := ASession.LinkedLocals(ACandidate.FileName, ALine, ACharacter);
+    finally
+      AUse.Leave;
+    end;
     try
       TAtlasLinkedEditing.FromJson(mAnswer, ACandidate.Ranges, ACandidate.Conflicts);
     finally
@@ -188,19 +194,21 @@ var
   mFlagRef: IInterface;
   mRequest: Integer;
   mAsked: TAtlasLinkedCandidate;
+  mUse: ILspSessionUse;
 begin
   mOwner := Self;
   mFlag := FFlag;
   mFlagRef := FFlagRef;
   mRequest := FRequest;
   mAsked := ACandidate;
+  mUse := ASession.Use;
   FWorkers.Start(TThread.CreateAnonymousThread(
     procedure
     var
       mAnswer: TAtlasLinkedCandidate;
     begin
       mAnswer := mAsked;
-      Fetch(ASession, ALine, ACharacter, mAnswer);
+      Fetch(ASession, mUse, ALine, ACharacter, mAnswer);
       // Atlas gehört der Eintrag: beim Entladen verworfen.
       TAtlasMainThread.Queue(TAtlasFeature.LinkedEditing,
         procedure

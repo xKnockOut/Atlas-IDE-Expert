@@ -261,10 +261,11 @@ begin
   mRequest := FFlowRequest;
   mFound := Default(TAtlasDataFlowResult);
   RunCommand(
-    procedure
-    begin
-      mFound := mCurrent.DataFlow(mRequest);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mFound := mCurrent.DataFlow(mRequest);
+      end),
     procedure
     begin
       ShowFlow(mFound, AFromFilter);
@@ -339,10 +340,11 @@ begin
   mRequest.ExcludeTests := FFlowRequest.ExcludeTests;
   mFound := Default(TAtlasDataFlowResult);
   Queue.Add(
-    procedure
-    begin
-      mFound := mCurrent.DataFlow(mRequest);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mFound := mCurrent.DataFlow(mRequest);
+      end),
     FlowLevelDone(
       function: TAtlasDataFlowResult
       begin
@@ -391,10 +393,11 @@ begin
   mItem := AItem;
   mChildren := nil;
   Queue.Add(
-    procedure
-    begin
-      mChildren := mCurrent.HierarchyChildren(ADirection, mItem);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mChildren := mCurrent.HierarchyChildren(ADirection, mItem);
+      end),
     HierarchyLevelDone(
       function: TArray<TAtlasHierarchyItem>
       begin
@@ -571,10 +574,11 @@ begin
   mCurrent := Session;
   mFound := nil;
   RunCommand(
-    procedure
-    begin
-      mFound := mCurrent.Implementations(mFileName, mLine, mCharacter);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mFound := mCurrent.Implementations(mFileName, mLine, mCharacter);
+      end),
     procedure
     begin
       ShowImplementationList(mName, mFound);
@@ -619,10 +623,11 @@ begin
   mCurrent := Session;
   mRoots := nil;
   RunCommand(
-    procedure
-    begin
-      mRoots := mCurrent.PrepareHierarchy(ADirection, mFileName, mLine, mCharacter);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mRoots := mCurrent.PrepareHierarchy(ADirection, mFileName, mLine, mCharacter);
+      end),
     procedure
     begin
       ShowHierarchyRoots(ADirection, mRoots, AAsDiagram);
@@ -750,10 +755,11 @@ begin
   end;
   mLocations := nil;
   RunCommand(
-    procedure
-    begin
-      mLocations := mCurrent.References(AFileName, ALine, ACharacter);
-    end,
+    mCurrent.Use.Guarded(
+      procedure
+      begin
+        mLocations := mCurrent.References(AFileName, ALine, ACharacter);
+      end),
     procedure
     begin
       ShowReferenceList(AName, mLocations, ADone);

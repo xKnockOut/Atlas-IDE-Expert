@@ -63,6 +63,7 @@ end;
 function TAtlasGuardGhostProvider.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
 var
   mSession: TLspSession;
+  mUse: ILspSessionUse;
   mFileName: string;
   mLine: Integer;
 begin
@@ -78,6 +79,7 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(AContext.FileName, AContext.Text);
+  mUse := mSession.Use;
   mFileName := AContext.FileName;
   mLine := AContext.Line;
   Result :=
@@ -87,7 +89,12 @@ begin
     begin
       AProposal := Default(TAtlasGhostProposal);
       try
-        mValue := mSession.Completion(mFileName, mLine, 0, cTimeoutMs, #10, nil);
+        mUse.Enter;
+        try
+          mValue := mSession.Completion(mFileName, mLine, 0, cTimeoutMs, #10, nil);
+        finally
+          mUse.Leave;
+        end;
       except
         // Zeitlimit oder Fehler beim Tippen: kein Vorschlag, keine Meldung.
         on ELspClientError do

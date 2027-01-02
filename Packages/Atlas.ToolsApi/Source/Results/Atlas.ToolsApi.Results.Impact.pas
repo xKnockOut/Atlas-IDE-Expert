@@ -89,6 +89,7 @@ end;
 class procedure TAtlasIdeImpact.Start(ADepth: Integer);
 var
   mSession: TLspSession;
+  mUse: ILspSessionUse;
   mRequest, mLine, mCharacter: Integer;
   mFileName: string;
   mWorker: TThread;
@@ -104,6 +105,7 @@ begin
   mFileName := FFileName;
   mLine := FLine;
   mCharacter := FCharacter;
+  mUse := mSession.Use;
   TAtlasIdeResultsWindow.ShowEntries(TAtlasResultsStrings.Fmt(TAtlasResultsTextId.ImpactRunning, [FName, ADepth]), nil);
   mWorker := TThread.CreateAnonymousThread(
     procedure
@@ -114,7 +116,12 @@ begin
       Impact := Default(TAtlasImpact);
       Error := '';
       try
-        Impact := mSession.Impact(mFileName, mLine, mCharacter, ADepth);
+        mUse.Enter;
+        try
+          Impact := mSession.Impact(mFileName, mLine, mCharacter, ADepth);
+        finally
+          mUse.Leave;
+        end;
       except
         on E: Exception do
           Error := E.Message;

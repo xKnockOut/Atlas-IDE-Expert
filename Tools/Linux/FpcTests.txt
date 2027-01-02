@@ -574,6 +574,7 @@ Atlas.Plugin.Lsp.WorkspaceEdits.Tests
 Atlas.IDE.Base.Core.Session.CrashCases.Tests
 Atlas.IDE.Base.Core.Session.CrashSkips.Tests
 Atlas.Plugin.Lsp.Session.Tests
+Atlas.Plugin.Lsp.SessionUse.Tests
 # Atlas.Plugin.Metrics
 Atlas.Plugin.Metrics.Values.Tests
 # Atlas.Plugin.Outline

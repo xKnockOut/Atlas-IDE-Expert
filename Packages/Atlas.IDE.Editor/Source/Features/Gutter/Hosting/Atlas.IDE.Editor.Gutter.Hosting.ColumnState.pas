@@ -241,21 +241,22 @@ begin
   mOverrides := Default(TAtlasFileOverrides);
   // Server beschäftigt, weg oder zu alt (Befehl unbekannt, AOk = False): später noch einmal.
   FRequest.Start(
-    procedure
-    var
-      mAnswer: TJSONValue;
-    begin
-      mAnswer := ASession.RunCommand(cOverridesCommand, mArguments, cOverridesTimeoutMs);
-      try
-        mOverrides := TAtlasFileOverrides.FromJson(mAnswer,
-          function(AUri: string): string
-          begin
-            Result := TLspSession.UriToPath(AUri);
-          end);
-      finally
-        mAnswer.Free;
-      end;
-    end,
+    ASession.Use.Guarded(
+      procedure
+      var
+        mAnswer: TJSONValue;
+      begin
+        mAnswer := ASession.RunCommand(cOverridesCommand, mArguments, cOverridesTimeoutMs);
+        try
+          mOverrides := TAtlasFileOverrides.FromJson(mAnswer,
+            function(AUri: string): string
+            begin
+              Result := TLspSession.UriToPath(AUri);
+            end);
+        finally
+          mAnswer.Free;
+        end;
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       OverridesFetched(AOk, mFileName, mText, mOverrides);
@@ -300,11 +301,12 @@ begin
   mLine := FCaretLine;
   mFound := nil;
   FRequest.Start(
-    procedure
-    begin
-      mFound := ASession.CodeActions(mFileName, TLspRange.Create(mLine, 0, mLine, Length(mLineText)),
-        cActionsTimeoutMs);
-    end,
+    ASession.Use.Guarded(
+      procedure
+      begin
+        mFound := ASession.CodeActions(mFileName, TLspRange.Create(mLine, 0, mLine, Length(mLineText)),
+          cActionsTimeoutMs);
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       ActionFetched(AOk, mFileName, mLineText, mLine, mFound);

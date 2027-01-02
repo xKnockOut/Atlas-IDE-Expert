@@ -271,25 +271,26 @@ begin
   mAnswer.Version := ASnapshot.Version;
   mAnswer.WithInterfaces := WantsInterfaces();
   Request.Start(
-    procedure
-    var
-      mResponse: TJSONValue;
-    begin
-      mResponse := mSession.DocumentSymbolTree(mFileName, cRequestTimeoutMs);
-      try
-        mAnswer.Ok := mResponse <> nil;
-        if mAnswer.Ok then
-        begin
-          mAnswer.Nodes := TAtlasOutline.FromJson(mResponse);
-        end;
-      finally
-        mResponse.Free;
-      end;
-      if mAnswer.Ok and mAnswer.WithInterfaces then
+    mSession.Use.Guarded(
+      procedure
+      var
+        mResponse: TJSONValue;
       begin
-        mAnswer.Interfaces := FetchInterfaces(mSession, mFileName);
-      end;
-    end,
+        mResponse := mSession.DocumentSymbolTree(mFileName, cRequestTimeoutMs);
+        try
+          mAnswer.Ok := mResponse <> nil;
+          if mAnswer.Ok then
+          begin
+            mAnswer.Nodes := TAtlasOutline.FromJson(mResponse);
+          end;
+        finally
+          mResponse.Free;
+        end;
+        if mAnswer.Ok and mAnswer.WithInterfaces then
+        begin
+          mAnswer.Interfaces := FetchInterfaces(mSession, mFileName);
+        end;
+      end),
     procedure(AOk: Boolean; const AError: string)
     begin
       // Zeitgrenze, Fehlerantwort oder beendete Verbindung: wie keine Antwort.
