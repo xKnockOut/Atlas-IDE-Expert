@@ -576,9 +576,11 @@
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.VulnerabilityCache.Tests.pas"/>
         <DCCReference Include="Common\Scip\Atlas.Common.Scip.Encoder.Tests.pas"/>
         <DCCReference Include="Common\Scip\Atlas.Common.Scip.Export.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Declarations.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Document.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Includes.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Information.Tests.pas"/>
+        <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Names.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Symbols.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.Targets.Tests.pas"/>
         <DCCReference Include="Common\Scip\Internals\Atlas.Common.Scip.Internals.TypeParameters.Tests.pas"/>
@@ -623,6 +625,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.Parts.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.RecordConstants.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.SignatureKeys.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.SymbolLines.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.NameResolver.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Namespaces.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Navigation.Settings.Tests.pas"/>
@@ -6822,6 +6825,8 @@
         <DCCReference Include="Application\Core\Core.CrashCases.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DcuFiles.pas"/>
         <DCCReference Include="Application\Core\Core.DcuFiles.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.DiskSpelling.pas"/>
+        <DCCReference Include="Application\Core\Core.DiskSpelling.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocBrowser.Projects.pas"/>
         <DCCReference Include="Application\Core\Core.DocBrowser.Projects.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocBrowser.Server.pas"/>
@@ -6852,6 +6857,8 @@
         <DCCReference Include="Application\Core\Core.GitCall.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.IndexResolutionDefines.pas"/>
+        <DCCReference Include="Application\Core\Core.IndexResolutionDefines.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexResolutionStatus.pas"/>
         <DCCReference Include="Application\Core\Core.IndexResolutionStatus.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.LibraryNames.pas"/>
