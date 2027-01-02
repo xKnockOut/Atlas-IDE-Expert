@@ -86,7 +86,8 @@ OUTDIR="$(cd "$mOutDir" && pwd)"
 
 # Sperre: Der Deskriptor bleibt bis zum Ende offen, auch in Kindprozessen; so gilt sie für den ganzen Lauf.
 exec 9>"$LOCK"
-if ! flock -n 9; then
+# Kurz warten: Die Frage nach der Sperre (Core.CoverageMeasure) hält sie selbst für einen Augenblick.
+if ! flock -w 1 9; then
   log "Eine Messung läuft bereits (Sperre $LOCK)"
   exit 5
 fi

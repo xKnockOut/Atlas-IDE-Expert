@@ -57,6 +57,14 @@ type
     UsesChanged: Boolean;
   end;
 
+  /// <summary>Alte Fassung einer geänderten Datei.</summary>
+  TCheckCiOldText = record
+    /// <summary>Pfad ab der Wurzel, mit "/".</summary>
+    Path: string;
+    /// <summary>Text mit Zeilenende LF, ohne BOM.</summary>
+    Text: string;
+  end;
+
   /// <summary>Welche Packages geprüft werden und welche Treffer zählen.</summary>
   TCheckCiScope = record
     /// <summary>Eine Änderung betrifft alle Packages: alle prüfen, alle Treffer zählen.</summary>
@@ -133,6 +141,9 @@ type
     /// <summary>Änderungen aus "git diff --name-status" (ANameStatus) und den nicht versionierten Dateien aus
     /// "git ls-files --others --exclude-standard" (AUntracked); UsesChanged setzt der Aufrufer (SameUses).</summary>
     class function ParseGit(const ANameStatus, AUntracked: string): TArray<TCheckCiChange>; static;
+    /// <summary>Alte Fassungen der Dateien aus "git diff" mit vollem Kontext (--unified über die Länge jeder Datei,
+    /// alter Pfad mit "a/"). Dateien ohne lesbaren Abschnitt (binär, Pfad in Anführungszeichen) fehlen.</summary>
+    class function OldTexts(const ADiff: string): TArray<TCheckCiOldText>; static;
     /// <summary>Einträge aller uses-Klauseln von AText in Kleinschreibung, ohne Kommentare und ohne
     /// "in 'Pfad'".</summary>
     class function UsesOf(const AText: string): TArray<string>; static;
@@ -527,6 +538,88 @@ begin
   if HasExtension(APath, ['.dfm', '.fmx']) then
   begin
     Include(Result, TCheckCiKind.Form);
+  end;
+end;
+
+/// <summary>Zeilenzahl aus einem Teil des Abschnittskopfs von "git diff" ("-1,20", "+1"): ohne Komma eine.</summary>
+function HunkLines(const APart: string): Integer;
+var
+  mComma: Integer;
+begin
+  Result := 1;
+  mComma := Pos(',', APart);
+  if mComma > 0 then
+  begin
+    Result := StrToIntDef(Copy(APart, mComma + 1, MaxInt), 0);
+  end;
+end;
+
+/// <summary>Liest ab ALines[AIndex] (Kopf "@@ -1,n +1,m @@") die alten Zeilen; AIndex steht danach auf der letzten
+/// Zeile des Abschnitts.</summary>
+function OldTextOf(const ALines: TArray<string>; var AIndex: Integer): string;
+var
+  mParts: TArray<string>;
+  mText: TStringBuilder;
+  mOld, mNew: Integer;
+  mKind: Char;
+begin
+  mParts := ALines[AIndex].Split([' ']);
+  mOld := 0;
+  mNew := 0;
+  if Length(mParts) > 2 then
+  begin
+    mOld := HunkLines(mParts[1]);
+    mNew := HunkLines(mParts[2]);
+  end;
+  mText := TStringBuilder.Create;
+  try
+    while ((mOld > 0) or (mNew > 0)) and (AIndex < High(ALines)) do
+    begin
+      Inc(AIndex);
+      // Mit diff.suppressBlankEmpty steht für eine leere gemeinsame Zeile gar kein Zeichen.
+      mKind := (ALines[AIndex] + ' ')[1];
+      if CharInSet(mKind, ['-', ' ']) then
+      begin
+        mText.Append(Copy(ALines[AIndex], 2, MaxInt)).Append(#10);
+        Dec(mOld);
+      end;
+      if CharInSet(mKind, ['+', ' ']) then
+      begin
+        Dec(mNew);
+      end;
+    end;
+    Result := mText.ToString.TrimLeft([#$FEFF]);
+  finally
+    mText.Free;
+  end;
+end;
+
+class function TCheckCiPlan.OldTexts(const ADiff: string): TArray<TCheckCiOldText>;
+const
+  cOldFile = '--- a/';
+var
+  mLines: TArray<string>;
+  mText: TCheckCiOldText;
+  mIndex: Integer;
+begin
+  Result := nil;
+  mLines := ADiff.Split([#10]);
+  mText := Default(TCheckCiOldText);
+  mIndex := 0;
+  while mIndex <= High(mLines) do
+  begin
+    if mLines[mIndex].StartsWith(cOldFile) then
+    begin
+      // Hinter einen Pfad mit Leerzeichen setzt git einen Tabulator.
+      mText.Path := Copy(mLines[mIndex], Length(cOldFile) + 1, MaxInt).TrimRight([#9, #13]);
+    end
+    else if mLines[mIndex].StartsWith('@@ ') and (mText.Path <> '') then
+    begin
+      mText.Text := OldTextOf(mLines, mIndex);
+      Result := Result + [mText];
+      mText := Default(TCheckCiOldText);
+    end;
+    Inc(mIndex);
   end;
 end;
 

@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+# Packages, in denen nur unit-without-test läuft (#4322).
+ONLY_TESTS = ('Packages/Atlas.Plugin', 'Packages/Atlas.Text', 'Packages/Atlas.Windows', 'Packages/Atlas.WinBase')
 SCRIPTS = ('Check-IndexRules.sh', 'Units-WithChangedTests.py', 'Convert-ForFpc.py')
 
 # Falscher Server: legt den Aufruf ab und meldet die vorbereiteten Treffer des Ziels; --units wählt wie beim echten
@@ -50,6 +52,8 @@ class CheckIndexRulesTests(unittest.TestCase):
         self.commit()
         self.findings('Application', {'Source/A.pas': [], 'Source/B.pas': []})
         self.findings('Packages/Atlas.Common', {'Source/C.pas': []})
+        for target in ONLY_TESTS:
+            self.findings(target, {})
 
     def git(self, *args):
         subprocess.run(['git', '-C', self.root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
@@ -91,16 +95,31 @@ class CheckIndexRulesTests(unittest.TestCase):
         call = self.calls()[target]
         return call[call.index('--units') + 1].split(',') if '--units' in call else None
 
-    def test_full_run_checks_every_file_of_both_targets(self):
+    def test_full_run_checks_every_file_of_all_targets(self):
         self.findings('Packages/Atlas.Common', {'Source/C.pas': ['unused-local']})
         result = self.run_script('--index-cache', '/tmp/cache')
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn('::error file=Packages/Atlas.Common/Source/C.pas,line=5::unused-local: Text', result.stdout)
-        self.assertEqual({'Application', 'Packages/Atlas.Common'}, set(self.calls()))
+        self.assertEqual({'Application', 'Packages/Atlas.Common', *ONLY_TESTS}, set(self.calls()))
         for target, call in self.calls().items():
             self.assertIsNone(self.units(target))
-            self.assertEqual(target + '/atlas-baseline-ci.json', call[call.index('--baseline') + 1])
             self.assertEqual('/tmp/cache', call[call.index('--index-cache') + 1])
+            if target in ONLY_TESTS:
+                self.assertNotIn('--baseline', call)
+                self.assertEqual('unit-without-test', call[call.index('--rules') + 1])
+            else:
+                self.assertEqual(target + '/atlas-baseline-ci.json', call[call.index('--baseline') + 1])
+                self.assertNotIn('--rules', call)
+
+    def test_new_plugin_unit_without_test_fails_the_pull_request(self):
+        # #4322: Diese Packages nennt atlas.json als Quellen der Regel, kein Pull Request prüfte sie.
+        self.change('Packages/Atlas.Plugin/Source/D.pas')
+        self.findings('Packages/Atlas.Plugin', {'Source/D.pas': ['unit-without-test'], 'Source/E.pas': []})
+        result = self.run_script('--seit', 'HEAD^1')
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual({'Packages/Atlas.Plugin'}, set(self.calls()))
+        self.assertEqual(['Source/D.pas'], self.units('Packages/Atlas.Plugin'))
+        self.assertIn('::error file=Packages/Atlas.Plugin/Source/D.pas,line=5::unit-without-test: Text', result.stdout)
 
     def test_pull_request_checks_only_changed_files(self):
         self.change('Application/Source/A.pas', 'README.md')

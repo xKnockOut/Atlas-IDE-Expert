@@ -15,7 +15,9 @@
 ///   git diff --name-status --no-renames &lt;Stand&gt;    geänderte Dateien samt Arbeitsverzeichnis; umbenannte als
 ///                                                  gelöscht und neu, sonst fehlte das Package des alten Orts
 ///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
-///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
+///   git diff --unified=… &lt;Stand&gt;                   alte Fassung aller geänderten Quelldateien (uses-Klausel); ein
+///                                                  Aufruf statt einem je Datei (200 Dateien: 0,1 s statt 13 s)
+///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung, wenn sie dort fehlt (UTF-16 gilt als binär)
 /// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
 /// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt; gemischte
 /// Dateien (README.md, von Hand gepflegt mit erzeugten Regelzahlen) nur, wenn sich allein diese Zahlen unterscheiden.
@@ -400,10 +402,43 @@ begin
   end;
 end;
 
+/// <summary>Alte Fassungen aller seit ABase geänderten Quelldateien in einem Aufruf; leer, wenn git scheitert.
+/// </summary>
+function OldSources(const AHost: TCheckCiHost; const ARoot, ABase: string): TArray<TCheckCiOldText>;
+var
+  mDiff: string;
+begin
+  Result := nil;
+  if AHost.Git(ARoot, ['diff', '--unified=1000000', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv',
+    '--diff-filter=M', '--src-prefix=a/', '--dst-prefix=b/', ABase, '--', '*.pas', '*.dpr', '*.dpk']).Ok(mDiff) then
+  begin
+    Result := TCheckCiPlan.OldTexts(mDiff);
+  end;
+end;
+
+/// <summary>Fassung von APath im Stand ABase: aus AOld, sonst einzeln von git; '' ohne.</summary>
+function OldSource(const AHost: TCheckCiHost; const ARoot, ABase, APath: string;
+  const AOld: TArray<TCheckCiOldText>): string;
+var
+  mText: TCheckCiOldText;
+begin
+  for mText in AOld do
+  begin
+    if mText.Path = APath then
+    begin
+      Exit(mText.Text);
+    end;
+  end;
+  if not AHost.Git(ARoot, ['show', ABase + ':' + APath]).Ok(Result) then
+  begin
+    Result := '';
+  end;
+end;
+
 /// <summary>Trägt in AChange ein, ob sich die uses-Klausel seit ABase geändert hat; neue Quelldateien mit uses: ja.
-/// False mit Grund in AError, wenn die Datei nicht lesbar ist.</summary>
-function FillUses(const AHost: TCheckCiHost; const ARoot, ABase: string; var AChange: TCheckCiChange;
-  out AError: string): Boolean;
+/// AOld: alte Fassungen aus OldSources. False mit Grund in AError, wenn die Datei nicht lesbar ist.</summary>
+function FillUses(const AHost: TCheckCiHost; const ARoot, ABase: string; const AOld: TArray<TCheckCiOldText>;
+  var AChange: TCheckCiChange; out AError: string): Boolean;
 var
   mOld, mNew: string;
 begin
@@ -414,9 +449,10 @@ begin
     Exit(True);
   end;
   Result := ReadWorkingFile(ARoot, AChange.Path, mNew, AError);
-  if AChange.Added or not Result or not AHost.Git(ARoot, ['show', ABase + ':' + AChange.Path]).Ok(mOld) then
+  mOld := '';
+  if Result and not AChange.Added then
   begin
-    mOld := '';
+    mOld := OldSource(AHost, ARoot, ABase, AChange.Path, AOld);
   end;
   AChange.UsesChanged := not TCheckCiPlan.SameUses(mOld, mNew);
 end;
@@ -426,6 +462,7 @@ function ChangesOf(const AHost: TCheckCiHost; const ARoot, ABase: string; out AC
   out AError: string): Boolean;
 var
   mStatus, mUntracked: string;
+  mOld: TArray<TCheckCiOldText>;
   mIndex: Integer;
 begin
   AChanges := nil;
@@ -437,9 +474,10 @@ begin
     Exit;
   end;
   AChanges := TCheckCiPlan.ParseGit(mStatus, mUntracked);
+  mOld := OldSources(AHost, ARoot, ABase);
   for mIndex := 0 to High(AChanges) do
   begin
-    Result := Result and FillUses(AHost, ARoot, ABase, AChanges[mIndex], AError);
+    Result := Result and FillUses(AHost, ARoot, ABase, mOld, AChanges[mIndex], AError);
   end;
 end;
 

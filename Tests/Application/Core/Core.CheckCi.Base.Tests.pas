@@ -27,6 +27,10 @@ type
     /// <summary>Repository löschen.</summary>
     [TearDown]
     procedure TearDown;
+    /// <summary>Die alten Fassungen aller geänderten Quelldateien kommen aus einem Aufruf statt aus einem „git show“
+    /// je Datei (#4322); geänderte uses-Klauseln werden weiter erkannt.</summary>
+    [Test]
+    procedure OldSourcesComeFromOneCall;
     /// <summary>Ein Wert mit Bindestrich am Anfang ist kein Stand: git läse ihn als Option und überschriebe mit
     /// --output die genannte Datei.</summary>
     [Test]
@@ -69,11 +73,61 @@ type
 implementation
 
 uses
+  System.Classes,
+  Core.GitCall,
+  Core.CheckCi.Plan,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Findings.Output;
 
+/// <summary>AGit, das jeden Aufruf nach ACalls schreibt; eigene Routine, damit sich die Methodenreferenz nicht selbst
+/// festhält.</summary>
+function Recording(const AGit: TGitCall; const ACalls: TStrings): TGitCall;
+begin
+  Result :=
+    function(const AFolder: string; const AArgs: TArray<string>): TToolResult
+    begin
+      ACalls.Add(AArgs[0]);
+      Result := AGit(AFolder, AArgs);
+    end;
+end;
+
 { TCheckCiBaseTests }
+
+procedure TCheckCiBaseTests.OldSourcesComeFromOneCall;
+var
+  mCalls: TStringList;
+  mHost: TCheckCiHost;
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Put('Application/A.pas', 'unit A; interface uses B; implementation end.');
+  FRepo.Put('Application/B.pas', 'unit B; interface implementation end.');
+  FRepo.Put(TCheckCiPlan.cTableFile, '{"scripts":[{"script":"Tools/Nur-Uses.ps1","when":["uses"]}]}');
+  mRequest := Default(TCheckCiRequest);
+  mRequest.Folder := FRepo.Folder;
+  mRequest.Since := FRepo.Commit('Units');
+  FRepo.Put('Application/B.pas', 'unit B; interface implementation begin end.');
+  FRepo.Put('Application/A.pas', 'unit A; interface uses B ; implementation end.');
+  mCalls := TStringList.Create;
+  try
+    mHost := FRepo.Host;
+    mHost.Git := Recording(mHost.Git, mCalls);
+    mResult := TCheckCi.Run(mRequest, mHost);
+    Assert.AreEqual('', mResult.Error);
+    Assert.AreEqual(0, Integer(Length(mResult.Scripts)), 'gleiche uses-Klauseln');
+    FRepo.Put('Application/A.pas', 'unit A; interface uses B, C; implementation end.');
+    mResult := TCheckCi.Run(mRequest, mHost);
+    Assert.AreEqual(1, Integer(Length(mResult.Scripts)), 'uses geändert');
+    Assert.AreEqual(-1, mCalls.IndexOf('show'), mCalls.CommaText);
+  finally
+    mCalls.Free;
+  end;
+end;
 
 procedure TCheckCiBaseTests.Setup;
 begin

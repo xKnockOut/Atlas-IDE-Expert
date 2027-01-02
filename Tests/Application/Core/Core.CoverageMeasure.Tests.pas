@@ -24,6 +24,8 @@ type
     FExitCode: Integer;
     FOutput: TArray<string>;
     FRunning: Boolean;
+    /// <summary>Hält eine Messung die Sperrdatei?</summary>
+    FLocked: Boolean;
     /// <summary>Wie Measure-Coverage.sh --background: Prozess 4711, Anfrage in measure.info.</summary>
     FWriteState: Boolean;
     function Folder: string;
@@ -75,6 +77,13 @@ type
     /// <summary>status ohne Lauf: none; der Prozess ist weg, ohne measure.exit: aborted.</summary>
     [Test]
     procedure ReportsNoneAndAborted;
+    /// <summary>Nach einem harten Abbruch trägt ein fremder Prozess die Nummer aus measure.pid (#4322): Ohne gehaltene
+    /// Sperrdatei gilt die Messung als abgebrochen, und die nächste startet.</summary>
+    [Test]
+    procedure ReusedProcessIdDoesNotBlock;
+    /// <summary>Der Host der Plattform fragt die Sperrdatei mit flock und legt sie dabei nicht an.</summary>
+    [Test]
+    procedure ProcessHostAsksTheLockFile;
     /// <summary>Exit-Code 5 des Skripts (Sperre einer anderen Messung): busy, kein Fehler.</summary>
     [Test]
     procedure ReportsBusyLock;
@@ -106,16 +115,32 @@ type
   TRecordingProcess = class(TInterfacedObject, IProcessRunner)
   private
     FCalls: Integer;
+    /// <summary>Exit-Code jedes Aufrufs; 7 = Vorgabe.</summary>
+    FExitCode: Integer;
+    /// <summary>Letzter Aufruf mit Argumenten.</summary>
+    FCommand: string;
   public
+    /// <summary>Läufer mit Exit-Code 7.</summary>
+    constructor Create;
     function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
+constructor TRecordingProcess.Create;
+begin
+  inherited Create;
+  FExitCode := 7;
+end;
+
 function TRecordingProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   Inc(FCalls);
-  AOnLine(ARequest.Executable);
-  Result := 7;
+  FCommand := string.Join(' ', [ARequest.Executable] + ARequest.Arguments);
+  if Assigned(AOnLine) then
+  begin
+    AOnLine(ARequest.Executable);
+  end;
+  Result := FExitCode;
 end;
 
 procedure TRecordingProcess.Cancel;
@@ -136,6 +161,7 @@ begin
   FExitCode := 0;
   FOutput := ['[Measure-Coverage] 3 Testunits: Atlas.Foo', '4711'];
   FRunning := True;
+  FLocked := True;
   FWriteState := True;
 end;
 
@@ -182,6 +208,11 @@ begin
     function(APid: Cardinal): Boolean
     begin
       Result := FRunning and (APid = 4711);
+    end;
+  Result.Locked :=
+    function(ALock: string): Boolean
+    begin
+      Result := FLocked and (ALock = TPath.Combine(FRoot, TCoverageMeasure.cLock));
     end;
 end;
 
@@ -395,6 +426,50 @@ begin
     mJson.Free;
   end;
   Assert.AreEqual(0, Integer(Length(FCalls)));
+end;
+
+procedure TCoverageMeasureTests.ReusedProcessIdDoesNotBlock;
+var
+  mRequest: TCoverageMeasureRequest;
+  mJson: TJSONObject;
+begin
+  Put('measure.pid', '4711'#10);
+  FLocked := False;
+  mRequest := Request;
+  mRequest.StatusOnly := True;
+  mJson := RunJson(mRequest);
+  try
+    Assert.AreEqual('aborted', mJson.GetValue<string>('state'));
+  finally
+    mJson.Free;
+  end;
+  mJson := RunJson(Request);
+  try
+    Assert.AreEqual('started', mJson.GetValue<string>('state'));
+  finally
+    mJson.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(FCalls)));
+end;
+
+procedure TCoverageMeasureTests.ProcessHostAsksTheLockFile;
+var
+  mProcess: TRecordingProcess;
+  mKeep: IProcessRunner;
+  mHost: TCoverageMeasureHost;
+  mLock: string;
+begin
+  mProcess := TRecordingProcess.Create;
+  mKeep := mProcess;
+  mHost := TCoverageMeasure.ProcessHost(mKeep);
+  mLock := TPath.Combine(FRoot, 'Measure-Coverage.lock');
+  Assert.IsFalse(mHost.Locked(mLock), 'keine Sperrdatei');
+  Assert.AreEqual(0, mProcess.FCalls, 'flock legte die Datei an');
+  TFile.WriteAllText(mLock, '');
+  Assert.IsFalse(mHost.Locked(mLock), 'frei');
+  mProcess.FExitCode := TCoverageMeasure.cExitBusy;
+  Assert.IsTrue(mHost.Locked(mLock), 'belegt');
+  Assert.AreEqual('flock --shared --nonblock --conflict-exit-code 5 ' + mLock + ' true', mProcess.FCommand);
 end;
 
 procedure TCoverageMeasureTests.ReportsBusyLock;

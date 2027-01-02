@@ -68,10 +68,10 @@ class NightlyWorkflowTests(unittest.TestCase):
                 measured = [job for job in parts if job not in ('stand', 'melden')]
                 self.assertIn('needs: [stand, %s]' % ', '.join(measured), report)
                 self.assertIn('issues: write', report)
-                self.assertIn('pull-requests: write', report)
+                self.assertNotIn('pull-requests: write', report)
                 self.assertRegex(report, r'GITHUB_REF_NAME="\$BRANCH" GITHUB_SHA="\$SHA" python3 '
                                          r'Tools/CI/Melde-Integrationsstand\.py')
-                self.assertIn('--ergebnis "${{ needs.%s.result }}"' % measured[0], report)
+                self.assertIn('--ergebnis "${{ needs.%s.result }}" --zeitplan' % measured[0], report)
 
     def test_a_manual_coverage_run_measures_the_chosen_branch_and_does_not_report(self):
         parts = jobs(workflow('coverage.yml'))

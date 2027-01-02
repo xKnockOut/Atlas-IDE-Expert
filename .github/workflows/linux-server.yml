@@ -199,11 +199,12 @@ jobs:
             Tools/Linux/Check-PluginPackages.sh Output/Linux64/Bin/AtlasServer --index-cache ~/.cache/atlas-index
           fi
 
-      - name: Index-Regeln über Application und Atlas.Common
+      - name: Index-Regeln über Application, Atlas.Common und die übrigen gemeinsamen Packages
         # Wie die Plugin-Packages (B-01), Einzelheiten in Tools/Linux/Check-IndexRules.sh. Im Pull Request nur die
         # geänderten Dateien und die Units, deren Tests er ändert (übrige Treffer in unveränderten Dateien, die erst durch
         # das Zusammenspiel entstehen, zählt der Lauf nach dem Merge); ändert er atlas.json oder eine der beiden
         # Baselines, alle.
+        # Atlas.Plugin, Atlas.Text, Atlas.Windows und Atlas.WinBase nur mit unit-without-test (#4322).
         # Der Index-Cache dieses Teils (eigener Schlüssel über strategy.job-index) hält die Laufzeit klein.
         if: matrix.teil == 'kern'
         run: |

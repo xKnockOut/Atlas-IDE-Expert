@@ -126,6 +126,7 @@ Atlas.Common.Semantics.UsesUsage.Tests
 Atlas.Common.Testing.AffectedTests.Tests
 # Atlas.Core.Documentation
 Atlas.Plugin.Documentation.Tests
+Atlas.Plugin.Documentation.Typeset.Layout.Tests
 # Atlas.Core.Editor
 Atlas.IDE.Editor.Selection.Internals.Search.Tests
 Atlas.IDE.Editor.Selection.Internals.Steps.Tests
