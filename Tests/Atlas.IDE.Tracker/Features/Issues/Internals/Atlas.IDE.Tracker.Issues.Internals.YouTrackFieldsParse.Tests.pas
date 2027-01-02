@@ -104,7 +104,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackFieldsParse,
   Atlas.IDE.Tracker.Issues.TestSupport;

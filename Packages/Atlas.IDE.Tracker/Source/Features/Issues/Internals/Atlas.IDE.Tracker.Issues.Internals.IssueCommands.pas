@@ -70,6 +70,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,

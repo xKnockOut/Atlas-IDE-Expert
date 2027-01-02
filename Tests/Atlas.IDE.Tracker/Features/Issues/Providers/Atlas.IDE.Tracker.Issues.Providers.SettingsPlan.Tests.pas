@@ -78,6 +78,7 @@ begin
   Assert.AreEqual('unexpected', TAtlasTrackerSettingsPlan.TokenStateKey(TAtlasTrackerTokenState.Unexpected));
   Assert.AreEqual('queryRejected', TAtlasTrackerSettingsPlan.OutcomeKey(TAtlasTrackerQueryOutcome.QueryRejected));
   Assert.AreEqual('unreachable', TAtlasTrackerSettingsPlan.OutcomeKey(TAtlasTrackerQueryOutcome.Unreachable));
+  Assert.AreEqual('rateLimited', TAtlasTrackerSettingsPlan.OutcomeKey(TAtlasTrackerQueryOutcome.RateLimited));
 end;
 
 procedure TAtlasTrackerSettingsPlanTests.LogIsAnonymous;

@@ -48,7 +48,7 @@ type
     /// <summary>Meilenstein entfernen: jeden, oder nur den genannten.</summary>
     [Test]
     procedure RemovesMilestone;
-    /// <summary>Steht schon alles so da, wird nichts geschrieben.</summary>
+    /// <summary>Steht schon alles so da, wird nichts geschrieben, und das Issue zählt als unverändert.</summary>
     [Test]
     procedure NothingToChangeWritesNothing;
     /// <summary>Übergeht GitHub die Änderung trotz Antwort 200, gilt sie als abgelehnt.</summary>
@@ -189,7 +189,7 @@ begin
   Assert.AreEqual('{"milestone":null}', FFake.Bodies[0]);
   Assert.IsTrue(Run('-milestone:v2.6.0').Outcome = TAtlasBulkOutcome.Changed);
   Assert.AreEqual('{"milestone":null}', FFake.Bodies[1]);
-  Assert.IsTrue(Run('-milestone:v2.5.0').Outcome = TAtlasBulkOutcome.Changed);
+  Assert.IsTrue(Run('-milestone:v2.5.0').Outcome = TAtlasBulkOutcome.Unchanged);
   Assert.AreEqual(2, Integer(Length(FFake.Bodies)), 'anderer Meilenstein bleibt');
 end;
 
@@ -198,7 +198,7 @@ begin
   AnswerIssue('{"number":12,"labels":[{"name":"bug"}],"assignees":[{"login":"kim"}],' +
     '"milestone":{"number":7,"title":"v2.6.0"}}', '{}');
   FFake.Answer('GET', cRepo + '/milestones', 200, '[{"number":7,"title":"v2.6.0"}]');
-  Assert.IsTrue(Run('label:bug assignee:kim milestone:v2.6.0 -label:doku').Outcome = TAtlasBulkOutcome.Changed);
+  Assert.IsTrue(Run('label:bug assignee:kim milestone:v2.6.0 -label:doku').Outcome = TAtlasBulkOutcome.Unchanged);
   Assert.AreEqual(0, Integer(Length(FFake.Bodies)));
 end;
 

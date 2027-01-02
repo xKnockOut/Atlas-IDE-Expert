@@ -11,7 +11,7 @@ type
     HintGitHub, Checking, ColumnKey, ColumnTitle, ColumnResult, Changed, Rejected, RejectedPlain, Unclear, UnclearPlain,
     ApplyOne, ApplyMany, Cancel, Halt, Halting, Close, Progress, CountChanged, CountRejected, CountUnclear, CountOpen,
     KeepsRejectedOne, KeepsRejectedMany, KeepsOne, KeepsMany, AskOne, AskMany, AskMoreOne, AskMoreMany, AskUnclearOne,
-    AskUnclearMany, AskNoUndo);
+    AskUnclearMany, AskNoUndo, AppliesToAll, Unchanged, CountUnchanged);
 
   /// <summary>Liest die Texte des Dialogs in der Sprache der Oberfläche.</summary>
   TAtlasBulkDialogStrings = class
@@ -72,7 +72,10 @@ const
      'und %d weitere',
      'Bei einem davon ist unklar, ob ein Befehl schon gewirkt hat.',
      'Bei %d davon ist unklar, ob ein Befehl schon gewirkt hat.',
-     'Atlas kann das nicht rückgängig machen.'),
+     'Atlas kann das nicht rückgängig machen.',
+     'Der Befehl gilt für alle, auch ohne Markierung.',
+     'war schon so',
+     '%d unverändert'),
     ('Command on several issues',
      '1 issue',
      '%d issues',
@@ -112,7 +115,10 @@ const
      'and %d more',
      'For one of them it is unclear whether a command has already taken effect.',
      'For %d of them it is unclear whether a command has already taken effect.',
-     'Atlas cannot undo this.'));
+     'Atlas cannot undo this.',
+     'The command applies to all of them, selected or not.',
+     'already so',
+     '%d unchanged'));
 
 { TAtlasBulkDialogStrings }
 

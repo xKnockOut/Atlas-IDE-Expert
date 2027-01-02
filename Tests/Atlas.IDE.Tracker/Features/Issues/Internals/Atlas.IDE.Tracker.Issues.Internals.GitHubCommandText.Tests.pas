@@ -20,6 +20,9 @@ type
     /// Wert.</summary>
     [Test]
     procedure QuotesKeepValuesTogether;
+    /// <summary>Anführungszeichen mitten im Wert gehören dazu; zwischen Anführungszeichen stehen sie als \".</summary>
+    [Test]
+    procedure InnerQuotesBelongToValue;
     /// <summary>Stelle des Teils und seines Werts, beides ab 0.</summary>
     [Test]
     procedure KnowsPlaces;
@@ -89,6 +92,18 @@ procedure TAtlasGitHubCommandTextTests.QuotesKeepValuesTogether;
 begin
   AssertProblem('  label:"good first issue"  milestone:"v2.6: Editor" ', '+l=good first issue;+m=v2.6: Editor;',
     TAtlasGitHubCommandProblem.None, 0, 0);
+end;
+
+procedure TAtlasGitHubCommandTextTests.InnerQuotesBelongToValue;
+begin
+  AssertProblem('label:5" label:"5\" Display" milestone:"a\b"', '+l=5";+l=5" Display;+m=a\b;',
+    TAtlasGitHubCommandProblem.None, 0, 0);
+  AssertProblem('label:"5\"', '+l=5";', TAtlasGitHubCommandProblem.OpenQuote, 0, 10);
+  Assert.AreEqual('"5\" Display"', TAtlasGitHubCommandText.Quoted('5" Display'));
+  Assert.AreEqual('bug', TAtlasGitHubCommandText.Quoted('bug'));
+  Assert.AreEqual('"good first issue"', TAtlasGitHubCommandText.Quoted('good first issue'));
+  Assert.AreEqual('5"', TAtlasGitHubCommandText.Quoted('5"'));
+  Assert.AreEqual('"\"neu\""', TAtlasGitHubCommandText.Quoted('"neu"'));
 end;
 
 procedure TAtlasGitHubCommandTextTests.KnowsPlaces;

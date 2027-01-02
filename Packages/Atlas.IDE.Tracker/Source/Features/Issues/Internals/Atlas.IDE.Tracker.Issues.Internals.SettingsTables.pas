@@ -13,7 +13,8 @@
 /// - TAtlasTrackerSnippetTable: Textbausteine für Kommentare (#1278).
 /// Projekte und Abfragen verweisen per Name auf eine Verbindung; die Namen zur
 /// Auswahl gibt TAtlasTrackerConnectionTable.Names, beim Umbenennen zieht
-/// RenameConnection die Verweise nach. Gespeichert werden nur vollständige
+/// RenameConnection die Verweise nach. Umbenannte Abfragen nennt NameNow.
+/// Gespeichert werden nur vollständige
 /// Zeilen (ToJson). TAtlasTrackerSettingsTables
 /// (Atlas.IDE.Tracker.Issues.Providers.SettingsTables) hält die vier Tabellen und liest
 /// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …). Auch eigene
@@ -192,6 +193,8 @@ type
   TAtlasTrackerQueryTable = class(TInterfacedObject, IAtlasTrackerQueryTable)
   private
     FItems: TArray<TAtlasTrackerQuery>;
+    /// <summary>Name jeder Zeile beim Laden, an gleicher Stelle wie in FItems; '' bei einer neuen.</summary>
+    FLoadedNames: TArray<string>;
     FChoices: TArray<string>;
     FSelected: Integer;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
@@ -239,6 +242,8 @@ type
     function Taken: TArray<string>;
     /// <inheritdoc/>
     procedure RenameConnection(const AOld, ANew: string);
+    /// <inheritdoc/>
+    function NameNow(const AName: string): string;
     /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerQuery> read FItems;
     /// <inheritdoc/>
@@ -907,9 +912,31 @@ begin
 end;
 
 procedure TAtlasTrackerQueryTable.Load(const AJson: string);
+var
+  mIndex: Integer;
 begin
   FItems := TAtlasTrackerQueries.Read(AJson);
+  FLoadedNames := nil;
+  SetLength(FLoadedNames, Length(FItems));
+  for mIndex := 0 to High(FItems) do
+  begin
+    FLoadedNames[mIndex] := FItems[mIndex].Name;
+  end;
   FSelected := FirstRow(Length(FItems));
+end;
+
+function TAtlasTrackerQueryTable.NameNow(const AName: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := AName;
+  for mIndex := 0 to High(FItems) do
+  begin
+    if (AName <> '') and SameText(FLoadedNames[mIndex], AName) then
+    begin
+      Exit(FItems[mIndex].Name);
+    end;
+  end;
 end;
 
 function TAtlasTrackerQueryTable.ToJson: string;
@@ -1052,6 +1079,7 @@ begin
     mName := ABaseName + ' ' + IntToStr(mNumber);
   end;
   FItems := FItems + [TAtlasTrackerQuery.Create(mName, '', '', '')];
+  FLoadedNames := FLoadedNames + [''];
   FSelected := High(FItems);
 end;
 
@@ -1060,6 +1088,7 @@ begin
   if Editable then
   begin
     Delete(FItems, FSelected, 1);
+    Delete(FLoadedNames, FSelected, 1);
     Clamp;
   end;
 end;

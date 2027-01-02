@@ -35,6 +35,8 @@ type
     procedure Open(const ARequest: TAtlasIssueQueryRequest; const AKey: string);
     /// <inheritdoc/>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <inheritdoc/>
+    function AccessNumber: Integer;
   end;
 
 implementation
@@ -82,6 +84,11 @@ end;
 function TAtlasIssueQueriesAdapter.Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
 begin
   Result := FQueries.Fingerprint(ARequest);
+end;
+
+function TAtlasIssueQueriesAdapter.AccessNumber: Integer;
+begin
+  Result := FQueries.AccessNumber;
 end;
 
 end.

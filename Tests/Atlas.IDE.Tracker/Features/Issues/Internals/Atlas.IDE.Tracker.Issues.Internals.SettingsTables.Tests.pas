@@ -60,6 +60,10 @@ type
     /// </summary>
     [Test]
     procedure RenameTakesTilesAtSave;
+    /// <summary>#4347: Auch umbenannte Abfragen ziehen in den eigenen Kacheln nach; eine gespeicherte Suche des
+    /// Servers mit gleichem Namen und der Titel der Kachel bleiben.</summary>
+    [Test]
+    procedure RenamedQueryReachesOwnTiles;
   end;
 
 implementation
@@ -607,6 +611,44 @@ begin
     mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, TilesJson('Firma', 'GitHub'));
     SaveTiles(mTables, mValues);
     Assert.AreEqual(TilesJson('Firma', 'GitHub'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
+  finally
+    mTables := nil;
+  end;
+end;
+
+procedure TAtlasTrackerSettingsTablesTests.RenamedQueryReachesOwnTiles;
+const
+  cTile = '{"id":"%s","type":"query","query":"%s"%s}';
+var
+  mTables: IAtlasTrackerSettingsTables;
+  mValues: IAtlasSettingsValues;
+
+  /// <summary>Kacheln: benannte Abfrage ohne Titel, eine mit Titel, eine gespeicherte Suche gleichen Namens.</summary>
+  function Tiles(const AFirst, ASecond: string): string;
+  begin
+    Result := '[' + Format(cTile, ['a', AFirst, '']) + ',' + Format(cTile, ['b', ASecond, ',"title":"Meine"']) + ',' +
+      Format(cTile, ['c', 'Offen', ',"saved":"9-1"']) + ']';
+  end;
+
+begin
+  mValues := TFakeSettingsValues.Create;
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cQueriesKey,
+    '[{"name":"Alt","query":"a"},{"name":"Offen","query":"o"},{"name":"Bugs","query":"b"}]');
+  mValues.WriteString(TAtlasTrackerSettingsKeys.cTilesKey, Tiles('offen', 'Bugs'));
+  mTables := LoadedTables(mValues);
+  try
+    // Davor entfernt und dahinter hinzugefügt: Die Zeilen verschieben sich.
+    mTables.Queries.Select(0);
+    mTables.Queries.Remove;
+    mTables.Queries.Add('Neu');
+    mTables.Queries.Select(0);
+    Assert.IsTrue(mTables.Queries.SetName('Of'));
+    Assert.IsTrue(mTables.Queries.SetName('Bugs 2'));
+    mTables.Queries.Select(1);
+    // Der Dialog „Abfrage bearbeiten“ ersetzt die ganze Zeile.
+    mTables.Queries.Replace(TAtlasTrackerQuery.Create('Offen', 'b', '', ''));
+    SaveTiles(mTables, mValues);
+    Assert.AreEqual(Tiles('Bugs 2', 'Offen'), mValues.ReadString(TAtlasTrackerSettingsKeys.cTilesKey));
   finally
     mTables := nil;
   end;

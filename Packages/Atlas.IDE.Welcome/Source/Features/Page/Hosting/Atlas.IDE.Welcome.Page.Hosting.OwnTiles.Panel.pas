@@ -3,8 +3,9 @@
 /// Eigene Kacheln der Willkommensseite (#3807). Jede Art hat ihre Ableitung (Atlas.IDE.Welcome.Page.Hosting.
 /// OwnTiles.Query, .Note, .Links, .Numbers); gemeinsam sind:
 /// - von oben Meldung (umbrechend, gedämpft oder in der Fehlerfarbe), Knopfreihe (TButton, bricht um) und der
-///   gezeichnete Inhalt der Art. Alles liegt auf einer Zeichenfläche (TAtlasWelcomeCanvas), Farben kommen beim
-///   Zeichnen aus dem Thema.
+///   gezeichnete Inhalt der Art. Alles liegt auf einer Zeichenfläche (TAtlasOwnTileBox), Farben kommen beim
+///   Zeichnen aus dem Thema. Was sich anklicken lässt, nennt die Art der Fläche als Targets, damit es auch mit der
+///   Tastatur erreichbar ist.
 /// - Die Lage wird bei neuem Inhalt und neuer Breite gerechnet (Rearrange), gemessen auf einer Bitmap: Die Kachel hat
 ///   beim Anlegen noch kein Fenster. Aus demselben Grund Width statt ClientWidth (es gibt keinen Rand).
 /// - Ändert sich dabei die Höhe, meldet sie OnHeightChanged, damit die Seite ihre Spalten neu ordnet.
@@ -23,7 +24,7 @@ uses
   Vcl.Graphics,
   Vcl.StdCtrls,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
-  Atlas.IDE.Welcome.Page.Hosting.Frame,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Box,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines;
 
@@ -53,7 +54,7 @@ type
     cButtonHeight = 24;
   private
     FSource: IAtlasOwnTileSource;
-    FBox: TAtlasWelcomeCanvas;
+    FBox: TAtlasOwnTileBox;
     FMessage: TAtlasOwnTileMessage;
     FMessageRect: TRect;
     FMessageCut: Boolean;
@@ -70,8 +71,8 @@ type
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     /// <summary>Maus hat die Fläche verlassen: Hervorhebung lösen.</summary>
     procedure BoxMouseLeave(Sender: TObject);
-    /// <summary>Klick auf die Fläche an der Stelle AX, AY.</summary>
-    procedure BoxLeftClick(Sender: TObject; AX, AY: Integer);
+    /// <summary>Ziel AIndex der Fläche ausgelöst.</summary>
+    procedure BoxFollow(AIndex: Integer);
     /// <summary>Klick auf einen Knopf.</summary>
     procedure ButtonClick(Sender: TObject);
     /// <summary>Meldung ab ATop auf ACanvas messen; nächste freie Oberkante.</summary>
@@ -89,10 +90,8 @@ type
     procedure PaintContent(ACanvas: TCanvas); virtual;
     /// <summary>Hinweis zur Stelle AX, AY; '' ohne.</summary>
     function HintAt(AX, AY: Integer): string; virtual;
-    /// <summary>Lässt sich die Stelle AX, AY anklicken?</summary>
-    function IsLinkAt(AX, AY: Integer): Boolean; virtual;
-    /// <summary>Klick an der Stelle AX, AY.</summary>
-    procedure ClickAt(AX, AY: Integer); virtual;
+    /// <summary>Ziel AIndex der Fläche (Box.Targets) ausgelöst.</summary>
+    procedure FollowTarget(AIndex: Integer); virtual;
     /// <summary>Knopf AIndex gedrückt.</summary>
     procedure ButtonPressed(AIndex: Integer); virtual;
     /// <summary>Die Maus steht an AX, AY; -1, -1: Sie ist nicht mehr da.</summary>
@@ -104,7 +103,7 @@ type
     /// <summary>Fläche für Elemente der Höhe AHeight ab ATop mit den Abständen AGapX, AGapY (96 dpi).</summary>
     function AreaAt(ATop, AHeight, AGapX, AGapY: Integer): TAtlasOwnTileArea;
     /// <summary>Zeichenfläche des Inhalts.</summary>
-    property Box: TAtlasWelcomeCanvas read FBox;
+    property Box: TAtlasOwnTileBox read FBox;
   public
     /// <summary>Leere Kachel; der Inhalt kommt mit Source.</summary>
     constructor Create(AOwner: TComponent); override;
@@ -196,7 +195,7 @@ begin
   inherited Create(AOwner);
   BevelOuter := bvNone;
   ShowCaption := False;
-  FBox := TAtlasWelcomeCanvas.Create(Self);
+  FBox := TAtlasOwnTileBox.Create(Self);
   // Mit WS_CLIPCHILDREN übermalt die Fläche ihre Knöpfe nicht.
   FBox.ControlStyle := FBox.ControlStyle + [csAcceptsControls];
   FBox.Parent := Self;
@@ -205,7 +204,7 @@ begin
   FBox.OnPaint := BoxPaint;
   FBox.OnMouseMove := BoxMouseMove;
   FBox.OnMouseLeave := BoxMouseLeave;
-  FBox.OnLeftClick := BoxLeftClick;
+  FBox.OnFollow := BoxFollow;
 end;
 
 procedure TAtlasOwnTilePanel.SetSource(const AValue: IAtlasOwnTileSource);
@@ -387,15 +386,15 @@ begin
   // Arten ohne Knöpfe.
 end;
 
-procedure TAtlasOwnTilePanel.BoxLeftClick(Sender: TObject; AX, AY: Integer);
+procedure TAtlasOwnTilePanel.BoxFollow(AIndex: Integer);
 begin
   if FSource <> nil then
   begin
-    ClickAt(AX, AY);
+    FollowTarget(AIndex);
   end;
 end;
 
-procedure TAtlasOwnTilePanel.ClickAt(AX, AY: Integer);
+procedure TAtlasOwnTilePanel.FollowTarget(AIndex: Integer);
 begin
   // Arten ohne anklickbaren Inhalt.
 end;
@@ -414,7 +413,7 @@ procedure TAtlasOwnTilePanel.BoxMouseMove(Sender: TObject; Shift: TShiftState; X
 var
   mHint: string;
 begin
-  if IsLinkAt(X, Y) then
+  if FBox.TargetAt(X, Y) >= 0 then
   begin
     FBox.Cursor := crHandPoint;
   end
@@ -445,11 +444,6 @@ begin
   begin
     Result := FMessage.Text;
   end;
-end;
-
-function TAtlasOwnTilePanel.IsLinkAt(AX, AY: Integer): Boolean;
-begin
-  Result := False;
 end;
 
 function TAtlasOwnTilePanel.BodyHeight: Integer;

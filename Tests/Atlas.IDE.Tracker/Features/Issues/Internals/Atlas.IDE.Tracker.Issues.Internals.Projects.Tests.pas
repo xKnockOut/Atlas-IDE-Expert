@@ -58,6 +58,9 @@ type
     /// </summary>
     [Test]
     procedure VersionFieldOfTrackerProject;
+    /// <summary>Zwei Tracker unter einer Adresse: Versionsfeld und Gruppe der Kommentare gehören zum selben.</summary>
+    [Test]
+    procedure TrackersUnderOneServerStayApart;
     [Test]
     procedure SplitPathsTrimsAndDropsDuplicates;
     /// <summary>„Beginnen“ arbeitet im ersten Pfad der geltenden Zeile, sonst im Ordner des Projekts.</summary>
@@ -355,6 +358,23 @@ begin
   Assert.AreEqual('Beheben in', TAtlasTrackerProjects.Read(mJson)[0].VersionField);
   mItems := Copy(mItems, 1, 1);
   Assert.IsFalse(TAtlasTrackerProjects.ToJson(mItems).Contains('versionField'), 'ohne Angabe kein Schlüssel');
+end;
+
+procedure TAtlasTrackerProjectsTests.TrackersUnderOneServerStayApart;
+var
+  mConnections: TArray<TAtlasTrackerConnection>;
+  mRows: TArray<TAtlasTrackerProjectMapping>;
+  mTarget: TAtlasTrackerTarget;
+begin
+  mConnections := TAtlasTrackerConnections.Read('[{"name": "Eins", "provider": "youtrack", ' +
+    '"url": "https://firma.local/eins"}, {"name": "Zwei", "provider": "youtrack", ' +
+    '"url": "https://firma.local/zwei"}]');
+  mRows := TAtlasTrackerProjects.Read('[{"match": "C:\\A", "connection": "Eins", "project": "KASSE", ' +
+    '"versionField": "Feld 1", "commentVisibility": "Gruppe 1"}, {"match": "C:\\B", "connection": "Zwei", ' +
+    '"project": "KASSE", "versionField": "Feld 2", "commentVisibility": "Gruppe 2"}]');
+  mTarget := TAtlasTrackerTarget.Create('youtrack', 'https://firma.local/zwei', 'KASSE', '');
+  Assert.AreEqual('Gruppe 2', TAtlasTrackerProjects.CommentGroup(mRows, mConnections, mTarget, 'KASSE'));
+  Assert.AreEqual('Feld 2', TAtlasTrackerProjects.VersionFieldOf(mRows, mConnections, mTarget));
 end;
 
 procedure TAtlasTrackerProjectsTests.VersionFieldOfTrackerProject;

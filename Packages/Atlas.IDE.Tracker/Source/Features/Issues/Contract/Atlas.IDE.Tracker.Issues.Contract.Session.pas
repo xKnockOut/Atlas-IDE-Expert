@@ -183,6 +183,9 @@ type
     function ShownTarget: TAtlasTrackerTarget;
     /// <summary>Ist „Beginnen“ möglich?</summary>
     function CanStart: Boolean;
+    /// <summary>Eine Suche bei ATarget aus dem gemeinsamen Limit aller Zählungen nehmen; False, wenn es gerade
+    /// verbraucht ist.</summary>
+    function TakeSearch(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Ist die Leiste „offene Issues nennen diese Unit“ (#2139) zu AUnitName im Projekt AProject
     /// ausgeblendet?</summary>
     function MentionHidden(const AProject, AUnitName: string): Boolean;

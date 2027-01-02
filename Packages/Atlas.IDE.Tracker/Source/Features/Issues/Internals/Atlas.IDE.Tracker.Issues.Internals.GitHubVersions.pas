@@ -70,10 +70,17 @@ const
   cMilestoneTerm = 'milestone:';
 
 /// <summary>„milestone:"v2.2.0"“ für Suche und Sammelbefehl; ein Anführungszeichen im Titel lässt sich in der
-/// Suchsprache nicht schreiben und entfällt.</summary>
+/// Suchsprache nicht schreiben und entfällt (Aufrufer fragen dann nicht, siehe Speakable).</summary>
 function MilestoneTerm(const AVersion: TAtlasTrackerVersion): string;
 begin
   Result := cMilestoneTerm + '"' + AVersion.Name.Replace('"', '') + '"';
+end;
+
+/// <summary>Lässt sich der Titel von AVersion in der Suchsprache schreiben? Mit einem Anführungszeichen nicht.
+/// </summary>
+function Speakable(const AVersion: TAtlasTrackerVersion): Boolean;
+begin
+  Result := Pos('"', AVersion.Name) = 0;
 end;
 
 /// <summary>Nummer des Meilensteins AVersion; 0, wenn keine gültig ist.</summary>
@@ -257,7 +264,7 @@ begin
   begin
     Exit;
   end;
-  ASnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mVersions, ASnapshot.More);
+  ASnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mVersions, ASnapshot.Later);
   for mIndex := 0 to High(ASnapshot.Versions) do
   begin
     if (ASnapshot.CountsError = TAtlasCiFetchError.None) and (ASnapshot.Versions[mIndex].Counts.Open > 0) then
@@ -270,7 +277,11 @@ end;
 function TAtlasGitHubVersions.OpenQuery(const AField: TAtlasTrackerVersionField;
   const AVersion: TAtlasTrackerVersion): string;
 begin
-  Result := cOpenTerm + MilestoneTerm(AVersion);
+  Result := '';
+  if Speakable(AVersion) then
+  begin
+    Result := cOpenTerm + MilestoneTerm(AVersion);
+  end;
 end;
 
 function TAtlasGitHubVersions.OpenIssues(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;

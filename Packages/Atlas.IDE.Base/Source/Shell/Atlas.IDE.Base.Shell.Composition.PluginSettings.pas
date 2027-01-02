@@ -25,7 +25,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Adapters.RegistryStore;
+  Atlas.IDE.Base.Adapters.RegistryStore,
+  Atlas.IDE.Base.Adapters.SettingsLock;
 
 var
   SettingsInstance: TAtlasIdeSettings;
@@ -43,6 +44,10 @@ begin
       function(AWrite: Boolean): IAtlasSettingsStore
       begin
         Result := TAtlasRegistrySettingsStore.Create(AWrite);
+      end,
+      procedure(const AWork: TProc)
+      begin
+        TAtlasSettingsMutex.Run(TAtlasSettingsMutex.cName, TAtlasSettingsMutex.cPatienceMs, AWork);
       end);
   end;
 end;

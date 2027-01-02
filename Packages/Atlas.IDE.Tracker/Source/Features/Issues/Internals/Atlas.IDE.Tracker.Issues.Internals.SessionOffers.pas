@@ -79,7 +79,7 @@ begin
   FWorkRef := FWork;
   FHandoff := TAtlasTrackerIssueHandoff.Create(AIssues.Context, AIssues.Services, ANewIssue);
   FHandoffRef := FHandoff;
-  mSource := TAtlasIdeIssueQuerySource.Create(AIssues.Context, AIssues.Commands);
+  mSource := TAtlasIdeIssueQuerySource.Create(AIssues.Context, AIssues.Services, AIssues.Commands);
   FQueries := TAtlasTrackerIssueQueries.Create(mSource);
   FQueriesRef := FQueries;
   FNewIssue := ANewIssue;

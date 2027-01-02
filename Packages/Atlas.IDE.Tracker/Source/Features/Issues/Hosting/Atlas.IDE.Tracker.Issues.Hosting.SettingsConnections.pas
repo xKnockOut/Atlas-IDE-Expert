@@ -76,6 +76,8 @@ type
     procedure FillFields;
     /// <summary>Werte der Verbindung AConnection in die Felder setzen.</summary>
     procedure ShowValues(const AConnection: TAtlasTrackerConnection);
+    /// <summary>Vorschläge anbieten, die zur gewählten Verbindung geladen sind.</summary>
+    procedure OfferValues;
     /// <summary>Felder nach der gewählten Zeile freigeben bzw. sperren.</summary>
     procedure AllowFields;
     /// <summary>Zeilen Zustands- und Benutzerfeld nur zeigen, wenn der Anbieter der gewählten Zeile Felder
@@ -112,8 +114,9 @@ type
     procedure Refresh;
     /// <summary>Anbieter der Auswahl haben sich geändert.</summary>
     procedure ProvidersChanged;
-    /// <summary>Vorschläge für Zustandsfeld, Benutzerfeld und Startzustand (#1266).</summary>
-    procedure ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+    /// <summary>Werte der Verbindung AConnection: Vorschläge für Zustandsfeld, Benutzerfeld und Startzustand
+    /// (#1266), solange sie gewählt ist.</summary>
+    procedure ValuesLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
     /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerConnectionsView read FView;
   end;
@@ -339,6 +342,17 @@ begin
   end;
   AllowFields;
   ShowFields;
+  OfferValues;
+end;
+
+procedure TAtlasTrackerConnectionsPart.OfferValues;
+var
+  mValues: TAtlasTrackerValueSet;
+begin
+  mValues := LoadedOf(Table.SelectedRow.Name);
+  FView.StateField.SetValues(mValues.StateFields);
+  FView.AssigneeField.SetValues(mValues.UserFields);
+  FView.StartState.SetValues(mValues.States);
 end;
 
 procedure TAtlasTrackerConnectionsPart.ShowValues(const AConnection: TAtlasTrackerConnection);
@@ -578,11 +592,10 @@ begin
   Refresh;
 end;
 
-procedure TAtlasTrackerConnectionsPart.ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+procedure TAtlasTrackerConnectionsPart.ValuesLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
 begin
-  FView.StateField.SetValues(AValues.StateFields);
-  FView.AssigneeField.SetValues(AValues.UserFields);
-  FView.StartState.SetValues(AValues.States);
+  KeepLoaded(AConnection, AValues);
+  OfferValues;
 end;
 
 end.

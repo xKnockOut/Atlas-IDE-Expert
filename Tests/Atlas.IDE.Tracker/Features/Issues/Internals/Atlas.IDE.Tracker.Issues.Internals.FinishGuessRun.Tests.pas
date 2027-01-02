@@ -13,7 +13,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.FinishCheck,
   Atlas.IDE.Tracker.Issues.Internals.FinishGuess,
   Atlas.IDE.Tracker.Issues.Internals.FinishGuessRun,
-  Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.Plugin.Localization.Language;
 
 type

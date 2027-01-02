@@ -52,6 +52,16 @@ type
     View: TAtlasIssuesView;
   end;
 
+  /// <summary>Filter der Sprint- oder Versionen-Kachel (#1277): nur für Project.</summary>
+  TAtlasIssuesFilter = record
+    /// <summary>Text der Filterzeile; '' ohne Filter.</summary>
+    Caption: string;
+    /// <summary>Projekt, in dem er gesetzt ist.</summary>
+    Project: string;
+    /// <summary>Issues, die statt der Liste gezeigt werden.</summary>
+    Issues: TArray<TAtlasTrackerIssue>;
+  end;
+
   /// <summary>Tracker eines Projekts, für die Sperren seiner Zeilen (#2437).</summary>
   TAtlasIssuesRowTracker = record
     /// <summary>Aufgelöstes Ziel.</summary>
@@ -113,6 +123,10 @@ type
     /// <summary>Ansicht AView eines Projekts in der Sortierung AOrder: Votes ordnet eine eigene Kopie der Zeilen nach
     /// Stimmen (#2457), sonst bleibt die Folge der Abfrage. AOrder und AFilter stehen danach in Together.</summary>
     class function InOrder(const AView: TAtlasIssuesView; AOrder: TAtlasMergeOrder;
+      const AFilter: TAtlasMergeFilter): TAtlasIssuesView; static;
+    /// <summary>Ansicht AView, wenn nur ein Projekt gezeigt wird: Gilt ATile für das Projekt, stehen dessen Issues
+    /// statt der Liste da; AOrder und AFilter wie bei InOrder, auch für sie.</summary>
+    class function SingleView(const AView: TAtlasIssuesView; const ATile: TAtlasIssuesFilter; AOrder: TAtlasMergeOrder;
       const AFilter: TAtlasMergeFilter): TAtlasIssuesView; static;
     /// <summary>AView ohne Stimmen an den Zeilen (issues.reactions aus, #2457); die Zeilen sind eine eigene Kopie,
     /// der gemerkte Stand behält seine Stimmen.</summary>
@@ -704,6 +718,19 @@ begin
   begin
     Result.Items := TAtlasMyIssuesMerge.ByVotes(AView.Items);
   end;
+end;
+
+class function TAtlasMyIssuesPlan.SingleView(const AView: TAtlasIssuesView; const ATile: TAtlasIssuesFilter;
+  AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter): TAtlasIssuesView;
+begin
+  Result := AView;
+  if FilterApplies(ATile.Caption, ATile.Project, AView.Project) then
+  begin
+    Result.Filter := ATile.Caption;
+    Result.Items := ATile.Issues;
+  end;
+  // Erst danach ordnen: Sonst bliebe „Nach Stimmen sortieren“ bei gefilterter Liste ohne Wirkung.
+  Result := InOrder(Result, AOrder, AFilter);
 end;
 
 class function TAtlasMyIssuesPlan.WithoutVotes(const AView: TAtlasIssuesView): TAtlasIssuesView;

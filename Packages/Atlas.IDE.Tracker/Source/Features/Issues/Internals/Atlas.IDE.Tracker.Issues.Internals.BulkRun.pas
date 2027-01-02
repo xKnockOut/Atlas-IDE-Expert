@@ -43,18 +43,15 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Contract.Ci;
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Internals.CiReports;
 
 const
-  /// <summary>HTTP-Status 429: Das Abfragelimit ist überschritten.</summary>
-  cTooManyRequests = 429;
   /// <summary>HTTP-Status 502: Ein Zwischenserver bekam vom Tracker keine brauchbare Antwort.</summary>
   cBadGateway = 502;
   /// <summary>HTTP-Status 504: Ein Zwischenserver bekam vom Tracker rechtzeitig keine Antwort. Dazwischen liegt 503:
   /// Der Tracker ist überlastet oder wird gewartet.</summary>
   cGatewayTimeout = 504;
-  /// <summary>Daran erkennt man das Abfragelimit in GitHubs Text zu 403.</summary>
-  cRateLimitText = 'rate limit';
   /// <summary>Protokollzeile zu einer Ausnahme beim Schreiben; nur die Klasse, die Meldung kann Namen aus dem
   /// Projekt enthalten.</summary>
   cLogFailed = 'Issues: Befehl auf mehrere Issues an einem Issue gescheitert (%s)';
@@ -87,8 +84,8 @@ end;
 class function TAtlasBulkRun.EndsRun(const AResult: TAtlasTrackerWriteResult): Boolean;
 begin
   Result := (AResult.Error <> TAtlasCiFetchError.None) and (IsUnreachable(AResult) or
-    (AResult.Status = TAtlasHttpStatus.cUnauthorized) or (AResult.Status = cTooManyRequests) or
-    ((AResult.Status = TAtlasHttpStatus.cForbidden) and AResult.Message.ToLowerInvariant.Contains(cRateLimitText)));
+    (AResult.Status = TAtlasHttpStatus.cUnauthorized) or
+    TAtlasCiReports.IsRateLimited(AResult.Status, AResult.Message));
 end;
 
 class function TAtlasBulkRun.Run(const ACommands: IAtlasTrackerBulkCommands; const ACall: TAtlasTrackerCall;

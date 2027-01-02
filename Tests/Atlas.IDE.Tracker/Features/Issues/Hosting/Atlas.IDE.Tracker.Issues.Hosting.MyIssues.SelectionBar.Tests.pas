@@ -115,8 +115,7 @@ uses
   Winapi.Windows,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
-  Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts;
+  Atlas.IDE.Tracker.Issues.Contract.BulkDialog;
 
 const
   /// <summary>Breite des Fensters.</summary>

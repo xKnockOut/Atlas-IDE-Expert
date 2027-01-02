@@ -189,6 +189,10 @@ begin
     Inc(mPages);
     mUrl := ListUrl(ACall.Target) + '&$skip=' + IntToStr(mPages * cMaxQueries);
   until (mCount < cMaxQueries) or (mPages = cMaxPages);
+  if mMe = '' then
+  begin
+    AError := TAtlasCiFetchError.Invalid;
+  end;
   SortQueries(mFound);
   AQueries := mFound;
   Result := True;

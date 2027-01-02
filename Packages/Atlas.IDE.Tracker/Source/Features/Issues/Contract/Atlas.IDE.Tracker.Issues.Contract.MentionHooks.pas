@@ -111,6 +111,9 @@ type
     Transport: TAtlasTrackerTransportHook;
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasMentionRunHook;
+    /// <summary>Eine Suche beim Tracker aus dem gemeinsamen Limit aller Zählungen nehmen; False, wenn es gerade
+    /// verbraucht ist. Nicht gesetzt: ohne Grenze.</summary>
+    TakeSearch: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Der Hinweis im vordersten Editor hat sich geändert: neu zeichnen.</summary>
     Changed: TProc;
     /// <summary>Klick: Issues zeigen, die beim Tracker die Unit erwähnen.</summary>

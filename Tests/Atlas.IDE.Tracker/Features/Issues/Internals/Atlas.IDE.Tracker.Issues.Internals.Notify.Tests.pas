@@ -87,7 +87,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.DateUtils,
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Notify,
   Atlas.IDE.Tracker.Issues.Internals.NoticeText,

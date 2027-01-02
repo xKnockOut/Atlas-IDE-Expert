@@ -21,8 +21,12 @@ type
     FFake: TFakeOwnTile;
     FSource: IAtlasOwnTileSource;
     FHeights: Integer;
+    /// <summary>Was Press von der Taste übrig ließ; 0 = verbraucht.</summary>
+    FLeft: Word;
     /// <summary>Die Kachel AWidth breit zeigen.</summary>
     procedure Show(AWidth: Integer);
+    /// <summary>Taste AKey mit AShift an die Fläche der Kachel.</summary>
+    procedure Press(AKey: Word; AShift: TShiftState);
     /// <summary>Beschriftungen der Knöpfe; gesperrte in Klammern.</summary>
     function Captions: string;
   public
@@ -34,6 +38,12 @@ type
     procedure QueryShowsRowsAndNote;
     [Test]
     procedure ClickOnARowOpensItsPreview;
+    /// <summary>#4347: Pfeiltasten wählen einen Treffer, Enter und Leertaste öffnen ihn.</summary>
+    [Test]
+    procedure KeysChooseAndOpenRows;
+    /// <summary>#4347: Kästchen und Links einer Notiz in Lesereihenfolge.</summary>
+    [Test]
+    procedure KeysReachTasksAndLinksOfANote;
     [Test]
     procedure FailureOffersRetryAndEdit;
     [Test]
@@ -64,9 +74,11 @@ type
 implementation
 
 uses
+  Winapi.Windows,
   System.SysUtils,
   System.Types,
   Vcl.StdCtrls,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Box,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Note,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Numbers,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel,
@@ -78,6 +90,8 @@ uses
 type
   /// <summary>Zugriff auf Klick und Hinweis.</summary>
   TPanelAccess = class(TAtlasOwnTilePanel);
+  /// <summary>Zugriff auf die Tasten der Fläche.</summary>
+  TBoxAccess = class(TAtlasOwnTileBox);
   /// <summary>Zugriff auf den Klick auf ein Ziel.</summary>
   TNoteAccess = class(TAtlasOwnTileNotePanel);
 
@@ -157,10 +171,63 @@ begin
   Show(400);
   mRow := (FView.Panel as TAtlasOwnTileQueryPanel).Rows[1];
   Assert.StartsWith('K-2 ', TPanelAccess(FView.Panel).HintAt(mRow.Left + 1, mRow.Top + 1));
-  Assert.IsTrue(TPanelAccess(FView.Panel).IsLinkAt(mRow.Left + 1, mRow.Top + 1));
-  TPanelAccess(FView.Panel).ClickAt(mRow.Left + 1, mRow.Top + 1);
-  TPanelAccess(FView.Panel).ClickAt(mRow.Left + 1, 0);
+  Assert.AreEqual(1, TPanelAccess(FView.Panel).Box.TargetAt(mRow.Left + 1, mRow.Top + 1));
+  TPanelAccess(FView.Panel).Box.ClickAt(mRow.Left + 1, mRow.Top + 1);
+  TPanelAccess(FView.Panel).Box.ClickAt(mRow.Left + 1, 0);
   Assert.AreEqual('Issue K-2', FFake.Log);
+end;
+
+procedure TAtlasOwnTileViewTests.Press(AKey: Word; AShift: TShiftState);
+var
+  mKey: Word;
+begin
+  mKey := AKey;
+  TBoxAccess(TPanelAccess(FView.Panel).Box).KeyDown(mKey, AShift);
+  FLeft := mKey;
+end;
+
+procedure TAtlasOwnTileViewTests.KeysChooseAndOpenRows;
+var
+  mBox: TAtlasOwnTileBox;
+begin
+  FFake.SetHits(TAtlasOwnTilePhase.Loading, 0, 0);
+  Show(400);
+  mBox := TPanelAccess(FView.Panel).Box;
+  Assert.IsFalse(mBox.TabStop, 'ohne Treffer kein Tabstopp');
+  Press(VK_DOWN, []);
+  Assert.AreEqual(Integer(VK_DOWN), Integer(FLeft), 'ohne Treffer bleibt die Taste der IDE');
+  FFake.SetHits(TAtlasOwnTilePhase.Ready, 3, 3);
+  FView.UpdateContent;
+  Assert.IsTrue(mBox.TabStop);
+  Press(VK_UP, []);
+  Assert.AreEqual(0, mBox.Active, 'oben ist Schluss');
+  Press(VK_DOWN, []);
+  Press(VK_RETURN, []);
+  Assert.AreEqual(0, Integer(FLeft), 'die Taste ist verbraucht');
+  Press(VK_RIGHT, []);
+  Press(VK_DOWN, []);
+  Press(VK_SPACE, []);
+  Press(VK_RETURN, [ssCtrl]);
+  Assert.AreEqual('Issue K-2|Issue K-3', FFake.Log);
+  FFake.SetHits(TAtlasOwnTilePhase.Ready, 2, 2);
+  FView.UpdateContent;
+  Assert.AreEqual(1, mBox.Active, 'die Auswahl bleibt innerhalb der Treffer');
+end;
+
+procedure TAtlasOwnTileViewTests.KeysReachTasksAndLinksOfANote;
+begin
+  FFake.Tile_.Kind := TAtlasOwnTileKind.Note;
+  FFake.Tile_.Text := '- [ ] a'#10'- [ ] b [Wiki](https://example.com)';
+  Show(400);
+  Assert.AreEqual(3, Integer(Length(TPanelAccess(FView.Panel).Box.Targets)));
+  Press(VK_DOWN, []);
+  Press(VK_SPACE, []);
+  Press(VK_DOWN, []);
+  Press(VK_RETURN, []);
+  Assert.AreEqual('Kästchen 1 in ' + FFake.Tile_.Text + '|Web https://example.com', FFake.Log);
+  FFake.Tile_.Text := 'a';
+  FView.UpdateContent;
+  Assert.IsFalse(TPanelAccess(FView.Panel).Box.TabStop, 'nur Text');
 end;
 
 procedure TAtlasOwnTileViewTests.FailureOffersRetryAndEdit;

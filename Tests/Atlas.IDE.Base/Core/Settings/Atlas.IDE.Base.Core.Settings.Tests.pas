@@ -33,6 +33,10 @@ type
     /// <summary>Eine zweite IDE hat inzwischen gespeichert: Ihre Werte bleiben und gelten auch hier.</summary>
     [Test]
     procedure UpdateKeepsWhatAnotherIdeSaved;
+    /// <summary>#4347: Die andere IDE speichert, während diese auf die Sperre wartet. Gelesen wird erst danach; die
+    /// Meldung an Zuhörer kommt nach der Sperre.</summary>
+    [Test]
+    procedure UpdateReadsAndWritesUnderTheLock;
     [Test]
     procedure SessionDoesNotChangeStored;
     [Test]
@@ -79,13 +83,13 @@ begin
   ForceDirectories(FFolder);
   Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FFolder));
   FStore := TAtlasMemorySettingsStore.Create;
-  FSettings := TAtlasIdeSettings.Create(SameStore(FStore));
+  FSettings := TAtlasIdeSettings.Create(SameStore(FStore), nil);
 end;
 
 procedure TIdeSettingsTests.Reopen;
 begin
   FreeAndNil(FSettings);
-  FSettings := TAtlasIdeSettings.Create(SameStore(FStore));
+  FSettings := TAtlasIdeSettings.Create(SameStore(FStore), nil);
 end;
 
 procedure TIdeSettingsTests.TearDown;
@@ -144,6 +148,43 @@ begin
   Assert.AreEqual(mOwn.TeamFile, FSettings.Stored.TeamFile);
 end;
 
+procedure TIdeSettingsTests.UpdateReadsAndWritesUnderTheLock;
+var
+  mOwn, mForeign: TAtlasPluginSettings;
+  mLocked, mReportedInside: Boolean;
+  mRuns: Integer;
+begin
+  FreeAndNil(FSettings);
+  mLocked := False;
+  mReportedInside := False;
+  mRuns := 0;
+  mForeign := TAtlasPluginSettings.Defaults;
+  PutSetting(mForeign, 'WelcomePageWidgetsItems', '[{"id":"b","type":"note"}]');
+  FSettings := TAtlasIdeSettings.Create(SameStore(FStore),
+    procedure(const AWork: TProc)
+    begin
+      mForeign.Save(FStore);
+      mLocked := True;
+      AWork();
+      mLocked := False;
+      Inc(mRuns);
+    end);
+  FSettings.OnChanged :=
+    procedure
+    begin
+      mReportedInside := mReportedInside or mLocked;
+    end;
+  mOwn := FSettings.Stored;
+  mOwn.TeamFile := not mOwn.TeamFile;
+  FSettings.Update(mOwn);
+  Assert.AreEqual(1, mRuns);
+  Assert.IsFalse(mReportedInside, 'Meldung erst nach der Sperre');
+  Assert.Contains(TextSetting(FSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"');
+  Reopen;
+  Assert.Contains(TextSetting(FSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"', 'nach dem Neulesen');
+  Assert.AreEqual(mOwn.TeamFile, FSettings.Stored.TeamFile);
+end;
+
 procedure TIdeSettingsTests.SessionDoesNotChangeStored;
 var
   mSession: TAtlasToggleSession;
@@ -169,7 +210,7 @@ var
   mOther: TAtlasIdeSettings;
   mSession: TAtlasToggleSession;
 begin
-  mOther := TAtlasIdeSettings.Create(SameStore(FStore));
+  mOther := TAtlasIdeSettings.Create(SameStore(FStore), nil);
   try
     mSession := Default(TAtlasToggleSession);
     mSession.AllOff := True;

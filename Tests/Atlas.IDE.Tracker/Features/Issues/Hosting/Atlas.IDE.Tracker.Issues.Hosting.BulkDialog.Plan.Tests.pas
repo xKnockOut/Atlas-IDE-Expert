@@ -54,6 +54,9 @@ type
     /// <summary>Unklare und nicht begonnene bleiben ausgewählt; die Rückfrage nennt die unklaren.</summary>
     [Test]
     procedure UnclearAndOpenRemain;
+    /// <summary>Was schon so war, zählt für sich und ist wie ein geändertes erledigt.</summary>
+    [Test]
+    procedure UnchangedCountsApart;
     /// <summary>Alles geändert: kein weiterer Lauf, nichts bleibt ausgewählt.</summary>
     [Test]
     procedure AllChangedEndsIt;
@@ -144,7 +147,7 @@ var
   mRequest: TAtlasBulkRequest;
 begin
   Prepare(3);
-  Assert.AreEqual('3 Issues aus „Mir zugewiesen“', FPlan.HeadText);
+  Assert.AreEqual('3 Issues aus „Mir zugewiesen“. Der Befehl gilt für alle, auch ohne Markierung.', FPlan.HeadText);
   Assert.AreEqual('Auf 3 Issues anwenden …', FPlan.ApplyCaption);
   Assert.AreEqual('Abbrechen', FPlan.CloseCaption);
   Prepare(1);
@@ -154,7 +157,9 @@ begin
   mRequest := BulkRequest(2);
   mRequest.Source := '';
   FPlan := TAtlasBulkDialogPlan.Create(mRequest);
-  Assert.AreEqual('2 Issues', FPlan.HeadText);
+  Assert.AreEqual('2 Issues. Der Befehl gilt für alle, auch ohne Markierung.', FPlan.HeadText);
+  Finished(TArray<TAtlasBulkOutcome>.Create(TAtlasBulkOutcome.Changed));
+  Assert.AreEqual('2 Issues', FPlan.HeadText, 'nur noch das übrige');
 end;
 
 procedure TAtlasBulkDialogPlanTests.LimitSplitsRuns;
@@ -248,6 +253,20 @@ begin
   Finished(TArray<TAtlasBulkOutcome>.Create(TAtlasBulkOutcome.Rejected, TAtlasBulkOutcome.Changed,
     TAtlasBulkOutcome.Rejected));
   Assert.AreEqual('2 geändert, 2 abgelehnt. Die abgelehnten bleiben ausgewählt.', FPlan.SummaryText);
+end;
+
+procedure TAtlasBulkDialogPlanTests.UnchangedCountsApart;
+begin
+  Prepare(3);
+  Finished(TArray<TAtlasBulkOutcome>.Create(TAtlasBulkOutcome.Changed, TAtlasBulkOutcome.Unchanged,
+    TAtlasBulkOutcome.Rejected));
+  Assert.AreEqual('1 geändert, 1 unverändert, 1 abgelehnt. Das abgelehnte bleibt ausgewählt.', FPlan.SummaryText);
+  Assert.AreEqual('war schon so', FPlan.ResultText(1, ''));
+  Assert.AreEqual(1, Integer(Length(FPlan.Remaining)));
+  Assert.AreEqual(1, Integer(Length(FPlan.Keys)));
+  Finished(TArray<TAtlasBulkOutcome>.Create(TAtlasBulkOutcome.Unchanged));
+  Assert.IsFalse(FPlan.HasPending);
+  Assert.AreEqual('1 geändert, 2 unverändert.', FPlan.SummaryText);
 end;
 
 procedure TAtlasBulkDialogPlanTests.AllChangedEndsIt;

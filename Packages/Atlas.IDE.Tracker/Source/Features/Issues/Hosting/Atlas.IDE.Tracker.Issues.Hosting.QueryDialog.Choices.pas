@@ -85,29 +85,25 @@ begin
 end;
 
 class function TAtlasQueryDialogChoices.OutcomeLine(const AResult: TAtlasTrackerQueryTestResult): string;
+const
+  cTexts: array[TAtlasTrackerQueryOutcome] of TAtlasQueryDialogTextId = (TAtlasQueryDialogTextId.Found,
+    TAtlasQueryDialogTextId.Empty, TAtlasQueryDialogTextId.NoToken, TAtlasQueryDialogTextId.NotConfigured,
+    TAtlasQueryDialogTextId.Rejected, TAtlasQueryDialogTextId.ProjectUnknown, TAtlasQueryDialogTextId.QueryRejected,
+    TAtlasQueryDialogTextId.Unreadable, TAtlasQueryDialogTextId.ServerError, TAtlasQueryDialogTextId.Unreachable,
+    TAtlasQueryDialogTextId.RateLimited);
 begin
   case AResult.Outcome of
     TAtlasTrackerQueryOutcome.Found:
       Result := FoundLine(AResult);
     TAtlasTrackerQueryOutcome.Empty:
-      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Empty, [AResult.ElapsedMs]);
-    TAtlasTrackerQueryOutcome.NoToken:
-      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NoToken);
-    TAtlasTrackerQueryOutcome.NotConfigured:
-      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.NotConfigured);
-    TAtlasTrackerQueryOutcome.Rejected:
-      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Rejected, [AResult.HttpStatus]);
-    TAtlasTrackerQueryOutcome.ProjectUnknown:
-      Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.ProjectUnknown);
+      Result := TAtlasQueryDialogStrings.Fmt(cTexts[AResult.Outcome], [AResult.ElapsedMs]);
     TAtlasTrackerQueryOutcome.QueryRejected:
-      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.QueryRejected, [AResult.HttpStatus,
-        AResult.TrackerMessage]);
-    TAtlasTrackerQueryOutcome.Unreadable:
-      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.Unreadable, [AResult.HttpStatus]);
-    TAtlasTrackerQueryOutcome.ServerError:
-      Result := TAtlasQueryDialogStrings.Fmt(TAtlasQueryDialogTextId.ServerError, [AResult.HttpStatus]);
+      Result := TAtlasQueryDialogStrings.Fmt(cTexts[AResult.Outcome], [AResult.HttpStatus, AResult.TrackerMessage]);
+    TAtlasTrackerQueryOutcome.Rejected, TAtlasTrackerQueryOutcome.Unreadable, TAtlasTrackerQueryOutcome.ServerError,
+      TAtlasTrackerQueryOutcome.RateLimited:
+      Result := TAtlasQueryDialogStrings.Fmt(cTexts[AResult.Outcome], [AResult.HttpStatus]);
   else
-    Result := TAtlasQueryDialogStrings.Text(TAtlasQueryDialogTextId.Unreachable);
+    Result := TAtlasQueryDialogStrings.Text(cTexts[AResult.Outcome]);
   end;
 end;
 

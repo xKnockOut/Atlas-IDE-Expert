@@ -13,7 +13,7 @@ type
   TAtlasQueryDialogTextId = (Title, Name, Query, AnyConnection, NameTaken, Template, TemplatePick, Test, Testing, Ok,
     Cancel, Found, FoundMore, Empty, TipGerman, NoToken, NotConfigured, Rejected, ProjectUnknown, QueryRejected,
     Unreadable, ServerError, Unreachable, Sent, TemplateCurrentSprint, TemplateCreatedByMe, TemplateRecentlyChanged,
-    TemplateWatched, TemplateMentioned, LanguageGerman, LanguageEnglish);
+    TemplateWatched, TemplateMentioned, LanguageGerman, LanguageEnglish, RateLimited);
 
   /// <summary>Liest die Texte des Dialogs in der Sprache der Oberfläche.</summary>
   TAtlasQueryDialogStrings = class
@@ -63,7 +63,8 @@ const
      'Beobachtet',
      'Erwähnt',
      'Deutsch',
-     'Englisch'),
+     'Englisch',
+     'Abfragelimit erreicht (HTTP %d). Das Token ist in Ordnung; in einigen Minuten noch einmal testen.'),
     ('Edit query',
      'Name',
      'Query',
@@ -94,7 +95,8 @@ const
      'Watched',
      'Mentioned',
      'German',
-     'English'));
+     'English',
+     'Rate limit reached (HTTP %d). The token is fine; test again in a few minutes.'));
 
 { TAtlasQueryDialogStrings }
 

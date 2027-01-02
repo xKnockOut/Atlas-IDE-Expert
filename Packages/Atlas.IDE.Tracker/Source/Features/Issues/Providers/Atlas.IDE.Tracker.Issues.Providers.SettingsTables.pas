@@ -6,6 +6,7 @@ unit Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
 interface
 
 uses
+  Atlas.Plugin.OwnTiles.Contract,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -30,6 +31,9 @@ type
     procedure NoteRename(const AOld, ANew: string);
     /// <summary>Jetziger Name der Verbindung, die beim Laden AName hieß.</summary>
     function CurrentName(const AName: string): string;
+    /// <summary>Verbindung und benannte Abfrage der eigenen Kachel ATile auf ihre jetzigen Namen bringen; True, wenn
+    /// sich etwas geändert hat.</summary>
+    function FollowRenames(var ATile: TAtlasOwnTile): Boolean;
     /// <inheritdoc/>
     function GetConnections: IAtlasTrackerConnectionTable;
     /// <inheritdoc/>
@@ -65,7 +69,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.IDE.Tracker.Issues.Internals.SettingsTables;
 
@@ -118,13 +121,33 @@ begin
   AWrite(TAtlasTrackerSettingsKeys.cSnippetsKey, FSnippets.ToJson);
 end;
 
+function TAtlasTrackerSettingsTables.FollowRenames(var ATile: TAtlasOwnTile): Boolean;
+var
+  mConnection, mQuery: string;
+begin
+  mConnection := CurrentName(ATile.Connection);
+  mQuery := ATile.Query;
+  // Gespeicherte Suchen gehören dem Server; sie heißen nur zufällig wie eine benannte Abfrage.
+  if ATile.SavedId = '' then
+  begin
+    mQuery := FQueries.NameNow(mQuery);
+  end;
+  Result := (mConnection <> ATile.Connection) or (mQuery <> ATile.Query);
+  // Ohne eigenen Titel heißt die Kachel wie ihre Abfrage; das soll so bleiben, auch beim nächsten Umbenennen.
+  if (mQuery <> ATile.Query) and (ATile.Title = ATile.Query) then
+  begin
+    ATile.Title := '';
+  end;
+  ATile.Connection := mConnection;
+  ATile.Query := mQuery;
+end;
+
 procedure TAtlasTrackerSettingsTables.SaveTiles(const ARead: TAtlasTrackerReadValue;
   const AWrite: TAtlasTrackerWriteValue);
 var
   mStored: string;
   mTiles: TArray<TAtlasOwnTile>;
   mIndex: Integer;
-  mName: string;
   mChanged: Boolean;
 begin
   mStored := ARead(TAtlasTrackerSettingsKeys.cTilesKey);
@@ -132,11 +155,9 @@ begin
   mChanged := False;
   for mIndex := 0 to High(mTiles) do
   begin
-    mName := CurrentName(mTiles[mIndex].Connection);
-    mChanged := mChanged or (mName <> mTiles[mIndex].Connection);
-    mTiles[mIndex].Connection := mName;
+    mChanged := FollowRenames(mTiles[mIndex]) or mChanged;
   end;
-  // Die Kacheln gehören einer anderen Seite: nur schreiben, wenn eine betroffen ist, und dann nur den Namen.
+  // Die Kacheln gehören einer anderen Seite: nur schreiben, wenn eine betroffen ist, und dann nur die Namen.
   if mChanged then
   begin
     AWrite(TAtlasTrackerSettingsKeys.cTilesKey, TAtlasOwnTiles.Rewrite(mStored, mTiles));

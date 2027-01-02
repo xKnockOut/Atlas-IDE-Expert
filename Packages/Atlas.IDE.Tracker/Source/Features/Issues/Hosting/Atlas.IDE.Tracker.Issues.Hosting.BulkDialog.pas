@@ -153,7 +153,7 @@ const
   cResultColumn = 2;
   /// <summary>Farbe je Ergebnis.</summary>
   cSignals: array[TAtlasBulkOutcome] of TAtlasSignalKind = (TAtlasSignalKind.Info, TAtlasSignalKind.Ok,
-    TAtlasSignalKind.Error, TAtlasSignalKind.Warn);
+    TAtlasSignalKind.Error, TAtlasSignalKind.Warn, TAtlasSignalKind.Ok);
 
 { TAtlasBulkCommandDialog }
 
@@ -163,7 +163,8 @@ begin
   FFlow := TAtlasBulkDialogFlow.Create(ARequest, ASession);
   FFlowRef := FFlow;
   inherited CreateDialog(AOwner, TAtlasBulkDialogStrings.Text(TAtlasBulkDialogTextId.Title), cDialogWidth);
-  if Length(ARequest.Issues) > cAtlasBulkMaxIssues then
+  // Ab zwei Issues sagt ein zweiter Satz, für welche der Befehl gilt.
+  if Length(ARequest.Issues) > 1 then
   begin
     FParts.Head := AddNote(cTwoLines);
   end
@@ -345,7 +346,7 @@ begin
   for mRow := 0 to High(FFlow.Plan.Items) do
   begin
     FParts.List.Items[mRow].Selected := not FShowsRun and
-      (FFlow.Plan.Items[mRow].Outcome <> TAtlasBulkOutcome.Changed);
+      not FFlow.Plan.Items[mRow].Done;
   end;
 end;
 

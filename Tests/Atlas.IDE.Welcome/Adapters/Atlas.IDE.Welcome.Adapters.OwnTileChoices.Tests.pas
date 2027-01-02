@@ -36,6 +36,8 @@ type
     procedure Open(const ARequest: TAtlasIssueQueryRequest; const AKey: string);
     /// <inheritdoc/>
     function Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
+    /// <inheritdoc/>
+    function AccessNumber: Integer;
     /// <summary>Kennt der Tracker gespeicherte Suchen?</summary>
     property CanSave: Boolean read FCanSave write FCanSave;
     /// <summary>Letzte Anfrage an Load.</summary>
@@ -140,6 +142,11 @@ end;
 function TFakeIssueQueries.Fingerprint(const ARequest: TAtlasIssueQueryRequest): string;
 begin
   Result := '';
+end;
+
+function TFakeIssueQueries.AccessNumber: Integer;
+begin
+  Result := 0;
 end;
 
 { TAtlasOwnTileChoicesTests }

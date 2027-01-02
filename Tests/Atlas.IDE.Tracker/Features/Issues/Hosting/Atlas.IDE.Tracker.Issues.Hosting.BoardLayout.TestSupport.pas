@@ -20,9 +20,6 @@ function SampleBoard: TAtlasBoardSnapshot;
 
 implementation
 
-uses
-  Atlas.IDE.Tracker.Issues.Contract;
-
 function ReadOnlyRights: TAtlasTrackerRights;
 begin
   Result := TAtlasTrackerRights.Unknown;

@@ -172,10 +172,10 @@ begin
     Checked, nil, nil);
 end;
 
-/// <summary>Ergebnisse als Buchstaben: o offen, g geändert, a abgelehnt, u unklar.</summary>
+/// <summary>Ergebnisse als Buchstaben: o offen, g geändert, a abgelehnt, u unklar, s schon so.</summary>
 function Shown(const AItems: TArray<TAtlasBulkItem>): string;
 const
-  cLetters: array[TAtlasBulkOutcome] of string = ('o', 'g', 'a', 'u');
+  cLetters: array[TAtlasBulkOutcome] of string = ('o', 'g', 'a', 'u', 's');
 var
   mItem: TAtlasBulkItem;
 begin
@@ -265,10 +265,10 @@ end;
 
 procedure TAtlasBulkRunTests.NothingSentIsNeverUnclear;
 begin
-  AssertSecond(Failed(TAtlasCiFetchError.Timeout, 0), 'gaoo', 2, True);
-  AssertSecond(Failed(TAtlasCiFetchError.Server, 503), 'gaoo', 2, True);
-  AssertSecond(Failed(TAtlasCiFetchError.Server, 500), 'gagg', 4, True);
-  AssertSecond(TAtlasTrackerWriteResult.Ok, 'gggg', 4, True);
+  AssertSecond(Failed(TAtlasCiFetchError.Timeout, 0), 'saoo', 2, True);
+  AssertSecond(Failed(TAtlasCiFetchError.Server, 503), 'saoo', 2, True);
+  AssertSecond(Failed(TAtlasCiFetchError.Server, 500), 'sass', 4, True);
+  AssertSecond(TAtlasTrackerWriteResult.Ok, 'ssss', 4, True);
 end;
 
 procedure TAtlasBulkRunTests.UncheckedCommandDoesNothing;

@@ -80,7 +80,8 @@ const
 function Values: TAtlasGitHubCommandValues;
 begin
   Result[TAtlasGitHubCommandKind.Unknown] := nil;
-  Result[TAtlasGitHubCommandKind.LabelName] := TArray<string>.Create('bug', 'doku', 'good first issue');
+  Result[TAtlasGitHubCommandKind.LabelName] := TArray<string>.Create('bug', 'doku', 'good first issue',
+    '5" Zoll');
   Result[TAtlasGitHubCommandKind.Assignee] := TArray<string>.Create('kim', 'alex');
   Result[TAtlasGitHubCommandKind.Milestone] := TArray<string>.Create('v2.6.0', 'v2.7.0');
 end;
@@ -209,7 +210,9 @@ end;
 
 procedure TAtlasGitHubCommandCheckTests.SuggestsValues;
 begin
-  Assert.AreEqual('bug@6+0;doku@6+0;"good first issue"@6+0;', Suggested('label:', 6));
+  Assert.AreEqual('bug@6+0;doku@6+0;"good first issue"@6+0;"5\" Zoll"@6+0;', Suggested('label:', 6));
+  Assert.AreEqual('"5\" Zoll"@6+2;', Suggested('label:5"', 8), 'Anführungszeichen im Namen');
+  Assert.AreEqual('"5\" Zoll"@6+4;', Suggested('label:"5\"', 10), 'maskiert getippt');
   Assert.AreEqual('"good first issue"@6+3;', Suggested('label:"go', 9));
   Assert.AreEqual('doku@7+4;"good first issue"@7+4;', Suggested('-label:d"xy', 8), 'ersetzt den ganzen Wert, ' +
     'Anfang vor Mitte');

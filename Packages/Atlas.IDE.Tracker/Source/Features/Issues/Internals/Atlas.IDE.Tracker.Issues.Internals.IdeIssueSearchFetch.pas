@@ -201,7 +201,7 @@ procedure TAtlasIdeIssueSearchFetch.Tick;
 var
   mText: string;
 begin
-  if not FStarted or not FOpen or (FDebounce.WaitMs(NowMs) <> 0) or not FBudget.HasRoom(NowMs) then
+  if not FStarted or not FOpen or (FDebounce.WaitMs(NowMs) <> 0) or not FBudget.HasRoom(NowMs, 1) then
   begin
     Exit;
   end;
@@ -210,7 +210,7 @@ begin
     begin
       if FDebounce.Take(NowMs, mText) then
       begin
-        FBudget.Use(NowMs);
+        FBudget.Use(NowMs, 1);
         Request(FQuery);
         if Assigned(FOnDue) then
         begin

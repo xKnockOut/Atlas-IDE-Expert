@@ -20,8 +20,8 @@ type
     ['{3D1C7F58-92AE-4B06-8E47-C5A0B1F6D239}']
     /// <summary>Bietet der Tracker das Anlegen gerade an (issues.create und issues.create.fromCrash)?</summary>
     function Enabled: Boolean;
-    /// <summary>Dialog „Issue anlegen“ mit einem Entwurf zu ASource öffnen; nichts geht ohne „Anlegen“ hinaus. Ohne
-    /// Enabled wirkungslos.</summary>
+    /// <summary>Dialog „Issue anlegen“ mit einem Entwurf zu ASource öffnen; angelegt wird nur mit „Anlegen“, die
+    /// Suche nach ähnlichen Issues sendet vorher Begriffe an den Tracker. Ohne Enabled wirkungslos.</summary>
     procedure OpenBugDraft(const ASource: TAtlasIssueDraftSource);
   end;
 

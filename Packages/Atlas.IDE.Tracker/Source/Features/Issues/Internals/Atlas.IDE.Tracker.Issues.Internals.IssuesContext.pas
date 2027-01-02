@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
@@ -49,13 +50,6 @@ type
     Failed: Boolean;
     /// <summary>Hinweis AText zum Projekt AProject; AFailed bei Fehlern.</summary>
     class function Create(const AProject, AText: string; AFailed: Boolean): TAtlasIssuesNotice; static;
-  end;
-
-  /// <summary>Filter der Sprint-Kachel (#1277): nur für Project.</summary>
-  TAtlasIssuesFilter = record
-    Caption: string;
-    Project: string;
-    Issues: TArray<TAtlasTrackerIssue>;
   end;
 
   /// <summary>Was die Teile beim Besitzer TAtlasIdeIssues auslösen.</summary>
@@ -298,7 +292,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Projects,
-  Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Internals.Vcs;
 

@@ -86,6 +86,8 @@ type
     /// <summary>„Kommentare für“ und Versionsfeld freigeben, wenn die Zeile änderbar ist und ihr Anbieter sie kennt
     /// (nicht GitHub); eine fehlende Verbindung sperrt nicht.</summary>
     procedure AllowYouTrackFields;
+    /// <summary>Versionsfelder anbieten, die zur Verbindung der gewählten Zeile geladen sind.</summary>
+    procedure OfferVersionFields;
     /// <summary>Zeile für das aktuelle Projekt anlegen; ohne Projekt mit Hinweis.</summary>
     procedure AddCurrentClick(Sender: TObject);
     /// <summary>Menü von „Hinzufügen …“ unter dem Knopf aufklappen.</summary>
@@ -108,8 +110,9 @@ type
     procedure Refresh;
     /// <summary>Zeile für AMatch anlegen bzw. wählen und das Feld Tracker-Projekt zeigen.</summary>
     procedure AddMatch(const AMatch: string);
-    /// <summary>Werte vom Tracker: Versionsfelder als Vorschläge übernehmen; der eingegebene Text bleibt.</summary>
-    procedure ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+    /// <summary>Werte der Verbindung AConnection: Versionsfelder als Vorschläge für die Zeilen mit ihr; der
+    /// eingegebene Text bleibt.</summary>
+    procedure ValuesLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
     /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerProjectsView read FView;
     /// <summary>Feld „Arbeitskopien“ (#1926); nil vor Build.</summary>
@@ -339,6 +342,7 @@ begin
   FRows.Allow(FView.Connection, mEditable and (Length(Table.Choices) > 0));
   FRows.Allow(FView.Project, mEditable);
   AllowYouTrackFields;
+  OfferVersionFields;
   FRows.Allow(FView.Remove, mEditable);
   FRows.Allow(FView.AddCurrent, Table.Context.ProjectFile <> '');
   if FPaths <> nil then
@@ -437,6 +441,7 @@ begin
   end;
   FView.Note.Caption := NoteText(Table.SelectedRow);
   AllowYouTrackFields;
+  OfferVersionFields;
   if ItemReady then
   begin
     TAtlasListRows.SetRowCell(FView.List, Table.Selected, cConnectionSubItem + 1, Table.SelectedRow.Connection);
@@ -569,9 +574,15 @@ begin
   end;
 end;
 
-procedure TAtlasTrackerProjectsPart.ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+procedure TAtlasTrackerProjectsPart.OfferVersionFields;
 begin
-  FView.VersionField.SetValues(AValues.VersionFields);
+  FView.VersionField.SetValues(LoadedOf(Table.SelectedRow.Connection).VersionFields);
+end;
+
+procedure TAtlasTrackerProjectsPart.ValuesLoaded(const AConnection: string; const AValues: TAtlasTrackerValueSet);
+begin
+  KeepLoaded(AConnection, AValues);
+  OfferVersionFields;
 end;
 
 end.

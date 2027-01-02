@@ -5,9 +5,10 @@
 /// #2440). Der Reader lädt zuerst die Suchen des Trackers, falls fällig, dann
 /// eine Zahl je Abfrage, die eigenen zuerst; -1 heißt unbekannt.
 /// Grenzen: GitHub erlaubt dreißig Suchen je Minute. Davon nimmt das Zählen je
-/// Projekt höchstens acht und über alle Projekte cGitHubPerMinute. Ohne Anmeldung oder Netz hört es sofort auf, nach
-/// cMaxErrors anderen Fehlern ebenfalls; eine einzelne abgelehnte Abfrage
-/// (Tippfehler) hält die übrigen nicht auf.</remarks>
+/// Projekt höchstens acht und über alle Projekte, zusammen mit dem Hinweis zur
+/// Unit, TAtlasCountBudget.cGitHubPerMinute. Ohne Anmeldung oder Netz hört es
+/// sofort auf, nach cMaxErrors anderen Fehlern ebenfalls; eine einzelne
+/// abgelehnte Abfrage (Tippfehler) hält die übrigen nicht auf.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.QueryInfo;
 
 interface
@@ -20,7 +21,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.SavedQueries;
+  Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
+  Atlas.IDE.Tracker.Issues.Internals.SearchRun;
 
 type
   /// <summary>Was zu fragen ist.</summary>
@@ -41,6 +43,8 @@ type
   TAtlasQueryInfo = record
     /// <summary>Saved ist neu geladen; sonst gelten die gemerkten.</summary>
     SavedLoaded: Boolean;
+    /// <summary>Von Saved ist bekannt, welche dem Benutzer gehören.</summary>
+    OwnerKnown: Boolean;
     /// <summary>Gespeicherte Suchen.</summary>
     Saved: TArray<TAtlasSavedQuery>;
     /// <summary>Gezählte Abfragen: eigene, dann gespeicherte.</summary>
@@ -57,8 +61,6 @@ type
   public const
     /// <summary>So lange gelten gezählte Treffer, wie die Liste von „Meine Issues“.</summary>
     cAgainMinutes = 10;
-    /// <summary>So viele Suchen je Minute nimmt das Zählen bei GitHub: Der Rest bleibt den Listen.</summary>
-    cGitHubPerMinute = 16;
   private type
     /// <summary>Was zuletzt gezählt wurde und bis wann es gilt.</summary>
     TCounted = record
@@ -70,19 +72,16 @@ type
   private
     /// <summary>Projekt zu seiner letzten Zählung.</summary>
     FCounted: TDictionary<string, TCounted>;
-    /// <summary>Suchen bei GitHub in der laufenden Minute.</summary>
-    FSpent: Integer;
-    /// <summary>Ende dieser Minute.</summary>
-    FMinute: TAtlasDeadline;
+    /// <summary>Suchlimit von GitHub; gehört dem Aufrufer.</summary>
+    FBudget: TAtlasCountBudget;
     /// <summary>Tracker ATarget ohne seine Abfrage, Kennungen und Suchtexte von AQueries.</summary>
     class function SignatureOf(const ATarget: TAtlasTrackerTarget; const AQueries: TArray<TAtlasTrackerQuery>):
       string; static;
-    /// <summary>So viele Suchen kostet das Zählen von AQueries bei GitHub; bei anderen Trackern 0.</summary>
-    class function CostOf(const ATarget: TAtlasTrackerTarget; const AQueries: TArray<TAtlasTrackerQuery>): Integer;
-      static;
+    /// <summary>So viele Suchen kostet das Zählen von AQueries bei GitHub.</summary>
+    class function CostOf(const AQueries: TArray<TAtlasTrackerQuery>): Integer; static;
   public
-    /// <summary>Alles ist fällig.</summary>
-    constructor Create;
+    /// <summary>Alles ist fällig. ABudget: Suchlimit von GitHub, gehört dem Aufrufer.</summary>
+    constructor Create(ABudget: TAtlasCountBudget);
     /// <summary>Gibt die Fristen frei.</summary>
     destructor Destroy; override;
     /// <summary>Sind die Treffer von AQueries bei ATarget in AProject zu zählen? Nicht, solange das Suchlimit von
@@ -138,11 +137,11 @@ const
 
 { TAtlasQueryCountClock }
 
-constructor TAtlasQueryCountClock.Create;
+constructor TAtlasQueryCountClock.Create(ABudget: TAtlasCountBudget);
 begin
   inherited Create;
+  FBudget := ABudget;
   FCounted := TDictionary<string, TCounted>.Create;
-  FMinute := TAtlasDeadline.Passed;
 end;
 
 destructor TAtlasQueryCountClock.Destroy;
@@ -151,14 +150,9 @@ begin
   inherited;
 end;
 
-class function TAtlasQueryCountClock.CostOf(const ATarget: TAtlasTrackerTarget;
-  const AQueries: TArray<TAtlasTrackerQuery>): Integer;
+class function TAtlasQueryCountClock.CostOf(const AQueries: TArray<TAtlasTrackerQuery>): Integer;
 begin
-  Result := 0;
-  if SameText(ATarget.Provider, TAtlasGitHubApi.cProviderName) then
-  begin
-    Result := Min(TAtlasQueryInfoReader.cMaxCountedGitHub, Length(AQueries));
-  end;
+  Result := Min(TAtlasQueryInfoReader.cMaxCountedGitHub, Length(AQueries));
 end;
 
 class function TAtlasQueryCountClock.SignatureOf(const ATarget: TAtlasTrackerTarget;
@@ -182,19 +176,13 @@ var
   mCounted: TCounted;
 begin
   Result := (Length(AQueries) > 0) and (not FCounted.TryGetValue(AProject, mCounted) or mCounted.Again.Reached or
-    (mCounted.Signature <> SignatureOf(ATarget, AQueries))) and
-    (FMinute.Reached or (FSpent + CostOf(ATarget, AQueries) <= cGitHubPerMinute));
+    (mCounted.Signature <> SignatureOf(ATarget, AQueries))) and FBudget.HasRoom(ATarget, CostOf(AQueries));
 end;
 
 procedure TAtlasQueryCountClock.Spend(const ATarget: TAtlasTrackerTarget;
   const AQueries: TArray<TAtlasTrackerQuery>);
 begin
-  if FMinute.Reached then
-  begin
-    FMinute := TAtlasDeadline.After(cMinuteMs);
-    FSpent := 0;
-  end;
-  Inc(FSpent, CostOf(ATarget, AQueries));
+  FBudget.Take(ATarget, CostOf(AQueries));
 end;
 
 procedure TAtlasQueryCountClock.Counted(const AProject: string; const ATarget: TAtlasTrackerTarget;
@@ -232,6 +220,7 @@ begin
     if AInfo.SavedLoaded then
     begin
       AInfo.Saved := mSaved;
+      AInfo.OwnerKnown := AInfo.Error = TAtlasCiFetchError.None;
       AInfo.Error := TAtlasCiFetchError.None;
     end;
   end;

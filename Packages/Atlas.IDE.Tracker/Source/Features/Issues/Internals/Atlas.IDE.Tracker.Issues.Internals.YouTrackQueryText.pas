@@ -23,7 +23,8 @@ type
   public
     /// <summary>"project: AProject", mit Leerzeichen in geschweiften Klammern; '' ohne Projekt.</summary>
     class function ProjectPart(const AProject: string): string; static;
-    /// <summary>AQuery nennt selbst ein Projekt (project:, Projekt:, in:), nicht nur in einem Zitat.</summary>
+    /// <summary>AQuery nennt selbst ein Projekt (project:, Projekt:, in:), nicht nur in einem Zitat. Ein
+    /// ausgeschlossenes („-project: X“) zählt nicht.</summary>
     class function NamesProject(const AQuery: string): Boolean; static;
     /// <summary>AQuery auf AProject eingegrenzt; unverändert ohne Projekt oder wenn sie selbst eines nennt.</summary>
     class function InProject(const AProject, AQuery: string): string; static;
@@ -125,6 +126,17 @@ begin
   end;
 end;
 
+/// <summary>Erste Stelle ab AFrom, an der AKey in AMask beginnt und kein Minus davorsteht; 0 ohne. „-project: X“
+/// schließt ein Projekt aus und legt keines fest.</summary>
+function DemandPos(const AMask, AKey: string; AFrom: Integer): Integer;
+begin
+  Result := KeyPos(AMask, AKey, AFrom);
+  while (Result > 1) and (AMask[Result - 1] = '-') do
+  begin
+    Result := KeyPos(AMask, AKey, Result + 1);
+  end;
+end;
+
 /// <summary>Ist vor AIndex in AMask ein Suchbegriff zu Ende (Wert, Gruppe, Verknüpfung oder nichts)? Sonst gehört das
 /// Wort davor zum Feldnamen, wie in „Gefunden in: 3.2“.</summary>
 function TermEnds(const AMask: string; AIndex: Integer): Boolean;
@@ -149,10 +161,10 @@ function HasIn(const AMask: string): Boolean;
 var
   mPos: Integer;
 begin
-  mPos := KeyPos(AMask, cInKey, 1);
+  mPos := DemandPos(AMask, cInKey, 1);
   while (mPos > 0) and not TermEnds(AMask, mPos) do
   begin
-    mPos := KeyPos(AMask, cInKey, mPos + 1);
+    mPos := DemandPos(AMask, cInKey, mPos + 1);
   end;
   Result := mPos > 0;
 end;
@@ -271,7 +283,7 @@ begin
   Result := HasIn(mMask);
   for mKey in cProjectKeys do
   begin
-    Result := Result or (KeyPos(mMask, mKey, 1) > 0);
+    Result := Result or (DemandPos(mMask, mKey, 1) > 0);
   end;
 end;
 

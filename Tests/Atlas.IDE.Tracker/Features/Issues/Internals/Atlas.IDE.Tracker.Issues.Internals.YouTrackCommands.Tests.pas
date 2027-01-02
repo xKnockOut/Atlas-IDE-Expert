@@ -64,6 +64,13 @@ type
     /// <summary>Fehler des Servers und Antworten, die kein Objekt sind.</summary>
     [Test]
     procedure CheckReportsErrors;
+    /// <summary>Nennt YouTrack zu einem Teil keine Wirkung, steht dafür der Befehl da, und zwar einmal.</summary>
+    [Test]
+    procedure PartWithoutDescriptionShowsCommand;
+    /// <summary>Lehnt YouTrack die Prüfung ab, kommt sein Text mit; bei einem gestörten Server und bei fehlendem
+    /// Zugang nicht, dafür hat Atlas eigene Texte.</summary>
+    [Test]
+    procedure RefusedCheckKeepsTrackerMessage;
     /// <summary>Kennungen, die keine sind, und ein Ziel ohne Server gehen nicht ins Netz.</summary>
     [Test]
     procedure BadKeysNeverReachTheServer;
@@ -309,6 +316,37 @@ begin
   Assert.IsFalse(TAtlasYouTrackCommands.Check(CallOf(mTransport), TwoKeys, 'x', 1, mCheck, mError));
   Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mError));
   Assert.IsFalse(mCheck.Valid);
+end;
+
+procedure TAtlasYouTrackCommandsTests.PartWithoutDescriptionShowsCommand;
+var
+  mCheck: TAtlasCommandCheck;
+begin
+  mCheck := Parsed('{"commands":[{"description":"Set Sprint"},{"error":false},{"description":""}]}', 'Sprint 42 neu');
+  Assert.IsTrue(mCheck.Valid);
+  Assert.AreEqual('Set Sprint|ohne Angabe der Wirkung: „Sprint 42 neu“', string.Join('|', mCheck.Effects));
+end;
+
+procedure TAtlasYouTrackCommandsTests.RefusedCheckKeepsTrackerMessage;
+const
+  cAnswer = '{"error":"Not Found","error_description":"Entity with id ATL-2 not found"}';
+var
+  mFake: TFakeMethodTransport;
+  mTransport: IAtlasCiTransport;
+  mCheck: TAtlasCommandCheck;
+  mError: TAtlasCiFetchError;
+begin
+  mFake := TFakeMethodTransport.Create;
+  mTransport := mFake;
+  mFake.AnswerOnce('POST', cAssistUrl, 404, cAnswer);
+  mFake.AnswerOnce('POST', cAssistUrl, 403, cAnswer);
+  mFake.Answer('POST', cAssistUrl, 500, cAnswer);
+  Assert.IsFalse(TAtlasYouTrackCommands.Check(CallOf(mTransport), TwoKeys, 'x', 1, mCheck, mError));
+  Assert.AreEqual('Entity with id ATL-2 not found', mCheck.Problem);
+  Assert.IsFalse(TAtlasYouTrackCommands.Check(CallOf(mTransport), TwoKeys, 'x', 1, mCheck, mError));
+  Assert.AreEqual('', mCheck.Problem, 'kein Zugang');
+  Assert.IsFalse(TAtlasYouTrackCommands.Check(CallOf(mTransport), TwoKeys, 'x', 1, mCheck, mError));
+  Assert.AreEqual('', mCheck.Problem, 'Server gestört');
 end;
 
 procedure TAtlasYouTrackCommandsTests.BadKeysNeverReachTheServer;

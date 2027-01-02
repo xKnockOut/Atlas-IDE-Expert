@@ -195,9 +195,10 @@ procedure ReadParts(const AParts: TArray<TJSONObject>; var ACheck: TAtlasCommand
 var
   mPart: TJSONObject;
   mEffect: string;
-  mDeletes: Boolean;
+  mDeletes, mUnnamed: Boolean;
 begin
   mDeletes := False;
+  mUnnamed := False;
   if StillTyping(ACheck.Answer) then
   begin
     ACheck.Problem := TAtlasBulkMessages.Text(TAtlasBulkMessageId.Incomplete);
@@ -210,10 +211,17 @@ begin
     begin
       ACheck.Problem := PartProblem(mPart, mEffect);
     end;
+    mUnnamed := mUnnamed or (mEffect = '');
     if mEffect <> '' then
     begin
       ACheck.Effects := ACheck.Effects + [mEffect];
     end;
+  end;
+  if mUnnamed then
+  begin
+    // Die Antwort nennt den Text des Teils nicht; deshalb einmal der ganze Befehl, damit keine Wirkung fehlt.
+    ACheck.Effects := ACheck.Effects + [TAtlasBulkMessages.Fmt(TAtlasBulkMessageId.UnnamedEffect,
+      [Trim(ACheck.Answer.Text)])];
   end;
   if ACheck.Problem = '' then
   begin
@@ -224,6 +232,17 @@ begin
     ACheck.Problem := TAtlasBulkMessages.Text(TAtlasBulkMessageId.Deletes);
   end;
   ACheck.Valid := (Length(AParts) > 0) and (ACheck.Problem = '') and (Trim(ACheck.Answer.Text) <> '');
+end;
+
+/// <summary>Text von YouTrack zur abgelehnten Prüfung AResult; '', wenn er dem Benutzer nicht hilft: bei fehlendem
+/// Zugang und bei einem gestörten Server.</summary>
+function RefusalText(const AResult: TAtlasTrackerWriteResult): string;
+begin
+  Result := '';
+  if AResult.Error in [TAtlasCiFetchError.NotFound, TAtlasCiFetchError.Invalid] then
+  begin
+    Result := AResult.Message;
+  end;
 end;
 
 /// <summary>Fragt zu ACommand mit Einfügemarke ACaret; AText ist die Antwort.</summary>
@@ -347,6 +366,7 @@ begin
   AError := mAsked.Error;
   if not mAsked.Succeeded then
   begin
+    ACheck.Problem := RefusalText(mAsked);
     Exit;
   end;
   Result := Parse(mText, ACommand, mCaret, ACheck);

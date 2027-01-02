@@ -184,6 +184,7 @@ type
     function ProviderOf(const AName: string): IAtlasTrackerProvider;
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
       IAtlasCiTransport;
+    function AccessNumber: Integer;
     function Run(const AWork, ADone: TProc): Boolean;
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string);
     procedure Stop;
@@ -291,6 +292,11 @@ begin
   begin
     Result := TCancelTransport.Create(FStatus, FText, FSearches, OnSend(), OnCancel());
   end;
+end;
+
+function TFakeQuerySource.AccessNumber: Integer;
+begin
+  Result := 7;
 end;
 
 function TFakeQuerySource.Run(const AWork, ADone: TProc): Boolean;
@@ -558,7 +564,9 @@ begin
   FSource.TakeBook(mBook);
   Assert.AreNotEqual(mMark, FQueries.Fingerprint(Request('', 'Bugs', cProject)), 'anderer Text');
   Assert.IsFalse(FSource.Finish, 'keine Anfrage');
+  Assert.AreEqual(7, FQueries.AccessNumber, 'Nummer der Zugänge');
   FQueries.Detach;
+  Assert.AreEqual(0, FQueries.AccessNumber);
   Assert.AreEqual('', FQueries.Fingerprint(Request('', 'Bugs', cProject)), 'abgemeldet');
 end;
 

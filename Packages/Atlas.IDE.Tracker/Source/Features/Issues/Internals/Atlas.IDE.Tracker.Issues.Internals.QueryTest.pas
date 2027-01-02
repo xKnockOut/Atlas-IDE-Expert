@@ -60,6 +60,7 @@ uses
   System.JSON,
   System.Math,
   System.Diagnostics,
+  Atlas.IDE.Tracker.Issues.Internals.CiReports,
   Atlas.IDE.Tracker.Issues.Internals.Templates,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,
@@ -209,6 +210,12 @@ begin
     Exit;
   end;
   Result.HttpStatus := AStatus;
+  if TAtlasCiReports.IsRateLimited(AStatus, AText) then
+  begin
+    // GitHub antwortet so mit 403: Das Token ist in Ordnung, es hilft nur warten.
+    Result.Outcome := TAtlasTrackerQueryOutcome.RateLimited;
+    Exit;
+  end;
   case AStatus of
     TAtlasHttpStatus.cOk:
       ReadFound(Result, AProvider, AText);

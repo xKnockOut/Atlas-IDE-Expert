@@ -185,16 +185,19 @@ begin
     end;
 end;
 
-/// <summary>Wie CheckDone für „Werte vom Tracker laden“.</summary>
-function ValuesDone(const AKeep: IInterface;
-  ASection: TAtlasTrackerSettingsSection): TProc<TAtlasTrackerValueSet, string>;
+/// <summary>Wie CheckDone für „Werte vom Tracker laden“ der Verbindung AConnection.</summary>
+function ValuesDone(const AKeep: IInterface; ASection: TAtlasTrackerSettingsSection;
+  const AConnection: string): TProc<TAtlasTrackerValueSet, string>;
+var
+  mConnection: string;
 begin
+  mConnection := AConnection;
   Result :=
     procedure(AValues: TAtlasTrackerValueSet; AError: string)
     begin
       if (AKeep <> nil) and not ASection.Closed then
       begin
-        ASection.TrackerValuesDone(AValues, AError);
+        ASection.TrackerValuesDone(mConnection, AValues, AError);
       end;
     end;
 end;
@@ -320,7 +323,7 @@ begin
     procedure(const AConnection: TAtlasTrackerConnection; const AStateField: string)
     begin
       mChecks.LoadValues(mAccess, AConnection.Provider, TrackerValuesTarget(AConnection), AStateField,
-        AConnection.GitHubProject, ValuesDone(mSection, mSection));
+        AConnection.GitHubProject, ValuesDone(mSection, mSection, AConnection.Name));
     end;
 end;
 
