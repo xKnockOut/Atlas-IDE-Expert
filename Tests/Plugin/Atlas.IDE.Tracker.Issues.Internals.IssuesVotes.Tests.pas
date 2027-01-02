@@ -62,6 +62,7 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Internals.IssuesVotes,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
