@@ -50,6 +50,9 @@ type
     procedure RangeChoosesTouchedDeclarations;
     [Test]
     procedure DeclarationSkipsNestedPrivateSection;
+    /// <summary>Ein Name, mit dem das Schlüsselwort beginnt, wird an der richtigen Stelle ergänzt (#4632).</summary>
+    [Test]
+    procedure NameStartingLikeKeyword;
   end;
 
 implementation
@@ -520,6 +523,24 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TClassCompletionTests.NameStartingLikeKeyword;
+const
+  cText =
+    'unit U;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TFoo = class'#10 +
+    '    class procedure Pro;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+var
+  mAction: TCodeAction;
+begin
+  Assert.IsTrue(ActionAt(cText, 4, mAction));
+  Assert.Contains(Apply(cText, mAction), 'class procedure TFoo.Pro;');
 end;
 
 initialization

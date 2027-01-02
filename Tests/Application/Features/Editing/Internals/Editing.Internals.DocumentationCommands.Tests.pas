@@ -29,6 +29,12 @@ type
     procedure RegionAllOutsideClassFails;
     [Test]
     procedure BookmarkIsGone;
+    /// <summary>Jahresbereich mit Leerzeichen um den Bindestrich (#4624).</summary>
+    [Test]
+    procedure HeaderUpdatesSpacedYearRange;
+    /// <summary>{autor} ist der Name aus der Git-Konfiguration, wie bei den anderen Befehlen (#4624).</summary>
+    [Test]
+    procedure HeaderAuthorComesFromGit;
   end;
 
 implementation
@@ -39,7 +45,11 @@ uses
   System.Generics.Defaults,
   Editing.Internals.SlashCommands,
   Editing.Contract,
-  Editing.Internals.SlashCommands.TestSupport;
+  Editing.Internals.SlashCommands.TestSupport,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Tests.SlashHost,
+  Atlas.Tests.TextEdits;
 
 { TDocumentationCommandsTests }
 
@@ -217,6 +227,41 @@ begin
   // #306: /bookmark ist laut Ergänzung gestrichen; die Zeile bleibt als unbekannter Befehl.
   Assert.AreEqual('', TSlashTest.ExpandOrEmpty('unit U;'#10'implementation'#10'procedure P;'#10'begin'#10'  /bookmark Abrechnung'#10 +
     'end;'#10'end.', 4));
+end;
+
+procedure TDocumentationCommandsTests.HeaderUpdatesSpacedYearRange;
+
+  function Header(const AComment: string): string;
+  begin
+    Result := TSlashTest.ExpandOrEmpty(AComment + #10'unit U;'#10'/header'#10'interface'#10'implementation'#10'end.', 2);
+    Result := Copy(Result, 1, Pos(#10, Result) - 1);
+  end;
+
+begin
+  Assert.AreEqual('{ 2019 - ' + IntToStr(CurrentYear) + ' Firma }', Header('{ 2019 - 2025 Firma }'));
+  Assert.AreEqual('{ 2019- ' + IntToStr(CurrentYear) + ' Firma }', Header('{ 2019- 2025 Firma }'));
+  // Der Strich gehört hier nicht zu einem Bereich.
+  Assert.AreEqual('{ Firma - 2025-' + IntToStr(CurrentYear) + ' }', Header('{ Firma - 2025 }'));
+end;
+
+procedure TDocumentationCommandsTests.HeaderAuthorComesFromGit;
+const
+  cUri = 'file:///repo/src/U.pas';
+  cText = 'unit U;'#10'/header'#10'interface'#10'implementation'#10'end.';
+var
+  mHost: TRecordingSlashHost;
+  mKept: ISlashHost;
+  mEdits: TArray<TTextEdit>;
+  mFolder, mText: string;
+begin
+  mHost := TRecordingSlashHost.Create;
+  mKept := mHost;
+  mFolder := ExtractFileDir(TDocumentUris.ToPath(cUri)) + PathDelim;
+  mHost.Files := [mFolder + '.git' + PathDelim + 'config=[user]'#10'name = Eva Beispiel'];
+  Assert.IsTrue(TSlashCommandRegistry.Shared.AfterEnter(cText, TTextPosition.Create(2, 0),
+    TSlashEnvironment.Create(nil, nil, nil, '', cUri, mKept), mEdits));
+  mText := TTestEdits.Apply(cText, mEdits);
+  Assert.IsTrue(mText.Contains('Eva Beispiel'), mText);
 end;
 
 initialization

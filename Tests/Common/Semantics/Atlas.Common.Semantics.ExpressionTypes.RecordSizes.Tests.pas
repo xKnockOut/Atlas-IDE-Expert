@@ -24,6 +24,9 @@ type
     procedure DepthLimit;
     [Test]
     procedure LayoutPadding;
+    /// <summary>Felder hinter var zählen mit, Klassenvariablen nicht (#4632).</summary>
+    [Test]
+    procedure FieldsBehindVar;
   end;
 
 implementation
@@ -55,6 +58,13 @@ const
     '  TVariante = record' + cLineBreak +
     '    case Integer of' + cLineBreak +
     '      0: (A: Integer);' + cLineBreak +
+    '  end;' + cLineBreak +
+    '  TVarFelder = record' + cLineBreak +
+    '    A: Byte;' + cLineBreak +
+    '  var' + cLineBreak +
+    '    B, C: Integer;' + cLineBreak +
+    '  class var' + cLineBreak +
+    '    Anzahl: Int64;' + cLineBreak +
     '  end;' + cLineBreak +
     '  TFremd = record' + cLineBreak +
     '    K: TKunde;' + cLineBreak +
@@ -137,6 +147,15 @@ begin
   mLayout.Add(1, 1, 1);
   mLayout.Add(4, 4, 2);
   mLayout.Finish(mSize, mAlign);
+  Assert.AreEqual(12, mSize);
+  Assert.AreEqual(4, mAlign);
+end;
+
+procedure TRecordSizesTests.FieldsBehindVar;
+var
+  mSize, mAlign: Integer;
+begin
+  Assert.IsTrue(SizeOfRecord('TVarFelder', 0, mSize, mAlign));
   Assert.AreEqual(12, mSize);
   Assert.AreEqual(4, mAlign);
 end;

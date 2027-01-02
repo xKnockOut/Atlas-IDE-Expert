@@ -49,6 +49,8 @@ type
     /// <summary>Felder einer Klasse, eines Records oder Objekts; Sichtbarkeitsabschnitte kommen auf den
     /// Stapel.</summary>
     procedure VisitClassType(AFrames: TList<TFrame>; AType: TSyntaxNode; const AOwnerClass: string);
+    /// <summary>Trägt die Variablen von ASection in AScope ein.</summary>
+    procedure AddVariables(AScope: TScope; ASection: TSyntaxNode);
     /// <summary>Trägt die Variablen von ASection in den Bereich der Routine ANode ein, sonst in den der Unit.</summary>
     procedure VisitVarSection(ANode, ASection: TSyntaxNode);
     /// <summary>Neuer Gültigkeitsbereich für die Routine ARoutine mit ihren Parametern.</summary>
@@ -243,6 +245,19 @@ begin
   end;
 end;
 
+procedure TDeclaredTypes.AddVariables(AScope: TScope; ASection: TSyntaxNode);
+var
+  mInner: Integer;
+begin
+  for mInner := 0 to ASection.ChildCount - 1 do
+  begin
+    if ASection[mInner].Kind = TSyntaxKind.VarDecl then
+    begin
+      AddNames(AScope, ASection[mInner]);
+    end;
+  end;
+end;
+
 procedure TDeclaredTypes.VisitClassType(AFrames: TList<TFrame>; AType: TSyntaxNode; const AOwnerClass: string);
 var
   mScope: TScope;
@@ -258,6 +273,11 @@ begin
     if AType[mInner].Kind = TSyntaxKind.Field then
     begin
       AddNames(mScope, AType[mInner]);
+    end
+    else if AType[mInner].Kind = TSyntaxKind.VarSection then
+    begin
+      // var und class var: Felder wie ohne Schlüsselwort.
+      AddVariables(mScope, AType[mInner]);
     end;
   end;
   // Sichtbarkeitsabschnitte und verschachtelte type-Abschnitte (TParts = record in der Klasse) rückwärts auf den
@@ -274,19 +294,12 @@ end;
 procedure TDeclaredTypes.VisitVarSection(ANode, ASection: TSyntaxNode);
 var
   mScope: TScope;
-  mInner: Integer;
 begin
   if (ANode.Kind <> TSyntaxKind.RoutineDecl) or not FRoutineScopes.TryGetValue(ANode, mScope) then
   begin
     mScope := FUnitScope;
   end;
-  for mInner := 0 to ASection.ChildCount - 1 do
-  begin
-    if ASection[mInner].Kind = TSyntaxKind.VarDecl then
-    begin
-      AddNames(mScope, ASection[mInner]);
-    end;
-  end;
+  AddVariables(mScope, ASection);
 end;
 
 procedure TDeclaredTypes.AddRoutine(ARoutine: TSyntaxNode);

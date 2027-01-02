@@ -27,6 +27,12 @@ type
     /// <summary>Deklaration in den var-Abschnitt der Routine um die Zeile; ohne Abschnitt neu vor begin.</summary>
     [Test]
     procedure DeclaresAroundLine;
+    /// <summary>Ein Attribut vor dem Parameter verdeckt seinen Typ nicht (#4631).</summary>
+    [Test]
+    procedure TypeOfParameterWithAttribute;
+    /// <summary>Ein Teil der Variable als var-Argument oder hinter @ ändert sie (#4623).</summary>
+    [Test]
+    procedure PartPassedByReferenceIsWritten;
   end;
 
 implementation
@@ -215,6 +221,64 @@ begin
   Assert.AreEqual('var'#10'  Item: TObject;'#10, mEdit.NewText);
   // Außerhalb eines Rumpfs keine Deklaration.
   Assert.IsFalse(TRoutineLocals.DeclareAround(cNoVar, 1, TSyntaxKind.VarSection, 'var', 'Item: TObject;', mEdit));
+end;
+
+procedure TRoutineLocalsTests.TypeOfParameterWithAttribute;
+const
+  cText = 'unit U;'#10'interface'#10'implementation'#10'procedure P([Ref] const A: TKunde; B: Integer);'#10 +
+    'begin'#10'  Lauf;'#10'end;'#10'end.'#10;
+var
+  mTree: TSyntaxTree;
+  mLocals: TArray<TRoutineLocal>;
+begin
+  mTree := TPascalParser.Parse(cText);
+  try
+    mLocals := TRoutineLocals.Collect(cText, mTree, TRoutineBody.RoutineAt(mTree, Pos('Lauf', cText)));
+    Assert.AreEqual(2, Integer(Length(mLocals)));
+    Assert.AreEqual('TKunde', mLocals[0].TypeText);
+    Assert.AreEqual('Integer', mLocals[1].TypeText);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TRoutineLocalsTests.PartPassedByReferenceIsWritten;
+const
+  cText = 'unit U;'#10'interface'#10'implementation'#10 +
+    'procedure Aendern(var A: Integer);'#10'begin'#10'end;'#10 +
+    'procedure Lesen(A: Integer);'#10'begin'#10'end;'#10 +
+    'procedure P;'#10'var'#10'  R: TSatz;'#10'begin'#10 +
+    '  Aendern(R.N);'#10'  Lesen(R.N);'#10'  Fremd(R.N);'#10'  Inc(R.L[1].M);'#10'  Z := @R.N;'#10'  R.Lauf(1);'#10 +
+    'end;'#10'end.'#10;
+var
+  mTree: TSyntaxTree;
+  mNodes: TList<TSyntaxNode>;
+  mNode: TSyntaxNode;
+  mLookup: TFlowSignatureLookup;
+  mText, mWithout: string;
+begin
+  mTree := TPascalParser.Parse(cText);
+  mNodes := TList<TSyntaxNode>.Create;
+  try
+    mLookup := TFlowSignatures.FromTree(mTree.Root);
+    TRoutineLocals.CollectKind(mTree.Root, TSyntaxKind.Identifier, mNodes);
+    mText := '';
+    mWithout := '';
+    for mNode in mNodes do
+    begin
+      if mNode.Name = 'R' then
+      begin
+        mText := mText + IntToStr(Ord(TRoutineLocals.AccessOf(mNode, mLookup))) + ' ';
+        mWithout := mWithout + IntToStr(Ord(TRoutineLocals.AccessOf(mNode, nil))) + ' ';
+      end;
+    end;
+    // Unbekannte Routinen gelten bei einem Teil als Lesen; sonst sperrte jeder Aufruf mit einem Feld den Umbau.
+    Assert.AreEqual('2 0 0 2 2 0 ', mText);
+    Assert.AreEqual('0 0 0 0 2 0 ', mWithout);
+  finally
+    mNodes.Free;
+    mTree.Free;
+  end;
 end;
 
 initialization

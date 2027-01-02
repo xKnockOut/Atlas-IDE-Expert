@@ -484,8 +484,9 @@ begin
   AIndex := mClose;
 end;
 
-/// <summary>${1:Vorgabe} bzw. ${2} ab AIndex: im Snippet unverändert, im Klartext die Vorgabe.</summary>
-function BracedPlaceholder(const ABody: string; var AIndex: Integer; ASnippet: Boolean): string;
+/// <summary>${1:Vorgabe} bzw. ${2} ab AIndex: im Snippet der ganze Platzhalter, im Klartext die Vorgabe; $expr darin
+/// wird zu AInsert.</summary>
+function BracedPlaceholder(const ABody, AInsert: string; var AIndex: Integer; ASnippet: Boolean): string;
 var
   mClose, mColon: Integer;
 begin
@@ -504,6 +505,7 @@ begin
   begin
     Result := Copy(ABody, mColon + 1, mClose - mColon - 1);
   end;
+  Result := StringReplace(Result, TPostfixTemplates.cExprToken, AInsert, [rfReplaceAll, rfIgnoreCase]);
   AIndex := mClose + 1;
 end;
 
@@ -511,15 +513,18 @@ end;
 /// </summary>
 function DollarPart(const ABody, AExpr: string; var AIndex: Integer; ASnippet: Boolean; out APart: string):
   Boolean;
+var
+  mInsert: string;
 begin
   Result := True;
+  mInsert := AExpr;
+  if ASnippet then
+  begin
+    mInsert := TTextSnippets.Escape(AExpr);
+  end;
   if StartsText(TPostfixTemplates.cExprToken, Copy(ABody, AIndex, Length(TPostfixTemplates.cExprToken))) then
   begin
-    APart := AExpr;
-    if ASnippet then
-    begin
-      APart := TTextSnippets.Escape(AExpr);
-    end;
+    APart := mInsert;
     Inc(AIndex, Length(TPostfixTemplates.cExprToken));
   end
   else if (AIndex < Length(ABody)) and (ABody[AIndex + 1] = '$') then
@@ -538,7 +543,7 @@ begin
   end
   else if (AIndex + 2 <= Length(ABody)) and (ABody[AIndex + 1] = '{') and CharInSet(ABody[AIndex + 2], ['0'..'9']) then
   begin
-    APart := BracedPlaceholder(ABody, AIndex, ASnippet);
+    APart := BracedPlaceholder(ABody, mInsert, AIndex, ASnippet);
   end
   else
   begin

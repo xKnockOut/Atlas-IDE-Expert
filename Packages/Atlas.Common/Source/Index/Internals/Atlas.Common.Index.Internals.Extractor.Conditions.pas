@@ -63,6 +63,9 @@ type
     function AddRoutine(const ACode: string; ALine: Integer; const ACondition: string): Boolean;
     function AddMethodMember(const ACode: string; ALine: Integer; const AOwner, ACondition: string): Boolean;
     function AddPropertyMember(const ACode: string; ALine: Integer; const AOwner, ACondition: string): Boolean;
+    /// <summary>Alle Namen der Liste ANames ("A, B"), die in Zeile ALine bei Spalte AColumn beginnt.</summary>
+    procedure AddNameList(const ANames: string; AKind: TIndexSymbolKind; ALine, AColumn: Integer;
+      const ACondition, AOwner: string);
     procedure AddFieldMembers(const ACode: string; ALine: Integer; const AOwner, ACondition: string);
     procedure AddNamed(const ACode, APattern: string; AKind: TIndexSymbolKind; ALine: Integer;
       const ACondition: string);
@@ -543,28 +546,36 @@ begin
   end;
 end;
 
+procedure TConditionAnnotator.AddNameList(const ANames: string; AKind: TIndexSymbolKind; ALine, AColumn: Integer;
+  const ACondition, AOwner: string);
+var
+  mName, mWord: string;
+  mColumn: Integer;
+begin
+  mColumn := AColumn;
+  for mName in ANames.Split([',']) do
+  begin
+    mWord := Trim(mName);
+    if (AKind = TIndexSymbolKind.Variable) or not MatchText(mWord, ['private', 'protected', 'public', 'published',
+      'strict', 'case', 'end']) then
+    begin
+      AddUnavailable(mWord, AKind, ALine, mColumn + Length(mName) - Length(TrimLeft(mName)), ACondition, AOwner);
+    end;
+    Inc(mColumn, Length(mName) + 1);
+  end;
+end;
+
 procedure TConditionAnnotator.AddFieldMembers(const ACode: string; ALine: Integer; const AOwner, ACondition: string);
 var
   mMatch: TMatch;
-  mName, mWord: string;
-  mColumn: Integer;
 begin
   // Felder "A, B: Integer;" (auch nach "class var" / "var"); Schlüsselwörter sind keine Felder.
   mMatch := TRegEx.Match(ACode, '^\s*((class\s+)?var\s+)?([A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*)\s*:[^=]',
     [roIgnoreCase]);
-  if not mMatch.Success then
+  if mMatch.Success then
   begin
-    Exit;
-  end;
-  mColumn := mMatch.Groups[3].Index - 1;
-  for mName in mMatch.Groups[3].Value.Split([',']) do
-  begin
-    mWord := Trim(mName);
-    if not MatchText(mWord, ['private', 'protected', 'public', 'published', 'strict', 'case', 'end']) then
-    begin
-      AddUnavailable(mWord, TIndexSymbolKind.Field, ALine, mColumn + Pos(mWord, mMatch.Groups[3].Value) - 1,
-        ACondition, AOwner);
-    end;
+    AddNameList(mMatch.Groups[3].Value, TIndexSymbolKind.Field, ALine, mMatch.Groups[3].Index - 1, ACondition,
+      AOwner);
   end;
 end;
 
@@ -599,6 +610,8 @@ end;
 
 procedure TConditionAnnotator.AddDeclaration(const ACode, ASection: string; ALine: Integer;
   const ACondition: string);
+var
+  mMatch: TMatch;
 begin
   if ASection = 'type' then
   begin
@@ -610,7 +623,12 @@ begin
   end
   else if (ASection = 'var') or (ASection = 'threadvar') then
   begin
-    AddNamed(ACode, '^\s*([A-Za-z_]\w*)\s*:', TIndexSymbolKind.Variable, ALine, ACondition);
+    mMatch := TRegEx.Match(ACode, '^\s*([A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*)\s*:', [roIgnoreCase]);
+    if mMatch.Success then
+    begin
+      AddNameList(mMatch.Groups[1].Value, TIndexSymbolKind.Variable, ALine, mMatch.Groups[1].Index - 1,
+        ACondition, '');
+    end;
   end;
 end;
 
@@ -657,7 +675,8 @@ begin
   if mMatch.Success then
   begin
     ASection := LowerCase(mMatch.Groups[1].Value);
-    mCode := Copy(mCode, mMatch.Length + 1, MaxInt);
+    // Leerzeichen statt des Schlüsselworts: Die Spalten der Namen bleiben.
+    mCode := StringOfChar(' ', mMatch.Length) + Copy(mCode, mMatch.Length + 1, MaxInt);
     if Trim(mCode) = '' then
     begin
       Exit;

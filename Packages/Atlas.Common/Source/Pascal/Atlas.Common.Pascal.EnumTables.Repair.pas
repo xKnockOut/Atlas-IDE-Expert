@@ -893,6 +893,7 @@ var
   mResource: TPendingResource;
 begin
   FRepair := Default(TEnumTableRepair);
+  FRepair.IndexType := FValues.IndexType;
   Result := (FValue.Kind = TSyntaxKind.ParenExpr) and (FCount > 0) and (FNames <> nil);
   if Result then
   begin

@@ -1,7 +1,7 @@
-﻿/// <summary>Name aus git config user.name für /todo -o, gesucht vom Ordner der Datei aufwärts, dann in der .gitconfig
-/// des Benutzers.</summary>
+﻿/// <summary>Name aus git config user.name für /todo -o und /header, gesucht vom Ordner der Datei aufwärts, dann in der
+/// .gitconfig des Benutzers.</summary>
 /// <remarks>
-/// Name aus git config user.name für /todo -o (#297): sucht vom Ordner der
+/// Name aus git config user.name für /todo -o (#297) und /header: sucht vom Ordner der
 /// Datei aufwärts nach .git/config, danach die .gitconfig im Benutzerordner.
 /// Gelesen wird über eine Funktion, damit der Editorpuffer bzw. Testdaten
 /// zählen; git selbst wird nicht gestartet.</remarks>
@@ -22,6 +22,8 @@ type
     class function NameFor(const AFolder, AHome: string; const AReadFile: TGitReadFile): string; static;
     /// <summary>Wie NameFor mit dem Benutzerordner; ohne Eintrag der Anmeldename (USERNAME, USER), '' ohne.</summary>
     class function NameOrLogin(const AFolder: string; const AReadFile: TGitReadFile): string; static;
+    /// <summary>Wie NameOrLogin für den Ordner des Dokuments AUri ('' ohne Dokument).</summary>
+    class function NameForDocument(const AUri: string; const AReadFile: TGitReadFile): string; static;
     /// <summary>Benutzerordner aus USERPROFILE bzw. HOME; '' ohne.</summary>
     class function HomeFolder: string; static;
   end;
@@ -29,7 +31,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Documents.Uris;
 
 const
   cMaxLevels = 32;
@@ -191,6 +194,18 @@ begin
   begin
     Result := GetEnvironmentVariable('USER');
   end;
+end;
+
+class function TGitUser.NameForDocument(const AUri: string; const AReadFile: TGitReadFile): string;
+var
+  mFolder: string;
+begin
+  mFolder := '';
+  if AUri <> '' then
+  begin
+    mFolder := ExtractFileDir(TDocumentUris.ToPath(AUri));
+  end;
+  Result := NameOrLogin(mFolder, AReadFile);
 end;
 
 class function TGitUser.HomeFolder: string;

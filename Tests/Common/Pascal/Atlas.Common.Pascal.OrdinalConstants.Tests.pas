@@ -39,6 +39,9 @@ type
     /// <summary>Typ einer Zahl: der erste, in den ihr Wert passt (#4590).</summary>
     [Test]
     procedure NumberTypeGrowsWithValue;
+    /// <summary>Sehr viele Vorzeichen vor einem Wert sprengen den Stapel nicht (#4631).</summary>
+    [Test]
+    procedure ManySignsNeedNoStack;
   end;
 
 implementation
@@ -295,6 +298,19 @@ begin
   Assert.AreEqual('Extended', TOrdinalConstants.NumberType('1e3'));
   Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$1E3'));
   Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$'));
+end;
+
+procedure TOrdinalConstantsTests.ManySignsNeedNoStack;
+var
+  mValue: Int64;
+begin
+  Assert.IsTrue(TOrdinalConstants.Evaluate(StringOfChar('-', 400001) + '7', nil, mValue));
+  Assert.AreEqual<Int64>(-7, mValue);
+  // Die Reihenfolge der Vorzeichen zählt.
+  Assert.IsTrue(TOrdinalConstants.Evaluate('not -+5', nil, mValue));
+  Assert.AreEqual<Int64>(4, mValue);
+  Assert.IsTrue(TOrdinalConstants.Evaluate('-not 5', nil, mValue));
+  Assert.AreEqual<Int64>(6, mValue);
 end;
 
 initialization

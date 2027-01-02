@@ -925,7 +925,7 @@ var
   mUsage: TUsesInterfaceUsage;
   mClauses: TArray<TUsesClauseInfo>;
   mNames: TDictionary<string, Boolean>;
-  mName: string;
+  mName, mUnitKey, mKey: string;
   mIndex, mClauseIndex: Integer;
   mIsUnit: Boolean;
 begin
@@ -946,8 +946,9 @@ begin
   mClauses := TPascalUses.Clauses(ATokens);
   mNames := TDictionary<string, Boolean>.Create;
   try
-    // Qualifizierter Zugriff wie uKunde.TKunde zählt; anders als in UsageOf auch ohne Punkt dahinter.
-    mNames.AddOrSetValue(LowerCase(Copy(AUnitName, LastDelimiter('.', AUnitName) + 1, MaxInt)), True);
+    // Qualifizierter Zugriff wie uKunde.TKunde zählt; ohne Punkt dahinter ist es ein anderer Name (ein Parameter
+    // Types).
+    mUnitKey := LowerCase(Copy(AUnitName, LastDelimiter('.', AUnitName) + 1, MaxInt));
     for mName in ANames do
     begin
       mNames.AddOrSetValue(LowerCase(TTextNames.WithoutAmpersand(mName)), True);
@@ -966,8 +967,9 @@ begin
       begin
         Break;
       end;
+      mKey := LowerCase(TTextNames.WithoutAmpersand(ATokens[mIndex].Text));
       if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
-        mNames.ContainsKey(LowerCase(TTextNames.WithoutAmpersand(ATokens[mIndex].Text))) then
+        (mNames.ContainsKey(mKey) or ((mKey = mUnitKey) and DotFollows(ATokens, mIndex))) then
       begin
         mUsage.Name := TTextNames.WithoutAmpersand(ATokens[mIndex].Text);
         mUsage.Range := TTextRange.Create(ATokens[mIndex].StartPos, ATokens[mIndex].EndPos);

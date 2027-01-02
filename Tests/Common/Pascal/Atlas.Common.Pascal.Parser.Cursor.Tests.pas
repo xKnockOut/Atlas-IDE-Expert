@@ -38,6 +38,9 @@ type
     procedure MissingEndEndsMemberList;
     [Test]
     procedure CaseRangesAndExceptionHandlers;
+    /// <summary>"Deklaration erwartet" und "Typ erwartet" in der Sprache von Atlas (#4631).</summary>
+    [Test]
+    procedure ExpectationsInEnglish;
   end;
 
 implementation
@@ -52,7 +55,8 @@ uses
   Atlas.Common.Pascal.Parser.Expressions,
   Atlas.Common.Pascal.Parser.Declarations,
   Atlas.Common.Pascal.Parser.Types,
-  Atlas.Common.Pascal.TestSupport;
+  Atlas.Common.Pascal.TestSupport,
+  Atlas.Common.Localization.Texts;
 
 /// <summary>Erster Knoten der Art AKind unter ARoot (Tiefensuche), sonst nil.</summary>
 function First(ARoot: TSyntaxNode; AKind: TSyntaxKind): TSyntaxNode;
@@ -275,6 +279,37 @@ begin
       TPascalTest.Shape(First(mTree.Root, TSyntaxKind.ExceptionHandler)));
   finally
     mTree.Free;
+  end;
+end;
+
+procedure TParserChainTests.ExpectationsInEnglish;
+var
+  mLanguage: TTextLanguage;
+  mTree: TSyntaxTree;
+begin
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    mTree := TPascalParser.Parse('unit U;'#10'interface'#10')'#10'implementation'#10'end.');
+    try
+      Assert.StartsWith('declaration', mTree.Diagnostics[0].Message);
+    finally
+      mTree.Free;
+    end;
+    mTree := TPascalParser.Parse('unit U;'#10'interface'#10'var X: 5;'#10'implementation'#10'end.');
+    try
+      Assert.StartsWith('type', mTree.Diagnostics[0].Message);
+    finally
+      mTree.Free;
+    end;
+    mTree := TPascalParser.Parse('unit U;'#10'interface'#10'type T = class of ;'#10'implementation'#10'end.');
+    try
+      Assert.StartsWith('type', mTree.Diagnostics[0].Message);
+    finally
+      mTree.Free;
+    end;
+  finally
+    TAtlasLocale.Use(mLanguage);
   end;
 end;
 

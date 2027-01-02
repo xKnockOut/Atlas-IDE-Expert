@@ -49,7 +49,7 @@ type
     class function HasKind(ANode: TSyntaxNode; AKind: TSyntaxKind): Boolean; static;
     /// <summary>for var I := … bzw. for var X in …</summary>
     class function IsInlineFor(const ATokens: TArray<TPascalToken>; AFor: TSyntaxNode): Boolean; static;
-    /// <summary>Typ als Text, wenn das erste Kind ein Typ ist; sonst ''.</summary>
+    /// <summary>Typ als Text: das erste Kind, das ein Typ ist (Attribute davor zählen nicht); ohne eins ''.</summary>
     class function TypeChildText(const AText: string; ANode: TSyntaxNode): string; static;
     /// <summary>Lokale Namen der Routine (auch einer anonymen Methode): Parameter, var- und const-Abschnitt,
     /// Inline-Variablen, for var; leer ohne Rumpf.</summary>
@@ -84,6 +84,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor;
 
 { TRoutineLocals }
@@ -133,11 +134,17 @@ begin
 end;
 
 class function TRoutineLocals.TypeChildText(const AText: string; ANode: TSyntaxNode): string;
+var
+  mIndex: Integer;
 begin
   Result := '';
-  if (ANode.ChildCount > 0) and (ANode[0].Kind in TRoutineLocals.cTypeKinds) then
+  // Vor dem Typ können Attribute stehen ([Ref] A: TFoo).
+  for mIndex := 0 to ANode.ChildCount - 1 do
   begin
-    Result := TRoutineBody.TextOf(AText, ANode[0]);
+    if ANode[mIndex].Kind in TRoutineLocals.cTypeKinds then
+    begin
+      Exit(TRoutineBody.TextOf(AText, ANode[mIndex]));
+    end;
   end;
 end;
 
@@ -351,39 +358,34 @@ begin
   Result := (ANode.Parent <> nil) and (ANode.Parent.Kind = TSyntaxKind.AssignStatement) and (ANode.Parent[0] = ANode);
 end;
 
-/// <summary>Ist ANode Teil eines Ziels (A.Feld := …, A[I] := …)?</summary>
-function IsPartOfTarget(ANode: TSyntaxNode): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  mNode := ANode;
-  while (mNode.Parent <> nil) and (mNode.Parent.Kind in [TSyntaxKind.MemberAccess, TSyntaxKind.IndexAccess,
-    TSyntaxKind.Dereference]) and (mNode.Parent[0] = mNode) do
-  begin
-    mNode := mNode.Parent;
-  end;
-  Result := (mNode <> ANode) and IsAssignTarget(mNode);
-end;
-
-/// <summary>Zugriff des Arguments ANode im Aufruf ACall: var/out oder unbekannte Signatur ändern womöglich.
-/// </summary>
-function ArgumentAccess(ACall, ANode: TSyntaxNode; const ALookup: TFlowSignatureLookup): TLocalAccess;
+/// <summary>Übergabe des Arguments ANode im Aufruf ACall; Unknown ohne ALookup oder bei unbekannter
+/// Signatur.</summary>
+function ArgumentMode(ACall, ANode: TSyntaxNode; const ALookup: TFlowSignatureLookup): TFlowArgumentMode;
 var
   mIndex: Integer;
-  mMode: TFlowArgumentMode;
 begin
   mIndex := 0;
   while (mIndex < ACall.ChildCount) and (ACall[mIndex] <> ANode) do
   begin
     Inc(mIndex);
   end;
-  mMode := TFlowArgumentMode.Unknown;
+  Result := TFlowArgumentMode.Unknown;
   if Assigned(ALookup) then
   begin
-    mMode := ALookup(ACall, mIndex - 1);
+    Result := ALookup(ACall, mIndex - 1);
   end;
+end;
+
+/// <summary>Zugriff auf einen Namen, dessen ganzer Ausdruck AWhole ein Argument ist. Der Name selbst (AIsPart False)
+/// ändert sich womöglich auch bei unbekannter Signatur, ein Teil davon (A.Feld) nur bei var und out.</summary>
+function ArgumentAccess(AWhole: TSyntaxNode; AIsPart: Boolean; const ALookup: TFlowSignatureLookup): TLocalAccess;
+var
+  mMode: TFlowArgumentMode;
+begin
+  mMode := ArgumentMode(AWhole.Parent, AWhole, ALookup);
   Result := TLocalAccess.Read;
-  if mMode <> TFlowArgumentMode.Value then
+  if (mMode in [TFlowArgumentMode.Reference, TFlowArgumentMode.Output]) or
+    ((mMode = TFlowArgumentMode.Unknown) and not AIsPart) then
   begin
     Result := TLocalAccess.ReadWrite;
   end;
@@ -391,9 +393,10 @@ end;
 
 class function TRoutineLocals.AccessOf(ANode: TSyntaxNode; const ALookup: TFlowSignatureLookup): TLocalAccess;
 var
-  mParent: TSyntaxNode;
+  mWhole, mParent: TSyntaxNode;
 begin
-  mParent := ANode.Parent;
+  mWhole := TSyntaxNodes.AccessRoot(ANode);
+  mParent := mWhole.Parent;
   if mParent = nil then
   begin
     Result := TLocalAccess.Read;
@@ -402,13 +405,13 @@ begin
   begin
     Result := TLocalAccess.Write;
   end
-  else if (mParent.Kind = TSyntaxKind.AddressOf) or IsPartOfTarget(ANode) then
+  else if (mParent.Kind = TSyntaxKind.AddressOf) or IsAssignTarget(mWhole) then
   begin
     Result := TLocalAccess.ReadWrite;
   end
-  else if (mParent.Kind = TSyntaxKind.Call) and (mParent[0] <> ANode) then
+  else if (mParent.Kind = TSyntaxKind.Call) and (mParent[0] <> mWhole) then
   begin
-    Result := ArgumentAccess(mParent, ANode, ALookup);
+    Result := ArgumentAccess(mWhole, mWhole <> ANode, ALookup);
   end
   else
   begin

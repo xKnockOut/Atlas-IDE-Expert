@@ -23,6 +23,9 @@ type
     procedure SimpleValuesAndDescriptions;
     [Test]
     procedure DeclaredTextOfSignature;
+    /// <summary>Ein Typname, der wie ein Schlüsselwort beginnt, ist kein Array und kein prozeduraler Typ (#4633).</summary>
+    [Test]
+    procedure TypeNamesStartingLikeKeywords;
   end;
 
 implementation
@@ -129,6 +132,17 @@ begin
   Assert.AreEqual('array of T', TResolvedTypeKinds.DeclaredText('TArray<T> = array of T;'));
   Assert.AreEqual('Integer', TResolvedTypeKinds.DeclaredText('Wert: Integer'));
   Assert.AreEqual('', TResolvedTypeKinds.DeclaredText('TKunde'));
+end;
+
+procedure TResolvedTypeKindsTests.TypeNamesStartingLikeKeywords;
+begin
+  Assert.AreEqual(Kind(TResolvedTypeKind.Unknown), Kind(TResolvedTypeKinds.OfText('ArrayListe')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Unknown), Kind(TResolvedTypeKinds.OfText('FunctionTable')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Unknown), Kind(TResolvedTypeKinds.OfText('Procedure_')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Unknown), Kind(TResolvedTypeKinds.OfText('ArrayÄnderung')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Array_), Kind(TResolvedTypeKinds.OfText('array[0..3] of Byte')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Procedure_), Kind(TResolvedTypeKinds.OfText('procedure')));
+  Assert.AreEqual(Kind(TResolvedTypeKind.Procedure_), Kind(TResolvedTypeKinds.OfText('function: Integer')));
 end;
 
 initialization

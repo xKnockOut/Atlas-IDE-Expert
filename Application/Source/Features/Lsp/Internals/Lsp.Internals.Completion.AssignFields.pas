@@ -127,6 +127,12 @@ begin
     not CharInSet(AText[Length(AWord) + 1], ['A'..'Z', 'a'..'z', '0'..'9', '_']));
 end;
 
+/// <summary>Ist ATypeName ein statisches Array ohne eigenen Typnamen (array[0..3] of Byte)?</summary>
+function IsStaticArray(const ATypeName: string): Boolean;
+begin
+  Result := TRegEx.IsMatch(ATypeName, '^\s*(packed\s+)?array\s*\[', [roIgnoreCase]);
+end;
+
 /// <summary>Teil der Signatur nach dem Namen: ab dem ersten ":" außerhalb von Klammern; '' ohne Typ.</summary>
 function AfterName(const ASignature: string): string;
 var
@@ -186,8 +192,9 @@ end;
 
 class function TAssignFields.Writable(const AMember: TAssignMember): Boolean;
 begin
+  // Für ein statisches Array ohne Typnamen gibt es keinen Ausdruck auf der rechten Seite.
   Result := (AMember.Visibility in [TIndexVisibility.Public, TIndexVisibility.Published]) and
-    (AMember.TypeName <> '');
+    (AMember.TypeName <> '') and not IsStaticArray(AMember.TypeName);
   if not Result then
   begin
     Exit;
@@ -208,12 +215,16 @@ const
   cReferenceWords: array[0..4] of string = ('array', 'procedure', 'function', 'reference', 'class');
 
 /// <summary>Art eines Typtexts nach seiner Form: "set of", Zeiger, Arrays, prozedurale Typen, Klassenverweise,
-/// "string[n]"; False für einen Typnamen.</summary>
+/// "string[n]"; False für einen Typnamen. Ein statisches Array nimmt kein nil und ist Other.</summary>
 function KindOfShape(const AText: string; out AKind: TAssignValueKind): Boolean;
 var
   mWord: string;
 begin
   AKind := TAssignValueKind.Other;
+  if IsStaticArray(AText) then
+  begin
+    Exit(True);
+  end;
   if StartsWithWord(AText, 'set') then
   begin
     AKind := TAssignValueKind.SetOf;
