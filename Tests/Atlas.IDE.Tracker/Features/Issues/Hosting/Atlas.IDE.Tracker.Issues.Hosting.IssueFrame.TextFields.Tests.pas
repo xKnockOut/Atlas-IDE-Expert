@@ -76,7 +76,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Internals.IssueViewRules;
 

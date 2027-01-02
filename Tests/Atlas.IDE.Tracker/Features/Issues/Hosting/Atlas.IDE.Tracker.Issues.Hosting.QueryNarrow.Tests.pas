@@ -7,7 +7,6 @@ uses
   Vcl.Forms,
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Hosting.QueryNarrow;

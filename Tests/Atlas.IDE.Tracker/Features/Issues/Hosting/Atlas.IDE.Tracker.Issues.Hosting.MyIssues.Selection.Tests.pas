@@ -102,7 +102,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog;
 
 const

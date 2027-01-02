@@ -20,6 +20,7 @@ Zurück zum [README](../../../README_DE.md)
   - **Zahlen**: Fehler, Warnungen, bestandene Tests und offene TODOs des aktiven Projekts, ohne Netz
 - anlegen unter *Tools › Optionen › Atlas › Willkommensseite › Eigene Kacheln*: „Neu ▾“, „Bearbeiten …“, „Kopieren“, „Entfernen“, „Hoch“, „Runter“, Häkchen zum Anzeigen
 - auf der Seite ziehen, ausblenden und wieder hinzufügen wie die eingebauten; Kontextmenü „Bearbeiten …“, „Ausblenden“, „Aktualisieren“
+- Treffer, Kästchen und Links auch mit Pfeiltasten, Enter und Leertaste
 - jedes Layout merkt sich, welche eigenen Kacheln es zeigt
 - Abfragen laden nur, solange die Kachel zu sehen ist, eine nach der anderen; nach dem Start steht sofort der letzte Stand da, eine geänderte Abfrage lädt gleich neu
 - Kacheln für alle im Team stehen in der Projektdatei `.atlas` unter `welcomeTiles`; jeder kann sie für sich ausblenden oder kopieren:

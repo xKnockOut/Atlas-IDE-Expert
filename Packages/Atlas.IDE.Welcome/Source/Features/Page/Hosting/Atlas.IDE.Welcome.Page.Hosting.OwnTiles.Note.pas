@@ -29,15 +29,18 @@ type
     FTop: Integer;
     FBuiltWidth: Integer;
     FBuiltHeight: Integer;
+    /// <summary>Links und Kästchen in Lesereihenfolge, an gleicher Stelle wie Box.Targets.</summary>
+    FLinks: TArray<Integer>;
     /// <summary>Ziel des Links bzw. Kästchens an AX, AY; '' ohne.</summary>
     function TargetAt(AX, AY: Integer): string;
+    /// <summary>Flächen aller Links und Kästchen an die Zeichenfläche geben.</summary>
+    procedure PlaceTargets;
   protected
     procedure ReadSource; override;
     function PlaceContent(ACanvas: TCanvas; ATop: Integer): Integer; override;
     procedure PaintContent(ACanvas: TCanvas); override;
     function HintAt(AX, AY: Integer): string; override;
-    function IsLinkAt(AX, AY: Integer): Boolean; override;
-    procedure ClickAt(AX, AY: Integer); override;
+    procedure FollowTarget(AIndex: Integer); override;
     procedure PointAt(AX, AY: Integer); override;
     /// <summary>Klick auf ATarget: Kästchen umschalten oder Link öffnen.</summary>
     procedure Follow(const ATarget: string);
@@ -52,6 +55,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
+  System.Types,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Texts,
@@ -113,6 +117,39 @@ begin
   end;
 end;
 
+procedure TAtlasOwnTileNotePanel.PlaceTargets;
+var
+  mLine: TAtlasDocLine;
+  mSpan: TAtlasDocSpan;
+  mTargets: TArray<TArray<TRect>>;
+  mArea: TRect;
+  mIndex: Integer;
+begin
+  FLinks := nil;
+  mTargets := nil;
+  for mLine in FView.Layout.Lines do
+  begin
+    for mSpan in mLine.Spans do
+    begin
+      if (mSpan.Link >= 0) and (FView.Link(mSpan.Link).Kind = TAtlasDocLinkKind.Url) then
+      begin
+        // Ein umbrochener Link besteht aus mehreren Stücken hintereinander.
+        mIndex := High(FLinks);
+        if (mIndex < 0) or (FLinks[mIndex] <> mSpan.Link) then
+        begin
+          Inc(mIndex);
+          FLinks := FLinks + [mSpan.Link];
+          SetLength(mTargets, mIndex + 1);
+        end;
+        mArea := TRect.Create(mSpan.Left, mLine.Top, mSpan.Right, mLine.Top + mLine.Height);
+        mArea.Offset(ScaleValue(cIndent), FTop);
+        mTargets[mIndex] := mTargets[mIndex] + [mArea];
+      end;
+    end;
+  end;
+  Box.Targets := mTargets;
+end;
+
 function TAtlasOwnTileNotePanel.PlaceContent(ACanvas: TCanvas; ATop: Integer): Integer;
 var
   mWidth: Integer;
@@ -132,6 +169,7 @@ begin
     FView.Build(ACanvas, mContent, mWidth,
       TAtlasDocFonts.Create(FCodeFont, Font, CurrentPPI), TAtlasDocLabelTexts.Current);
   end;
+  PlaceTargets;
   Result := ATop;
   if not FView.IsEmpty then
   begin
@@ -170,11 +208,6 @@ begin
   end;
 end;
 
-function TAtlasOwnTileNotePanel.IsLinkAt(AX, AY: Integer): Boolean;
-begin
-  Result := TargetAt(AX, AY) <> '';
-end;
-
 procedure TAtlasOwnTileNotePanel.PointAt(AX, AY: Integer);
 var
   mLink: Integer;
@@ -191,9 +224,9 @@ begin
   end;
 end;
 
-procedure TAtlasOwnTileNotePanel.ClickAt(AX, AY: Integer);
+procedure TAtlasOwnTileNotePanel.FollowTarget(AIndex: Integer);
 begin
-  Follow(TargetAt(AX, AY));
+  Follow(FView.Link(FLinks[AIndex]).Url);
 end;
 
 procedure TAtlasOwnTileNotePanel.Follow(const ATarget: string);

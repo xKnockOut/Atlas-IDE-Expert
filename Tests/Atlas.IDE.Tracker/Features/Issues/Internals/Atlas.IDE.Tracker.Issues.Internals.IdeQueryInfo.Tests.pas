@@ -109,7 +109,6 @@ implementation
 uses
   System.IOUtils,
   Atlas.Tests.FixedSettings,
-  Atlas.Tests.TempFolder,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,

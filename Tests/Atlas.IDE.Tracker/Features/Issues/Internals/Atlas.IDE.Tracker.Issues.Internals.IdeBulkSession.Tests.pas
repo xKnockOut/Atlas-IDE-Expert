@@ -139,7 +139,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Tracker.Issues.Internals.BulkTexts,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;

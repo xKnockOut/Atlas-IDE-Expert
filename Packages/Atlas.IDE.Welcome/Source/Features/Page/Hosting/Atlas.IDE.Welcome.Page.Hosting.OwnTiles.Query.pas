@@ -43,8 +43,7 @@ type
     function PlaceContent(ACanvas: TCanvas; ATop: Integer): Integer; override;
     procedure PaintContent(ACanvas: TCanvas); override;
     function HintAt(AX, AY: Integer): string; override;
-    function IsLinkAt(AX, AY: Integer): Boolean; override;
-    procedure ClickAt(AX, AY: Integer); override;
+    procedure FollowTarget(AIndex: Integer); override;
     procedure ButtonPressed(AIndex: Integer); override;
   public
     function TitleNote: string; override;
@@ -109,13 +108,15 @@ end;
 function TAtlasOwnTileQueryPanel.PlaceContent(ACanvas: TCanvas; ATop: Integer): Integer;
 var
   mItem: TAtlasIssueQueryItem;
-  mWidest: Integer;
+  mTargets: TArray<TArray<TRect>>;
+  mIndex, mWidest: Integer;
 begin
   Result := ATop;
   FRows := nil;
   FFootRect := TRect.Empty;
   if FItems = nil then
   begin
+    Box.Targets := nil;
     Exit;
   end;
   mWidest := 0;
@@ -125,6 +126,13 @@ begin
   end;
   FKeyWidth := TAtlasOwnTileLayout.KeyWidth(mWidest, Width - 2 * ScaleValue(cIndent));
   FRows := TAtlasOwnTileLayout.Rows(Length(FItems), AreaAt(ATop, ScaleValue(cRowHeight), 0, 0));
+  mTargets := nil;
+  SetLength(mTargets, Length(FRows));
+  for mIndex := 0 to High(FRows) do
+  begin
+    mTargets[mIndex] := TArray<TRect>.Create(FRows[mIndex]);
+  end;
+  Box.Targets := mTargets;
   FFootRect := FRows[High(FRows)];
   FFootRect.Offset(0, ScaleValue(cRowHeight));
   Result := FFootRect.Bottom + ScaleValue(cGap) div 2;
@@ -174,20 +182,9 @@ begin
   end;
 end;
 
-function TAtlasOwnTileQueryPanel.IsLinkAt(AX, AY: Integer): Boolean;
+procedure TAtlasOwnTileQueryPanel.FollowTarget(AIndex: Integer);
 begin
-  Result := TAtlasOwnTileLayout.IndexAt(FRows, AX, AY) >= 0;
-end;
-
-procedure TAtlasOwnTileQueryPanel.ClickAt(AX, AY: Integer);
-var
-  mIndex: Integer;
-begin
-  mIndex := TAtlasOwnTileLayout.IndexAt(FRows, AX, AY);
-  if mIndex >= 0 then
-  begin
-    Source.OpenIssue(FItems[mIndex].Key);
-  end;
+  Source.OpenIssue(FItems[AIndex].Key);
 end;
 
 procedure TAtlasOwnTileQueryPanel.ButtonPressed(AIndex: Integer);

@@ -118,7 +118,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,

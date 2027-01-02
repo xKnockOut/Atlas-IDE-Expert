@@ -165,6 +165,7 @@ contains
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Query in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Query.pas',
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel.pas',
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout.pas',
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Box in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Box.pas',
   Atlas.IDE.Welcome.Shell.OwnTiles in 'Source\Shell\Atlas.IDE.Welcome.Shell.OwnTiles.pas',
   Atlas.IDE.Welcome.Shell.OwnTiles.Services in 'Source\Shell\Atlas.IDE.Welcome.Shell.OwnTiles.Services.pas',
   Atlas.IDE.Welcome.Shell.OwnTiles.Host in 'Source\Shell\Atlas.IDE.Welcome.Shell.OwnTiles.Host.pas',
