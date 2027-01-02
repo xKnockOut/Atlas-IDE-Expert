@@ -680,6 +680,7 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RunLogic.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Host.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LifeMark.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ServerRequests.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Services.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Context.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Host.pas"/>

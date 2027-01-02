@@ -35,7 +35,6 @@ uses
   System.SysUtils,
   System.Types,
   System.Classes,
-  Atlas.Plugin.Diagnostics.WorkerSlot,
   ToolsAPI.Editor,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
@@ -44,6 +43,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
 
@@ -93,7 +93,7 @@ type
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
-    FWorkers: TAtlasWorkerSlot;
+    FRequests: TAtlasIdeDebugRequests;
     FDeferred: TDeferred;
     FFileName: string;
     FContext: string;
@@ -170,8 +170,10 @@ procedure ReevaluateInlineValues(AOwner: TAtlasIdeDebugInlineValues);
 implementation
 
 uses
+  System.JSON,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
+  Atlas.Plugin.Lsp.DebugQueries,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.EditorLines.Tail,
@@ -209,7 +211,7 @@ begin
   FIndex := -1;
   FValues := FOwner.FDebug.ValueLogic.InlineValues.NewValues();
   FEvaluator := TAtlasIdeDebugThreadValues.Create(FOwner.FDebug.Session);
-  FWorkers := TAtlasWorkerSlot.Create(HInstance);
+  FRequests := TAtlasIdeDebugRequests.Create(FOwner.FDebug.Host.RunRequest);
   FStyle := TAtlasInlineValuePainter.Create;
   CreateTimer(cTickMs);
   FEvents := TEvents.Create;
@@ -236,12 +238,7 @@ begin
   end;
   FEventsRef := nil;
   FEvaluator.Cancel;
-  // Laufende Anfragen halten die Sitzung als rohen Zeiger: abwarten.
-  if FWorkers <> nil then
-  begin
-    FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
-  end;
-  FreeAndNil(FWorkers);
+  FreeAndNil(FRequests);
   FreeAndNil(FEvaluator);
   FValues := nil;
   FreeAndNil(FStyle);
@@ -273,7 +270,6 @@ begin
   end;
   FText := '';
   FLines := nil;
-  FWorkers.Prune;
   if mHad then
   begin
     TAtlasIdeDebugInlineValues.Invalidate;
@@ -350,11 +346,8 @@ end;
 
 procedure TAtlasIdeDebugInlineValuesView.Ask;
 var
-  mOwner: TAtlasIdeDebugInlineValues;
   mSession: TLspSession;
-  mFileName: string;
-  mLine, mRequest: Integer;
-  mWorker: TThread;
+  mRequest: Integer;
 begin
   FTimer.Enabled := False;
   mSession := nil;
@@ -368,39 +361,18 @@ begin
     Exit;
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-  mFileName := FFileName;
-  mLine := FLine;
-  mSession.Sync(mFileName, FText);
-  FWorkers.Prune;
+  mSession.Sync(FFileName, FText);
   mRequest := FOwner.FDebug.StopLogic.StopProgress.StopNextRequest(FProgress);
-  mOwner := FOwner;
-  mWorker := TThread.CreateAnonymousThread(
-    procedure
-    var
-      Refs: TAtlasInlineValueRefs;
+  // Vom Dateianfang bis zum Halt; der Server beschränkt auf die Routine. Ohne Antwort: keine Werte.
+  if not FRequests.Ask(TAtlasDebugQueries.cInlineValues,
+    TAtlasDebugQueries.InlineValuesParams(FFileName, 0, FLine, FLine), cRequestTimeoutMs,
+    procedure(const AAnswer: TJSONValue)
     begin
-      Refs := nil;
-      try
-        // Vom Dateianfang bis zum Halt; der Server beschränkt auf die Routine.
-        Refs := mSession.InlineValues(mFileName, 0, mLine, mLine, cRequestTimeoutMs);
-      except
-        // Server langsam oder weg: keine Werte.
-        on ELspClientError do
-        begin
-          Refs := nil;
-        end;
-      end;
-      // Beim Entladen verworfen; der Besitzer gilt bis dahin.
-      mOwner.FDebug.Queue(
-        procedure
-        begin
-          if mOwner.FInstance <> nil then
-          begin
-            mOwner.FInstance.Accept(mRequest, Refs);
-          end;
-        end);
-    end);
-  FWorkers.Start(mWorker);
+      Accept(mRequest, TLspSession.InlineValueRefsOf(AAnswer));
+    end) then
+  begin
+    FProgress.Phase := TAtlasStopPhase.Idle;
+  end;
 end;
 
 procedure TAtlasIdeDebugInlineValuesView.Accept(ARequest: Integer; const ARefs: TAtlasInlineValueRefs);

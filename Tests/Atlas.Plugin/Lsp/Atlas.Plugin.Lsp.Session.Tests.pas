@@ -77,9 +77,6 @@ type
     /// <summary>Zeilenbereich bis einschließlich AToLine; Mindestlänge der Endmarken nur, wenn gesetzt.</summary>
     [Test]
     procedure InlayHintsSendRangeAndEndMarkers;
-    /// <summary>Ohne neuen, nicht leeren Ausdruck bleibt der alte.</summary>
-    [Test]
-    procedure QualifyKeepsExpressionWithoutAnswer;
     /// <summary>Aufrufe fragen prepareCallHierarchy, Typen prepareTypeHierarchy.</summary>
     [Test]
     procedure PrepareHierarchyChoosesMethod;
@@ -622,19 +619,6 @@ begin
   Assert.AreEqual(0, Integer(Length(SessionOf(FFake).InlayHints(cFile, 3, 20, 1000))));
 end;
 
-procedure TLspSessionRequestTests.QualifyKeepsExpressionWithoutAnswer;
-begin
-  Reply('"result":{"expression":"Self.FKunde"}');
-  Assert.AreEqual('Self.FKunde', SessionOf(FFake).QualifyWithExpression(cFile, 3, 4, 'FKunde', 1000));
-  Assert.Contains(Sent, '"method":"atlas/qualifyWithExpression"');
-  Assert.Contains(Sent, '"expression":"FKunde"');
-  Assert.Contains(Sent, '"position":{"line":3,"character":4}');
-  Reply('"result":{"expression":"  "}');
-  Assert.AreEqual('FKunde', SessionOf(FFake).QualifyWithExpression(cFile, 3, 4, 'FKunde', 1000));
-  Reply('"result":null');
-  Assert.AreEqual('FKunde', SessionOf(FFake).QualifyWithExpression(cFile, 3, 4, 'FKunde', 1000));
-end;
-
 procedure TLspSessionRequestTests.PrepareHierarchyChoosesMethod;
 var
   mItems: TArray<TAtlasHierarchyItem>;
@@ -749,9 +733,6 @@ begin
   Assert.Contains(Sent, '"method":"atlas/compilerSwitches"');
   Assert.Contains(Sent, '"textDocument":{"uri":"');
   Assert.Contains(Sent, '"position":{"line":3,"character":4}');
-  SessionOf(FFake).DebugUnavailable(cFile, 7, 'mKunde', 1000).Free;
-  Assert.Contains(Sent, '"method":"atlas/debugUnavailable"');
-  Assert.Contains(Sent, '"position":{"line":7,"character":0},"name":"mKunde"');
   SessionOf(FFake).ExpressionCompletion(cFile, 7, 'FKunde.', 9, 1000).Free;
   Assert.Contains(Sent, '"method":"atlas/expressionCompletion"');
   Assert.Contains(Sent, '"position":{"line":7,"character":0},"expression":"FKunde.","character":9');
@@ -764,10 +745,6 @@ begin
   SessionOf(FFake).AffectedTestsOf(TArray<string>.Create(cFile, 'C:\P\B.pas'));
   Assert.Contains(Sent, '"includeUncommitted":true,"sinceCommit":true');
   Assert.Contains(Sent, '"files":["');
-  SessionOf(FFake).InlineValues(cFile, 10, 12, 11, 1000);
-  Assert.Contains(Sent, '"method":"textDocument/inlineValue"');
-  Assert.Contains(Sent, '"stoppedLocation":{"start":{"line":11,"character":0}');
-  Assert.Contains(Sent, '"end":{"line":13,"character":0}');
 end;
 
 procedure TLspSessionRequestTests.FromSourceAndIdleProgress;

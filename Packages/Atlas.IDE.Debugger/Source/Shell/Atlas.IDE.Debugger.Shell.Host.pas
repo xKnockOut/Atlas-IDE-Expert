@@ -10,15 +10,17 @@ unit Atlas.IDE.Debugger.Shell.Host;
 interface
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Debugger.Debug.Hosting.Host;
 
-/// <summary>Dienste von Base für das Hosting; jedes Feld ist besetzt.</summary>
-function NewDebugHost: TAtlasDebugHost;
+/// <summary>Dienste von Base für das Hosting; jedes Feld ist besetzt. AScopeOf liefert den Scope des Moduls für
+/// Antworten des Servers (nil vor dem Anmelden: dann fragt niemand).</summary>
+function NewDebugHost(const AScopeOf: TFunc<IAtlasModuleScope>): TAtlasDebugHost;
 
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
@@ -29,7 +31,6 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
@@ -45,7 +46,8 @@ uses
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Projects.Context,
-  Atlas.ToolsApi.CodeEdits.WorkspaceEdit;
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests;
 
 /// <summary>Meldungen, Server und Befehle.</summary>
 procedure FillServer(var AHost: TAtlasDebugHost);
@@ -101,6 +103,19 @@ begin
     begin
       Result := TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Debugger, ACommand, AArgumentsJson,
         ATimeoutMs, ADone);
+    end;
+end;
+
+/// <summary>Anfragen an den laufenden Server über den Scope aus AScopeOf; eigene Routine, damit die Methodenreferenz
+/// nur AScopeOf festhält.</summary>
+function RequestRunner(const AScopeOf: TFunc<IAtlasModuleScope>): TAtlasDebugRequestRunner;
+begin
+  Result :=
+    function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
+      const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunRequestAsync(AScopeOf(), TAtlasFeature.Debugger,
+        TAtlasServerRequest.Create(AMethod, AParamsJson, ATimeoutMs, ACancelled), ADone);
     end;
 end;
 
@@ -300,10 +315,11 @@ begin
     end;
 end;
 
-function NewDebugHost: TAtlasDebugHost;
+function NewDebugHost(const AScopeOf: TFunc<IAtlasModuleScope>): TAtlasDebugHost;
 begin
   Result := Default(TAtlasDebugHost);
   FillServer(Result);
+  Result.RunRequest := RequestRunner(AScopeOf);
   FillRegistry(Result);
   FillEditor(Result);
   FillStart(Result);

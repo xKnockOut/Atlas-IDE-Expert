@@ -8,7 +8,7 @@
 ///     Debugger aus. Liegt der Fehler in der RTL oder ohne Quelltext, bleibt es bei der Meldung.
 ///   - Warten: wie die Exception-Leiste, bis kein modales Fenster (Dialog der IDE) mehr offen ist und der Prozess
 ///     noch am selben Halt steht; ShowWaitMs höchstens.
-///   - Zerlegen: atlas/accessChains (TLspSession.AccessChains) im Hintergrund-Thread; den Text der Datei gleicht
+///   - Zerlegen: atlas/accessChains im Hintergrund über Base; den Text der Datei gleicht
 ///     Atlas vorher im Hauptthread ab. Startet keinen Server.
 ///   - Auswerten: TAtlasAvAnalysis fragt, Atlas antwortet über TAtlasIdeDebugThreadValues im Hauptthread in
 ///     Zeitscheiben von höchstens SliceMs (wie die Werte im Editor, #508); verzögerte Antworten (LLDB)
@@ -31,7 +31,6 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Diagnostics.WorkerSlot,
   Winapi.Windows,
   Vcl.ExtCtrls,
   ToolsAPI,
@@ -46,6 +45,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Modules,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
 
@@ -136,7 +136,7 @@ type
     FListener: IAtlasDebugListener;
     FHandler: Integer;
     FTimer: TTimer;
-    FWorkers: TAtlasWorkerSlot;
+    FRequests: TAtlasIdeDebugRequests;
     /// <summary>Eigene Auswertungen im angehaltenen Thread (BeginInternal/EndInternal darin).</summary>
     FEvaluator: TAtlasIdeDebugThreadValues;
     FAnalysis: IAtlasAvAnalysis;
@@ -175,7 +175,7 @@ type
     /// wird.</summary>
     function EvaluateOne(const ARequest: TAtlasAvRequest): TSliceStep;
     /// <summary>atlas/accessChains im Hintergrund; die Antwort geht an Accept.</summary>
-    procedure Fetch(ASession: TLspSession);
+    procedure Fetch;
     /// <summary>Verzögerter Wert AValue ist da: gibt ihn als Antwort an die Analyse.</summary>
     procedure DeferredDone(const AValue: TAtlasDebugValue);
     /// <summary>Schließt die Analyse ab, merkt die Ursache und zeigt die Erklärung.</summary>
@@ -214,6 +214,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
+  System.JSON,
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
@@ -275,7 +276,7 @@ begin
   FHooks.Session := ASession;
   FHooks.Message := AMessage;
   FEvaluator := TAtlasIdeDebugThreadValues.Create(FOwner.FDebug.Session);
-  FWorkers := TAtlasWorkerSlot.Create(HInstance);
+  FRequests := TAtlasIdeDebugRequests.Create(FOwner.FDebug.Host.RunRequest);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cTickMs;
@@ -288,12 +289,7 @@ begin
   FreeAndNil(FUnderline);
   FreeAndNil(FTimer);
   FEvaluator.Cancel;
-  // Laufende Anfragen halten die Sitzung als rohen Zeiger: abwarten.
-  if FWorkers <> nil then
-  begin
-    FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
-  end;
-  FreeAndNil(FWorkers);
+  FreeAndNil(FRequests);
   FreeAndNil(FEvaluator);
   FAnalysis := nil;
   FFacts.Lines := nil;
@@ -325,7 +321,6 @@ begin
   FFacts.Lines := nil;
   FFacts.Note := Default(TAtlasDebugModuleNote);
   FFacts.ModuleOnly := False;
-  FWorkers.Prune;
   if (FUnderline <> nil) and FUnderline.Clear then
   begin
     TAtlasIdeAvUnderline.Invalidate;
@@ -407,7 +402,7 @@ begin
     FFacts.Lines := mText.Split([#13#10, #10]);
     mSession.Sync(FFacts.FileName, mText);
   end;
-  Fetch(mSession);
+  Fetch;
 end;
 
 procedure TAtlasIdeDebugAccessViolationWorker.Accept(ARequest: Integer; const AChains: TAtlasAvChains);
@@ -519,47 +514,23 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugAccessViolationWorker.Fetch(ASession: TLspSession);
+procedure TAtlasIdeDebugAccessViolationWorker.Fetch;
 var
-  mOwner: TAtlasIdeDebugAccessViolation;
-  mFileName: string;
-  mLine, mPointerSize, mRequest: Integer;
-  mWorker: TThread;
+  mRequest: Integer;
 begin
-  mFileName := FFacts.FileName;
-  mLine := FFacts.Line;
-  mPointerSize := FFacts.PointerSize;
-  FWorkers.Prune;
   Inc(FProgress.Request);
   mRequest := FProgress.Request;
   FProgress.Phase := TPhase.Request;
-  mOwner := FOwner;
-  mWorker := TThread.CreateAnonymousThread(
-    procedure
-    var
-      mChains: TAtlasAvChains;
+  // Ohne Antwort oder ohne Server: keine Ketten, Found = False.
+  if not FRequests.Ask(TAtlasAvJson.cMethod, TAtlasAvJson.Params(FFacts.FileName, FFacts.Line, FFacts.PointerSize),
+    cRequestTimeoutMs,
+    procedure(const AAnswer: TJSONValue)
     begin
-      mChains := Default(TAtlasAvChains);
-      try
-        mChains := ASession.AccessChains(mFileName, mLine, mPointerSize, cRequestTimeoutMs);
-      except
-        // Server langsam oder weg: keine Ketten.
-        on ELspClientError do
-        begin
-          mChains := Default(TAtlasAvChains);
-        end;
-      end;
-      // Beim Entladen verworfen; der Besitzer gilt bis dahin.
-      mOwner.FDebug.Queue(
-        procedure
-        begin
-          if mOwner.FInstance <> nil then
-          begin
-            mOwner.FInstance.Accept(mRequest, mChains);
-          end;
-        end);
-    end);
-  FWorkers.Start(mWorker);
+      Accept(mRequest, TAtlasAvJson.Parse(AAnswer));
+    end) then
+  begin
+    Accept(mRequest, Default(TAtlasAvChains));
+  end;
 end;
 
 /// <summary>debug.moduleOfAddress (#1820) zusätzlich zu debug.explainAccessViolation?</summary>

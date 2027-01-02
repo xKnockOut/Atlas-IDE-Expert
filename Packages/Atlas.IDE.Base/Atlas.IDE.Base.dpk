@@ -1132,6 +1132,7 @@ contains
   Atlas.IDE.Base.Shell.Composition.IdeWindows in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.IdeWindows.pas',
   Atlas.IDE.Base.CodeTemplates.Hosting.Engine in 'Source\Features\CodeTemplates\Atlas.IDE.Base.CodeTemplates.Hosting.Engine.pas',
   Atlas.IDE.Base.Shell.Composition.CodeTemplates in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.CodeTemplates.pas',
+  Atlas.Plugin.Lsp.DebugQueries in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DebugQueries.pas',
   Atlas.Plugin.Lsp.DataFlow in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas',
   Atlas.Plugin.Lsp.UnitSummary in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.UnitSummary.pas',
   Atlas.Plugin.Results.DataFlow in '..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.DataFlow.pas',

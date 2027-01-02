@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.IDE.Base.Foundation.KnownErrors,
-  Atlas.IDE.Base.Foundation.IssueDrafts;
+  Atlas.IDE.Base.Foundation.IssueDrafts,
+  Atlas.IDE.Debugger.Debug.Hosting.ServerRequests;
 
 type
   /// <summary>Text weitergeben (Meldung, Diagnoselog, Befehl).</summary>
@@ -104,6 +105,8 @@ type
     /// <summary>Laufende Serversitzung; nil ohne (startet keine).</summary>
     RunningSession: TFunc<TLspSession>;
     RunServerCommand: TAtlasDebugHostCommand;
+    /// <summary>Anfrage im Hintergrund an den laufenden Server; die Teile fragen über TAtlasIdeDebugRequests.</summary>
+    RunRequest: TAtlasDebugRequestRunner;
     // Beiträge anderer Module aus der Registry, bei jedem Aufruf neu gefragt
     CommandOffered: TAtlasDebugHostOffered;
     ExpressionCompletion: TFunc<IAtlasExpressionCompletion>;
