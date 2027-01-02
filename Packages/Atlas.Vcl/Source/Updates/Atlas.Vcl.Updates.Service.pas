@@ -309,7 +309,7 @@ begin
   mInfo.Available := mRelease.Version;
   mInfo.CheckEnabled := TAtlasSettings.Current.UpdatesCheck;
   mInfo.Checked := FState.LastCheck > 0;
-  mInfo.Failure := FState.LastError;
+  mInfo.Failure := TAtlasUpdateTexts.CheckFailureText(FState.LastError);
   if mReady and FInstaller.TryStage(mRelease.Version, mStage) then
   begin
     mInfo.Install := TAtlasUpdateTexts.StageText(mStage);
@@ -483,8 +483,8 @@ begin
         // Einmal je Fehlerart, nicht jeden Tag dieselbe Zeile (z. B. hinter einem Proxy, der GitHub sperrt).
         if (FState.LastError <> mPreviousError) and Assigned(FHost.Message) then
         begin
-          FHost.Message(TAtlasUpdatesStrings.Fmt(TAtlasUpdatesTextId.UpdatesCheckFailedMessage, [FState.LastError,
-            TAtlasUpdates.cReleasesUrl]));
+          FHost.Message(TAtlasUpdatesStrings.Fmt(TAtlasUpdatesTextId.UpdatesCheckFailedMessage,
+            [TAtlasUpdateTexts.CheckFailureText(FState.LastError), TAtlasUpdates.cReleasesUrl]));
         end;
       end;
   else

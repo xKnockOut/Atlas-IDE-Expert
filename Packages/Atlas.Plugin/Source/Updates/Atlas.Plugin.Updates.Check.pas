@@ -53,8 +53,8 @@ type
     /// <summary>Zuletzt gefundene neuere Version und Adresse ihrer Änderungen (#754); '' = keine.</summary>
     Available: string;
     ChangesUrl: string;
-    /// <summary>Fehlerart der letzten Abfrage, z. B. „HTTP 407“; '' = sie ist gelungen oder es gab noch keine.
-    /// </summary>
+    /// <summary>Fehlerart der letzten Abfrage, z. B. „HTTP 407“ oder „WinHTTP 12030“; '' = sie ist gelungen
+    /// oder es gab noch keine.</summary>
     LastError: string;
     /// <summary>Versionsdatei (Kanal) der letzten Abfrage; '' = unbekannt. Ein anderer Kanal ist sofort fällig.
     /// </summary>
