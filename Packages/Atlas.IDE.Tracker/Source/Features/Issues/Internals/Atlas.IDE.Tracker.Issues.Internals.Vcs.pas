@@ -41,6 +41,9 @@ type
     function ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl;
     /// <summary>Hauptbranch der Arbeitskopie von AProjectFile bzw. AGroupFile; '' ohne.</summary>
     function MainBranchOf(const AProjectFile, AGroupFile: string): string;
+    /// <summary>Hat der Editor ungespeicherte Dateien in der Arbeitskopie mit der Wurzel ARoot? Nur im
+    /// Hauptthread; False ohne Dienst.</summary>
+    function HasUnsaved(const ARoot: string): Boolean;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
     function Run(const AWork, ADone: TProc): Boolean;
   end;
@@ -48,6 +51,7 @@ type
 implementation
 
 uses
+  Atlas.VersionControl.Repository.BranchPlan,
   Atlas.VersionControl.Repository.Null;
 
 { TAtlasTrackerVcs }
@@ -146,6 +150,15 @@ begin
   begin
     Result := mService.MainBranchOf(AProjectFile, AGroupFile);
   end;
+end;
+
+function TAtlasTrackerVcs.HasUnsaved(const ARoot: string): Boolean;
+var
+  mServices: TAtlasTrackerServices;
+begin
+  mServices := Services;
+  Result := Assigned(mServices.UnsavedFiles) and (ARoot <> '') and
+    TAtlasVcsBranchPlan.AnyInFolder(mServices.UnsavedFiles(), ARoot);
 end;
 
 function TAtlasTrackerVcs.Run(const AWork, ADone: TProc): Boolean;

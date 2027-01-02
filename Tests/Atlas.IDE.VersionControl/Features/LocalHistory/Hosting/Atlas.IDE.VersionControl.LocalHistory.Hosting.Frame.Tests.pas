@@ -58,6 +58,9 @@ type
     procedure SelectionFollowsItsStand;
     [Test]
     procedure FileSelectionStaysByName;
+    /// <summary>Auch die Wahl einer Datei hält den gezeigten Stand fest (#4346).</summary>
+    [Test]
+    procedure ChosenFileKeepsTheStand;
     [Test]
     procedure FirstComparableFileIsSelected;
     [Test]
@@ -377,6 +380,12 @@ begin
   FView.Files := [FileRow('Kasse.Aaa.pas', TAtlasLocalHistoryDifference.Changed)] + FView.Files;
   FFrame.ShowView(FView);
   Assert.AreEqual(2, FFrame.Parts.Files.ItemIndex);
+end;
+
+procedure TAtlasLocalHistoryFrameTests.ChosenFileKeepsTheStand;
+begin
+  FFrame.Parts.Files.ItemIndex := 1;
+  Assert.AreEqual(Format('Stand %d|', [FView.Selected]), FCalls);
 end;
 
 procedure TAtlasLocalHistoryFrameTests.FirstComparableFileIsSelected;

@@ -360,6 +360,7 @@ begin
   mRunner.Answer('rev-list', '');
   mRunner.Answer('merge-tree', '');
   mRunner.Answer('rev-parse', cHash1 + #10);
+  mRunner.Answer('diff', 'Src/A.pas'#10);
   mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
   mBranch := Default(TAtlasVcsBranchStatus);
   mBranch.Name := 'feature/x';

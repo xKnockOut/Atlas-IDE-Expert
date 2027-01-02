@@ -72,6 +72,9 @@ type
     /// <summary>svn move einer Unit und eines Ordners, in dem sich eine Unit geändert hat.</summary>
     [Test]
     procedure SvnMovedUnitAndFolder;
+    /// <summary>svn move eines Ordners, in dem sich nichts geändert hat (#4304).</summary>
+    [Test]
+    procedure SvnMovedFolderAlone;
     /// <summary>svn copy: die Kopie ist neu, auch wenn sie ihrer Vorlage gleicht.</summary>
     [Test]
     procedure SvnCopiedUnitIsAdded;
@@ -411,6 +414,17 @@ begin
   WriteFile('Vier.pas', TFile.ReadAllText(Path('Vier.pas')).Replace('unit Drei', 'unit Vier'));
   Assert.AreEqual('- Vier: umbenannt aus Drei'#10 + // german-ok: erwarteter Text
     '- Zwei: verschoben, geändert TZwei.Drucke'#10'- Verschoben: Eins', Suggested); // german-ok: erwarteter Text
+end;
+
+procedure TCoreCommitMessageTests.SvnMovedFolderAlone;
+begin
+  // Ohne svn keine Prüfung (wie oben).
+  if not CommitSvnUnits then
+  begin
+    Exit;
+  end;
+  Svn(['move', '-q', 'Alt', 'Neu']);
+  Assert.AreEqual('- Verschoben: Eins, Zwei', Suggested); // german-ok: erwarteter Text
 end;
 
 procedure TCoreCommitMessageTests.SvnCopiedUnitIsAdded;

@@ -19,6 +19,9 @@ type
     /// <summary>Eine folgende Scheibe nennt Anfang und Lauf, aber keine Texte.</summary>
     [Test]
     procedure FollowingRequestCarriesRun;
+    /// <summary>Nur das Freigeben eines Laufs trägt „release“ (#4346).</summary>
+    [Test]
+    procedure ReleaseNamesRun;
     /// <summary>Dateien, Arten und Befunde einer Scheibe.</summary>
     [Test]
     procedure ReadsFilesAndFindings;
@@ -118,6 +121,21 @@ begin
   finally
     mArgument.Free;
   end;
+end;
+
+procedure TAtlasChangesCheckProtocolTests.ReleaseNamesRun;
+var
+  mRequest: TAtlasChangesCheckRequest;
+  mArguments: string;
+begin
+  mRequest := Default(TAtlasChangesCheckRequest);
+  mRequest.Folder := 'C:\Kasse';
+  mRequest.Run := 'r1';
+  Assert.DoesNotContain(TAtlasChangesCheckProtocol.Arguments(mRequest), 'release');
+  mRequest.Release := True;
+  mArguments := TAtlasChangesCheckProtocol.Arguments(mRequest);
+  Assert.Contains(mArguments, '"release":true');
+  Assert.Contains(mArguments, '"run":"r1"');
 end;
 
 procedure TAtlasChangesCheckProtocolTests.ReadsFilesAndFindings;

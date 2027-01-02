@@ -65,6 +65,12 @@ type
     procedure DamagedIndexIsWrittenAgainWithoutAChange;
     [Test]
     procedure ReadingLeavesADamagedIndexAlone;
+    /// <summary>Ein beschädigter Index wird erst wieder gelesen, wenn sich die Datei ändert (#4346).</summary>
+    [Test]
+    procedure DamagedIndexIsReadOnce;
+    /// <summary>Was eine Marke nicht festhalten konnte, steht im Ergebnis (#4346).</summary>
+    [Test]
+    procedure MarkNamesMissedFiles;
     [Test]
     procedure AbsurdIndexRaisesNothing;
     [Test]
@@ -417,6 +423,44 @@ begin
   Assert.AreEqual(0, Integer(Length(FFolder.Another.Index.Entries)));
   Assert.AreEqual(1, Integer(Length(FFolder.History.Index.Entries)), 'der letzte gelesene Stand');
   Assert.AreEqual('kaputt', TFile.ReadAllText(IndexFile));
+end;
+
+procedure TAtlasLocalHistoryStoreTests.DamagedIndexIsReadOnce;
+var
+  mGood: TBytes;
+  mTime: TDateTime;
+  mOther: IAtlasLocalHistory;
+begin
+  Save(1, 'eins');
+  mGood := TFile.ReadAllBytes(IndexFile);
+  mTime := TFile.GetLastWriteTime(IndexFile);
+  TFile.WriteAllText(IndexFile, StringOfChar('x', Length(mGood)), TEncoding.ASCII);
+  TFile.SetLastWriteTime(IndexFile, mTime);
+  mOther := FFolder.Another;
+  Assert.AreEqual(0, Integer(Length(mOther.Index.Entries)), 'beschädigt');
+  TFile.WriteAllBytes(IndexFile, mGood);
+  TFile.SetLastWriteTime(IndexFile, mTime);
+  Assert.AreEqual(0, Integer(Length(mOther.Index.Entries)), 'nach dem Stempel dieselbe Datei');
+  TFile.SetLastWriteTime(IndexFile, mTime + 1 / MinsPerDay);
+  Assert.AreEqual(1, Integer(Length(mOther.Index.Entries)), 'geändert');
+end;
+
+procedure TAtlasLocalHistoryStoreTests.MarkNamesMissedFiles;
+var
+  mMark: TAtlasLocalHistoryMark;
+  mOutcome: TAtlasLocalHistoryOutcome;
+begin
+  Save(1, 'eins');
+  FFolder.WriteBytes('A.pas', TBytes.Create(Ord('a'), 0, Ord('b')), 2);
+  FFolder.Minute := 3;
+  mMark := Default(TAtlasLocalHistoryMark);
+  mMark.Kind := TAtlasLocalHistoryKind.Own;
+  mOutcome := FFolder.History.SetMark(mMark);
+  Assert.AreEqual('', mOutcome.Error);
+  Assert.AreEqual(FFolder.PathOf('A.pas'), string.Join('|', mOutcome.Missed));
+  FFolder.Write('A.pas', 'zwei', 4);
+  FFolder.Minute := 5;
+  Assert.AreEqual(0, Integer(Length(FFolder.History.SetMark(mMark).Missed)), 'wieder Text');
 end;
 
 procedure TAtlasLocalHistoryStoreTests.AbsurdIndexRaisesNothing;

@@ -57,6 +57,9 @@ type
     /// <summary>Ignorierte Dateien und solche außerhalb der Arbeitskopie hat der Editor auch offen.</summary>
     [Test]
     procedure UnsavedTextOutsideOfVersionControlDoesNotCount;
+    /// <summary>Scheitert git oder svn, gilt die Datei nicht als neu oder unverändert (#4346).</summary>
+    [Test]
+    procedure UnreadableBaseFails;
     /// <summary>Aus dem Index genommen und wieder unversioniert: git nennt die Datei zweimal.</summary>
     [Test]
     procedure DeletedAndNewAgainIsModified;
@@ -89,7 +92,8 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Tests.TempFolder,
   Core.ChangesCheck.Buffers,
-  Core.Linter.Files;
+  Core.Linter.Files,
+  Core.VersionControlChanges;
 
 const
   cUnit = 'unit A;'#10'interface'#10'implementation'#10'end.'#10;
@@ -264,6 +268,18 @@ begin
   finally
     TFile.Delete(mOutside);
   end;
+end;
+
+procedure TChangesFilesTests.UnreadableBaseFails;
+begin
+  WriteFile('A.pas', cUnit);
+  Send('A.pas', cUnit + '// neu');
+  FVcs.Unreadable := True;
+  Assert.WillRaise(
+    procedure
+    begin
+      Take;
+    end, EVcsChanges);
 end;
 
 procedure TChangesFilesTests.DeletedAndNewAgainIsModified;

@@ -5,9 +5,10 @@
 /// prüfen sind, entscheidet dieselbe Auswahl wie bei --check --diff (TChangedFiles), nur dass eine geänderte Projekt-
 /// oder Konfigurationsdatei nicht alle wählt; geänderte Formulare, Include- und Projektdateien zählen wie dort für
 /// Konfliktmarken. Alles andere steht ungeprüft in der Liste. Ein ungespeicherter Text ist eine Änderung, wenn die
-/// Versionsverwaltung die Datei kennt; seine Zeilen vergleicht der Lauf mit dem Basistext. Nach einer geänderten
-/// Include-Datei muss die Auswahl jeden Quelltext lesen; deshalb entsteht die Liste in Schritten, zwischen denen der
-/// Lauf antworten kann.</remarks>
+/// Versionsverwaltung die Datei kennt; seine Zeilen vergleicht der Lauf mit dem Basistext. Die Basistexte
+/// liest Start gebündelt; scheitert git bzw. svn dabei, gilt das nicht als „gibt es dort nicht“ (#4346). Nach einer
+/// geänderten Include-Datei muss die Auswahl jeden Quelltext lesen; deshalb entsteht die Liste in Schritten, zwischen
+/// denen der Lauf antworten kann.</remarks>
 unit Core.ChangesCheck.Files;
 
 interface
@@ -56,8 +57,16 @@ type
     /// <summary>Zu prüfende Dateien; die ersten FReadCount sind gelesen.</summary>
     FSelected: TArray<string>;
     FReadCount: Integer;
+    /// <summary>Text im verglichenen Stand je Datei, Schlüssel aus TChangesBuffers.KeyOf; nur was LoadBases gefragt
+    /// hat.</summary>
+    FBases: TDictionary<string, TVcsBaseText>;
     /// <summary>Nimmt AFileName auf; für eine Datei, die schon in der Liste steht, gelten beide Änderungen.</summary>
     procedure Add(const AFileName, AOldFileName: string; AKind: THotspotChangeKind);
+    /// <summary>Liest die Basistexte der ungespeicherten Dateien unter der Wurzel, bei umbenannten auch unter dem alten
+    /// Namen; EVcsChanges, wenn git bzw. svn scheitert.</summary>
+    procedure LoadBases;
+    /// <summary>Basistext AText von AFileName aus LoadBases; False, wenn es die Datei dort nicht gibt.</summary>
+    function FindBase(const AFileName: string; out AText: string): Boolean;
     /// <summary>Nimmt die ungespeicherten Dateien auf, die noch nicht als geändert gelten.</summary>
     procedure AddUnsaved;
     /// <summary>Wählt aus den nächsten Quelltexten die betroffenen.</summary>
@@ -76,7 +85,8 @@ type
     constructor Create(AVcs: TVcsChanges; ABuffers: TChangesBuffers; AWithLines: Boolean);
     destructor Destroy; override;
     /// <summary>Beginnt die Liste mit allen Änderungen, auch den ungespeicherten. ACandidates: Quelltexte der
-    /// Arbeitskopie (volle Pfade), aus denen Step die betroffenen wählt.</summary>
+    /// Arbeitskopie (volle Pfade), aus denen Step die betroffenen wählt. EVcsChanges, wenn sich der verglichene Stand
+    /// nicht lesen lässt.</summary>
     procedure Start(const ACandidates: TArray<string>);
     /// <summary>Sieht die nächsten cSearchCount Quelltexte durch oder liest danach die nächste zu prüfende Datei;
     /// False, wenn die Liste fertig ist.</summary>
@@ -123,10 +133,12 @@ begin
   FBuffers := ABuffers;
   FWithLines := AWithLines;
   FSlots := TDictionary<string, Integer>.Create;
+  FBases := TDictionary<string, TVcsBaseText>.Create;
 end;
 
 destructor TChangesFiles.Destroy;
 begin
+  FBases.Free;
   FSlots.Free;
   inherited Destroy;
 end;
@@ -158,6 +170,48 @@ begin
   FItems := FItems + [mFile];
 end;
 
+procedure TChangesFiles.LoadBases;
+var
+  mFileName, mRelative: string;
+  mNames: TArray<string>;
+  mTexts: TArray<TVcsBaseText>;
+  mSlot, mIndex: Integer;
+begin
+  mNames := nil;
+  for mFileName in FBuffers.Unsaved do
+  begin
+    if RelativeOf(mFileName, mRelative) then
+    begin
+      mNames := mNames + [mFileName];
+      if FSlots.TryGetValue(TChangesBuffers.KeyOf(mFileName), mSlot) and (FItems[mSlot].OldFileName <> '') then
+      begin
+        mNames := mNames + [FItems[mSlot].OldFileName];
+      end;
+    end;
+  end;
+  FBases.Clear;
+  if mNames <> nil then
+  begin
+    mTexts := FVcs.BaseTexts(mNames);
+    for mIndex := 0 to High(mNames) do
+    begin
+      FBases.AddOrSetValue(TChangesBuffers.KeyOf(mNames[mIndex]), mTexts[mIndex]);
+    end;
+  end;
+end;
+
+function TChangesFiles.FindBase(const AFileName: string; out AText: string): Boolean;
+var
+  mBase: TVcsBaseText;
+begin
+  Result := FBases.TryGetValue(TChangesBuffers.KeyOf(AFileName), mBase) and mBase.Found;
+  AText := '';
+  if Result then
+  begin
+    AText := mBase.Text;
+  end;
+end;
+
 procedure TChangesFiles.AddUnsaved;
 var
   mFileName, mRelative, mBase: string;
@@ -166,7 +220,7 @@ begin
   begin
     // Ohne Basistext kennt die Versionsverwaltung die Datei nicht (ignoriert); neue nennt sie selbst.
     if not FSlots.ContainsKey(TChangesBuffers.KeyOf(mFileName)) and RelativeOf(mFileName, mRelative) and
-      FVcs.BaseText(mFileName, mBase) then
+      FindBase(mFileName, mBase) then
     begin
       Add(mFileName, '', THotspotChangeKind.Modified);
       FChanged := FChanged + [mFileName];
@@ -214,11 +268,11 @@ end;
 
 function TChangesFiles.BaseOf(const AFile: TChangesRunFile; out AText: string): Boolean;
 begin
-  Result := (AFile.OldFileName <> '') and FVcs.BaseText(AFile.OldFileName, AText);
+  Result := (AFile.OldFileName <> '') and FindBase(AFile.OldFileName, AText);
   if not Result then
   begin
     // Auch bei Added: Zu einer Kopie (svn copy) kennt SVN den Text unter dem neuen Namen.
-    Result := FVcs.BaseText(AFile.FileName, AText);
+    Result := FindBase(AFile.FileName, AText);
   end;
 end;
 
@@ -264,6 +318,7 @@ begin
   begin
     Add(mItem.Path, mItem.OldPath, cKinds[mItem.Kind]);
   end;
+  LoadBases;
   AddUnsaved;
   for mFileName in FChanged do
   begin

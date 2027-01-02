@@ -88,6 +88,9 @@ type
     /// <summary>Schließt das Fenster während der Vorschau, kommt kein Ergebnis mehr.</summary>
     [Test]
     procedure ClosedDisplayHearsNothing;
+    /// <summary>Kann die Marke eine der Dateien nicht festhalten, bleibt alles, wie es ist (#4346).</summary>
+    [Test]
+    procedure FileMissingInTheMarkStopsIt;
   end;
 
 implementation
@@ -274,6 +277,16 @@ begin
   FDisplay.FClosesOnConfirm := True;
   Run;
   Assert.AreEqual('Vorschau S1;', FDisplay.FLog);
+  Assert.AreEqual('zwei', TFile.ReadAllText(FFolder.PathOf('A.pas'), TEncoding.UTF8));
+end;
+
+procedure TAtlasLocalHistoryRestoreFlowTests.FileMissingInTheMarkStopsIt;
+begin
+  FFolder.Write('B.pas', 'zwei'#0, 3);
+  Run;
+  Assert.AreEqual('Vorschau S1;Marke;Ende;', FDisplay.FLog);
+  Assert.IsTrue(FDisplay.FOutcome.Ending = TAtlasLocalHistoryRestoreEnd.NotKept);
+  Assert.AreEqual('B.pas', string.Join('|', FDisplay.FOutcome.Files));
   Assert.AreEqual('zwei', TFile.ReadAllText(FFolder.PathOf('A.pas'), TEncoding.UTF8));
 end;
 

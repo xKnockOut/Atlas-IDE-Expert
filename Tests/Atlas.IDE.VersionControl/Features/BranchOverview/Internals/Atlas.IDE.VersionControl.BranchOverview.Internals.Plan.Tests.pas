@@ -31,6 +31,9 @@ type
     /// <summary>Hauptbranch aus dem Projekt, sonst geraten, ersatzweise der entfernte.</summary>
     [Test]
     procedure FindsMainBranch;
+    /// <summary>Ohne main und master gilt der Standardbranch des Servers, der von origin zuerst (#4304).</summary>
+    [Test]
+    procedure MainFallsBackToServerDefault;
     /// <summary>Auswahl „Basis“ beginnt mit dem Hauptbranch und nennt jeden einmal.</summary>
     [Test]
     procedure ListsBases;
@@ -263,6 +266,26 @@ begin
     [Local('master', TAtlasVcsBranchMergeState.Unknown, 1)]));
   Assert.AreEqual('trunk', TAtlasBranchOverviewPlan.MainOf(TAtlasVcsKind.Svn, '', nil));
   Assert.AreEqual('^/Kasse/dev', TAtlasBranchOverviewPlan.MainOf(TAtlasVcsKind.Svn, '^/Kasse/dev', nil));
+end;
+
+procedure TAtlasBranchOverviewPlanTests.MainFallsBackToServerDefault;
+var
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  mBranches := TAtlasVcsBranchCleanup.ParseGitRefs(
+    string.Join(#0, ['refs/remotes/fork/neu', 'a1', '0', '', ' ', 'Eva', '', '']) + #10 +
+    string.Join(#0, ['refs/remotes/fork/HEAD', 'a1', '0', '', ' ', 'Eva', '', 'refs/remotes/fork/neu']) + #10 +
+    string.Join(#0, ['refs/remotes/origin/HEAD', 'a1', '0', '', ' ', 'Eva', '', 'refs/remotes/origin/develop']) + #10 +
+    string.Join(#0, ['refs/remotes/origin/develop', 'a1', '0', '', ' ', 'Eva', '', '']) + #10 +
+    string.Join(#0, ['refs/remotes/origin/x', 'a1', '0', '', ' ', 'Eva', '', '']) + #10);
+  Assert.AreEqual('origin/develop', TAtlasBranchOverviewPlan.MainOf(TAtlasVcsKind.Git, '', mBranches),
+    'nur auf dem Server');
+  Assert.AreEqual('', TAtlasBranchOverviewPlan.MainOf(TAtlasVcsKind.Git, 'weg', mBranches),
+    'eingestellter Name geht vor');
+  mBranches := mBranches + TAtlasVcsBranchCleanup.ParseGitRefs(
+    string.Join(#0, ['refs/heads/develop', 'a1', '0', '', '*', 'Eva', '', '']) + #10);
+  mBranches[High(mBranches)].ServerDefault := True;
+  Assert.AreEqual('develop', TAtlasBranchOverviewPlan.MainOf(TAtlasVcsKind.Git, '', mBranches));
 end;
 
 procedure TAtlasBranchOverviewPlanTests.ListsBases;

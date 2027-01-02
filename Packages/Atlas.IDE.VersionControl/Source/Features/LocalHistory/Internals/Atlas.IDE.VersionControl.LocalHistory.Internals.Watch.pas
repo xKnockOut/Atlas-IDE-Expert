@@ -6,6 +6,8 @@
 /// - Der Hauptthread nennt nur die Namen (TryBegin); die Stempel liest Look im Hintergrund.
 /// - Eine Datei gilt als gespeichert, wenn ihr Stempel ein anderer ist als beim letzten Festhalten und zweimal
 ///   hintereinander gleich bleibt: Sonst läse der Verlauf eine halb geschriebene Datei.
+/// - Konnte der Verlauf ein Speichern nicht festhalten (Ablage gesperrt, Datenträger voll), gilt die Datei weiter als
+///   gespeichert und kommt wieder (#4346): beim nächsten Blick, nach weiteren Fehlern erst nach immer mehr Blicken.
 /// - Geschlossene Dateien beobachtet Look, bis ihr Stempel ruht. Der letzte Blick wartet nicht mehr.
 /// Auch von außen geänderte Dateien fallen so auf, solange sie offen sind.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Internals.Watch;
@@ -35,6 +37,9 @@ type
     /// <summary>Vergleicht die Stempel. AFinal: letzter Blick, auch was noch nicht ruht, gilt als gespeichert.
     /// </summary>
     function Look(AFinal: Boolean): TAtlasLocalHistoryFound;
+    /// <summary>Was Look als gespeichert gemeldet hat (ASaved), ist festgehalten (ADone) oder nicht. Im Thread von
+    /// Look.</summary>
+    procedure Recorded(const ASaved: TArray<string>; ADone: Boolean);
   end;
 
   /// <summary>Beobachter über einen Stempel je Datei.</summary>
@@ -55,6 +60,10 @@ type
     FPending: Boolean;
     /// <summary>Beobachtete Dateien; nur in Look.</summary>
     FSeen: TDictionary<string, TSeen>;
+    /// <summary>Misslungene Aufzeichnungen in Folge; nur in Look und Recorded.</summary>
+    FFailures: Integer;
+    /// <summary>So viele Blicke lang gilt noch nichts als gespeichert.</summary>
+    FPause: Integer;
     /// <summary>Sieht eine beobachtete Datei an; True, wenn sie gespeichert ist. ARests: Ihr Stempel ruht.</summary>
     function IsSaved(const AFileName: string; AFinal: Boolean; out ARests: Boolean): Boolean;
   public
@@ -67,6 +76,8 @@ type
     function TryBegin(const AOpen: TArray<string>): Boolean;
     /// <inheritdoc/>
     function Look(AFinal: Boolean): TAtlasLocalHistoryFound;
+    /// <inheritdoc/>
+    procedure Recorded(const ASaved: TArray<string>; ADone: Boolean);
     /// <summary>Stempel der Datei AFileName auf der Platte: Schreibzeit und Größe, zu einer Unit auch die ihres
     /// Formulars; '' ohne Datei.</summary>
     class function DiskStamp(const AFileName: string): string; static;
@@ -76,9 +87,19 @@ implementation
 
 uses
   System.StrUtils,
+  System.Math,
   Atlas.Text.Arrays,
   Atlas.IDE.VersionControl.LocalHistory.Internals.Capture,
   Atlas.IDE.VersionControl.LocalHistory.Internals.Filter;
+
+const
+  /// <summary>Stempel einer Datei, deren Speichern noch nicht festgehalten ist; keiner von der Platte sieht so
+  /// aus.</summary>
+  cNotRecorded = '?';
+  /// <summary>So viele Blicke (etwa Sekunden) wartet der nächste Versuch höchstens.</summary>
+  cMaxPause = 63;
+  /// <summary>Nach so vielen Fehlern ist cMaxPause erreicht.</summary>
+  cMaxDoublings = 6;
 
 /// <summary>Schreibzeit und Größe der Datei AFileName; '' ohne Datei.</summary>
 function StampOf(const AFileName: string): string;
@@ -145,7 +166,7 @@ begin
   mSeen := FSeen[AFileName];
   mNow := FStamp(AFileName);
   ARests := AFinal or (mNow = mSeen.Last);
-  Result := ARests and (mNow <> mSeen.Kept);
+  Result := ARests and (mNow <> mSeen.Kept) and (AFinal or (FPause = 0));
   if Result then
   begin
     mSeen.Kept := mNow;
@@ -171,6 +192,7 @@ begin
   finally
     FLock.Leave;
   end;
+  FPause := Max(0, FPause - 1);
   mKnown := FSeen.Keys.ToArray;
   TTextArrays.SortTexts(mKnown);
   for mName in mKnown do
@@ -179,7 +201,7 @@ begin
     begin
       Result.Saved := Result.Saved + [mName];
     end;
-    if mRests and not MatchText(mName, mOpen) then
+    if mRests and (FSeen[mName].Kept = FSeen[mName].Last) and not MatchText(mName, mOpen) then
     begin
       FSeen.Remove(mName);
     end;
@@ -197,6 +219,31 @@ begin
       end;
     end;
   end;
+end;
+
+procedure TAtlasLocalHistoryWatch.Recorded(const ASaved: TArray<string>; ADone: Boolean);
+var
+  mName: string;
+  mSeen: TSeen;
+begin
+  if ADone then
+  begin
+    FFailures := 0;
+    Exit;
+  end;
+  for mName in ASaved do
+  begin
+    // Eine geschlossene Datei hat Look schon vergessen.
+    if not FSeen.TryGetValue(mName, mSeen) then
+    begin
+      mSeen.Last := FStamp(mName);
+    end;
+    mSeen.Kept := cNotRecorded;
+    FSeen.AddOrSetValue(mName, mSeen);
+  end;
+  // Erst sofort wieder, dann nach 2, 4, 8 … Blicken: Ein voller Datenträger bleibt oft länger voll.
+  FPause := Min(cMaxPause, (1 shl Min(FFailures, cMaxDoublings)));
+  Inc(FFailures);
 end;
 
 end.

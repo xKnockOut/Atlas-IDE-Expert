@@ -152,6 +152,10 @@ type
     /// <summary>Eine neue Prüfung ersetzt die laufende und nennt dem Server deren Lauf.</summary>
     [Test]
     procedure NewCheckReplacesRunningOne;
+    /// <summary>Nach einem Abbruch gibt der Ablauf den Lauf im Server frei, auch wenn dessen Kennung erst danach
+    /// kommt (#4346).</summary>
+    [Test]
+    procedure CancelReleasesServerRun;
     /// <summary>Ohne Projekt in einer Arbeitskopie eine Meldung, keine Anfrage.</summary>
     [Test]
     procedure CheckNeedsProject;
@@ -242,6 +246,14 @@ type
     /// </summary>
     [Test]
     procedure OtherWorkingCopyEndsCheck;
+    /// <summary>Vor der ersten Antwort ist die Arbeitskopie unbekannt: Erst danach zählt ein anderes Projekt
+    /// (#4346).</summary>
+    [Test]
+    procedure ProjectChangeWaitsForFirstAnswer;
+    /// <summary>Wer den Stand der vorigen Prüfung noch liest, nimmt keinen Stempel der unvollständigen neuen auf
+    /// (#4346).</summary>
+    [Test]
+    procedure LateLookKeepsNewResult;
     /// <summary>Nach dem Anhalten erreicht keine Antwort mehr den Ablauf.</summary>
     [Test]
     procedure CloseDropsAnswers;
@@ -650,6 +662,25 @@ begin
   Assert.AreEqual('', ValueOf(FIde.Requests[3], 'run'), 'fertige Läufe hat der Server schon freigegeben');
 end;
 
+procedure TAtlasChangesCheckFlowTests.CancelReleasesServerRun;
+begin
+  CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
+  FIde.ClickStatus;
+  Assert.AreEqual(3, Integer(Length(FIde.Requests)), 'Freigabe');
+  Assert.AreEqual('true', ValueOf(FIde.Requests[2], 'release'));
+  Assert.AreEqual('r1', ValueOf(FIde.Requests[2], 'run'));
+  Assert.AreNotEqual('', ValueOf(FIde.Requests[2], 'folder'), 'ohne Ordner lehnt der Server ab');
+  FIde.Answer('{"run":"r1","done":true}');
+  Assert.AreEqual('', FIde.StatusLine, 'Antwort der Freigabe');
+  FIde.Flow.Check(KasseProject);
+  Assert.AreEqual('', ValueOf(FIde.Requests[3], 'run'), 'nichts zu ersetzen');
+  FIde.ClickStatus;
+  Assert.AreEqual(4, Integer(Length(FIde.Requests)), 'Kennung noch unbekannt');
+  FIde.Answer(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
+  Assert.AreEqual(5, Integer(Length(FIde.Requests)), 'nach der späten Antwort');
+  Assert.AreEqual('true', ValueOf(FIde.Requests[4], 'release'));
+end;
+
 procedure TAtlasChangesCheckFlowTests.CheckNeedsProject;
 begin
   FIde.Flow.Check('');
@@ -988,6 +1019,45 @@ begin
   Assert.AreEqual('', FIde.StatusLine, 'Projekt geschlossen');
   FIde.Answer(SliceJson('/Lager', 1, 1, FileJson('/Lager/A.pas', '')));
   Assert.AreEqual('', FIde.StatusLine, 'späte Antwort');
+end;
+
+procedure TAtlasChangesCheckFlowResetTests.ProjectChangeWaitsForFirstAnswer;
+begin
+  FIde.Flow.Check(FIde.Project);
+  FIde.Project := TPath.Combine(TPath.Combine(FFolder, 'Druck'), 'Druck.dproj');
+  FIde.TickAfter(cLaterMs);
+  Assert.AreEqual('Änderungen werden geprüft …', FIde.StatusLine, 'noch unbekannt');
+  FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'dieselbe Arbeitskopie');
+  FIde.Flow.Check(FIde.Project);
+  FIde.Project := '/Lager/Lager.dproj';
+  FIde.TickAfter(cLaterMs);
+  FIde.Answer(SliceJson(FFolder, 1, 2, FileJson(FFile, '')));
+  Assert.AreEqual('', FIde.StatusLine, 'andere Arbeitskopie');
+  Assert.AreEqual('true', ValueOf(FIde.Requests[High(FIde.Requests)], 'release'), 'Lauf freigegeben');
+  Assert.AreEqual(1, FIde.Window.Shown, 'kein Ergebnis der fremden');
+end;
+
+procedure TAtlasChangesCheckFlowResetTests.LateLookKeepsNewResult;
+var
+  mOther: string;
+begin
+  mOther := TPath.Combine(FFolder, 'B.pas');
+  TFile.WriteAllText(mOther, 'unit B;');
+  TFile.SetLastWriteTime(mOther, TTimeZone.Local.ToLocalTime(IncHour(FIde.Utc, -1)));
+  CheckClean;
+  FIde.TickAfter(cLaterMs);
+  FIde.Flow.Check(FIde.Project);
+  FIde.Answer(SliceJson(FFolder, 1, 2, FileJson(FFile, '')));
+  // Die Arbeit für die alte Prüfung wird fertig; danach liest der Hintergrund für die neue.
+  FIde.RunWork;
+  FIde.RunWork;
+  FIde.Answer(SliceJson(FFolder, 2, 2, FileJson(mOther, '')));
+  FIde.TickAfter(1);
+  FIde.RunWork;
+  FIde.TickAfter(cLaterMs);
+  FIde.RunWork;
+  Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
 end;
 
 procedure TAtlasChangesCheckFlowResetTests.CloseDropsAnswers;
